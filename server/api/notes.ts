@@ -1,0 +1,243 @@
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { Hono } from 'hono';
+import { z } from 'zod';
+import { db } from '../db/client.js';
+import { AREAS, listItems, lists, meetingPeople, notes, people, projects } from '../db/schema.js';
+import { isDate } from '../lib/dates.js';
+import { saveLinks } from '../lib/links.js';
+
+export const notesApi = new Hono();
+
+const dateStr = z.string().refine(isDate, 'Use YYYY-MM-DD');
+const time = z.string().regex(/^\d{2}:\d{2}$/);
+
+function snippet(body: string) {
+  return body
+    .replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1')
+    .replace(/[#*_>`-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 140);
+}
+
+async function setPeople(noteId: string, personIds: string[] | undefined) {
+  if (!personIds) return;
+  await db.delete(meetingPeople).where(eq(meetingPeople.noteId, noteId));
+  if (personIds.length) await db.insert(meetingPeople).values(personIds.map((personId) => ({ noteId, personId }))).onConflictDoNothing();
+}
+
+/* ---------- Notes and meetings ---------- */
+
+const NoteInput = z.object({
+  kind: z.enum(['note', 'meeting']).optional(),
+  title: z.string().max(300).optional(),
+  body: z.string().max(500_000).optional(),
+  date: dateStr.nullable().optional(),
+  startTime: time.nullable().optional(),
+  endTime: time.nullable().optional(),
+  projectId: z.string().uuid().nullable().optional(),
+  area: z.enum(AREAS).nullable().optional(),
+  personIds: z.array(z.string().uuid()).optional(),
+});
+
+notesApi.get('/notes', async (c) => {
+  const kind = c.req.query('kind');
+  const q = c.req.query('q')?.trim();
+  const conds = [];
+  if (kind) conds.push(eq(notes.kind, kind));
+  if (q) conds.push(or(ilike(notes.title, `%${q}%`), ilike(notes.body, `%${q}%`)));
+  const rows = await db
+    .select()
+    .from(notes)
+    .where(conds.length ? and(...conds) : undefined)
+    .orderBy(kind === 'meeting' || kind === 'daily' ? desc(notes.date) : desc(notes.updatedAt))
+    .limit(300);
+  return c.json(
+    rows.map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      title: n.title,
+      date: n.date,
+      startTime: n.startTime,
+      updatedAt: n.updatedAt,
+      snippet: snippet(n.body),
+    })),
+  );
+});
+
+notesApi.post('/notes', async (c) => {
+  const { personIds, ...input } = NoteInput.parse(await c.req.json());
+  const [row] = await db.insert(notes).values({ kind: input.kind ?? 'note', ...input }).returning();
+  await setPeople(row.id, personIds);
+  if (row.body) await saveLinks(db, row.id, row.body);
+  return c.json(row, 201);
+});
+
+notesApi.get('/notes/:id', async (c) => {
+  const id = c.req.param('id');
+  const [n] = await db.select().from(notes).where(eq(notes.id, id));
+  if (!n) return c.json({ error: 'Not found' }, 404);
+  const attendees = await db
+    .select({ id: people.id, name: people.name })
+    .from(meetingPeople)
+    .innerJoin(people, eq(meetingPeople.personId, people.id))
+    .where(eq(meetingPeople.noteId, id));
+  const [project] = n.projectId ? await db.select().from(projects).where(eq(projects.id, n.projectId)) : [];
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`,
+  );
+  return c.json({ note: n, people: attendees, project: project ?? null, backlinks: (backlinks as unknown as { rows: unknown[] }).rows });
+});
+
+notesApi.patch('/notes/:id', async (c) => {
+  const id = c.req.param('id');
+  const { personIds, ...input } = NoteInput.partial().parse(await c.req.json());
+  const [row] = await db
+    .update(notes)
+    .set({ ...input, updatedAt: new Date() })
+    .where(eq(notes.id, id))
+    .returning();
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  await setPeople(id, personIds);
+  if (input.body !== undefined) await saveLinks(db, id, row.body);
+  return c.json(row);
+});
+
+notesApi.delete('/notes/:id', async (c) => {
+  await db.delete(notes).where(eq(notes.id, c.req.param('id')));
+  return c.json({ ok: true });
+});
+
+/* ---------- Daily notes ---------- */
+
+async function dailyFor(date: string) {
+  const [n] = await db.select().from(notes).where(and(eq(notes.kind, 'daily'), eq(notes.date, date)));
+  return n ?? null;
+}
+
+notesApi.get('/daily/:date', async (c) => {
+  const date = dateStr.parse(c.req.param('date'));
+  const n = await dailyFor(date);
+  return c.json(n ?? { id: null, kind: 'daily', date, body: '' });
+});
+
+notesApi.put('/daily/:date', async (c) => {
+  const date = dateStr.parse(c.req.param('date'));
+  const { body } = z.object({ body: z.string().max(500_000) }).parse(await c.req.json());
+  const existing = await dailyFor(date);
+  const [row] = existing
+    ? await db.update(notes).set({ body, updatedAt: new Date() }).where(eq(notes.id, existing.id)).returning()
+    : await db.insert(notes).values({ kind: 'daily', date, title: date, body }).returning();
+  await saveLinks(db, row.id, body);
+  return c.json(row);
+});
+
+export async function appendJot(date: string, text: string) {
+  const line = `- ${text.trim()}`;
+  const existing = await dailyFor(date);
+  const body = existing?.body ? `${existing.body.replace(/\s+$/, '')}\n${line}\n` : `${line}\n`;
+  const [row] = existing
+    ? await db.update(notes).set({ body, updatedAt: new Date() }).where(eq(notes.id, existing.id)).returning()
+    : await db.insert(notes).values({ kind: 'daily', date, title: date, body }).returning();
+  await saveLinks(db, row.id, body);
+  return row;
+}
+
+notesApi.post('/daily/:date/jot', async (c) => {
+  const date = dateStr.parse(c.req.param('date'));
+  const { text } = z.object({ text: z.string().trim().min(1).max(2000) }).parse(await c.req.json());
+  return c.json(await appendJot(date, text), 201);
+});
+
+/* ---------- People ---------- */
+
+const PersonInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  kind: z.enum(['work', 'personal']).optional(),
+  body: z.string().max(200_000).optional(),
+});
+
+notesApi.get('/people', async (c) => {
+  const kind = c.req.query('kind');
+  const rows = await db
+    .select()
+    .from(people)
+    .where(kind ? eq(people.kind, kind) : undefined)
+    .orderBy(asc(people.name));
+  return c.json(rows);
+});
+
+notesApi.post('/people', async (c) => {
+  const input = PersonInput.parse(await c.req.json());
+  const [row] = await db.insert(people).values(input).returning();
+  return c.json(row, 201);
+});
+
+async function giftList(personId: string, create = false) {
+  const [l] = await db.select().from(lists).where(and(eq(lists.section, 'gifts'), eq(lists.personId, personId)));
+  if (l || !create) return l ?? null;
+  const [p] = await db.select().from(people).where(eq(people.id, personId));
+  const [row] = await db.insert(lists).values({ name: `Gifts for ${p?.name ?? 'someone'}`, section: 'gifts', personId }).returning();
+  return row;
+}
+
+notesApi.get('/people/:id', async (c) => {
+  const id = c.req.param('id');
+  const [p] = await db.select().from(people).where(eq(people.id, id));
+  if (!p) return c.json({ error: 'Not found' }, 404);
+  const meetings = await db
+    .select({ id: notes.id, title: notes.title, date: notes.date, startTime: notes.startTime })
+    .from(meetingPeople)
+    .innerJoin(notes, eq(meetingPeople.noteId, notes.id))
+    .where(eq(meetingPeople.personId, id))
+    .orderBy(desc(notes.date));
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`,
+  );
+  const gl = await giftList(id);
+  const gifts = gl ? await db.select().from(listItems).where(eq(listItems.listId, gl.id)).orderBy(asc(listItems.done), desc(listItems.createdAt)) : [];
+  return c.json({
+    person: p,
+    meetings,
+    backlinks: (backlinks as unknown as { rows: unknown[] }).rows,
+    gifts: { listId: gl?.id ?? null, items: gifts },
+  });
+});
+
+notesApi.patch('/people/:id', async (c) => {
+  const input = PersonInput.partial().parse(await c.req.json());
+  const [row] = await db
+    .update(people)
+    .set({ ...input, updatedAt: new Date() })
+    .where(eq(people.id, c.req.param('id')))
+    .returning();
+  if (!row) return c.json({ error: 'Not found' }, 404);
+  if (input.name) await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
+  return c.json(row);
+});
+
+notesApi.delete('/people/:id', async (c) => {
+  await db.delete(people).where(eq(people.id, c.req.param('id')));
+  return c.json({ ok: true });
+});
+
+notesApi.post('/people/:id/gifts', async (c) => {
+  const { title } = z.object({ title: z.string().trim().min(1).max(300) }).parse(await c.req.json());
+  const gl = await giftList(c.req.param('id'), true);
+  const [row] = await db.insert(listItems).values({ listId: gl!.id, title }).returning();
+  return c.json(row, 201);
+});
+
+/** Gift ideas across everyone, for the People page. */
+notesApi.get('/gifts', async (c) => {
+  const rows = await db
+    .select({ id: listItems.id, title: listItems.title, done: listItems.done, personId: lists.personId, listId: lists.id })
+    .from(listItems)
+    .innerJoin(lists, eq(listItems.listId, lists.id))
+    .where(and(eq(lists.section, 'gifts'), eq(listItems.done, false)));
+  return c.json(rows);
+});
+
+export async function peopleByIds(ids: string[]) {
+  return ids.length ? db.select().from(people).where(inArray(people.id, ids)) : [];
+}

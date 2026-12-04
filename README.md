@@ -1,0 +1,67 @@
+# Personal OS
+
+Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm web app that installs to the iPhone home screen.
+
+## What's in Phase 1
+
+- **Today**: tasks and projects dated today, Waiting, habits, a jot box that becomes the day's daily note, and the day's meetings on a timeline (on iPhone, an "Up next" card).
+- **Review**: anything whose date has passed lands here instead of piling up on Today. Move it to today, tomorrow, next week, a date, someday, or no date.
+- **Inbox**: anything captured without an area or project.
+- **Tasks**: five areas (Work, Home, Family, Health, Personal), projects, and an Upcoming list. Work projects get the next **A-number** automatically (A + two-digit year + four-digit count, restarting each January, e.g. A260001). Tasks are never numbered; they show the project they belong to. E- and M-numbers typed into a title show as tags.
+- **Notes**: notes, meeting notes (date, time, people, project), and daily notes. Link anything with `[[A260001]]`, `[[Project name]]`, `[[Person]]`, or `[[Note title]]`; linked pages list their backlinks.
+- **People**: work and personal; meetings and mentions; gift ideas per person.
+- **Hobbies**: Watch, Read, Listen, Play, Games (and any list you add). Groceries live under Home.
+- **Settings**: accent color, light/dark, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
+
+### Quick capture
+
+Press **N** (desktop) or the **+** button (iPhone). Shorthand:
+
+| You type | It becomes |
+|---|---|
+| `watch: Severance` | an item on Watch (also `read:`, `listen:`, `play:`, `games:`) |
+| `g: oat milk` | an item on Groceries (`groceries:` works too) |
+| `note: idea for the kickoff` | a new note |
+| `call plumber #home tomorrow !` | a Home task, dated tomorrow, flagged |
+| anything else | a task in the Inbox |
+
+**⌘K** searches everything and jumps anywhere.
+
+## Run it on Replit
+
+1. In Replit, **Create Repl → Import from GitHub** and pick `doin-my-best/personal-os`.
+2. Open **Database** (left tools) and create a **PostgreSQL** database. Replit adds `DATABASE_URL` for you.
+3. Open **Secrets** and add `SETUP_CODE` with a long, private phrase.
+4. Click **Deploy → Autoscale** (or **Reserved VM** if you want it always awake). Use the build and run commands from `.replit`; they're filled in automatically.
+5. Open the deployed address, enter your setup code, and approve Face ID. That device is now your key.
+6. On iPhone: open the address in Safari → **Share → Add to Home Screen**. Sign in with your passkey once.
+
+To add another device: **Settings → Add a passkey for another device** while signed in, or use **Use setup code** on the sign-in screen.
+
+## The markdown copy (optional, recommended)
+
+Everything is mirrored to a separate private GitHub repo as Obsidian-friendly markdown (Projects/, Tasks/, Notes/, Meetings/, Daily/, People/, Lists/, Habits/), about a minute after changes and hourly. Files you add outside those folders are left alone.
+
+1. Create an empty private repo, e.g. `doin-my-best/personal-os-vault`.
+2. GitHub → Settings → Developer settings → **Fine-grained tokens** → new token with access to only that repo and **Contents: Read and write**.
+3. Add Replit secrets `GITHUB_TOKEN` (the token) and `VAULT_REPO` (`doin-my-best/personal-os-vault`). Redeploy.
+4. Settings → Markdown copy → **Sync now** to confirm.
+
+## iPhone capture shortcut
+
+Settings → iPhone shortcut shows an address and key. In the Shortcuts app, make a shortcut that takes **Shortcut Input** (text or URL) and uses **Get Contents of URL**: method POST, header `Authorization: Bearer <key>`, JSON body `{"text": <Shortcut Input>}`. Turn on **Show in Share Sheet**. Anything you share lands in the Inbox (or a list, with the shorthand above).
+
+## Develop
+
+```sh
+npm install
+npm run dev        # API on :8787, app on :5173 (embedded database in .data/)
+npm test           # API and markdown-copy tests
+npm run typecheck
+```
+
+Schema changes: edit `server/db/schema.ts`, then `npm run db:generate`. Migrations run on start.
+
+## Coming next
+
+Phase 2: Monday (your Deliverables, read-only) and Google calendars (Personal, Family, Exchange). Phase 3: money via SimpleFIN. Phase 4: polish, notifications.

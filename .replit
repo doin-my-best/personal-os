@@ -1,0 +1,11 @@
+modules = ["nodejs-22", "postgresql-16"]
+run = "npm run build && npm run start"
+
+[deployment]
+deploymentTarget = "autoscale"
+build = ["sh", "-c", "npm ci && npm run build"]
+run = ["sh", "-c", "npm run start"]
+
+[[ports]]
+localPort = 5000
+externalPort = 80

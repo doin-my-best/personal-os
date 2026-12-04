@@ -1,0 +1,230 @@
+import { startRegistration } from '@simplewebauthn/browser';
+import { useState } from 'react';
+import { type Habit, api, useAct, useApi } from '../api';
+import { Icon } from '../components/Icon';
+import { useUI } from '../ui';
+
+export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
+
+type SettingsT = {
+  accent: string;
+  theme: 'system' | 'light' | 'dark';
+  captureToken: string;
+  vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
+};
+
+export function SettingsPage() {
+  const { data } = useApi<SettingsT>('/api/settings');
+  const { data: habits } = useApi<Habit[]>('/api/habits');
+  const act = useAct();
+  const ui = useUI();
+  const [newHabit, setNewHabit] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  if (!data) return null;
+  const set = (body: Partial<SettingsT>) => act({ path: '/api/settings', method: 'PATCH', body });
+  const endpoint = `${location.origin}/api/capture`;
+
+  return (
+    <div className="page narrow">
+      <header className="page-head">
+        <h1 className="title">Settings</h1>
+      </header>
+
+      <section className="section" style={{ gap: 12 }}>
+        <h2 className="h2">Look</h2>
+        <div className="swatches" role="radiogroup" aria-label="Accent color">
+          {ACCENTS.map((c) => (
+            <button
+              key={c}
+              role="radio"
+              aria-checked={data.accent.toLowerCase() === c.toLowerCase()}
+              aria-label={c}
+              className={`swatch${data.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`}
+              style={{ background: c }}
+              onClick={() => set({ accent: c })}
+            />
+          ))}
+          <label className="swatch" style={{ background: 'conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66)', position: 'relative' }}>
+            <span className="sr-only">Custom color</span>
+            <input type="color" value={data.accent} onChange={(e) => set({ accent: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0 }} />
+          </label>
+        </div>
+        <div className="seg" role="group" aria-label="Theme">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <button key={t} className={data.theme === t ? 'on' : ''} onClick={() => set({ theme: t })}>
+              {t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="h2">Habits</h2>
+        <ul className="rows">
+          {(habits ?? [])
+            .filter((h) => !h.archived)
+            .map((h) => (
+              <li key={h.id} className="row" style={{ flexWrap: 'wrap' }}>
+                <input
+                  className="input bare"
+                  style={{ flex: '1 1 140px' }}
+                  defaultValue={h.name}
+                  aria-label="Habit name"
+                  onBlur={(e) => e.target.value.trim() && e.target.value !== h.name && act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { name: e.target.value.trim() } })}
+                />
+                <div className="seg">
+                  <button className={h.kind === 'check' ? 'on' : ''} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { kind: 'check', target: 1 } })}>
+                    Yes or no
+                  </button>
+                  <button className={h.kind === 'count' ? 'on' : ''} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { kind: 'count', target: Math.max(2, h.target) } })}>
+                    Count
+                  </button>
+                </div>
+                {h.kind === 'count' && (
+                  <label className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    Goal
+                    <input
+                      className="input"
+                      type="number"
+                      min={1}
+                      max={100}
+                      defaultValue={h.target}
+                      style={{ width: 70, padding: '4px 8px' }}
+                      onBlur={(e) => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { target: Number(e.target.value) || 1 } })}
+                    />
+                  </label>
+                )}
+                <button className="icon-btn" aria-label={`Hide ${h.name}`} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { archived: true } })}>
+                  <Icon name="x" size={14} />
+                </button>
+              </li>
+            ))}
+        </ul>
+        <form
+          className="add-row"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!newHabit.trim()) return;
+            await act({ path: '/api/habits', body: { name: newHabit.trim(), sort: (habits ?? []).length } });
+            setNewHabit('');
+          }}
+        >
+          <Icon name="plus" size={18} />
+          <input value={newHabit} onChange={(e) => setNewHabit(e.target.value)} placeholder="Add a habit" aria-label="Add a habit" />
+        </form>
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Markdown copy</h2>
+        {data.vault.configured ? (
+          <>
+            <p className="muted">
+              Copies to <b>{data.vault.repo}</b>
+              {data.vault.lastSync ? ` · last synced ${new Date(data.vault.lastSync).toLocaleString()}` : ' · not synced yet'}
+            </p>
+            {data.vault.lastError && <p className="error">{data.vault.lastError}</p>}
+            <div>
+              <button
+                className="btn"
+                disabled={syncing}
+                onClick={async () => {
+                  setSyncing(true);
+                  try {
+                    const r = await api<{ changed: number }>('/api/vault/sync', { method: 'POST' });
+                    ui.toast(r.changed ? `Synced ${r.changed} ${r.changed === 1 ? 'file' : 'files'}` : 'Already up to date');
+                  } catch (e) {
+                    ui.toast((e as Error).message);
+                  } finally {
+                    setSyncing(false);
+                  }
+                }}
+              >
+                <Icon name="sync" size={16} /> {syncing ? 'Syncing' : 'Sync now'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="muted">Off. Add GITHUB_TOKEN and VAULT_REPO secrets on the server to turn it on.</p>
+        )}
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">iPhone shortcut</h2>
+        <p className="muted small">For a Share Sheet or Siri shortcut: POST JSON {'{"text": "…"}'} to this address with the key below as a Bearer token.</p>
+        <div className="field">
+          <span className="label">Address</span>
+          <CopyField value={endpoint} />
+        </div>
+        <div className="field">
+          <span className="label">Key</span>
+          <CopyField value={data.captureToken} secret />
+        </div>
+        <div>
+          <button
+            className="btn sm ghost"
+            onClick={async () => {
+              if (!confirm('Make a new key? The old one stops working.')) return;
+              await act({ path: '/api/settings/capture-token/rotate' });
+            }}
+          >
+            New key
+          </button>
+        </div>
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Sign-in</h2>
+        <div className="field-row">
+          <button
+            className="btn"
+            onClick={async () => {
+              try {
+                const opts = await api('/api/auth/register/options', { method: 'POST', body: {} });
+                const response = await startRegistration({ optionsJSON: opts });
+                await api('/api/auth/register/verify', { method: 'POST', body: { response, label: navigator.platform } });
+                ui.toast('Passkey added');
+              } catch (e) {
+                ui.toast((e as Error).message);
+              }
+            }}
+          >
+            <Icon name="key" size={16} /> Add a passkey for another device
+          </button>
+          <button
+            className="btn ghost"
+            onClick={async () => {
+              await api('/api/auth/logout', { method: 'POST' });
+              location.href = '/';
+            }}
+          >
+            Sign out
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CopyField({ value, secret }: { value: string; secret?: boolean }) {
+  const ui = useUI();
+  const [show, setShow] = useState(!secret);
+  return (
+    <div className="field-row" style={{ flexWrap: 'nowrap' }}>
+      <input className="input" readOnly value={show ? value : '•'.repeat(24)} onFocus={(e) => show && e.target.select()} style={{ fontFamily: 'ui-monospace, Menlo, monospace', fontSize: 13 }} />
+      {secret && (
+        <button className="btn sm ghost" onClick={() => setShow((s) => !s)}>
+          {show ? 'Hide' : 'Show'}
+        </button>
+      )}
+      <button
+        className="btn sm"
+        onClick={async () => {
+          await navigator.clipboard.writeText(value);
+          ui.toast('Copied');
+        }}
+      >
+        Copy
+      </button>
+    </div>
+  );
+}

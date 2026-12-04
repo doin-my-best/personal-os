@@ -1,0 +1,228 @@
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { type Item, type TaskItem, api, today, useApi } from './api';
+import { CaptureSheet, Palette } from './components/Capture';
+import { Icon, type IconName } from './components/Icon';
+import { TaskDrawer } from './components/ItemDrawer';
+import { HobbiesPage } from './pages/Hobbies';
+import { LoginPage } from './pages/Login';
+import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
+import { PeoplePage, PersonPage } from './pages/People';
+import { SettingsPage } from './pages/Settings';
+import { AreaPage, InboxPage, ProjectPage, ReviewPage, TasksPage } from './pages/Tasks';
+import { TodayPage } from './pages/Today';
+import { UIProvider } from './ui';
+
+type AuthState = { registered: boolean; authed: boolean };
+
+export function App() {
+  const auth = useQuery<AuthState>({ queryKey: ['auth'], queryFn: () => api('/api/auth/state'), staleTime: Infinity });
+  if (!auth.data) return null;
+  if (!auth.data.authed) return <LoginPage registered={auth.data.registered} onDone={() => location.reload()} />;
+  return <Shell />;
+}
+
+function useTheme() {
+  const { data } = useApi<{ accent: string; theme: 'system' | 'light' | 'dark' }>('/api/settings');
+  useEffect(() => {
+    const root = document.documentElement;
+    if (data?.accent) {
+      root.style.setProperty('--accent', data.accent);
+      try {
+        localStorage.setItem('pos-accent', data.accent);
+      } catch {}
+    }
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
+      root.dataset.theme = mode;
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#131314' : '#FBFAF8');
+      try {
+        localStorage.setItem('pos-theme', mode);
+      } catch {}
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [data?.accent, data?.theme]);
+}
+
+const NAV: { to: string; label: string; icon: IconName; count?: 'inbox' | 'review' }[] = [
+  { to: '/', label: 'Today', icon: 'today' },
+  { to: '/inbox', label: 'Inbox', icon: 'inbox', count: 'inbox' },
+  { to: '/review', label: 'Review', icon: 'review', count: 'review' },
+  { to: '/tasks', label: 'Tasks', icon: 'tasks' },
+  { to: '/notes', label: 'Notes', icon: 'notes' },
+  { to: '/people', label: 'People', icon: 'people' },
+  { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
+];
+
+function Shell() {
+  useTheme();
+  const nav = useNavigate();
+  const loc = useLocation();
+  const [item, setItem] = useState<Item | null>(null);
+  const [palette, setPalette] = useState(false);
+  const [capture, setCapture] = useState(false);
+  const sheetInput = useRef<HTMLInputElement>(null);
+  const { data: counts } = useApi<{ inbox: number; review: number }>('/api/counts', ['counts', today()]);
+
+  const openItem = useCallback(
+    (i: Item) => {
+      if (i.type === 'project') nav(`/projects/${i.id}`);
+      else setItem(i);
+    },
+    [nav],
+  );
+  const openCapture = useCallback(() => {
+    sheetInput.current?.focus();
+    setCapture(true);
+  }, []);
+
+  useEffect(() => setItem(null), [loc.pathname]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = /input|textarea|select/i.test((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPalette((p) => !p);
+      } else if (!typing && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === 'n') {
+        const bar = document.querySelector<HTMLInputElement>('.capture input');
+        if (bar) {
+          e.preventDefault();
+          bar.focus();
+        } else {
+          e.preventDefault();
+          setPalette(true);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  // Refresh "today" after midnight or when the app comes back to the foreground.
+  useEffect(() => {
+    const onVis = () => document.visibilityState === 'visible' && window.dispatchEvent(new Event('focus'));
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const isActive = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to));
+
+  return (
+    <UIProvider onOpenItem={openItem} onOpenCapture={openCapture} onOpenPalette={() => setPalette(true)}>
+      <div className="app">
+        <nav className="sidebar" aria-label="Main">
+          <div className="brand">
+            <span className="mark">
+              <Icon name="today" size={16} />
+            </span>
+            Personal OS
+          </div>
+          {NAV.map((n) => {
+            const c = n.count ? counts?.[n.count] : 0;
+            return (
+              <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
+                <Icon name={n.icon} />
+                <span className="label">{n.label}</span>
+                {!!c && <span className={`badge${n.count === 'review' ? ' hot' : ''}`}>{c}</span>}
+              </NavLink>
+            );
+          })}
+          <div className="spacer" />
+          <button className="search-btn" onClick={() => setPalette(true)}>
+            <Icon name="search" size={16} />
+            <span style={{ flex: 1 }}>Search</span>
+            <kbd>⌘K</kbd>
+          </button>
+          <NavLink to="/settings" className={`nav-link${isActive('/settings') ? ' active' : ''}`}>
+            <Icon name="settings" />
+            <span className="label">Settings</span>
+          </NavLink>
+        </nav>
+
+        <main className="main">
+          <Routes>
+            <Route path="/" element={<TodayPage />} />
+            <Route path="/inbox" element={<InboxPage />} />
+            <Route path="/review" element={<ReviewPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/:area" element={<AreaPage />} />
+            <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route path="/notes" element={<NotesPage />} />
+            <Route path="/notes/new" element={<NewNotePage />} />
+            <Route path="/notes/:id" element={<NotePage />} />
+            <Route path="/daily/:date" element={<DailyPage />} />
+            <Route path="/go/:text" element={<GoPage />} />
+            <Route path="/people" element={<PeoplePage />} />
+            <Route path="/people/:id" element={<PersonPage />} />
+            <Route path="/hobbies" element={<HobbiesPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/more" element={<MorePage counts={counts} />} />
+            <Route path="*" element={<TodayPage />} />
+          </Routes>
+        </main>
+
+        <nav className="tabbar" aria-label="Tabs">
+          <Tab to="/" icon="today" label="Today" active={isActive('/')} />
+          <Tab to="/tasks" icon="tasks" label="Tasks" active={isActive('/tasks') || isActive('/projects') || isActive('/inbox') || isActive('/review')} />
+          <button className="tab-add" aria-label="Capture" onClick={openCapture}>
+            <Icon name="plus" size={22} stroke={2} />
+          </button>
+          <Tab to="/notes" icon="notes" label="Notes" active={isActive('/notes') || isActive('/daily')} />
+          <Tab
+            to="/more"
+            icon="more"
+            label="More"
+            active={['/more', '/people', '/hobbies', '/settings'].some(isActive)}
+            dot={!!counts?.inbox || !!counts?.review}
+          />
+        </nav>
+      </div>
+
+      <CaptureSheet ref={sheetInput} open={capture} onClose={() => setCapture(false)} />
+      {palette && <Palette onClose={() => setPalette(false)} />}
+      {item && item.type === 'task' && <TaskDrawer task={item as TaskItem} onClose={() => setItem(null)} />}
+    </UIProvider>
+  );
+}
+
+function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; label: string; active: boolean; dot?: boolean }) {
+  return (
+    <Link to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+      <Icon name={icon} size={24} />
+      {label}
+      {dot && <span className="dot" aria-label="Items waiting" />}
+    </Link>
+  );
+}
+
+function MorePage({ counts }: { counts?: { inbox: number; review: number } }) {
+  const items: { to: string; label: string; icon: IconName; n?: number }[] = [
+    { to: '/inbox', label: 'Inbox', icon: 'inbox', n: counts?.inbox },
+    { to: '/review', label: 'Review', icon: 'review', n: counts?.review },
+    { to: '/people', label: 'People', icon: 'people' },
+    { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
+    { to: '/settings', label: 'Settings', icon: 'settings' },
+  ];
+  return (
+    <div className="page narrow">
+      <h1 className="title">More</h1>
+      <ul className="rows">
+        {items.map((i) => (
+          <li key={i.to}>
+            <Link to={i.to} className="row" style={{ minHeight: 52 }}>
+              <Icon name={i.icon} />
+              <span style={{ flex: 1, fontSize: 16 }}>{i.label}</span>
+              {!!i.n && <span className="badge">{i.n}</span>}
+              <Icon name="chevron" size={16} className="faint" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
