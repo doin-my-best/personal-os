@@ -1,123 +1,219 @@
 import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREA_LABEL, type Area, api, friendlyDate, today, useAct } from '../api';
+import { AREAS, AREA_LABEL, type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct } from '../api';
 import { useDismiss, useUI } from '../ui';
 import { Icon, type IconName } from './Icon';
 
-function useCapture() {
-  const act = useAct();
-  const ui = useUI();
-  const nav = useNavigate();
-  return async (text: string) => {
-    const r = await act({ path: '/api/capture', body: { text } });
-    if (r.kind === 'list') ui.toast(`Added to ${r.list}`);
-    else if (r.kind === 'note') {
-      ui.toast('Note created');
-      nav(`/notes/${r.note.id}`);
-    } else {
-      const t = r.task as { dueDate: string | null; area: Area | null };
-      ui.toast(
-        t.dueDate === today() ? 'Added to Today' : t.dueDate ? `Added for ${friendlyDate(t.dueDate)}` : t.area ? `Added to ${AREA_LABEL[t.area]}` : 'Added to Inbox',
-      );
-    }
-  };
+export type CaptureKind = 'task' | 'note' | 'meeting' | 'jot';
+
+const KINDS: { kind: CaptureKind; label: string; icon: IconName; placeholder: string; submit: string }[] = [
+  { kind: 'task', label: 'Task', icon: 'tasks', placeholder: 'What needs doing?', submit: 'Add task' },
+  { kind: 'note', label: 'Note', icon: 'notes', placeholder: 'Note title', submit: 'Create note' },
+  { kind: 'meeting', label: 'Meeting', icon: 'calendar', placeholder: 'Meeting name', submit: 'Create meeting' },
+  { kind: 'jot', label: 'Jot', icon: 'edit', placeholder: 'Jot something down', submit: 'Add jot' },
+];
+
+const pad = (n: number) => String(n).padStart(2, '0');
+function nextHour() {
+  const h = Math.min(22, new Date().getHours() + 1);
+  return { start: `${pad(h)}:00`, end: `${pad(h + 1)}:00` };
 }
 
-export const CaptureBar = forwardRef<HTMLInputElement>(function CaptureBar(_, ref) {
-  const capture = useCapture();
-  const [v, setV] = useState('');
-  return (
-    <form
-      className="capture"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!v.trim()) return;
-        const text = v;
-        setV('');
-        await capture(text);
-      }}
-    >
-      <Icon name="plus" size={16} stroke={2} />
-      <input ref={ref} value={v} onChange={(e) => setV(e.target.value)} placeholder="Add a task, note, or idea" aria-label="Quick capture" />
-      <kbd>N</kbd>
-    </form>
-  );
-});
+/**
+ * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (today's daily note).
+ * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
+ */
+export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; setKind: (k: CaptureKind) => void; onDone: () => void }>(
+  function CaptureForm({ kind, setKind, onDone }, ref) {
+    const act = useAct();
+    const ui = useUI();
+    const nav = useNavigate();
+    const [text, setText] = useState('');
+    const [area, setArea] = useState<Area | null>(null);
+    const [when, setWhen] = useState<string | null>(null);
+    const [date, setDate] = useState(today());
+    const [{ start, end }, setTimes] = useState(nextHour);
+    const [busy, setBusy] = useState(false);
+    const meta = KINDS.find((k) => k.kind === kind)!;
+    const t = today();
 
-/** Bottom sheet for the + button on iPhone. Stays mounted so the keyboard opens on the same tap. */
-export const CaptureSheet = forwardRef<HTMLInputElement, { open: boolean; onClose: () => void }>(function CaptureSheet({ open, onClose }, ref) {
-  const capture = useCapture();
-  const [v, setV] = useState('');
-  const [lift, setLift] = useState(0);
-  useDismiss(open, onClose);
-  // Keep the sheet above the iPhone keyboard.
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv || !open) return setLift(0);
-    const on = () => setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
-    on();
-    vv.addEventListener('resize', on);
-    vv.addEventListener('scroll', on);
-    return () => {
-      vv.removeEventListener('resize', on);
-      vv.removeEventListener('scroll', on);
+    const submit = async () => {
+      if (!text.trim() || busy) return;
+      setBusy(true);
+      try {
+        const r = await act({
+          path: '/api/capture',
+          body:
+            kind === 'task'
+              ? { kind, text, ...(area ? { area } : {}), ...(when ? { dueDate: when } : {}) }
+              : kind === 'meeting'
+                ? { kind, text, meetingDate: date, startTime: start || null, endTime: end || null }
+                : { kind, text },
+        });
+        setText('');
+        setArea(null);
+        setWhen(null);
+        onDone();
+        if (r.kind === 'list') ui.toast(`Added to ${r.list}`);
+        else if (r.kind === 'jot') ui.toast('Added to today’s note');
+        else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
+        else {
+          const task = r.task as { number: string | null; dueDate: string | null; area: Area | null };
+          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? AREA_LABEL[task.area] : 'Inbox';
+          ui.toast(task.number ? `${task.number} added to ${where}` : `Added to ${where}`);
+        }
+      } catch (e) {
+        ui.toast((e as Error).message);
+      } finally {
+        setBusy(false);
+      }
     };
-  }, [open]);
-  return (
-    <>
-      {open && <div className="scrim" onClick={onClose} />}
+
+    return (
       <form
-        style={{ bottom: lift, paddingBottom: lift ? 12 : undefined }}
-        className={`sheet-capture${open ? ' open' : ''}`}
-        aria-hidden={!open}
-        onSubmit={async (e) => {
+        className="capture-form"
+        onSubmit={(e) => {
           e.preventDefault();
-          if (!v.trim()) return;
-          const text = v;
-          setV('');
-          onClose();
-          (document.activeElement as HTMLElement | null)?.blur();
-          await capture(text);
+          void submit();
         }}
       >
+        <div className="seg capture-kinds" role="tablist" aria-label="What to add">
+          {KINDS.map((k) => (
+            <button
+              key={k.kind}
+              type="button"
+              role="tab"
+              aria-selected={kind === k.kind}
+              className={kind === k.kind ? 'on' : ''}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => setKind(k.kind)}
+            >
+              <Icon name={k.icon} size={15} /> {k.label}
+            </button>
+          ))}
+        </div>
         <input
           ref={ref}
-          value={v}
-          onChange={(e) => setV(e.target.value)}
-          placeholder="Add a task, note, or idea"
-          aria-label="Quick capture"
+          className="capture-input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={meta.placeholder}
+          aria-label={meta.placeholder}
           enterKeyHint="done"
-          tabIndex={open ? 0 : -1}
+          autoComplete="off"
         />
-        <div className="field-row" style={{ justifyContent: 'space-between' }}>
-          <span className="small faint">watch: · read: · g: · #home · tomorrow</span>
-          <button className="btn primary sm" type="submit">
-            Add
+        {kind === 'task' && (
+          <>
+            <div className="chip-row" aria-label="Area">
+              {AREAS.map((a) => (
+                <button key={a} type="button" className={`pill${area === a ? ' on' : ''}`} onPointerDown={(e) => e.preventDefault()} onClick={() => setArea(area === a ? null : a)}>
+                  {AREA_LABEL[a]}
+                </button>
+              ))}
+            </div>
+            <div className="chip-row" aria-label="When">
+              {(
+                [
+                  ['Today', t],
+                  ['Tomorrow', addDays(t, 1)],
+                ] as const
+              ).map(([label, d]) => (
+                <button key={label} type="button" className={`pill${when === d ? ' on' : ''}`} onPointerDown={(e) => e.preventDefault()} onClick={() => setWhen(when === d ? null : d)}>
+                  {label}
+                </button>
+              ))}
+              <span className="small faint" style={{ marginLeft: 'auto' }}>
+                {area === 'work' ? 'Gets the next A-number' : ''}
+              </span>
+            </div>
+          </>
+        )}
+        {kind === 'meeting' && (
+          <div className="meeting-fields">
+            <input className="input date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
+            <input className="input" type="time" value={start} onChange={(e) => setTimes({ start: e.target.value, end })} aria-label="Start" />
+            <span className="muted">to</span>
+            <input className="input" type="time" value={end} onChange={(e) => setTimes({ start, end: e.target.value })} aria-label="End" />
+          </div>
+        )}
+        <div className="field-row" style={{ justifyContent: 'flex-end' }}>
+          <button className="btn primary" type="submit" disabled={!text.trim() || busy}>
+            {meta.submit}
           </button>
         </div>
       </form>
-    </>
-  );
-});
+    );
+  },
+);
 
-type Result = { type: string; id: string; title: string; sub?: string; projectId?: string | null; listId?: string; personId?: string | null; section?: string };
+/** Bottom sheet for the + button on iPhone. Stays mounted so the keyboard opens on the same tap. */
+export const CaptureSheet = forwardRef<HTMLInputElement, { open: boolean; kind: CaptureKind; setKind: (k: CaptureKind) => void; onClose: () => void }>(
+  function CaptureSheet({ open, kind, setKind, onClose }, ref) {
+    const [lift, setLift] = useState(0);
+    useDismiss(open, onClose);
+    useEffect(() => {
+      const vv = window.visualViewport;
+      if (!vv || !open) return setLift(0);
+      const on = () => setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+      on();
+      vv.addEventListener('resize', on);
+      vv.addEventListener('scroll', on);
+      return () => {
+        vv.removeEventListener('resize', on);
+        vv.removeEventListener('scroll', on);
+      };
+    }, [open]);
+    return (
+      <>
+        {open && <div className="scrim" onClick={onClose} />}
+        <div className={`sheet-capture${open ? ' open' : ''}`} style={{ bottom: lift, paddingBottom: lift ? 12 : undefined }} aria-hidden={!open}>
+          <CaptureForm
+            ref={ref}
+            kind={kind}
+            setKind={setKind}
+            onDone={() => {
+              onClose();
+              (document.activeElement as HTMLElement | null)?.blur();
+            }}
+          />
+        </div>
+      </>
+    );
+  },
+);
+
+/** Centered panel for desktop (N or the New button). */
+export function CaptureModal({ kind, setKind, onClose }: { kind: CaptureKind; setKind: (k: CaptureKind) => void; onClose: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  useDismiss(true, onClose);
+  useEffect(() => input.current?.focus(), [kind]);
+  return (
+    <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="palette" role="dialog" aria-label="Add" style={{ padding: 16 }}>
+        <CaptureForm ref={input} kind={kind} setKind={setKind} onDone={onClose} />
+      </div>
+    </div>
+  );
+}
+
+type Result = { type: string; id: string; title: string; sub?: string; listId?: string; personId?: string | null; section?: string };
 
 const JUMPS: { label: string; to: string; icon: IconName }[] = [
   { label: 'Today', to: '/', icon: 'today' },
   { label: 'Inbox', to: '/inbox', icon: 'inbox' },
   { label: 'Review', to: '/review', icon: 'review' },
   { label: 'Tasks', to: '/tasks', icon: 'tasks' },
+  { label: 'A-numbers', to: '/numbers', icon: 'hash' },
   { label: 'Notes', to: '/notes', icon: 'notes' },
   { label: 'People', to: '/people', icon: 'people' },
   { label: 'Hobbies', to: '/hobbies', icon: 'hobbies' },
   { label: 'Settings', to: '/settings', icon: 'settings' },
 ];
 
-const TYPE_ICON: Record<string, IconName> = { project: 'folder', task: 'tasks', note: 'notes', person: 'user', listItem: 'list' };
+const TYPE_ICON: Record<string, IconName> = { task: 'tasks', note: 'notes', person: 'user', listItem: 'list' };
 
 export function Palette({ onClose }: { onClose: () => void }) {
   const nav = useNavigate();
-  const capture = useCapture();
   const ui = useUI();
   const [q, setQ] = useState('');
   const [results, setResults] = useState<Result[]>([]);
@@ -136,42 +232,33 @@ export function Palette({ onClose }: { onClose: () => void }) {
     onClose();
     nav(to);
   };
+  const newThing = (k: CaptureKind) => {
+    onClose();
+    ui.openCapture(k);
+  };
 
   type Option = { key: string; label: string; sub?: string; icon: IconName; run: () => void };
   const options: Option[] = q.trim()
-    ? [
-        {
-          key: 'add',
-          label: `Add “${q.trim()}”`,
-          sub: 'Capture',
-          icon: 'plus',
-          run: async () => {
+    ? results.map((r) => ({
+        key: `${r.type}-${r.id}`,
+        label: r.title,
+        sub: r.sub,
+        icon: TYPE_ICON[r.type] ?? 'notes',
+        run: () => {
+          if (r.type === 'note') go(`/notes/${r.id}`);
+          else if (r.type === 'person') go(`/people/${r.id}`);
+          else if (r.type === 'listItem') go(r.personId ? `/people/${r.personId}` : r.section === 'home' ? '/tasks/home' : '/hobbies');
+          else if (r.type === 'task') {
             onClose();
-            await capture(q.trim());
-          },
+            void api<TaskDetailData>(`/api/tasks/${r.id}`).then((d) => ui.openItem(d.task));
+          }
         },
-        ...results.map((r) => ({
-          key: `${r.type}-${r.id}`,
-          label: r.title,
-          sub: r.sub,
-          icon: TYPE_ICON[r.type] ?? 'notes',
-          run: () => {
-            if (r.type === 'project') go(`/projects/${r.id}`);
-            else if (r.type === 'note') go(`/notes/${r.id}`);
-            else if (r.type === 'person') go(`/people/${r.id}`);
-            else if (r.type === 'listItem') go(r.personId ? `/people/${r.personId}` : r.section === 'home' ? '/tasks/home' : '/hobbies');
-            else if (r.type === 'task') {
-              onClose();
-              void api(`/api/tasks/${r.id}`).then((t) => ui.openItem(t));
-            }
-          },
-        })),
-      ]
+      }))
     : [
+        { key: 'new-task', label: 'New task', icon: 'tasks', run: () => newThing('task') },
+        { key: 'new-note', label: 'New note', icon: 'notes', run: () => newThing('note') },
+        { key: 'new-meeting', label: 'New meeting', icon: 'calendar', run: () => newThing('meeting') },
         ...JUMPS.map((j) => ({ key: j.to, label: j.label, icon: j.icon, run: () => go(j.to) })),
-        { key: 'new-note', label: 'New note', icon: 'notes' as IconName, run: () => go('/notes/new') },
-        { key: 'new-meeting', label: 'New meeting', icon: 'calendar' as IconName, run: () => go('/notes/new?kind=meeting') },
-        { key: 'new-project', label: 'New project', icon: 'folder' as IconName, run: () => go('/tasks?new=project') },
       ];
 
   useEffect(() => setSel(0), [q, results.length]);
@@ -185,7 +272,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
             ref={input}
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search, capture, or jump to anything"
+            placeholder="Search or jump to anything"
             aria-label="Search"
             onKeyDown={(e) => {
               if (e.key === 'ArrowDown') {
@@ -203,6 +290,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
           <kbd>esc</kbd>
         </div>
         <div className="palette-list" role="listbox">
+          {q.trim() && !results.length && <p className="empty" style={{ padding: '10px 12px' }}>No matches.</p>}
           {options.map((o, i) => (
             <button key={o.key} className={`palette-item${i === sel ? ' sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => o.run()} role="option" aria-selected={i === sel}>
               <Icon name={o.icon} size={16} />

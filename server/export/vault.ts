@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
 import { asc } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { habitLogs, habits, listItems, lists, meetingPeople, notes, people, projects, tasks } from '../db/schema.js';
+import { habitLogs, habits, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { describeRule } from '../lib/recurrence.js';
 import { extractWikilinks } from '../lib/links.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 
 /**
  * Mirrors everything to a GitHub repo as Obsidian-friendly markdown:
- * Projects/<Area>/, Tasks/, Notes/, Meetings/, Daily/, People/, Lists/, Habits/.
+ * Tasks/ (one list per area, plus a file for any task with a number, notes, or sub-tasks), Notes/, Meetings/, Daily/, People/, Lists/, Habits/.
  * Files outside those folders are left alone. Task lines follow the Obsidian Tasks format.
  */
 
@@ -61,9 +61,11 @@ function frontmatter(obj: Record<string, unknown>) {
   return `---\n${lines.join('\n')}\n---\n`;
 }
 
-function taskLine(t: typeof tasks.$inferSelect) {
+type Task = typeof tasks.$inferSelect;
+
+function taskLine(t: Task, label?: string) {
   const box = t.status === 'done' ? '[x]' : t.status === 'dropped' ? '[-]' : '[ ]';
-  const bits = [t.title];
+  const bits = [label ?? (t.number ? `${t.number} ${t.title}` : t.title)];
   if (t.flagged) bits.push('⏫');
   if (t.recurrence) bits.push(`🔁 ${describeRule(t.recurrence).toLowerCase()}`);
   if (t.dueDate) bits.push(`📅 ${t.dueDate}`);
@@ -83,18 +85,20 @@ export async function renderVault(): Promise<Map<string, string>> {
     return path;
   };
 
-  const allProjects = await db.select().from(projects).orderBy(asc(projects.number), asc(projects.createdAt));
-  const allTasks = await db.select().from(tasks).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  const allTasks = await db.select().from(tasks).orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
   const allNotes = await db.select().from(notes).orderBy(asc(notes.date), asc(notes.createdAt));
   const allPeople = await db.select().from(people).orderBy(asc(people.name));
   const attendees = await db.select().from(meetingPeople);
   const allLists = await db.select().from(lists).orderBy(asc(lists.sort));
   const allItems = await db.select().from(listItems).orderBy(asc(listItems.done), asc(listItems.createdAt));
 
+  const top = allTasks.filter((t) => !t.parentId);
+  const kids = (id: string) => allTasks.filter((t) => t.parentId === id);
+  const ownFile = (t: Task) => !!t.number || !!t.body.trim() || kids(t.id).length > 0;
+
   // Link names (file stems) for every linkable thing, so [[...]] in bodies points at real files.
   const stem = new Map<string, string>();
-  const projectName = (p: typeof projects.$inferSelect) => safe(p.number ? `${p.number} ${p.title}` : p.title);
-  for (const p of allProjects) stem.set(p.id, projectName(p));
+  for (const t of top) if (ownFile(t)) stem.set(t.id, safe(t.number ? `${t.number} ${t.title}` : t.title));
   for (const p of allPeople) stem.set(p.id, safe(p.name));
   for (const n of allNotes) {
     if (n.kind === 'daily') stem.set(n.id, n.date ?? safe(n.title));
@@ -102,10 +106,12 @@ export async function renderVault(): Promise<Map<string, string>> {
     else stem.set(n.id, safe(n.title || 'Untitled'));
   }
   const lookup = new Map<string, string>();
-  for (const p of allProjects) {
-    if (p.number) lookup.set(p.number.toLowerCase(), stem.get(p.id)!);
-    lookup.set(p.title.toLowerCase(), stem.get(p.id)!);
-    lookup.set(`${p.number ?? ''} ${p.title}`.trim().toLowerCase(), stem.get(p.id)!);
+  for (const t of top) {
+    const s = stem.get(t.id);
+    if (!s) continue;
+    if (t.number) lookup.set(t.number.toLowerCase(), s);
+    lookup.set(t.title.toLowerCase(), s);
+    lookup.set(`${t.number ?? ''} ${t.title}`.trim().toLowerCase(), s);
   }
   for (const p of allPeople) lookup.set(p.name.toLowerCase(), stem.get(p.id)!);
   for (const n of allNotes) if (n.title) lookup.set(n.title.toLowerCase(), stem.get(n.id)!);
@@ -117,43 +123,49 @@ export async function renderVault(): Promise<Map<string, string>> {
       return b.split(`[[${text}]]`).join(`[[${target}|${text}]]`);
     }, body);
   const link = (id: string | null) => (id && stem.get(id) ? `[[${stem.get(id)}]]` : null);
+  const label = (t: Task) => {
+    const name = t.number ? `${t.number} ${t.title}` : t.title;
+    const s = stem.get(t.id);
+    return s ? (s === name ? `[[${s}]]` : `[[${s}|${name}]]`) : name;
+  };
 
   files.set(
     'README.md',
     '# Personal OS vault\n\nA markdown copy of everything in Personal OS, updated automatically. Open this folder in Obsidian (or any editor) any time.\n',
   );
 
-  for (const p of allProjects) {
-    const path = uniquePath(`Projects/${AREA_NAMES[p.area]}/${stem.get(p.id)}.md`, p.id);
-    const pt = allTasks.filter((t) => t.projectId === p.id);
-    const fm = frontmatter({
-      number: p.number,
-      area: p.area,
-      status: p.status,
-      due: p.dueDate,
-      flagged: p.flagged || null,
-      created: day(p.createdAt),
-      completed: day(p.completedAt),
-      aliases: p.number ? [p.number, p.title] : [],
-    });
-    let md = `${fm}\n# ${p.number ? `${p.number} ` : ''}${p.title}\n\n`;
-    if (p.body.trim()) md += `${fixLinks(p.body.trim())}\n\n`;
-    if (pt.length) md += `## Tasks\n\n${pt.map(taskLine).join('\n')}\n`;
-    files.set(path, md);
-  }
-
-  const loose = allTasks.filter((t) => !t.projectId);
-  const groups = new Map<string, typeof loose>();
-  for (const t of loose) {
+  const groups = new Map<string, Task[]>();
+  for (const t of top) {
     const key = t.area ? AREA_NAMES[t.area] : 'Inbox';
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }
   for (const [name, list] of groups) {
-    const open = list.filter((t) => t.status !== 'done' && t.status !== 'dropped');
-    const done = list.filter((t) => t.status === 'done' || t.status === 'dropped');
-    let md = `# ${name}\n\n${open.map(taskLine).join('\n') || '_Nothing open_'}\n`;
-    if (done.length) md += `\n## Done\n\n${done.map(taskLine).join('\n')}\n`;
+    const closed = (t: Task) => t.status === 'done' || t.status === 'dropped';
+    const lines = (ts: Task[]) =>
+      ts.map((t) => [taskLine(t, label(t)), ...kids(t.id).map((k) => `    ${taskLine(k)}`)].join('\n')).join('\n');
+    let md = `# ${name}\n\n${lines(list.filter((t) => !closed(t))) || '_Nothing open_'}\n`;
+    const done = list.filter(closed);
+    if (done.length) md += `\n## Done\n\n${lines(done)}\n`;
     files.set(`Tasks/${name}.md`, md);
+
+    for (const t of list.filter(ownFile)) {
+      const fm = frontmatter({
+        number: t.number,
+        area: t.area,
+        status: t.status,
+        due: t.dueDate,
+        flagged: t.flagged || null,
+        repeat: t.recurrence ? describeRule(t.recurrence) : null,
+        created: day(t.createdAt),
+        completed: day(t.completedAt),
+        aliases: t.number ? [t.number, t.title] : [],
+      });
+      let body = `${fm}\n# ${t.number ? `${t.number} ` : ''}${t.title}\n\n`;
+      if (t.body.trim()) body += `${fixLinks(t.body.trim())}\n\n`;
+      const subs = kids(t.id);
+      if (subs.length) body += `## Sub-tasks\n\n${subs.map((k) => taskLine(k)).join('\n')}\n`;
+      files.set(uniquePath(`Tasks/${name}/${stem.get(t.id)}.md`, t.id), body);
+    }
   }
 
   for (const n of allNotes) {
@@ -163,11 +175,11 @@ export async function renderVault(): Promise<Map<string, string>> {
     }
     if (n.kind === 'meeting') {
       const who = attendees.filter((a) => a.noteId === n.id).map((a) => link(a.personId)).filter(Boolean);
-      const fm = frontmatter({ date: n.date, start: n.startTime, end: n.endTime, project: link(n.projectId), people: who });
+      const fm = frontmatter({ date: n.date, start: n.startTime, end: n.endTime, task: link(n.taskId), people: who });
       files.set(uniquePath(`Meetings/${stem.get(n.id)}.md`, n.id), `${fm}\n# ${n.title || 'Meeting'}\n\n${fixLinks(n.body)}\n`);
       continue;
     }
-    const fm = frontmatter({ created: day(n.createdAt), updated: day(n.updatedAt), project: link(n.projectId), area: n.area });
+    const fm = frontmatter({ created: day(n.createdAt), updated: day(n.updatedAt), task: link(n.taskId), area: n.area });
     files.set(uniquePath(`Notes/${stem.get(n.id)}.md`, n.id), `${fm}\n# ${n.title || 'Untitled'}\n\n${fixLinks(n.body)}\n`);
   }
 

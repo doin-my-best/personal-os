@@ -1,6 +1,6 @@
-import { eq, ilike, or, sql } from 'drizzle-orm';
+import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { DB } from '../db/client.js';
-import { links, notes, people, projects } from '../db/schema.js';
+import { links, notes, people, tasks } from '../db/schema.js';
 
 export function extractWikilinks(body: string): string[] {
   const out = new Set<string>();
@@ -8,17 +8,17 @@ export function extractWikilinks(body: string): string[] {
   return [...out].filter(Boolean);
 }
 
-export type LinkTarget = { type: 'project' | 'person' | 'note'; id: string; label: string };
+export type LinkTarget = { type: 'task' | 'person' | 'note'; id: string; label: string };
 
 /** Resolve "[[A260001]]", "[[A260001 Q1 planning]]", "[[Q1 planning]]", "[[Person name]]" or "[[Note title]]". */
 export async function resolveLink(db: DB, text: string): Promise<LinkTarget | null> {
   const num = text.match(/^(A\d{6})\b/i);
   if (num) {
-    const [p] = await db.select().from(projects).where(eq(projects.number, num[1].toUpperCase())).limit(1);
-    if (p) return { type: 'project', id: p.id, label: `${p.number} ${p.title}` };
+    const [t] = await db.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
+    if (t) return { type: 'task', id: t.id, label: `${t.number} ${t.title}` };
   }
-  const [p] = await db.select().from(projects).where(ilike(projects.title, text)).limit(1);
-  if (p) return { type: 'project', id: p.id, label: p.number ? `${p.number} ${p.title}` : p.title };
+  const [t] = await db.select().from(tasks).where(and(ilike(tasks.title, text), isNull(tasks.parentId))).limit(1);
+  if (t) return { type: 'task', id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
   const [person] = await db.select().from(people).where(ilike(people.name, text)).limit(1);
   if (person) return { type: 'person', id: person.id, label: person.name };
   const [n] = await db

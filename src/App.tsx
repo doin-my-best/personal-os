@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type Item, type TaskItem, api, today, useApi } from './api';
-import { CaptureSheet, Palette } from './components/Capture';
+import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
@@ -10,9 +10,9 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { AreaPage, InboxPage, ProjectPage, ReviewPage, TasksPage } from './pages/Tasks';
+import { AreaPage, InboxPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
 import { TodayPage } from './pages/Today';
-import { UIProvider } from './ui';
+import { UIProvider, useIsMobile } from './ui';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -65,20 +65,21 @@ function Shell() {
   const [item, setItem] = useState<Item | null>(null);
   const [palette, setPalette] = useState(false);
   const [capture, setCapture] = useState(false);
+  const [kind, setKind] = useState<CaptureKind>('task');
+  const mobile = useIsMobile();
   const sheetInput = useRef<HTMLInputElement>(null);
   const { data: counts } = useApi<{ inbox: number; review: number }>('/api/counts', ['counts', today()]);
 
-  const openItem = useCallback(
-    (i: Item) => {
-      if (i.type === 'project') nav(`/projects/${i.id}`);
-      else setItem(i);
+  const openItem = useCallback((i: Item) => setItem(i), []);
+  const openCapture = useCallback(
+    (k: CaptureKind = 'task') => {
+      setKind(k);
+      // On iPhone the keyboard only opens if focus happens during the tap itself.
+      if (mobile) sheetInput.current?.focus();
+      setCapture(true);
     },
-    [nav],
+    [mobile],
   );
-  const openCapture = useCallback(() => {
-    sheetInput.current?.focus();
-    setCapture(true);
-  }, []);
 
   useEffect(() => setItem(null), [loc.pathname]);
 
@@ -88,15 +89,10 @@ function Shell() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPalette((p) => !p);
-      } else if (!typing && !e.metaKey && !e.ctrlKey && e.key.toLowerCase() === 'n') {
-        const bar = document.querySelector<HTMLInputElement>('.capture input');
-        if (bar) {
-          e.preventDefault();
-          bar.focus();
-        } else {
-          e.preventDefault();
-          setPalette(true);
-        }
+      } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        setKind('task');
+        setCapture(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -120,8 +116,13 @@ function Shell() {
             <span className="mark">
               <Icon name="today" size={16} />
             </span>
-            Personal OS
+            <span className="brand-name">Personal OS</span>
           </div>
+          <button className="new-btn" onClick={() => openCapture('task')}>
+            <Icon name="plus" size={16} stroke={2} />
+            <span style={{ flex: 1 }}>New</span>
+            <kbd>N</kbd>
+          </button>
           {NAV.map((n) => {
             const c = n.count ? counts?.[n.count] : 0;
             return (
@@ -151,7 +152,9 @@ function Shell() {
             <Route path="/review" element={<ReviewPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/:area" element={<AreaPage />} />
-            <Route path="/projects/:id" element={<ProjectPage />} />
+            <Route path="/t/:id" element={<TaskPage />} />
+            <Route path="/projects/:id" element={<OldProjectLink />} />
+            <Route path="/numbers" element={<NumbersPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/new" element={<NewNotePage />} />
             <Route path="/notes/:id" element={<NotePage />} />
@@ -168,8 +171,8 @@ function Shell() {
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/tasks" icon="tasks" label="Tasks" active={isActive('/tasks') || isActive('/projects') || isActive('/inbox') || isActive('/review')} />
-          <button className="tab-add" aria-label="Capture" onClick={openCapture}>
+          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/numbers', '/inbox', '/review'].some(isActive)} />
+          <button className="tab-add" aria-label="Add a task, note, meeting, or jot" onClick={() => openCapture('task')}>
             <Icon name="plus" size={22} stroke={2} />
           </button>
           <Tab to="/notes" icon="notes" label="Notes" active={isActive('/notes') || isActive('/daily')} />
@@ -183,11 +186,17 @@ function Shell() {
         </nav>
       </div>
 
-      <CaptureSheet ref={sheetInput} open={capture} onClose={() => setCapture(false)} />
+      <CaptureSheet ref={sheetInput} open={mobile && capture} kind={kind} setKind={setKind} onClose={() => setCapture(false)} />
+      {!mobile && capture && <CaptureModal kind={kind} setKind={setKind} onClose={() => setCapture(false)} />}
       {palette && <Palette onClose={() => setPalette(false)} />}
-      {item && item.type === 'task' && <TaskDrawer task={item as TaskItem} onClose={() => setItem(null)} />}
+      {item && <TaskDrawer task={item as TaskItem} onClose={() => setItem(null)} />}
     </UIProvider>
   );
+}
+
+function OldProjectLink() {
+  const { id } = useParams();
+  return <Navigate to={`/t/${id}`} replace />;
 }
 
 function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; label: string; active: boolean; dot?: boolean }) {
@@ -204,6 +213,7 @@ function MorePage({ counts }: { counts?: { inbox: number; review: number } }) {
   const items: { to: string; label: string; icon: IconName; n?: number }[] = [
     { to: '/inbox', label: 'Inbox', icon: 'inbox', n: counts?.inbox },
     { to: '/review', label: 'Review', icon: 'review', n: counts?.review },
+    { to: '/numbers', label: 'A-numbers', icon: 'hash' },
     { to: '/people', label: 'People', icon: 'people' },
     { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
     { to: '/settings', label: 'Settings', icon: 'settings' },

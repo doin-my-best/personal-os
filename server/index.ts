@@ -4,6 +4,7 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import { auth, requireAuth } from './auth.js';
 import { db } from './db/client.js';
@@ -12,6 +13,7 @@ import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
+import { numberWorkTasks } from './lib/numbering.js';
 import { getSetting, setSetting } from './lib/settings.js';
 
 async function seed() {
@@ -40,6 +42,7 @@ export const app = new Hono();
 
 app.onError((err, c) => {
   if (err instanceof ZodError) return c.json({ error: err.issues.map((i) => i.message).join('; ') }, 400);
+  if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
   console.error(err);
   return c.json({ error: 'Something went wrong' }, 500);
 });
@@ -74,6 +77,7 @@ if (existsSync(dist)) {
 }
 
 await seed();
+await numberWorkTasks(db);
 
 if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));

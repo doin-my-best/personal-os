@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
-import { CaptureBar } from '../components/Capture';
 import { Icon } from '../components/Icon';
 import { AddTask, ItemList } from '../components/Items';
+import { MarkdownView } from '../components/Markdown';
 import { useIsMobile } from '../ui';
 
 export function TodayPage() {
@@ -20,35 +20,26 @@ export function TodayPage() {
           <p className="eyebrow">{date.toLocaleDateString(undefined, { weekday: 'long' })}</p>
           <h1 className="title">{date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</h1>
         </div>
-        {mobile ? (
-          !!data?.counts.review && (
-            <Link to="/review" className="btn" style={{ borderRadius: 22 }}>
-              Review <span className="faint">{data.counts.review}</span>
-            </Link>
-          )
-        ) : (
-          <CaptureBar />
+        {!!data?.counts.review && (
+          <Link to="/review" className="review-pill">
+            Review <span>{data.counts.review}</span>
+          </Link>
         )}
       </header>
 
       <div className="today-grid">
         <div className="today-main">
-          <section className="section">
+          <section className="section panel">
             <h2 className="h2">
               Today <span className="count">{data?.items.length ?? ''}</span>
             </h2>
             {data && <ItemList items={data.items} showDate={false} />}
             {data && !data.items.length && <p className="empty">Nothing on today yet.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add to today" />
-            {!mobile && !!data?.counts.review && (
-              <Link to="/review" className="add-row" style={{ color: 'var(--accent-ink)' }}>
-                <Icon name="review" size={18} /> {data.counts.review} to review
-              </Link>
-            )}
           </section>
 
           {!!data?.waiting.length && (
-            <section className="section">
+            <section className="section panel">
               <h2 className="h2">
                 Waiting <span className="count">{data.waiting.length}</span>
               </h2>
@@ -57,8 +48,8 @@ export function TodayPage() {
           )}
 
           {!!data?.done.length && (
-            <section className="section">
-              <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} style={{ color: 'var(--text-2)' }}>
+            <section className="section panel">
+              <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
                 Done today <span className="count">{data.done.length}</span>
                 <Icon name="chevron" size={14} className={showDone ? 'rot' : ''} />
               </button>
@@ -81,7 +72,7 @@ function Habits({ habits, date }: { habits: Habit[]; date: string }) {
   if (!habits.length) return null;
   const log = (h: Habit, value: number) => act({ path: `/api/habits/${h.id}/log`, method: 'PUT', body: { date, value: Math.max(0, value) } });
   return (
-    <section className="section">
+    <section className="section panel">
       <h2 className="h2" style={{ marginBottom: 10 }}>
         Habits
       </h2>
@@ -130,7 +121,7 @@ function Jot({ body, date }: { body: string; date: string }) {
     .filter((l) => l.startsWith('- '))
     .map((l) => l.slice(2));
   return (
-    <section className="section">
+    <section className="section panel">
       <h2 className="h2" style={{ marginBottom: 10 }}>
         Jot
         <span className="grow" />
@@ -142,7 +133,9 @@ function Jot({ body, date }: { body: string; date: string }) {
         {!!lines.length && (
           <ul>
             {lines.map((l, i) => (
-              <li key={i}>{l}</li>
+              <li key={i}>
+                <MarkdownView body={l} inline />
+              </li>
             ))}
           </ul>
         )}
@@ -243,12 +236,7 @@ function UpNext({ meetings }: { meetings: Meeting[] }) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const upcoming = meetings.filter((m) => (toMin(m.endTime) ?? (toMin(m.startTime) ?? 0) + 30) > nowMin);
   const next = upcoming[0];
-  if (!next)
-    return (
-      <button className="btn ghost sm" onClick={() => nav('/notes/new?kind=meeting')} style={{ alignSelf: 'flex-start' }}>
-        <Icon name="plus" size={14} /> Meeting
-      </button>
-    );
+  if (!next) return null;
   return (
     <Link to={`/notes/${next.id}`} className="up-next">
       <span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

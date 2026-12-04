@@ -3,12 +3,13 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
-import { habitLogs, habits, listItems, lists, notes, people, projects, tasks } from '../db/schema.js';
+import { AREAS, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
 import { parseCapture } from '../lib/capture.js';
 import { clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
 import { syncVault, vaultStatus } from '../export/vault.js';
+import { createTask } from './items.js';
 import { appendJot } from './notes.js';
 
 export const misc = new Hono();
@@ -121,18 +122,13 @@ misc.get('/search', requireAuth, async (c) => {
   const q = (c.req.query('q') ?? '').trim();
   if (!q) return c.json([]);
   const like = `%${q}%`;
-  const [p, t, n, ppl, li] = await Promise.all([
+  const [t, n, ppl, li] = await Promise.all([
     db
-      .select()
-      .from(projects)
-      .where(sql`(${projects.title} ilike ${like} or ${projects.number} ilike ${like})`)
-      .orderBy(asc(projects.status))
-      .limit(8),
-    db
-      .select({ id: tasks.id, title: tasks.title, status: tasks.status, projectId: tasks.projectId, area: tasks.area })
+      .select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId })
       .from(tasks)
-      .where(and(ilike(tasks.title, like), inArray(tasks.status, ['open', 'waiting', 'someday'])))
-      .limit(8),
+      .where(and(sql`(${tasks.title} ilike ${like} or ${tasks.number} ilike ${like})`, inArray(tasks.status, ['open', 'waiting', 'someday', 'done'])))
+      .orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt))
+      .limit(10),
     db
       .select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date })
       .from(notes)
@@ -148,8 +144,12 @@ misc.get('/search', requireAuth, async (c) => {
       .limit(6),
   ]);
   return c.json([
-    ...p.map((x) => ({ type: 'project', id: x.id, title: x.number ? `${x.number} ${x.title}` : x.title, sub: x.area, done: x.status === 'done' })),
-    ...t.map((x) => ({ type: 'task', id: x.id, title: x.title, sub: x.area ?? 'task', projectId: x.projectId })),
+    ...t.map((x) => ({
+      type: 'task',
+      id: x.id,
+      title: x.number ? `${x.number} ${x.title}` : x.title,
+      sub: x.status === 'done' ? 'done' : x.parentId ? 'sub-task' : (x.area ?? 'inbox'),
+    })),
     ...n.map((x) => ({ type: 'note', id: x.id, title: x.title || x.date || 'Untitled', sub: x.kind })),
     ...ppl.map((x) => ({ type: 'person', id: x.id, title: x.name, sub: x.kind })),
     ...li.map((x) => ({ type: 'listItem', id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section })),
@@ -165,13 +165,38 @@ misc.get('/resolve', requireAuth, async (c) => {
 
 misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
   const body = z
-    .object({ text: z.string().trim().min(1).max(5000), date: z.string().optional(), jot: z.boolean().optional() })
+    .object({
+      text: z.string().trim().min(1).max(5000),
+      kind: z.enum(['task', 'note', 'meeting', 'jot']).optional(),
+      date: z.string().optional(),
+      jot: z.boolean().optional(),
+      area: z.enum(AREAS).nullable().optional(),
+      dueDate: z.string().refine(isDate).nullable().optional(),
+      parentId: z.string().uuid().nullable().optional(),
+      meetingDate: z.string().refine(isDate).optional(),
+      startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+      endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+    })
     .parse(await c.req.json());
-  const today = clientDate(body.date);
-  if (body.jot) {
+  const today = clientDate(body.date ?? c.req.query('date'));
+  const kind = body.jot ? 'jot' : body.kind;
+
+  if (kind === 'jot') {
     await appendJot(today, body.text);
     return c.json({ kind: 'jot', date: today }, 201);
   }
+  if (kind === 'note' || kind === 'meeting') {
+    const [row] = await db
+      .insert(notes)
+      .values(
+        kind === 'meeting'
+          ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null }
+          : { kind, title: body.text, body: '' },
+      )
+      .returning();
+    return c.json({ kind, note: row }, 201);
+  }
+
   const parsed = parseCapture(body.text, today);
   if (parsed.kind === 'list') {
     let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ['hobbies', 'home'])));
@@ -183,11 +208,17 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
     const [row] = await db.insert(notes).values({ kind: 'note', title: parsed.title, body: '' }).returning();
     return c.json({ kind: 'note', note: row }, 201);
   }
-  const [row] = await db
-    .insert(tasks)
-    .values({ title: parsed.title, area: parsed.area, dueDate: parsed.dueDate, flagged: parsed.flagged })
-    .returning();
-  return c.json({ kind: 'task', task: row }, 201);
+  const task = await createTask(
+    {
+      title: parsed.title,
+      parentId: body.parentId ?? null,
+      area: body.area !== undefined ? body.area : parsed.area,
+      dueDate: body.dueDate !== undefined ? body.dueDate : parsed.dueDate,
+      flagged: parsed.flagged,
+    },
+    today,
+  );
+  return c.json({ kind: 'task', task }, 201);
 });
 
 /* ---------- Settings and markdown mirror ---------- */

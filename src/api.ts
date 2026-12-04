@@ -8,32 +8,27 @@ export type Status = 'open' | 'waiting' | 'someday' | 'done' | 'dropped';
 export type TaskItem = {
   type: 'task';
   id: string;
-  title: string;
-  status: Status;
-  dueDate: string | null;
-  flagged: boolean;
-  area: Area | null;
-  projectId: string | null;
-  projectNumber: string | null;
-  projectTitle: string | null;
-  recurrence: string | null;
-  body: string;
-  completedAt: string | null;
-};
-export type ProjectItem = {
-  type: 'project';
-  id: string;
   number: string | null;
   title: string;
   status: Status;
   dueDate: string | null;
   flagged: boolean;
-  area: Area;
+  area: Area | null;
+  parentId: string | null;
+  parentNumber: string | null;
+  parentTitle: string | null;
+  subOpen: number;
+  subTotal: number;
+  recurrence: string | null;
   body: string;
-  openTasks?: number;
   completedAt: string | null;
 };
-export type Item = TaskItem | ProjectItem;
+export type Item = TaskItem;
+export type TaskRef = { id: string; number: string | null; title: string; area: Area | null };
+export type NoteRef = { id: string; kind: string; title: string; date: string | null; startTime: string | null };
+export type TaskDetailData = { task: TaskItem; subtasks: TaskItem[]; notes: NoteRef[] };
+
+export const taskLabel = (t: { number: string | null; title: string }) => (t.number ? `${t.number} ${t.title}` : t.title);
 
 export type Habit = {
   id: string;
@@ -52,7 +47,7 @@ export type Meeting = {
   date: string;
   startTime: string | null;
   endTime: string | null;
-  projectId: string | null;
+  taskId: string | null;
   people: { id: string; name: string }[];
 };
 
@@ -156,8 +151,8 @@ export function useAct() {
   return m.mutateAsync;
 }
 
-export const patchItem = (item: Pick<Item, 'type' | 'id'>, body: Record<string, unknown>) => ({
-  path: `/api/${item.type === 'project' ? 'projects' : 'tasks'}/${item.id}`,
+export const patchItem = (item: Pick<Item, 'id'>, body: Record<string, unknown>) => ({
+  path: `/api/tasks/${item.id}`,
   method: 'PATCH',
   body,
 });

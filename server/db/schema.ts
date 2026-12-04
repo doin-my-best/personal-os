@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   date,
   index,
@@ -28,32 +29,18 @@ const stamps = {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 };
 
-/** Work projects get an A-number (A + two-digit year + four-digit count). Other areas never do. */
-export const projects = pgTable(
-  'projects',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    number: text('number').unique(),
-    title: text('title').notNull(),
-    area: areaEnum('area').notNull().default('work'),
-    status: statusEnum('status').notNull().default('open'),
-    dueDate: date('due_date', { mode: 'string' }),
-    flagged: boolean('flagged').notNull().default(false),
-    body: text('body').notNull().default(''),
-    sort: integer('sort').notNull().default(0),
-    completedAt: timestamp('completed_at', { withTimezone: true }),
-    ...stamps,
-  },
-  (t) => [index('projects_status_due').on(t.status, t.dueDate)],
-);
-
-/** A task with no area and no project is in the Inbox. */
+/**
+ * Everything is a task. A task can have sub-tasks (one level, via parentId).
+ * Top-level work tasks get an A-number (A + two-digit year + four-digit count); sub-tasks and other areas don't.
+ * A top-level task with no area is in the Inbox. Sub-tasks take their area from their parent.
+ */
 export const tasks = pgTable(
   'tasks',
   {
     id: uuid('id').primaryKey().defaultRandom(),
+    number: text('number').unique(),
     title: text('title').notNull(),
-    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    parentId: uuid('parent_id').references((): AnyPgColumn => tasks.id, { onDelete: 'cascade' }),
     area: areaEnum('area'),
     status: statusEnum('status').notNull().default('open'),
     dueDate: date('due_date', { mode: 'string' }),
@@ -64,7 +51,7 @@ export const tasks = pgTable(
     completedAt: timestamp('completed_at', { withTimezone: true }),
     ...stamps,
   },
-  (t) => [index('tasks_status_due').on(t.status, t.dueDate), index('tasks_project').on(t.projectId)],
+  (t) => [index('tasks_status_due').on(t.status, t.dueDate), index('tasks_parent').on(t.parentId)],
 );
 
 export const counters = pgTable('counters', {
@@ -83,7 +70,7 @@ export const notes = pgTable(
     date: date('date', { mode: 'string' }),
     startTime: text('start_time'),
     endTime: text('end_time'),
-    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'set null' }),
     area: areaEnum('area'),
     ...stamps,
   },
@@ -114,7 +101,7 @@ export const meetingPeople = pgTable(
   (t) => [primaryKey({ columns: [t.noteId, t.personId] })],
 );
 
-/** [[wikilinks]] found in a note's body, resolved to projects, people, or notes. */
+/** [[wikilinks]] found in a note's body, resolved to tasks, people, or notes. */
 export const links = pgTable(
   'links',
   {

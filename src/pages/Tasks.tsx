@@ -1,25 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import {
-  AREAS,
-  AREA_LABEL,
-  type Area,
-  type Item,
-  type ProjectItem,
-  type Status,
-  type TaskItem,
-  addDays,
-  friendlyDate,
-  nextWeekday,
-  patchItem,
-  today,
-  useAct,
-  useApi,
-} from '../api';
-import { DateButtons } from '../components/ItemDrawer';
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AREAS, AREA_LABEL, type Area, type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
+import { NumberEditor, TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
 import { AddTask, Check, ItemList, TitleText } from '../components/Items';
-import { MarkdownEditor } from '../components/Markdown';
 import { useUI } from '../ui';
 import { ListCard, type ListT } from './Hobbies';
 
@@ -54,28 +38,31 @@ export function ReviewPage() {
   return (
     <div className="page narrow">
       <header className="page-head">
-        <div>
-          <h1 className="title">Review</h1>
-        </div>
+        <h1 className="title">Review</h1>
         {!!data?.length && <span className="muted">{data.length} to sort</span>}
       </header>
       {data && !data.length && <p className="empty">All clear. Nothing is past its date.</p>}
       <ul className="rows">
         {(data ?? []).map((item) => (
-          <li key={`${item.type}-${item.id}`} style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <li key={item.id} style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <Check square={item.type === 'project'} onClick={() => move(item, { status: 'done' }, 'Done')} label={`Complete ${item.title}`} />
-              <div style={{ minWidth: 0 }}>
+              <Check onClick={() => move(item, { status: 'done' }, 'Done')} label={`Complete ${item.title}`} />
+              <button style={{ minWidth: 0, textAlign: 'left' }} onClick={() => ui.openItem(item)}>
                 <div>
-                  {item.type === 'project' && item.number && <span className="chip" style={{ marginRight: 8 }}>{item.number}</span>}
+                  {item.number && <span className="chip num">{item.number}</span>}
                   <TitleText text={item.title} />
                 </div>
                 <div className="subline" style={{ marginTop: 2 }}>
                   <span className="when late">Was {friendlyDate(item.dueDate)}</span>
-                  {item.type === 'task' && item.projectTitle && <span className="chip">{item.projectNumber ?? item.projectTitle}</span>}
-                  {item.area && <span>{AREA_LABEL[item.area]}</span>}
+                  {item.parentId && (
+                    <span className="chip">
+                      <Icon name="corner" size={11} stroke={2} />
+                      {item.parentNumber ?? item.parentTitle}
+                    </span>
+                  )}
+                  {item.area && !item.parentId && <span>{AREA_LABEL[item.area]}</span>}
                 </div>
-              </div>
+              </button>
             </div>
             <div className="field-row" style={{ paddingLeft: 32 }}>
               <button className="btn sm" onClick={() => move(item, { dueDate: t })}>
@@ -113,10 +100,10 @@ export function ReviewPage() {
 /* ---------- Tasks overview ---------- */
 
 export function TasksPage() {
-  const { data: areas } = useApi<{ area: Area; openTasks: number; projects: number }[]>('/api/areas');
+  const { data: areas } = useApi<{ area: Area; open: number }[]>('/api/areas');
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
-  const [params, setParams] = useSearchParams();
-  const creating = params.get('new') === 'project';
+  const { data: nums } = useApi<{ next: string; items: TaskItem[] }>('/api/numbers');
+  const ui = useUI();
 
   const groups = new Map<string, Item[]>();
   for (const i of upcoming ?? []) groups.set(i.dueDate!, [...(groups.get(i.dueDate!) ?? []), i]);
@@ -125,23 +112,24 @@ export function TasksPage() {
     <div className="page">
       <header className="page-head">
         <h1 className="title">Tasks</h1>
-        <button className="btn" onClick={() => setParams({ new: 'project' })}>
-          <Icon name="plus" size={16} /> New project
+        <button className="btn" onClick={() => ui.openCapture('task')}>
+          <Icon name="plus" size={16} /> New task
         </button>
       </header>
-      {creating && <NewProject onDone={() => setParams({})} />}
       <div className="grid-cards tight">
         {AREAS.map((a) => {
-          const s = areas?.find((x) => x.area === a);
+          const n = areas?.find((x) => x.area === a)?.open;
           return (
             <Link key={a} to={`/tasks/${a}`} className="area-card">
-              <span style={{ fontWeight: 600, fontSize: 15 }}>{AREA_LABEL[a]}</span>
-              <span className="small muted">
-                {s ? `${s.projects} ${s.projects === 1 ? 'project' : 'projects'} · ${s.openTasks} ${s.openTasks === 1 ? 'task' : 'tasks'}` : ' '}
-              </span>
+              <span className="area-name">{AREA_LABEL[a]}</span>
+              <span className="small muted">{n === undefined ? ' ' : `${n} open`}</span>
             </Link>
           );
         })}
+        <Link to="/numbers" className="area-card">
+          <span className="area-name">A-numbers</span>
+          <span className="small muted">{nums ? `Next ${nums.next}` : ' '}</span>
+        </Link>
       </div>
       <section className="section">
         <h2 className="h2">Upcoming</h2>
@@ -159,89 +147,54 @@ export function TasksPage() {
   );
 }
 
-export function NewProject({ area: fixedArea, onDone }: { area?: Area; onDone: () => void }) {
-  const act = useAct();
-  const nav = useNavigate();
-  const [title, setTitle] = useState('');
-  const [area, setArea] = useState<Area>(fixedArea ?? 'work');
-  const [due, setDue] = useState<string | null>(null);
-  return (
-    <form
-      className="card"
-      style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!title.trim()) return;
-        const p = await act({ path: '/api/projects', body: { title: title.trim(), area, dueDate: due } });
-        onDone();
-        nav(`/projects/${p.id}`);
-      }}
-    >
-      <input className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Project name" aria-label="Project name" />
-      {!fixedArea && (
-        <div className="seg" role="group" aria-label="Area">
-          {AREAS.map((a) => (
-            <button key={a} type="button" className={area === a ? 'on' : ''} onClick={() => setArea(a)}>
-              {AREA_LABEL[a]}
-            </button>
-          ))}
-        </div>
-      )}
-      <DateButtons value={due} onChange={setDue} />
-      <div className="field-row">
-        <button className="btn primary" type="submit">
-          Create{area === 'work' ? ' with next A-number' : ''}
-        </button>
-        <button className="btn ghost" type="button" onClick={onDone}>
-          Cancel
-        </button>
-      </div>
-    </form>
-  );
-}
-
 /* ---------- Area ---------- */
 
 export function AreaPage() {
   const area = useParams().area as Area;
-  const { data } = useApi<{ projects: ProjectItem[]; tasks: TaskItem[]; done: Item[] }>(`/api/areas/${area}`);
+  const { data } = useApi<{ tasks: TaskItem[]; done: TaskItem[] }>(`/api/areas/${area}`);
   const { data: homeLists } = useApi<ListT[]>(area === 'home' ? '/api/lists?section=home' : null);
-  const [creating, setCreating] = useState(false);
   const [showDone, setShowDone] = useState(false);
   if (!AREAS.includes(area)) return null;
+  const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
+  const waiting = (data?.tasks ?? []).filter((t) => t.status === 'waiting');
+  const someday = (data?.tasks ?? []).filter((t) => t.status === 'someday');
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <div>
-          <Link to="/tasks" className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <Icon name="back" size={14} /> Tasks
-          </Link>
-          <h1 className="title">{AREA_LABEL[area]}</h1>
-        </div>
-        <button className="btn" onClick={() => setCreating(true)}>
-          <Icon name="plus" size={16} /> New project
-        </button>
+      <header>
+        <Link to="/tasks" className="eyebrow back">
+          <Icon name="back" size={14} /> Tasks
+        </Link>
+        <h1 className="title">{AREA_LABEL[area]}</h1>
       </header>
-      {creating && <NewProject area={area} onDone={() => setCreating(false)} />}
-      {!!data?.projects.length && (
+      <section className="section">
+        <h2 className="h2">
+          Open <span className="count">{open.length || ''}</span>
+        </h2>
+        {data && <ItemList items={open} showArea={false} />}
+        <AddTask defaults={{ area }} placeholder="Add a task" />
+      </section>
+      {waiting.length > 0 && (
         <section className="section">
           <h2 className="h2">
-            Projects <span className="count">{data.projects.length}</span>
+            Waiting <span className="count">{waiting.length}</span>
           </h2>
-          <ItemList items={data.projects} showArea={false} />
+          <ItemList items={waiting} showArea={false} />
         </section>
       )}
-      <section className="section">
-        <h2 className="h2">Tasks</h2>
-        {data && <ItemList items={data.tasks} showArea={false} />}
-        <AddTask defaults={{ area }} />
-      </section>
+      {someday.length > 0 && (
+        <section className="section">
+          <h2 className="h2">
+            Someday <span className="count">{someday.length}</span>
+          </h2>
+          <ItemList items={someday} showArea={false} />
+        </section>
+      )}
       {(homeLists ?? []).map((l) => (
         <ListCard key={l.id} list={l} />
       ))}
       {!!data?.done.length && (
         <section className="section">
-          <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone} style={{ color: 'var(--text-2)' }}>
+          <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
             Done <span className="count">{data.done.length}</span>
           </button>
           {showDone && <ItemList items={data.done} showArea={false} />}
@@ -251,125 +204,99 @@ export function AreaPage() {
   );
 }
 
-/* ---------- Project ---------- */
+/* ---------- One task as a page (for links and search) ---------- */
 
-type ProjectDetail = {
-  project: ProjectItem;
-  tasks: TaskItem[];
-  notes: { id: string; kind: string; title: string; date: string | null; startTime: string | null }[];
-};
-
-export function ProjectPage() {
+export function TaskPage() {
   const { id } = useParams();
-  const { data } = useApi<ProjectDetail>(`/api/projects/${id}`);
+  return (
+    <div className="page narrow">
+      <TaskDetail key={id} id={id!} asPage />
+    </div>
+  );
+}
+
+/* ---------- A-numbers ---------- */
+
+export function NumbersPage() {
+  const { data } = useApi<{ next: string; items: TaskItem[] }>('/api/numbers');
   const act = useAct();
   const ui = useUI();
-  const nav = useNavigate();
-  const [title, setTitle] = useState('');
-  const p = data?.project;
-  useEffect(() => setTitle(p?.title ?? ''), [p?.title]);
-  if (!p) return null;
-  const save = (body: Record<string, unknown>) => act({ path: `/api/projects/${p.id}`, method: 'PATCH', body });
-  const setStatus = async (s: Status, msg?: string) => {
-    await save({ status: s });
-    if (msg) ui.toast(msg);
-  };
-  const done = p.status === 'done';
+  const [q, setQ] = useState('');
+  const [editingNext, setEditingNext] = useState(false);
+  const [next, setNext] = useState('');
+  const list = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return (data?.items ?? []).filter((t) => !s || t.number!.toLowerCase().includes(s) || t.title.toLowerCase().includes(s));
+  }, [data, q]);
 
   return (
     <div className="page narrow">
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <Link to={`/tasks/${p.area}`} className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Icon name="back" size={14} /> {AREA_LABEL[p.area]}
+      <header>
+        <Link to="/tasks" className="eyebrow back">
+          <Icon name="back" size={14} /> Tasks
         </Link>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          {p.number && (
-            <span className="chip" style={{ fontSize: 14, padding: '3px 9px' }}>
-              {p.number}
-            </span>
-          )}
-          <input
-            className="title-input"
-            value={title}
-            aria-label="Project name"
-            onChange={(e) => setTitle(e.target.value)}
-            onBlur={() => title.trim() && title !== p.title && save({ title: title.trim() })}
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          />
-        </div>
-        <div className="field-row" style={{ marginTop: 6 }}>
-          <button className={`btn sm${done ? '' : ' primary'}`} onClick={() => setStatus(done ? 'open' : 'done', done ? 'Reopened' : 'Project done')}>
-            <Icon name="check" size={14} /> {done ? 'Reopen' : 'Mark done'}
-          </button>
-          <div className="seg" role="group" aria-label="Status">
-            {(['open', 'waiting', 'someday'] as Status[]).map((s) => (
-              <button key={s} className={p.status === s ? 'on' : ''} onClick={() => setStatus(s)}>
-                {s === 'open' ? 'Active' : s === 'waiting' ? 'Waiting' : 'Someday'}
-              </button>
-            ))}
-          </div>
-          <button className={`btn sm${p.flagged ? ' primary' : ''}`} onClick={() => save({ flagged: !p.flagged })} aria-pressed={p.flagged}>
-            <Icon name="flag" size={14} /> Priority
-          </button>
-        </div>
+        <h1 className="title">A-numbers</h1>
       </header>
 
-      <div className="field">
-        <span className="label">Due</span>
-        <DateButtons value={p.dueDate} onChange={(d) => save({ dueDate: d })} />
+      <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
+        <div style={{ flex: 1, minWidth: 160 }}>
+          <p className="eyebrow">Next number</p>
+          {!editingNext ? (
+            <p style={{ fontSize: 22, fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{data?.next ?? ' '}</p>
+          ) : (
+            <form
+              className="field-row"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                try {
+                  await act({ path: '/api/numbers/next', method: 'PUT', body: { next } });
+                  setEditingNext(false);
+                  ui.toast('Next number updated');
+                } catch (err) {
+                  ui.toast((err as Error).message);
+                }
+              }}
+            >
+              <input className="input" style={{ width: 140 }} autoFocus value={next} onChange={(e) => setNext(e.target.value)} aria-label="Next number" />
+              <button className="btn sm primary" type="submit">
+                Save
+              </button>
+              <button className="btn sm ghost" type="button" onClick={() => setEditingNext(false)}>
+                Cancel
+              </button>
+            </form>
+          )}
+        </div>
+        {!editingNext && (
+          <button
+            className="btn sm"
+            onClick={() => {
+              setNext(data?.next ?? '');
+              setEditingNext(true);
+            }}
+          >
+            <Icon name="edit" size={14} /> Change
+          </button>
+        )}
       </div>
 
-      <section className="section">
-        <MarkdownEditor value={p.body} onSave={(body) => save({ body })} placeholder="Project notes" minHeight={120} />
-      </section>
+      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a number or title" aria-label="Find a number or title" />
 
-      <section className="section">
-        <h2 className="h2">
-          Tasks <span className="count">{data.tasks.filter((t) => t.status !== 'done').length || ''}</span>
-        </h2>
-        <ItemList items={data.tasks} showProject={false} showArea={false} />
-        <AddTask defaults={{ projectId: p.id }} />
-      </section>
-
-      <section className="section">
-        <h2 className="h2">
-          Notes and meetings
-          <span className="grow" />
-          <button className="btn ghost sm" onClick={() => nav(`/notes/new?projectId=${p.id}`)}>
-            <Icon name="plus" size={14} /> Note
-          </button>
-          <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&projectId=${p.id}`)}>
-            <Icon name="plus" size={14} /> Meeting
-          </button>
-        </h2>
-        {!data.notes.length && <p className="empty">Nothing linked yet. Mention [[{p.number ?? p.title}]] in any note to link it here.</p>}
-        <ul className="rows">
-          {data.notes.map((n) => (
-            <li key={n.id}>
-              <Link to={`/notes/${n.id}`} className="row">
-                <Icon name={n.kind === 'meeting' ? 'calendar' : 'notes'} size={16} />
-                <span className="row-title" style={{ flex: 1 }}>
-                  {n.title || n.date || 'Untitled'}
-                </span>
-                {n.date && <span className="small muted">{friendlyDate(n.date)}</span>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <div>
-        <button
-          className="btn ghost danger sm"
-          onClick={async () => {
-            if (!confirm(`Delete ${p.number ?? ''} ${p.title} and its tasks?`)) return;
-            await act({ path: `/api/projects/${p.id}`, method: 'DELETE' });
-            nav(`/tasks/${p.area}`);
-          }}
-        >
-          <Icon name="trash" size={14} /> Delete project
-        </button>
-      </div>
+      <ul className="rows">
+        {list.map((t) => (
+          <li key={t.id} className="row" style={{ alignItems: 'center' }}>
+            <NumberEditor task={t} compact />
+            <button className="row-main" onClick={() => ui.openItem(t)}>
+              <span className={`row-title${t.status === 'done' ? ' faint' : ''}`}>{t.title}</span>
+              <span className="subline">
+                {t.status !== 'open' && <span>{t.status === 'done' ? 'Done' : t.status === 'waiting' ? 'Waiting' : t.status === 'someday' ? 'Someday' : 'Dropped'}</span>}
+                {t.area && t.area !== 'work' && <span>{AREA_LABEL[t.area]}</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {data && !list.length && <p className="empty">{q ? 'No matches.' : 'No numbers yet. Add a work task and it gets the next one.'}</p>}
     </div>
   );
 }

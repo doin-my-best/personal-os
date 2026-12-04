@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { type ProjectItem, api, friendlyDate, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
+import { type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { MarkdownEditor, resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
@@ -13,16 +13,16 @@ export function NotesPage() {
   const [q, setQ] = useState('');
   const path = `/api/notes?kind=${kind}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`;
   const { data } = useApi<NoteRow[]>(path);
-  const nav = useNavigate();
+  const ui = useUI();
   return (
     <div className="page narrow">
       <header className="page-head">
         <h1 className="title">Notes</h1>
         <div className="field-row">
-          <button className="btn" onClick={() => nav('/notes/new?kind=meeting')}>
+          <button className="btn" onClick={() => ui.openCapture('meeting')}>
             <Icon name="calendar" size={16} /> Meeting
           </button>
-          <button className="btn primary" onClick={() => nav('/notes/new')}>
+          <button className="btn primary" onClick={() => ui.openCapture('note')}>
             <Icon name="plus" size={16} /> Note
           </button>
         </div>
@@ -68,7 +68,7 @@ export function NotesPage() {
   );
 }
 
-/** /notes/new?kind=meeting&projectId=…&date=… creates the note, then opens it. */
+/** /notes/new?kind=meeting&taskId=…&date=… creates the note, then opens it. */
 export function NewNotePage() {
   const [params] = useSearchParams();
   const nav = useNavigate();
@@ -86,7 +86,7 @@ export function NewNotePage() {
       body: {
         kind,
         title: '',
-        projectId: params.get('projectId') || null,
+        taskId: params.get('taskId') || null,
         ...(kind === 'meeting' ? { date: params.get('date') || today(), startTime: start, endTime: end } : {}),
         personIds: params.get('personId') ? [params.get('personId')] : undefined,
       },
@@ -96,9 +96,9 @@ export function NewNotePage() {
 }
 
 type NoteDetail = {
-  note: { id: string; kind: string; title: string; body: string; date: string | null; startTime: string | null; endTime: string | null; projectId: string | null };
+  note: { id: string; kind: string; title: string; body: string; date: string | null; startTime: string | null; endTime: string | null; taskId: string | null };
   people: { id: string; name: string }[];
-  project: ProjectItem | null;
+  task: { id: string; number: string | null; title: string } | null;
   backlinks: { id: string; kind: string; title: string; date: string | null }[];
 };
 
@@ -106,7 +106,7 @@ export function NotePage() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const { data } = useApi<NoteDetail>(`/api/notes/${id}`);
-  const projects = useApi<ProjectItem[]>('/api/projects');
+  const picker = useApi<TaskRef[]>('/api/tasks', ['task-picker']);
   const act = useAct();
   const nav = useNavigate();
   const ui = useUI();
@@ -145,20 +145,21 @@ export function NotePage() {
           <select
             className="select"
             style={{ width: 'auto', maxWidth: '100%' }}
-            value={n.projectId ?? ''}
-            onChange={(e) => save({ projectId: e.target.value || null })}
-            aria-label="Project"
+            value={n.taskId ?? ''}
+            onChange={(e) => save({ taskId: e.target.value || null })}
+            aria-label="Linked task"
           >
-            <option value="">No project</option>
-            {(projects.data ?? []).map((p) => (
+            <option value="">No linked task</option>
+            {data.task && !(picker.data ?? []).some((p) => p.id === data.task!.id) && <option value={data.task.id}>{taskLabel(data.task)}</option>}
+            {(picker.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
-                {p.number ? `${p.number} ${p.title}` : p.title}
+                {taskLabel(p)}
               </option>
             ))}
           </select>
-          {data.project && (
-            <Link to={`/projects/${data.project.id}`} className="btn ghost sm">
-              Open project <Icon name="chevron" size={14} />
+          {data.task && (
+            <Link to={`/t/${data.task.id}`} className="btn ghost sm">
+              Open task <Icon name="chevron" size={14} />
             </Link>
           )}
         </div>
@@ -168,7 +169,7 @@ export function NotePage() {
       <MarkdownEditor
         value={n.body}
         onSave={(body) => save({ body })}
-        placeholder={meeting ? 'Notes, decisions, follow-ups. Link with [[A260001]] or [[Name]].' : 'Write something. Link with [[A260001]] or [[Name]].'}
+        placeholder={meeting ? 'Notes, decisions, follow-ups' : 'Write something'}
         startEditing={params.get('fresh') === '1' && !!n.title}
         minHeight={260}
       />

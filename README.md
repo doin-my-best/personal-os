@@ -4,18 +4,19 @@ Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm 
 
 ## What's in Phase 1
 
-- **Today**: tasks and projects dated today, Waiting, habits, a jot box that becomes the day's daily note, and the day's meetings on a timeline (on iPhone, an "Up next" card).
+- **Today**: tasks dated today, Waiting, habits, a jot box that becomes the day's daily note, and the day's meetings on a timeline (on iPhone, an "Up next" card).
 - **Review**: anything whose date has passed lands here instead of piling up on Today. Move it to today, tomorrow, next week, a date, someday, or no date.
 - **Inbox**: anything captured without an area or project.
-- **Tasks**: five areas (Work, Home, Family, Health, Personal), projects, and an Upcoming list. Work projects get the next **A-number** automatically (A + two-digit year + four-digit count, restarting each January, e.g. A260001). Tasks are never numbered; they show the project they belong to. E- and M-numbers typed into a title show as tags.
-- **Notes**: notes, meeting notes (date, time, people, project), and daily notes. Link anything with `[[A260001]]`, `[[Project name]]`, `[[Person]]`, or `[[Note title]]`; linked pages list their backlinks.
+- **Tasks**: everything is a task, and any task can have sub-tasks. Five areas (Work, Home, Family, Health, Personal) and an Upcoming list. Top-level work tasks get the next **A-number** automatically (A + two-digit year + four-digit count, restarting each January, e.g. A260001); sub-tasks and personal tasks don't, and a sub-task shows which task it belongs to. E- and M-numbers typed into a title show as tags.
+- **A-numbers**: a register of every number, with the next number shown and editable. Click any number to change or remove it.
+- **Notes**: notes, meeting notes (date, time, people, linked task), and daily notes, written in markdown with a formatting toolbar. Checklist boxes can be ticked without editing. Link anything with `[[A260001]]`, `[[Task name]]`, `[[Person]]`, or `[[Note title]]`; linked pages list their backlinks.
 - **People**: work and personal; meetings and mentions; gift ideas per person.
 - **Hobbies**: Watch, Read, Listen, Play, Games (and any list you add). Groceries live under Home.
 - **Settings**: accent color, light/dark, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
 
-### Quick capture
+### Adding things
 
-Press **N** (desktop) or the **+** button (iPhone). Shorthand:
+Press **N** or **New** (desktop) or the **+** button (iPhone), then pick **Task**, **Note**, **Meeting**, or **Jot**. Tasks can take an area and a day; meetings take a date and time; jots go to today's daily note. In Task, this shorthand also works:
 
 | You type | It becomes |
 |---|---|
@@ -40,7 +41,7 @@ To add another device: **Settings → Add a passkey for another device** while s
 
 ## The markdown copy (optional, recommended)
 
-Everything is mirrored to a separate private GitHub repo as Obsidian-friendly markdown (Projects/, Tasks/, Notes/, Meetings/, Daily/, People/, Lists/, Habits/), about a minute after changes and hourly. Files you add outside those folders are left alone.
+Everything is mirrored to a separate private GitHub repo as Obsidian-friendly markdown (Tasks/, Notes/, Meetings/, Daily/, People/, Lists/, Habits/), about a minute after changes and hourly. Files you add outside those folders are left alone.
 
 1. Create an empty private repo, e.g. `doin-my-best/personal-os-vault`.
 2. GitHub → Settings → Developer settings → **Fine-grained tokens** → new token with access to only that repo and **Contents: Read and write**.

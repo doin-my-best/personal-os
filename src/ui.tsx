@@ -1,10 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Item } from './api';
+import type { CaptureKind } from './components/Capture';
 
 type UI = {
   toast: (msg: string) => void;
   openItem: (item: Item) => void;
-  openCapture: () => void;
+  openCapture: (kind?: CaptureKind) => void;
   openPalette: () => void;
 };
 
@@ -19,7 +20,7 @@ export function UIProvider({
 }: {
   children: ReactNode;
   onOpenItem: (i: Item) => void;
-  onOpenCapture: () => void;
+  onOpenCapture: (kind?: CaptureKind) => void;
   onOpenPalette: () => void;
 }) {
   const [msg, setMsg] = useState<string | null>(null);

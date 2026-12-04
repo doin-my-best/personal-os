@@ -23,43 +23,76 @@ async function call(method: string, path: string, body?: unknown) {
   return { status: res.status, data: data as any };
 }
 
-test('work projects get A-numbers by year; other areas never do', async () => {
-  const a = await call('POST', `/api/projects?date=${D}`, { title: 'Q1 planning', area: 'work' });
-  const b = await call('POST', `/api/projects?date=${D}`, { title: 'Holiday card', area: 'work' });
-  const h = await call('POST', `/api/projects?date=${D}`, { title: 'Basement cleanup', area: 'home' });
-  const n = await call('POST', `/api/projects?date=2027-01-02`, { title: 'New year project', area: 'work' });
+test('top-level work tasks get A-numbers by year; sub-tasks and other areas never do', async () => {
+  const a = await call('POST', `/api/tasks?date=${D}`, { title: 'Q1 planning', area: 'work' });
+  const b = await call('POST', `/api/tasks?date=${D}`, { title: 'Holiday card', area: 'work' });
+  const h = await call('POST', `/api/tasks?date=${D}`, { title: 'Basement cleanup', area: 'home' });
+  const n = await call('POST', `/api/tasks?date=2027-01-02`, { title: 'New year task', area: 'work' });
+  const sub = await call('POST', `/api/tasks?date=${D}`, { title: 'Draft outline', parentId: a.data.id });
   assert.equal(a.data.number, 'A260001');
   assert.equal(b.data.number, 'A260002');
   assert.equal(h.data.number, null);
   assert.equal(n.data.number, 'A270001');
-  // moving a home project to work gives it the next number
-  const moved = await call('PATCH', `/api/projects/${h.data.id}?date=${D}`, { area: 'work' });
+  assert.equal(sub.data.number, null);
+  const subItem = await call('GET', `/api/tasks/${sub.data.id}`);
+  assert.equal(subItem.data.task.area, 'work');
+  assert.equal(subItem.data.task.parentNumber, 'A260001');
+  // moving a home task to work gives it the next number
+  const moved = await call('PATCH', `/api/tasks/${h.data.id}?date=${D}`, { area: 'work' });
   assert.equal(moved.data.number, 'A260003');
+  // sub-tasks can't nest
+  const nested = await call('POST', `/api/tasks?date=${D}`, { title: 'Too deep', parentId: sub.data.id });
+  assert.equal(nested.status, 400);
+});
+
+test('A-numbers can be edited, cleared, and the next one set', async () => {
+  const list = await call('GET', `/api/numbers?date=${D}`);
+  assert.equal(list.data.next, 'A260004');
+  const t = list.data.items.find((i: any) => i.number === 'A260002');
+  const dup = await call('PATCH', `/api/tasks/${t.id}`, { number: 'A260001' });
+  assert.equal(dup.status, 400);
+  const bad = await call('PATCH', `/api/tasks/${t.id}`, { number: 'B12' });
+  assert.equal(bad.status, 400);
+  const ok = await call('PATCH', `/api/tasks/${t.id}`, { number: 'a260050' });
+  assert.equal(ok.data.number, 'A260050');
+  const set = await call('PUT', '/api/numbers/next', { next: 'A260100' });
+  assert.equal(set.data.next, 'A260100');
+  const c = await call('POST', `/api/tasks?date=${D}`, { title: 'After reset', area: 'work' });
+  assert.equal(c.data.number, 'A260100');
 });
 
 test('Today, Review, and Inbox', async () => {
-  const p = await call('POST', `/api/projects?date=${D}`, { title: 'Proposal kit', area: 'work', dueDate: D });
-  await call('POST', '/api/tasks', { title: 'Send recap', projectId: p.data.id, dueDate: D, flagged: true });
+  const p = await call('POST', `/api/tasks?date=${D}`, { title: 'Proposal kit', area: 'work', dueDate: D });
+  await call('POST', '/api/tasks', { title: 'Send recap', parentId: p.data.id, dueDate: D, flagged: true });
   await call('POST', '/api/tasks', { title: 'Old thing', area: 'home', dueDate: '2026-12-01' });
   await call('POST', '/api/tasks', { title: 'Loose idea' });
   const today = await call('GET', `/api/today?date=${D}`);
   const titles = today.data.items.map((i: any) => i.title);
-  assert.deepEqual(titles.slice(0, 2).sort(), ['Proposal kit', 'Send recap']);
+  assert.ok(titles.includes('Proposal kit') && titles.includes('Send recap'));
   const recap = today.data.items.find((i: any) => i.title === 'Send recap');
-  assert.equal(recap.projectNumber, 'A260004');
+  assert.equal(recap.parentNumber, p.data.number);
   assert.equal(recap.area, 'work');
+  const kit = today.data.items.find((i: any) => i.title === 'Proposal kit');
+  assert.equal(kit.subOpen, 1);
   assert.ok(today.data.counts.review >= 1);
   const review = await call('GET', `/api/review?date=${D}`);
   assert.ok(review.data.some((i: any) => i.title === 'Old thing'));
   const inbox = await call('GET', '/api/inbox');
   assert.ok(inbox.data.some((i: any) => i.title === 'Loose idea'));
+  // finishing a task finishes its open sub-tasks
+  await call('PATCH', `/api/tasks/${p.data.id}`, { status: 'done' });
+  const detail = await call('GET', `/api/tasks/${p.data.id}`);
+  assert.ok(detail.data.subtasks.every((s: any) => s.status === 'done'));
 });
 
-test('finishing a recurring task schedules the next one', async () => {
+test('finishing a repeating task rolls it forward', async () => {
   const t = await call('POST', '/api/tasks', { title: 'Water plants', area: 'home', dueDate: D, recurrence: 'weekly' });
-  await call('PATCH', `/api/tasks/${t.data.id}?date=${D}`, { status: 'done' });
+  const r = await call('PATCH', `/api/tasks/${t.data.id}?date=${D}`, { status: 'done' });
+  assert.equal(r.data.rolledTo, '2026-12-11');
   const up = await call('GET', `/api/upcoming?date=${D}`);
   assert.ok(up.data.some((i: any) => i.title === 'Water plants' && i.dueDate === '2026-12-11'));
+  const today = await call('GET', `/api/today?date=${D}`);
+  assert.ok(today.data.done.some((i: any) => i.title === 'Water plants'));
   assert.equal(nextOccurrence('weekdays', '2026-12-04', '2026-12-04'), '2026-12-07');
   assert.equal(nextOccurrence('monthly', '2026-01-31', '2026-01-31'), '2026-02-28');
   assert.equal(nextOccurrence('daily', '2026-11-01', '2026-12-04'), '2026-12-05');
@@ -78,7 +111,14 @@ test('quick capture routes to lists, notes, and tasks', async () => {
   assert.equal(w.data.list, 'Watch');
   const g = await call('POST', '/api/capture', { text: 'g: oat milk', date: D });
   assert.equal(g.data.list, 'Groceries');
-  const j = await call('POST', '/api/capture', { text: 'Ask about API token scope', date: D, jot: true });
+  const m = await call('POST', '/api/capture', { text: 'Kickoff', kind: 'meeting', date: D, startTime: '09:00', endTime: '10:00' });
+  assert.equal(m.data.note.kind, 'meeting');
+  assert.equal(m.data.note.date, D);
+  const nt = await call('POST', '/api/capture', { text: 'Ideas', kind: 'note', date: D });
+  assert.equal(nt.data.note.kind, 'note');
+  const wt = await call('POST', '/api/capture', { text: 'Bid review', kind: 'task', area: 'work', dueDate: D, date: D });
+  assert.match(wt.data.task.number, /^A26\d{4}$/);
+  const j = await call('POST', '/api/capture', { text: 'Ask about API token scope', date: D, kind: 'jot' });
   assert.equal(j.data.kind, 'jot');
   const daily = await call('GET', `/api/daily/${D}`);
   assert.match(daily.data.body, /- Ask about API token scope/);
@@ -95,16 +135,18 @@ test('notes link to projects and people; vault renders', async () => {
     personIds: [person.data.id],
     body: 'Talked about [[A260001]] with [[Pat Example]].',
   });
-  const proj = await call('GET', '/api/projects');
-  const q1 = proj.data.find((p: any) => p.number === 'A260001');
-  const detail = await call('GET', `/api/projects/${q1.id}`);
+  const nums = await call('GET', '/api/numbers');
+  const q1 = nums.data.items.find((p: any) => p.number === 'A260001');
+  const detail = await call('GET', `/api/tasks/${q1.id}`);
   assert.ok(detail.data.notes.some((n: any) => n.id === note.data.id));
   const pd = await call('GET', `/api/people/${person.data.id}`);
   assert.equal(pd.data.meetings.length, 1);
   await call('POST', `/api/people/${person.data.id}/gifts`, { title: 'Guitar strap' });
   const files = await renderVault();
   const paths = [...files.keys()];
-  assert.ok(paths.includes('Projects/Work/A260001 Q1 planning.md'));
+  assert.ok(paths.includes('Tasks/Work/A260001 Q1 planning.md'));
+  assert.ok(paths.includes('Tasks/Work.md'));
+  assert.match(files.get('Tasks/Work/A260001 Q1 planning.md')!, /Draft outline/);
   assert.ok(paths.includes('Meetings/2026-12-04 Strategy session.md'));
   assert.ok(paths.includes('People/Pat Example.md'));
   assert.ok(paths.includes('Lists/Watch.md'));

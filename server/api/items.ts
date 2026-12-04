@@ -1,10 +1,12 @@
-import { and, asc, desc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { AREAS, STATUSES, habitLogs, habits, meetingPeople, notes, people, projects, tasks, type Status } from '../db/schema.js';
+import { AREAS, STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
-import { nextProjectNumber } from '../lib/numbering.js';
+import { NUMBER_RE, nextTaskNumber, peekNextNumber, setNextNumber } from '../lib/numbering.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
 
 export const items = new Hono();
@@ -13,67 +15,60 @@ const dateStr = z.string().refine(isDate, 'Use YYYY-MM-DD');
 const area = z.enum(AREAS);
 const status = z.enum(STATUSES);
 const rule = z.string().refine(isValidRule, 'Unknown repeat rule');
+const number = z
+  .string()
+  .trim()
+  .transform((s) => s.toUpperCase())
+  .refine((s) => NUMBER_RE.test(s), 'A-numbers look like A260001');
 
-/* ---------- shapes ---------- */
+/* ---------- shape ---------- */
 
-const taskCols = {
-  id: tasks.id,
-  title: tasks.title,
-  status: tasks.status,
-  dueDate: tasks.dueDate,
-  flagged: tasks.flagged,
-  ownArea: tasks.area,
-  projectId: tasks.projectId,
-  projectNumber: projects.number,
-  projectTitle: projects.title,
-  projectArea: projects.area,
-  recurrence: tasks.recurrence,
-  body: tasks.body,
-  sort: tasks.sort,
-  completedAt: tasks.completedAt,
-  createdAt: tasks.createdAt,
+const parent = alias(tasks, 'parent');
+const subOpen = sql<number>`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status in ('open', 'waiting'))`;
+const subTotal = sql<number>`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status <> 'dropped')`;
+const cols = {
+  ...getTableColumns(tasks),
+  parentNumber: parent.number,
+  parentTitle: parent.title,
+  parentArea: parent.area,
+  subOpen,
+  subTotal,
 };
 
-type TaskRow = {
-  [K in keyof typeof taskCols]: unknown;
-} & { ownArea: string | null; projectArea: string | null; flagged: boolean; sort: number; createdAt: Date };
+type Row = typeof tasks.$inferSelect & {
+  parentNumber: string | null;
+  parentTitle: string | null;
+  parentArea: string | null;
+  subOpen: number;
+  subTotal: number;
+};
 
-function taskItem(r: TaskRow) {
-  const { ownArea, projectArea, ...rest } = r;
-  return { type: 'task' as const, ...rest, area: ownArea ?? projectArea ?? null };
+export function taskItem(r: Row) {
+  const { parentArea, area: own, ...rest } = r;
+  return { type: 'task' as const, ...rest, area: own ?? parentArea ?? null };
 }
 
-const openTaskCount = sql<number>`(select count(*)::int from tasks t where t.project_id = ${projects.id} and t.status in ('open','waiting'))`;
+export const selectTasks = () => db.select(cols).from(tasks).leftJoin(parent, eq(tasks.parentId, parent.id));
 
-function projectItem(p: typeof projects.$inferSelect & { openTasks?: number }) {
-  return { type: 'project' as const, ...p };
-}
+const bySort = (a: Row, b: Row) =>
+  Number(b.flagged) - Number(a.flagged) ||
+  Number(!!b.number) - Number(!!a.number) ||
+  a.sort - b.sort ||
+  +new Date(a.createdAt) - +new Date(b.createdAt);
 
-function selectTasks() {
-  return db.select(taskCols).from(tasks).leftJoin(projects, eq(tasks.projectId, projects.id));
-}
-
-function selectProjects() {
-  return db.select({ p: projects, openTasks: openTaskCount }).from(projects);
-}
-
-const bySort = <T extends { flagged: boolean; sort: number; createdAt: Date }>(a: T, b: T) =>
-  Number(b.flagged) - Number(a.flagged) || a.sort - b.sort || +new Date(a.createdAt) - +new Date(b.createdAt);
-
-const completedOn = (col: typeof tasks.completedAt | typeof projects.completedAt, d: string) =>
-  sql`(${col} at time zone ${APP_TZ})::date = ${d}::date`;
+const completedOn = (d: string) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
+const topLevel = isNull(tasks.parentId);
 
 async function counts(d: string) {
   const [inbox] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(tasks)
-    .where(and(eq(tasks.status, 'open'), isNull(tasks.area), isNull(tasks.projectId)));
-  const [rt] = await db.select({ n: sql<number>`count(*)::int` }).from(tasks).where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)));
-  const [rp] = await db
+    .where(and(eq(tasks.status, 'open'), isNull(tasks.area), topLevel));
+  const [review] = await db
     .select({ n: sql<number>`count(*)::int` })
-    .from(projects)
-    .where(and(eq(projects.status, 'open'), lt(projects.dueDate, d)));
-  return { inbox: inbox.n, review: rt.n + rp.n };
+    .from(tasks)
+    .where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)));
+  return { inbox: inbox.n, review: review.n };
 }
 
 /* ---------- Today ---------- */
@@ -82,18 +77,12 @@ items.get('/counts', async (c) => c.json(await counts(clientDate(c.req.query('da
 
 items.get('/today', async (c) => {
   const d = clientDate(c.req.query('date'));
-  const dueTasks = (await selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d)))).map(taskItem);
-  const dueProjects = (await selectProjects().where(and(eq(projects.status, 'open'), eq(projects.dueDate, d)))).map((r) =>
-    projectItem({ ...r.p, openTasks: r.openTasks }),
-  );
-  const waitingTasks = (await selectTasks().where(eq(tasks.status, 'waiting'))).map(taskItem);
-  const waitingProjects = (await selectProjects().where(eq(projects.status, 'waiting'))).map((r) =>
-    projectItem({ ...r.p, openTasks: r.openTasks }),
-  );
-  const doneTasks = (await selectTasks().where(and(eq(tasks.status, 'done'), completedOn(tasks.completedAt, d)))).map(taskItem);
-  const doneProjects = (await db.select().from(projects).where(and(eq(projects.status, 'done'), completedOn(projects.completedAt, d)))).map(
-    (p) => projectItem(p),
-  );
+  const due = (await selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d)))).sort(bySort).map(taskItem);
+  const waiting = (await selectTasks().where(eq(tasks.status, 'waiting'))).sort(bySort).map(taskItem);
+  // Done today: finished items, plus repeating ones that rolled forward today.
+  const done = (
+    await selectTasks().where(and(completedOn(d), or(eq(tasks.status, 'done'), isNotNull(tasks.recurrence))))
+  ).map(taskItem);
 
   const meetings = await db
     .select()
@@ -112,24 +101,21 @@ items.get('/today', async (c) => {
 
   const habitRows = await db.select().from(habits).where(eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
   const from = addDays(d, -6);
-  const logs = await db
-    .select()
-    .from(habitLogs)
-    .where(and(sql`${habitLogs.date} between ${from}::date and ${d}::date`));
+  const logs = await db.select().from(habitLogs).where(sql`${habitLogs.date} between ${from}::date and ${d}::date`);
   const week = Array.from({ length: 7 }, (_, i) => addDays(from, i));
 
   return c.json({
     date: d,
-    items: [...dueProjects, ...dueTasks].sort(bySort),
-    waiting: [...waitingProjects, ...waitingTasks].sort(bySort),
-    done: [...doneProjects, ...doneTasks],
+    items: due,
+    waiting,
+    done,
     meetings: meetings.map((m) => ({
       id: m.id,
       title: m.title,
       date: m.date,
       startTime: m.startTime,
       endTime: m.endTime,
-      projectId: m.projectId,
+      taskId: m.taskId,
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name })),
     })),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: '' },
@@ -146,127 +132,181 @@ items.get('/today', async (c) => {
 
 items.get('/review', async (c) => {
   const d = clientDate(c.req.query('date'));
-  const t = (await selectTasks().where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)))).map(taskItem);
-  const p = (await selectProjects().where(and(eq(projects.status, 'open'), lt(projects.dueDate, d)))).map((r) =>
-    projectItem({ ...r.p, openTasks: r.openTasks }),
-  );
-  return c.json([...p, ...t].sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))));
+  const rows = await selectTasks()
+    .where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)))
+    .orderBy(asc(tasks.dueDate));
+  return c.json(rows.map(taskItem));
 });
 
 items.get('/inbox', async (c) => {
   const rows = await selectTasks()
-    .where(and(eq(tasks.status, 'open'), isNull(tasks.area), isNull(tasks.projectId)))
+    .where(and(eq(tasks.status, 'open'), isNull(tasks.area), topLevel))
     .orderBy(desc(tasks.createdAt));
   return c.json(rows.map(taskItem));
 });
 
 items.get('/upcoming', async (c) => {
   const d = clientDate(c.req.query('date'));
-  const t = (await selectTasks().where(and(eq(tasks.status, 'open'), sql`${tasks.dueDate} > ${d}::date`))).map(taskItem);
-  const p = (await selectProjects().where(and(eq(projects.status, 'open'), sql`${projects.dueDate} > ${d}::date`))).map((r) =>
-    projectItem({ ...r.p, openTasks: r.openTasks }),
-  );
-  return c.json([...p, ...t].sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))));
+  const rows = await selectTasks()
+    .where(and(eq(tasks.status, 'open'), sql`${tasks.dueDate} > ${d}::date`))
+    .orderBy(asc(tasks.dueDate));
+  return c.json(rows.map(taskItem));
 });
 
 /* ---------- Areas ---------- */
 
 items.get('/areas', async (c) => {
-  const out = [];
-  for (const a of AREAS) {
-    const [t] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(tasks)
-      .leftJoin(projects, eq(tasks.projectId, projects.id))
-      .where(and(eq(tasks.status, 'open'), sql`coalesce(${tasks.area}, ${projects.area}) = ${a}`));
-    const [p] = await db
-      .select({ n: sql<number>`count(*)::int` })
-      .from(projects)
-      .where(and(eq(projects.area, a), inArray(projects.status, ['open', 'waiting'])));
-    out.push({ area: a, openTasks: t.n, projects: p.n });
-  }
-  return c.json(out);
+  const rows = await db
+    .select({ area: tasks.area, n: sql<number>`count(*)::int` })
+    .from(tasks)
+    .where(and(topLevel, inArray(tasks.status, ['open', 'waiting'])))
+    .groupBy(tasks.area);
+  return c.json(AREAS.map((a) => ({ area: a, open: rows.find((r) => r.area === a)?.n ?? 0 })));
 });
 
 items.get('/areas/:area', async (c) => {
   const a = area.parse(c.req.param('area'));
-  const projectRows = (await selectProjects()
-    .where(and(eq(projects.area, a), inArray(projects.status, ['open', 'waiting', 'someday'])))
-    .orderBy(asc(projects.number), asc(projects.createdAt))).map((r) => projectItem({ ...r.p, openTasks: r.openTasks }));
-  const taskRows = (await selectTasks()
-    .where(and(eq(tasks.area, a), isNull(tasks.projectId), inArray(tasks.status, ['open', 'waiting', 'someday'])))
-    .orderBy(asc(tasks.dueDate), asc(tasks.createdAt))).map(taskItem);
-  const doneT = (await selectTasks()
-    .where(and(eq(tasks.area, a), isNull(tasks.projectId), eq(tasks.status, 'done')))
+  const open = await selectTasks()
+    .where(and(eq(tasks.area, a), topLevel, inArray(tasks.status, ['open', 'waiting', 'someday'])))
+    .orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
+  const done = await selectTasks()
+    .where(and(eq(tasks.area, a), topLevel, eq(tasks.status, 'done')))
     .orderBy(desc(tasks.completedAt))
-    .limit(15)).map(taskItem);
-  const doneP = (await db.select().from(projects).where(and(eq(projects.area, a), eq(projects.status, 'done'))).orderBy(desc(projects.completedAt)).limit(15)).map((p) => projectItem(p));
-  return c.json({ area: a, projects: projectRows, tasks: taskRows, done: [...doneP, ...doneT] });
+    .limit(20);
+  const order = (s: string) => (s === 'open' ? 0 : s === 'waiting' ? 1 : 2);
+  return c.json({ area: a, tasks: open.sort((x, y) => order(x.status) - order(y.status)).map(taskItem), done: done.map(taskItem) });
 });
 
 /* ---------- Tasks ---------- */
 
 const TaskInput = z.object({
   title: z.string().trim().min(1).max(500),
-  projectId: z.string().uuid().nullable().optional(),
+  parentId: z.string().uuid().nullable().optional(),
   area: area.nullable().optional(),
   status: status.optional(),
   dueDate: dateStr.nullable().optional(),
   flagged: z.boolean().optional(),
   recurrence: rule.nullable().optional(),
-  body: z.string().max(200_000).optional(),
+  body: z.string().max(500_000).optional(),
   sort: z.number().int().optional(),
+  number: number.nullable().optional(),
 });
+
+class Bad extends HTTPException {
+  constructor(message: string) {
+    super(400, { message });
+  }
+}
+
+async function checkNumber(n: string, selfId?: string) {
+  const [row] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.number, n));
+  if (row && row.id !== selfId) throw new Bad(`${n} is already used`);
+}
+
+async function checkParent(parentId: string, selfId?: string) {
+  if (parentId === selfId) throw new Bad('A task can’t be its own sub-task');
+  const [p] = await db.select().from(tasks).where(eq(tasks.id, parentId));
+  if (!p) throw new Bad('That parent task doesn’t exist');
+  if (p.parentId) throw new Bad('Sub-tasks can’t have sub-tasks of their own');
+  if (selfId) {
+    const [kid] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.parentId, selfId)).limit(1);
+    if (kid) throw new Bad('This task has sub-tasks, so it stays top-level');
+  }
+}
+
+export async function createTask(input: z.infer<typeof TaskInput>, today: string) {
+  const values: typeof tasks.$inferInsert = { ...input, completedAt: input.status === 'done' ? new Date() : null };
+  if (input.parentId) {
+    await checkParent(input.parentId);
+    values.area = null;
+    values.number = null;
+  } else if (input.area === 'work') {
+    if (input.number) await checkNumber(input.number);
+    values.number = input.number ?? (await nextTaskNumber(db, today));
+  } else {
+    values.number = input.number ?? null;
+    if (values.number) await checkNumber(values.number);
+  }
+  const [row] = await db.insert(tasks).values(values).returning();
+  return row;
+}
 
 items.post('/tasks', async (c) => {
   const input = TaskInput.parse(await c.req.json());
-  const [row] = await db
-    .insert(tasks)
-    .values({ ...input, completedAt: input.status === 'done' ? new Date() : null })
-    .returning();
-  return c.json(row, 201);
+  return c.json(await createTask(input, clientDate(c.req.query('date'))), 201);
 });
 
-async function applyStatus(kind: 'task' | 'project', id: string, next: Status | undefined, today: string) {
-  if (!next) return {};
-  if (next === 'done' || next === 'dropped') {
-    if (kind === 'task' && next === 'done') {
-      const [t] = await db.select().from(tasks).where(eq(tasks.id, id));
-      if (t?.recurrence && t.status !== 'done') {
-        await db.insert(tasks).values({
-          title: t.title,
-          projectId: t.projectId,
-          area: t.area,
-          flagged: t.flagged,
-          recurrence: t.recurrence,
-          body: t.body,
-          dueDate: nextOccurrence(t.recurrence, t.dueDate, today),
-        });
-        return { completedAt: new Date(), recurrence: null };
-      }
-    }
-    return { completedAt: new Date() };
-  }
-  return { completedAt: null };
-}
+/** Top-level open tasks, for "Part of" and "Linked task" pickers. */
+items.get('/tasks', async (c) => {
+  const rows = await db
+    .select({ id: tasks.id, number: tasks.number, title: tasks.title, area: tasks.area })
+    .from(tasks)
+    .where(and(topLevel, inArray(tasks.status, ['open', 'waiting', 'someday'])))
+    .orderBy(sql`${tasks.number} is null`, desc(tasks.number), asc(tasks.title));
+  return c.json(rows);
+});
 
 items.get('/tasks/:id', async (c) => {
-  const [row] = await selectTasks().where(eq(tasks.id, c.req.param('id')));
+  const id = c.req.param('id');
+  const [row] = await selectTasks().where(eq(tasks.id, id));
   if (!row) return c.json({ error: 'Not found' }, 404);
-  return c.json(taskItem(row));
+  const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, 'dropped')))).sort(
+    (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || bySort(a, b),
+  );
+  const related = await db.execute(sql`
+    select n.id, n.kind, n.title, n.date, n.start_time as "startTime"
+    from notes n
+    where n.task_id = ${id} or n.id in (select from_id from links where to_id = ${id})
+    order by coalesce(n.date, n.updated_at::date) desc, n.updated_at desc`);
+  return c.json({
+    task: taskItem(row),
+    subtasks: subtasks.map(taskItem),
+    notes: (related as unknown as { rows: unknown[] }).rows,
+  });
 });
 
 items.patch('/tasks/:id', async (c) => {
   const id = c.req.param('id');
+  const today = clientDate(c.req.query('date'));
   const input = TaskInput.partial().parse(await c.req.json());
-  const extra = await applyStatus('task', id, input.status, clientDate(c.req.query('date')));
-  const [row] = await db
-    .update(tasks)
-    .set({ ...input, ...extra, updatedAt: new Date() })
-    .where(eq(tasks.id, id))
-    .returning();
-  if (!row) return c.json({ error: 'Not found' }, 404);
-  return c.json(row);
+  const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
+  if (!cur) return c.json({ error: 'Not found' }, 404);
+  const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
+
+  if (input.number !== undefined && input.number !== null) await checkNumber(input.number, id);
+
+  if (input.parentId) {
+    await checkParent(input.parentId, id);
+    set.area = null;
+    set.number = null;
+  } else if (input.parentId === null && cur.parentId) {
+    // Promoted to top level: keep the parent's area.
+    const [p] = await db.select().from(tasks).where(eq(tasks.id, cur.parentId));
+    set.area = input.area ?? p?.area ?? null;
+  }
+  const isTop = input.parentId === undefined ? !cur.parentId : !input.parentId;
+  const nextArea = set.area !== undefined ? set.area : cur.area;
+  const nextNumber = set.number !== undefined ? set.number : cur.number;
+  if (isTop && nextArea === 'work' && !nextNumber && input.number !== null) set.number = await nextTaskNumber(db, today);
+
+  if (input.status && input.status !== cur.status) {
+    if (input.status === 'done' && cur.recurrence) {
+      // Repeating tasks roll forward instead of closing.
+      set.status = 'open';
+      set.dueDate = nextOccurrence(cur.recurrence, cur.dueDate, today);
+      set.completedAt = new Date();
+    } else if (input.status === 'done' || input.status === 'dropped') {
+      set.completedAt = new Date();
+      if (input.status === 'done')
+        await db
+          .update(tasks)
+          .set({ status: 'done', completedAt: new Date(), updatedAt: new Date() })
+          .where(and(eq(tasks.parentId, id), inArray(tasks.status, ['open', 'waiting', 'someday'])));
+    } else set.completedAt = null;
+  }
+
+  const [row] = await db.update(tasks).set(set).where(eq(tasks.id, id)).returning();
+  return c.json({ ...row, rolledTo: cur.recurrence && input.status === 'done' ? row.dueDate : undefined });
 });
 
 items.delete('/tasks/:id', async (c) => {
@@ -274,72 +314,17 @@ items.delete('/tasks/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/* ---------- Projects ---------- */
+/* ---------- A-numbers ---------- */
 
-const ProjectInput = z.object({
-  title: z.string().trim().min(1).max(300),
-  area: area.optional(),
-  status: status.optional(),
-  dueDate: dateStr.nullable().optional(),
-  flagged: z.boolean().optional(),
-  body: z.string().max(500_000).optional(),
-  sort: z.number().int().optional(),
+items.get('/numbers', async (c) => {
+  const today = clientDate(c.req.query('date'));
+  const rows = await selectTasks().where(isNotNull(tasks.number)).orderBy(desc(tasks.number));
+  return c.json({ next: await peekNextNumber(db, today), items: rows.map(taskItem) });
 });
 
-items.get('/projects', async (c) => {
-  const which = c.req.query('status') ?? 'active';
-  const statuses: Status[] = which === 'all' ? [...STATUSES] : which === 'done' ? ['done', 'dropped'] : ['open', 'waiting', 'someday'];
-  const rows = await selectProjects()
-    .where(inArray(projects.status, statuses))
-    .orderBy(asc(projects.area), asc(projects.number), asc(projects.createdAt));
-  return c.json(rows.map((r) => projectItem({ ...r.p, openTasks: r.openTasks })));
-});
-
-items.post('/projects', async (c) => {
-  const input = ProjectInput.parse(await c.req.json());
-  const a = input.area ?? 'work';
-  const number = a === 'work' ? await nextProjectNumber(db, clientDate(c.req.query('date'))) : null;
-  const [row] = await db.insert(projects).values({ ...input, area: a, number }).returning();
-  return c.json(row, 201);
-});
-
-items.get('/projects/:id', async (c) => {
-  const id = c.req.param('id');
-  const [r] = await selectProjects().where(eq(projects.id, id));
-  if (!r) return c.json({ error: 'Not found' }, 404);
-  const projectTasks = (await selectTasks().where(and(eq(tasks.projectId, id), ne(tasks.status, 'dropped')))).map(taskItem);
-  const related = await db.execute(sql`
-    select n.id, n.kind, n.title, n.date, n.start_time as "startTime", n.updated_at as "updatedAt"
-    from notes n
-    where n.project_id = ${id} or n.id in (select from_id from links where to_id = ${id})
-    order by coalesce(n.date, n.updated_at::date) desc, n.updated_at desc`);
-  return c.json({
-    project: projectItem({ ...r.p, openTasks: r.openTasks }),
-    tasks: projectTasks.sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || bySort(a as never, b as never)),
-    notes: (related as unknown as { rows: unknown[] }).rows,
-  });
-});
-
-items.patch('/projects/:id', async (c) => {
-  const id = c.req.param('id');
-  const input = ProjectInput.partial().parse(await c.req.json());
-  const extra: Record<string, unknown> = await applyStatus('project', id, input.status, clientDate(c.req.query('date')));
-  if (input.area === 'work') {
-    const [p] = await db.select().from(projects).where(eq(projects.id, id));
-    if (p && !p.number) extra.number = await nextProjectNumber(db, clientDate(c.req.query('date')));
-  }
-  const [row] = await db
-    .update(projects)
-    .set({ ...input, ...extra, updatedAt: new Date() })
-    .where(eq(projects.id, id))
-    .returning();
-  if (!row) return c.json({ error: 'Not found' }, 404);
-  return c.json(row);
-});
-
-items.delete('/projects/:id', async (c) => {
-  const id = c.req.param('id');
-  await db.delete(tasks).where(eq(tasks.projectId, id));
-  await db.delete(projects).where(eq(projects.id, id));
-  return c.json({ ok: true });
+items.put('/numbers/next', async (c) => {
+  const { next } = z.object({ next: number }).parse(await c.req.json());
+  await checkNumber(next);
+  await setNextNumber(db, next);
+  return c.json({ next: await peekNextNumber(db, `20${next.slice(1, 3)}-01-01`) });
 });

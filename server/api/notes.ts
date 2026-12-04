@@ -2,7 +2,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { AREAS, listItems, lists, meetingPeople, notes, people, projects } from '../db/schema.js';
+import { AREAS, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { isDate } from '../lib/dates.js';
 import { saveLinks } from '../lib/links.js';
 
@@ -35,7 +35,7 @@ const NoteInput = z.object({
   date: dateStr.nullable().optional(),
   startTime: time.nullable().optional(),
   endTime: time.nullable().optional(),
-  projectId: z.string().uuid().nullable().optional(),
+  taskId: z.string().uuid().nullable().optional(),
   area: z.enum(AREAS).nullable().optional(),
   personIds: z.array(z.string().uuid()).optional(),
 });
@@ -82,11 +82,13 @@ notesApi.get('/notes/:id', async (c) => {
     .from(meetingPeople)
     .innerJoin(people, eq(meetingPeople.personId, people.id))
     .where(eq(meetingPeople.noteId, id));
-  const [project] = n.projectId ? await db.select().from(projects).where(eq(projects.id, n.projectId)) : [];
+  const [task] = n.taskId
+    ? await db.select({ id: tasks.id, number: tasks.number, title: tasks.title }).from(tasks).where(eq(tasks.id, n.taskId))
+    : [];
   const backlinks = await db.execute(
     sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`,
   );
-  return c.json({ note: n, people: attendees, project: project ?? null, backlinks: (backlinks as unknown as { rows: unknown[] }).rows });
+  return c.json({ note: n, people: attendees, task: task ?? null, backlinks: (backlinks as unknown as { rows: unknown[] }).rows });
 });
 
 notesApi.patch('/notes/:id', async (c) => {
