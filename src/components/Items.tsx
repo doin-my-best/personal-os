@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { type Item, friendlyDate, patchItem, today, useAct } from '../api';
+import type { ReactNode } from 'react';
+import { type Item, addDays, friendlyDate, patchItem, today, useAct } from '../api';
 import { useUI } from '../ui';
 import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
+import { ReorderList, SwipeRow } from './Swipe';
 
 /** Shows E and M reference numbers in a title as tags. */
 export function TitleText({ text }: { text: string }) {
@@ -39,9 +41,9 @@ export function Check({ on, waiting, square, onClick, label }: { on?: boolean; w
   );
 }
 
-type RowProps = { item: Item; showDate?: boolean; showParent?: boolean; showArea?: boolean };
+type RowProps = { item: Item; showDate?: boolean; showParent?: boolean; showArea?: boolean; handle?: ReactNode };
 
-export function ItemRow({ item, showDate = true, showParent = true, showArea = true }: RowProps) {
+export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle }: RowProps) {
   const act = useAct();
   const ui = useUI();
   const [completing, setCompleting] = useState(false);
@@ -67,8 +69,20 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     }
   };
 
+  const tomorrow = async () => {
+    const was = item.dueDate;
+    try {
+      await act(patchItem(item, { dueDate: addDays(today(), 1) }));
+      ui.toast('Moved to tomorrow', { label: 'Undo', run: () => void act(patchItem(item, { dueDate: was })) });
+    } catch (e) {
+      ui.toast((e as Error).message);
+    }
+  };
+
   return (
-    <div className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}`}>
+    <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
+    <div className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}>
+      {handle}
       <Check on={done || completing} waiting={item.status === 'waiting'} onClick={toggle} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
@@ -99,11 +113,31 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
         </span>
       </button>
     </div>
+    </SwipeRow>
   );
 }
 
-export function ItemList({ items, empty, ...rest }: { items: Item[]; empty?: string } & Omit<RowProps, 'item'>) {
+/**
+ * A list of task rows. With `reorderable`, rows can be dragged into a new order (a handle on
+ * hover on desktop; press and hold on a phone), saved through POST /api/tasks/reorder.
+ */
+export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]; empty?: string; reorderable?: boolean } & Omit<RowProps, 'item' | 'handle'>) {
+  const act = useAct();
+  const ui = useUI();
   if (!items.length) return empty ? <p className="empty">{empty}</p> : null;
+  if (reorderable && items.length > 1) {
+    return (
+      <ReorderList
+        items={items}
+        onReorder={(ids) => act({ path: '/api/tasks/reorder', body: { ids } }).catch((e: Error) => ui.toast(e.message))}
+        renderRow={(item, d) => (
+          <div {...d.holdProps}>
+            <ItemRow item={item} handle={d.handle} {...rest} />
+          </div>
+        )}
+      />
+    );
+  }
   return (
     <ul className="rows">
       {items.map((i) => (

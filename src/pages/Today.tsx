@@ -37,7 +37,7 @@ export function TodayPage() {
             <h2 className="h2">
               Today <span className="count">{data.items.length}</span>
             </h2>
-            <ItemList items={data.items} showDate={false} />
+            <ItemList items={data.items} showDate={false} reorderable />
             {!data.items.length && <p className="empty">Nothing on today yet.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add to today" />
           </section>
@@ -48,7 +48,7 @@ export function TodayPage() {
             <h2 className="h2">
               Waiting <span className="count">{data.waiting.length}</span>
             </h2>
-            <ItemList items={data.waiting} />
+            <ItemList items={data.waiting} reorderable />
           </section>
         ) : null;
       case 'done':

@@ -243,7 +243,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           <span className="label">
             Sub-tasks {subs.length > 0 && <span className="faint">{subs.filter((s) => s.status === 'done').length}/{subs.length}</span>}
           </span>
-          <ItemList items={subs} showParent={false} showArea={false} />
+          <ItemList items={subs} showParent={false} showArea={false} reorderable />
           <AddTask defaults={{ parentId: t.id }} placeholder="Add a sub-task" />
         </div>
       )}

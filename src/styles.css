@@ -2564,4 +2564,118 @@ button.add-row {
   padding: 10px;
   border-radius: 10px;
   background: var(--area-soft);
+/* ---------- Swipe actions (touch) and drag to reorder ---------- */
+.swipe {
+  position: relative;
+}
+.swipe.active {
+  overflow: hidden;
+}
+.swipe-front {
+  position: relative;
+  touch-action: pan-y;
+}
+.swipe.active .swipe-front {
+  background: var(--surface);
+}
+.swipe-front.settle {
+  transition: transform 0.2s ease;
+}
+.swipe-under {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  color: var(--on-accent);
+  font-weight: 600;
+  font-size: 14px;
+}
+.swipe-under.right {
+  background: var(--accent);
+  justify-content: flex-start;
+}
+.swipe-under.left {
+  background: var(--work);
+  justify-content: flex-end;
+}
+.swipe-under.pick {
+  background: var(--family);
+  justify-content: flex-end;
+}
+.swipe-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  opacity: 0.7;
+  transform: scale(0.92);
+  transition: opacity 0.12s, transform 0.12s;
+}
+.swipe-label.armed {
+  opacity: 1;
+  transform: none;
+}
+
+.rows.reorder > li {
+  position: relative;
+}
+.rows.reorder.dragging {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rows.reorder > li.is-dragging {
+  z-index: 5;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.14);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.rows.reorder > li.is-dragging + li {
+  border-top-color: transparent;
+}
+.rows.reorder > li > div {
+  -webkit-touch-callout: none;
+}
+.drag-handle {
+  position: absolute;
+  left: -22px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--text-3);
+  cursor: grab;
+  opacity: 0;
+  border-radius: 6px;
+  padding: 0;
+}
+.row.has-handle {
+  position: relative;
+}
+.rows.reorder > li:hover .drag-handle,
+.drag-handle:focus-visible,
+.rows.reorder > li.is-dragging .drag-handle {
+  opacity: 1;
+}
+.drag-handle:hover {
+  background: var(--hover);
+  color: var(--text-2);
+}
+.rows.reorder.dragging,
+.rows.reorder.dragging * {
+  cursor: grabbing;
+}
+@media (hover: none) {
+  .drag-handle {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .swipe-front.settle,
+  .swipe-label {
+    transition: none;
+  }
 }

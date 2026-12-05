@@ -59,6 +59,18 @@ const bySort = (a: Row, b: Row) =>
   a.sort - b.sort ||
   +new Date(a.createdAt) - +new Date(b.createdAt);
 
+/**
+ * Manual order: lists you can drag (Today's tasks, Waiting, an area's open tasks, sub-tasks) go by
+ * `sort` first. 0 means "never placed", and those come after placed ones in the default order
+ * above, so nothing moves until you drag something. Date-driven lists (Upcoming, Review, Inbox,
+ * Done) keep their date order.
+ */
+const placed = (r: Row) => (r.sort > 0 ? r.sort : Number.POSITIVE_INFINITY);
+const byManual = (a: Row, b: Row) => {
+  const d = placed(a) - placed(b);
+  return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
+};
+
 const completedOn = (d: string) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
 const topLevel = isNull(tasks.parentId);
 
@@ -80,8 +92,8 @@ items.get('/counts', async (c) => c.json(await counts(clientDate(c.req.query('da
 
 items.get('/today', async (c) => {
   const d = clientDate(c.req.query('date'));
-  const due = (await selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d)))).sort(bySort).map(taskItem);
-  const waiting = (await selectTasks().where(eq(tasks.status, 'waiting'))).sort(bySort).map(taskItem);
+  const due = (await selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d)))).sort(byManual).map(taskItem);
+  const waiting = (await selectTasks().where(eq(tasks.status, 'waiting'))).sort(byManual).map(taskItem);
   // Done today: finished items, plus repeating ones that rolled forward today.
   const done = (
     await selectTasks().where(and(completedOn(d), or(eq(tasks.status, 'done'), isNotNull(tasks.recurrence))))
@@ -187,7 +199,7 @@ items.get('/areas/:area', async (c) => {
     .orderBy(desc(tasks.completedAt))
     .limit(20);
   const order = (s: string) => (s === 'open' ? 0 : s === 'waiting' ? 1 : 2);
-  return c.json({ area: a, tasks: open.sort((x, y) => order(x.status) - order(y.status)).map(taskItem), done: done.map(taskItem) });
+  return c.json({ area: a, tasks: open.sort((x, y) => order(x.status) - order(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) });
 });
 
 /* ---------- Tasks ---------- */
@@ -265,7 +277,7 @@ items.get('/tasks/:id', async (c) => {
   const [row] = await selectTasks().where(eq(tasks.id, id));
   if (!row) return c.json({ error: 'Not found' }, 404);
   const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, 'dropped')))).sort(
-    (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || bySort(a, b),
+    (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || byManual(a, b),
   );
   const related = await db.execute(sql`
     select n.id, n.kind, n.title, n.date, n.start_time as "startTime"
@@ -323,6 +335,16 @@ items.patch('/tasks/:id', async (c) => {
   const [row] = await db.update(tasks).set(set).where(eq(tasks.id, id)).returning();
   if (input.title !== undefined || input.number !== undefined) await relabelMentions(db, 'task', id, row.number ? `${row.number} ${row.title}` : row.title);
   return c.json({ ...row, rolledTo: cur.recurrence && input.status === 'done' ? row.dueDate : undefined });
+});
+
+/** Save a dragged order: the given tasks get sort 10, 20, 30… in that order; nothing else changes. */
+items.post('/tasks/reorder', async (c) => {
+  const { ids } = z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(await c.req.json());
+  if (new Set(ids).size !== ids.length) throw new Bad('Each task once');
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(tasks).set({ sort: (i + 1) * 10 }).where(eq(tasks.id, id));
+  });
+  return c.json({ ok: true });
 });
 
 items.delete('/tasks/:id', async (c) => {

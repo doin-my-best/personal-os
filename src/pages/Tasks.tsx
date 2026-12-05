@@ -253,7 +253,7 @@ export function AreaPage() {
             <h2 className="h2">
               Open <span className="count">{open.length || ''}</span>
             </h2>
-            {data && <ItemList items={open} showArea={false} />}
+            {data && <ItemList items={open} showArea={false} reorderable />}
             <AddTask defaults={{ area: id }} placeholder="Add a task" />
           </section>
           {waiting.length > 0 && (
