@@ -10,3 +10,12 @@ run = ["sh", "-c", "NODE_ENV=production node build/server.mjs"]
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+# Don't install packages when publishing; the app runs from the committed build.
+[packager]
+language = "nodejs"
+
+[packager.features]
+enabledForHosting = false
+guessImports = false
+packageSearch = false
