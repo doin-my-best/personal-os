@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { asc } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { habitLogs, habits, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
+import { areas as areasTable, habitLogs, habits, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ } from '../lib/dates.js';
 import { describeRule } from '../lib/recurrence.js';
 import { extractWikilinks } from '../lib/links.js';
@@ -14,7 +14,6 @@ import { getSetting, setSetting } from '../lib/settings.js';
  */
 
 const MANAGED = ['Projects/', 'Tasks/', 'Notes/', 'Meetings/', 'Daily/', 'People/', 'Lists/', 'Habits/', 'README.md'];
-const AREA_NAMES: Record<string, string> = { work: 'Work', home: 'Home', family: 'Family', health: 'Health', personal: 'Personal' };
 
 const config = () => ({
   token: process.env.GITHUB_TOKEN,
@@ -81,6 +80,7 @@ function taskLine(t: Task, label?: string) {
 
 export async function renderVault(): Promise<Map<string, string>> {
   const files = new Map<string, string>();
+  const areaNames = new Map((await db.select().from(areasTable)).map((a) => [a.id, a.name]));
   const used = new Set<string>();
   const uniquePath = (p: string, id: string) => {
     let path = p;
@@ -144,7 +144,7 @@ export async function renderVault(): Promise<Map<string, string>> {
 
   const groups = new Map<string, Task[]>();
   for (const t of top) {
-    const key = t.area ? AREA_NAMES[t.area] : 'Inbox';
+    const key = t.area ? (areaNames.get(t.area) ?? t.area) : 'Inbox';
     groups.set(key, [...(groups.get(key) ?? []), t]);
   }
   for (const [name, list] of groups) {

@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
+import { type CSSProperties, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
 import { NumberEditor, TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, Check, ItemList, TitleText } from '../components/Items';
+import { useAreas } from '../areas';
+import { AreaTag } from '../components/AreaTag';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
 import { ListCard, type ListT } from './Hobbies';
+import { type NoteRow, NoteRowLink } from './Notes';
 
 /* ---------- Inbox ---------- */
 
@@ -71,7 +74,7 @@ export function ReviewPage() {
                       {item.parentNumber ?? item.parentTitle}
                     </span>
                   )}
-                  {item.area && !item.parentId && <span>{AREA_LABEL[item.area]}</span>}
+                  {item.area && !item.parentId && <AreaTag id={item.area} />}
                 </div>
               </button>
             </div>
@@ -111,7 +114,7 @@ export function ReviewPage() {
 /* ---------- Tasks overview ---------- */
 
 export function TasksPage() {
-  const { data: areas } = useApi<{ area: Area; open: number }[]>('/api/areas');
+  const areas = useAreas();
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
   const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
   const ui = useUI();
@@ -133,17 +136,18 @@ export function TasksPage() {
         }
       />
       <div className="grid-cards tight">
-        {AREAS.flatMap((a) => {
-          const n = areas?.find((x) => x.area === a)?.open;
+        {areas.areas.flatMap((a, i) => {
           const card = (
-            <Link key={a} to={`/tasks/${a}`} className="area-card">
-              <Icon name={icons.area(a)} size={22} className="area-icon" />
-              <span className="area-name">{AREA_LABEL[a]}</span>
-              <span className="small muted">{n === undefined ? ' ' : `${n} open`}</span>
+            <Link key={a.id} to={`/tasks/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>
+              <Icon name={areas.icon(a.id)} size={22} className="area-icon" />
+              <span className="area-name">{a.name}</span>
+              <span className="small muted">
+                {a.open} open{a.notes ? ` · ${a.notes} note${a.notes === 1 ? '' : 's'}` : ''}
+              </span>
             </Link>
           );
-          // Groceries sits second, right after Work.
-          return a === 'work' && groceries
+          // Groceries sits second, right after the first area.
+          return i === 0 && groceries
             ? [
                 card,
                 <Link key="groceries" to={`/lists/${groceries.id}`} className="area-card">
@@ -171,65 +175,137 @@ export function TasksPage() {
   );
 }
 
-/* ---------- Area ---------- */
+/* ---------- Area: its tasks and its notes ---------- */
 
 export function AreaPage() {
-  const area = useParams().area as Area;
-  const { data } = useApi<{ tasks: TaskItem[]; done: TaskItem[] }>(`/api/areas/${area}`);
+  const id = useParams().area!;
+  const areas = useAreas();
+  const a = areas.get(id);
+  const missing = !areas.isLoading && !a;
+  const { data } = useApi<{ tasks: TaskItem[]; done: TaskItem[] }>(missing ? null : `/api/areas/${id}`);
+  const notes = useApi<{ items: NoteRow[]; hasMore: boolean }>(missing ? null : `/api/notes?kind=note&area=${encodeURIComponent(id)}&limit=100`);
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('view') === 'notes' ? 'notes' : 'tasks';
+  const setTab = (v: 'tasks' | 'notes') => setParams(v === 'notes' ? { view: 'notes' } : {}, { replace: true });
   const [showDone, setShowDone] = useState(false);
-  const icons = useIcons();
-  if (!AREAS.includes(area)) return null;
+  const nav = useNavigate();
+
+  if (missing)
+    return (
+      <div className="page narrow">
+        <PageHeader back={{ to: '/tasks', label: 'Tasks' }} title="Area not found" />
+        <p className="empty">This area was removed or renamed. Its tasks and notes moved when it was removed.</p>
+      </div>
+    );
   const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
   const waiting = (data?.tasks ?? []).filter((t) => t.status === 'waiting');
   const someday = (data?.tasks ?? []).filter((t) => t.status === 'someday');
+  const noteList = notes.data?.items ?? [];
+  const taskCount = data ? data.tasks.length : (a?.open ?? 0);
+  const noteCount = notes.data ? noteList.length + (notes.data.hasMore ? 1 : 0) : (a?.notes ?? 0);
+  const newTask = () => {
+    setTab('tasks');
+    requestAnimationFrame(() => document.querySelector<HTMLInputElement>('.area-tasks .add-row input')?.focus());
+  };
+  const newNote = () => nav(`/notes/new?area=${encodeURIComponent(id)}`);
+
   return (
-    <div className="page narrow">
+    <div className="page area-page" style={a ? ({ '--area': a.color } as CSSProperties) : undefined}>
       <PageHeader
         back={{ to: '/tasks', label: 'Tasks' }}
         title={
           <h1 className="title with-icon">
-            <Icon name={icons.area(area)} size={28} stroke={1.5} /> {AREA_LABEL[area]}
+            <Icon name={areas.icon(id)} size={28} stroke={1.5} className="area-title-icon" /> {a?.name ?? ''}
           </h1>
         }
         aside={
-          area === 'work' && (
+          a?.numbered && (
             <Link to="/numbers" className="tag-link">
               <Icon name="hash" size={13} /> A-numbers
             </Link>
           )
         }
+        actions={
+          <>
+            <button className="btn phone-only" onClick={tab === 'notes' ? newNote : newTask}>
+              <Icon name="plus" size={16} /> New {tab === 'notes' ? 'note' : 'task'}
+            </button>
+            <button className="btn wide-only" onClick={newTask}>
+              <Icon name="plus" size={16} /> Task
+            </button>
+            <button className="btn wide-only" onClick={newNote}>
+              <Icon name="plus" size={16} /> Note
+            </button>
+          </>
+        }
       />
-      <section className="section">
-        <h2 className="h2">
-          Open <span className="count">{open.length || ''}</span>
-        </h2>
-        {data && <ItemList items={open} showArea={false} />}
-        <AddTask defaults={{ area }} placeholder="Add a task" />
-      </section>
-      {waiting.length > 0 && (
-        <section className="section">
-          <h2 className="h2">
-            Waiting <span className="count">{waiting.length}</span>
-          </h2>
-          <ItemList items={waiting} showArea={false} />
-        </section>
-      )}
-      {someday.length > 0 && (
-        <section className="section">
-          <h2 className="h2">
-            Someday <span className="count">{someday.length}</span>
-          </h2>
-          <ItemList items={someday} showArea={false} />
-        </section>
-      )}
-      {!!data?.done.length && (
-        <section className="section">
-          <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
-            Done <span className="count">{data.done.length}</span>
-          </button>
-          {showDone && <ItemList items={data.done} showArea={false} />}
-        </section>
-      )}
+      <div className="seg area-switch" role="tablist" aria-label="Show">
+        <button role="tab" aria-selected={tab === 'tasks'} className={tab === 'tasks' ? 'on' : ''} onClick={() => setTab('tasks')}>
+          Tasks <span className="count">{taskCount}</span>
+        </button>
+        <button role="tab" aria-selected={tab === 'notes'} className={tab === 'notes' ? 'on' : ''} onClick={() => setTab('notes')}>
+          Notes <span className="count">{noteCount}{notes.data?.hasMore ? '+' : ''}</span>
+        </button>
+      </div>
+      <div className="area-split" data-tab={tab}>
+        <div className="area-tasks">
+          <section className="section">
+            <h2 className="h2">
+              Open <span className="count">{open.length || ''}</span>
+            </h2>
+            {data && <ItemList items={open} showArea={false} />}
+            <AddTask defaults={{ area: id }} placeholder="Add a task" />
+          </section>
+          {waiting.length > 0 && (
+            <section className="section">
+              <h2 className="h2">
+                Waiting <span className="count">{waiting.length}</span>
+              </h2>
+              <ItemList items={waiting} showArea={false} />
+            </section>
+          )}
+          {someday.length > 0 && (
+            <section className="section">
+              <h2 className="h2">
+                Someday <span className="count">{someday.length}</span>
+              </h2>
+              <ItemList items={someday} showArea={false} />
+            </section>
+          )}
+          {!!data?.done.length && (
+            <section className="section">
+              <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
+                Done <span className="count">{data.done.length}</span>
+              </button>
+              {showDone && <ItemList items={data.done} showArea={false} />}
+            </section>
+          )}
+        </div>
+        <div className="area-notes">
+          <section className="section">
+            <h2 className="h2">
+              Notes <span className="count">{noteList.length || ''}</span>
+            </h2>
+            {notes.data && !noteList.length && <p className="empty">No notes in {a?.name ?? 'this area'} yet.</p>}
+            <ul className="rows">
+              {noteList.map((n) => (
+                <li key={n.id}>
+                  <NoteRowLink n={n} showArea={false} />
+                </li>
+              ))}
+            </ul>
+            <button className="add-row" onClick={newNote}>
+              <Icon name="plus" size={18} />
+              <span className="muted">New note</span>
+            </button>
+            {notes.data?.hasMore && (
+              <Link to="/notes" className="small muted">
+                More in Notes
+              </Link>
+            )}
+          </section>
+        </div>
+      </div>
     </div>
   );
 }
@@ -339,7 +415,7 @@ export function NumbersPage() {
               <span className={`row-title${t.status === 'done' ? ' faint' : ''}`}>{t.title}</span>
               <span className="subline">
                 {t.status !== 'open' && <span>{t.status === 'done' ? 'Done' : t.status === 'waiting' ? 'Waiting' : t.status === 'someday' ? 'Someday' : 'Dropped'}</span>}
-                {t.area && t.area !== 'work' && <span>{AREA_LABEL[t.area]}</span>}
+                {t.area && <AreaTag id={t.area} />}
               </span>
             </button>
           </li>

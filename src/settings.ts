@@ -1,4 +1,4 @@
-import { type Area, useApi } from './api';
+import { useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
 import type { Place } from './lib/weather';
 
@@ -8,7 +8,6 @@ export type Settings = {
   accent: string;
   theme: 'system' | 'light' | 'dark';
   headerFont: HeaderFont;
-  areaIcons: Partial<Record<Area, string>>;
   listIcons: Record<string, string>;
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
@@ -37,14 +36,6 @@ export function applyFont(font: HeaderFont) {
   root.setProperty('--display-title-weight', String(f.title));
   root.setProperty('--display-small-weight', String(f.small));
 }
-
-export const AREA_ICON_DEFAULT: Record<Area, IconName> = {
-  work: 'briefcase',
-  home: 'house',
-  family: 'smile',
-  health: 'pulse',
-  personal: 'user',
-};
 
 const LIST_ICON_DEFAULT: Record<string, IconName> = {
   watch: 'tv',
@@ -83,10 +74,6 @@ export function useSettings() {
 export function useIcons() {
   const { data } = useSettings();
   return {
-    area: (a: Area): IconName => {
-      const n = data?.areaIcons?.[a];
-      return valid(n) ? n : AREA_ICON_DEFAULT[a];
-    },
     list: (l: { id: string; name: string }): IconName => {
       const n = data?.listIcons?.[l.id];
       return valid(n) ? n : (LIST_ICON_DEFAULT[l.name.toLowerCase()] ?? 'list');

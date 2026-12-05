@@ -1,6 +1,6 @@
-import { and, asc, eq, isNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { DB } from '../db/client.js';
-import { tasks } from '../db/schema.js';
+import { areas, tasks } from '../db/schema.js';
 
 export const NUMBER_RE = /^A\d{6}$/;
 
@@ -46,12 +46,12 @@ export async function setNextNumber(db: DB, number: string) {
   );
 }
 
-/** Top-level work tasks should all carry a number; fill in any that don't (oldest first, by the year each was created). */
+/** Top-level tasks in numbered areas should all carry a number; fill in any that don't (oldest first, by the year each was created). */
 export async function numberWorkTasks(db: DB) {
   const missing = await db
     .select({ id: tasks.id, createdAt: tasks.createdAt })
     .from(tasks)
-    .where(and(eq(tasks.area, 'work'), isNull(tasks.parentId), isNull(tasks.number)))
+    .where(and(inArray(tasks.area, db.select({ id: areas.id }).from(areas).where(eq(areas.numbered, true))), isNull(tasks.parentId), isNull(tasks.number)))
     .orderBy(asc(tasks.createdAt));
   for (const t of missing) {
     const number = await nextTaskNumber(db, new Date(t.createdAt).toISOString().slice(0, 10));

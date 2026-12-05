@@ -1,7 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { AREAS, AREA_LABEL, BASE, type Habit, api, useAct, useApi } from '../api';
+import { BASE, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
@@ -11,6 +11,7 @@ import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
+import { AreasSection } from './SettingsAreas';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
@@ -18,8 +19,9 @@ export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, header font' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
+  { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Task lists and note types, up to 10' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Connected calendars' },
-  { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'Icons and habits' },
+  { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'List icons and habits' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
@@ -183,18 +185,13 @@ function SettingsSection({ id }: { id: string }) {
       </>
       )}
 
+      {show('areas') && <AreasSection />}
+
       {show('lists') && (
       <>
       <section className="section">
-        <h2 className="h2">Icons</h2>
+        <h2 className="h2">List icons</h2>
         <ul className="rows">
-          {AREAS.map((a) => (
-            <li key={a} className="row">
-              <IconPicker value={icons.area(a)} label={AREA_LABEL[a]} onPick={(n) => set({ areaIcons: { ...data.areaIcons, [a]: n } })} />
-              <span className="row-title">{AREA_LABEL[a]}</span>
-              <span className="small faint">Tasks</span>
-            </li>
-          ))}
           {(lists ?? []).map((l) => (
             <li key={l.id} className="row">
               <IconPicker value={icons.list(l)} label={l.name} onPick={(n) => set({ listIcons: { ...data.listIcons, [l.id]: n } })} />

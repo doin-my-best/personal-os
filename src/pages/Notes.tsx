@@ -1,14 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
+import { type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
+import { AreaTag } from '../components/AreaTag';
+import { useAreas } from '../areas';
 import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/OutlineEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
-type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; area: Area | null; updatedAt: string; snippet: string };
+export type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; area: Area | null; updatedAt: string; snippet: string };
 type NotePage = { items: NoteRow[]; hasMore: boolean };
 
 const PAGE = 40;
@@ -53,7 +55,7 @@ function monthLabel(d: string) {
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 }
 
-function NoteRowLink({ n }: { n: NoteRow }) {
+export function NoteRowLink({ n, showArea = true }: { n: NoteRow; showArea?: boolean }) {
   return (
     <Link to={n.kind === 'daily' ? `/daily/${n.date}` : `/notes/${n.id}`} className="row note-row">
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -64,7 +66,7 @@ function NoteRowLink({ n }: { n: NoteRow }) {
       </div>
       <span className="small muted" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
         {n.kind === 'meeting' && n.date ? `${friendlyDate(n.date)}${n.startTime ? ` · ${formatTimeFull(n.startTime)}` : ''}` : ''}
-        {n.kind === 'note' && n.area ? AREA_LABEL[n.area] : ''}
+        {showArea && n.kind === 'note' && n.area ? <AreaTag id={n.area} /> : ''}
       </span>
     </Link>
   );
@@ -74,6 +76,7 @@ function NoteRowLink({ n }: { n: NoteRow }) {
 function NoteList() {
   const [q, setQ] = useState('');
   const [area, setArea] = useState<Area | 'none' | ''>('');
+  const areas = useAreas();
   const [sort, setSort] = useState<'recent' | 'title'>('recent');
   const [count, setCount] = useState(PAGE);
   useEffect(() => setCount(PAGE), [q, area, sort]);
@@ -100,11 +103,17 @@ function NoteList() {
         </div>
       </div>
       <div className="chip-row scroll" aria-label="Area">
-        {([['', 'All'], ...AREAS.map((a) => [a, AREA_LABEL[a]]), ['none', 'No area']] as [Area | 'none' | '', string][]).map(([k, l]) => (
-          <button key={k || 'all'} className={`pill${area === k ? ' on' : ''}`} onClick={() => setArea(k)}>
-            {l}
+        <button className={`pill${area === '' ? ' on' : ''}`} onClick={() => setArea('')}>
+          All
+        </button>
+        {areas.areas.map((a) => (
+          <button key={a.id} className={`pill area-pill${area === a.id ? ' on' : ''}`} style={{ '--area': a.color } as CSSProperties} onClick={() => setArea(a.id)}>
+            <Icon name={areas.icon(a.id)} size={14} /> {a.name}
           </button>
         ))}
+        <button className={`pill${area === 'none' ? ' on' : ''}`} onClick={() => setArea('none')}>
+          No area
+        </button>
       </div>
       {data && !data.items.length && <p className="empty">{q || area ? 'No matches.' : 'Nothing here yet.'}</p>}
       {[...groups.entries()].map(([label, list]) => (
@@ -192,6 +201,7 @@ export function NewNotePage() {
         kind,
         title: '',
         taskId: params.get('taskId') || null,
+        ...(kind === 'note' && params.get('area') ? { area: params.get('area') } : {}),
         ...(kind === 'meeting' ? { date: params.get('date') || today(), startTime: start, endTime: end } : {}),
         personIds: params.get('personId') ? [params.get('personId')] : undefined,
       },
@@ -212,6 +222,7 @@ export function NotePage() {
   const [params] = useSearchParams();
   const { data } = useApi<NoteDetail>(`/api/notes/${id}`);
   const picker = useApi<TaskRef[]>('/api/tasks', ['task-picker']);
+  const areas = useAreas();
   const act = useAct();
   const remove = useRemove();
   const nav = useNavigate();
@@ -267,9 +278,9 @@ export function NotePage() {
           </select>
           <select className="select" style={{ width: 'auto' }} value={n.area ?? ''} onChange={(e) => save({ area: e.target.value || null })} aria-label="Area">
             <option value="">No area</option>
-            {AREAS.map((a) => (
-              <option key={a} value={a}>
-                {AREA_LABEL[a]}
+            {areas.areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
               </option>
             ))}
           </select>

@@ -1,6 +1,7 @@
-import { AREAS, type Area } from '../db/schema.js';
 import { addDays } from './dates.js';
 
+/** The areas a #tag can name, matched by id or by name (spaces and dashes optional). */
+export type AreaRef = { id: string; name: string };
 export const LIST_PREFIXES: Record<string, string> = {
   watch: 'Watch',
   read: 'Read',
@@ -16,7 +17,7 @@ export const LIST_PREFIXES: Record<string, string> = {
 export type Parsed =
   | { kind: 'list'; list: string; title: string }
   | { kind: 'note'; title: string }
-  | { kind: 'task'; title: string; area: Area | null; dueDate: string | null; flagged: boolean };
+  | { kind: 'task'; title: string; area: string | null; dueDate: string | null; flagged: boolean };
 
 /**
  * Quick capture shorthand:
@@ -25,7 +26,7 @@ export type Parsed =
  *   "call plumber #home tomorrow !" -> task in Home, dated tomorrow, flagged
  * Anything else lands in the Inbox.
  */
-export function parseCapture(raw: string, today: string): Parsed {
+export function parseCapture(raw: string, today: string, areas: AreaRef[] = []): Parsed {
   const text = raw.trim().replace(/\s+/g, ' ');
   const prefix = text.match(/^([a-z]+):\s*(.+)$/i);
   if (prefix) {
@@ -35,14 +36,20 @@ export function parseCapture(raw: string, today: string): Parsed {
   }
 
   let title = text;
-  let area: Area | null = null;
+  let area: string | null = null;
+  const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const byTag = new Map<string, string>();
+  for (const a of areas) {
+    byTag.set(squash(a.name), a.id);
+    byTag.set(squash(a.id), a.id);
+  }
   let dueDate: string | null = null;
   let flagged = false;
 
-  title = title.replace(/(^|\s)#([a-z]+)\b/gi, (m, sp, tag) => {
-    const t = tag.toLowerCase() as Area;
-    if ((AREAS as readonly string[]).includes(t)) {
-      area = t;
+  title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
+    const id = byTag.get(squash(tag));
+    if (id && !area) {
+      area = id;
       return sp;
     }
     return m;

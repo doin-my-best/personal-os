@@ -3,8 +3,9 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
-import { AREAS, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
+import { habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
 import { parseCapture } from '../lib/capture.js';
+import { listAreas, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
@@ -241,7 +242,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       date: z.string().optional(),
       jot: z.boolean().optional(),
       heading: z.string().max(200).nullish(),
-      area: z.enum(AREAS).nullable().optional(),
+      area: z.string().trim().min(1).max(60).nullable().optional(),
       dueDate: z.string().refine(isDate).nullable().optional(),
       parentId: z.string().uuid().nullable().optional(),
       meetingDate: z.string().refine(isDate).optional(),
@@ -268,7 +269,8 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
     return c.json({ kind, note: row }, 201);
   }
 
-  const parsed = parseCapture(body.text, today);
+  if (body.area) await requireArea(body.area);
+  const parsed = parseCapture(body.text, today, await listAreas());
   if (parsed.kind === 'list') {
     let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ['hobbies', 'home'])));
     if (!l) [l] = await db.insert(lists).values({ name: parsed.list, section: parsed.list === 'Groceries' ? 'home' : 'hobbies' }).returning();
@@ -303,7 +305,6 @@ misc.get('/settings', requireAuth, async (c) => {
     accent: await getSetting('accent', '#1F6F68'),
     theme: await getSetting('theme', 'system'),
     headerFont: await getSetting('headerFont', 'quicksand'),
-    areaIcons: await getSetting<Record<string, string>>('areaIcons', {}),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
@@ -320,7 +321,6 @@ misc.patch('/settings', requireAuth, async (c) => {
       accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       theme: z.enum(['system', 'light', 'dark']).optional(),
       headerFont: z.enum(HEADER_FONTS).optional(),
-      areaIcons: z.partialRecord(z.enum(AREAS), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       dailyTemplate: z.string().max(5000).optional(),
       weatherUnit: z.enum(['F', 'C']).optional(),

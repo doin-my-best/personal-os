@@ -22,6 +22,13 @@
       "when": 1796479810436,
       "tag": "0002_people_details",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796506788464,
+      "tag": "0003_user_areas",
+      "breakpoints": true
     }
   ]
 }

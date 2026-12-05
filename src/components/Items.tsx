@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { AREA_LABEL, type Item, friendlyDate, patchItem, today, useAct } from '../api';
+import { type Item, friendlyDate, patchItem, today, useAct } from '../api';
 import { useUI } from '../ui';
+import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 
 /** Shows E and M reference numbers in a title as tags. */
@@ -86,7 +87,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
               {item.parentNumber ?? item.parentTitle}
             </span>
           )}
-          {showArea && !item.parentId && item.area && item.area !== 'work' && <span>{AREA_LABEL[item.area]}</span>}
+          {showArea && !item.parentId && item.area && <AreaTag id={item.area} />}
           {item.subTotal > 0 && (
             <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} sub-tasks done`}>
               <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}

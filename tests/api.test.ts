@@ -101,7 +101,12 @@ test('finishing a repeating task rolls it forward', async () => {
 });
 
 test('quick capture routes to lists, notes, and tasks', async () => {
-  assert.deepEqual(parseCapture('call plumber #home tomorrow !', D), {
+  const AREAS = [
+    { id: 'work', name: 'Work' },
+    { id: 'home', name: 'Home' },
+    { id: 'side-projects', name: 'Side Projects' },
+  ];
+  assert.deepEqual(parseCapture('call plumber #home tomorrow !', D, AREAS), {
     kind: 'task',
     title: 'call plumber',
     area: 'home',
@@ -185,11 +190,11 @@ test('notes filter by area, sort A to Z, page, and mark the calendar', async () 
   assert.deepEqual(day.data.items.map((n: any) => n.title), ['Standup']);
 });
 
-test('header font and icons are saved in settings', async () => {
-  await call('PATCH', '/api/settings', { headerFont: 'montserrat', areaIcons: { work: 'hardhat' } });
+test('header font is saved in settings', async () => {
+  await call('PATCH', '/api/settings', { headerFont: 'montserrat' });
   const s = await call('GET', '/api/settings');
   assert.equal(s.data.headerFont, 'montserrat');
-  assert.equal(s.data.areaIcons.work, 'hardhat');
+  assert.equal(s.data.areaIcons, undefined);
   const bad = await call('PATCH', '/api/settings', { headerFont: 'comic' });
   assert.equal(bad.status, 400);
 });
@@ -387,4 +392,101 @@ test('Review: move everything overdue at once, with undo', async () => {
   assert.equal((await call('GET', `/api/review?date=${day}`)).data.length, 0);
   await call('POST', '/api/review/restore', { moved });
   assert.equal((await call('GET', `/api/tasks/${b.id}`)).data.task.dueDate, '2026-11-20');
+});
+
+test('capture #tags match areas by id or by name', () => {
+  const AREAS = [
+    { id: 'work', name: 'Work' },
+    { id: 'side-projects', name: 'Side Projects' },
+  ];
+  assert.equal((parseCapture('ship it #SideProjects', D, AREAS) as any).area, 'side-projects');
+  assert.equal((parseCapture('ship it #side-projects', D, AREAS) as any).area, 'side-projects');
+  const unknown = parseCapture('fix #bug in parser', D, AREAS) as any;
+  assert.equal(unknown.area, null);
+  assert.equal(unknown.title, 'fix #bug in parser');
+});
+
+test('areas: seeded, created with unique slugs, renamed in place, reordered, and capped at 10', async () => {
+  const list = await call('GET', '/api/areas');
+  assert.deepEqual(
+    list.data.map((a: any) => a.id),
+    ['work', 'home', 'family', 'health', 'personal'],
+  );
+  assert.equal(list.data[0].numbered, true);
+  assert.equal(list.data[1].numbered, false);
+  assert.equal(typeof list.data[0].open, 'number');
+
+  const made = await call('POST', '/api/areas', { name: 'Side Projects!', icon: 'rocket', color: '#2B8AC2' });
+  assert.equal(made.status, 201);
+  assert.equal(made.data.id, 'side-projects');
+  const dupe = await call('POST', '/api/areas', { name: 'side projects' });
+  assert.equal(dupe.status, 400);
+  const renamed = await call('PATCH', '/api/areas/side-projects', { name: 'Projects' });
+  assert.equal(renamed.data.id, 'side-projects');
+  assert.equal(renamed.data.name, 'Projects');
+  // A new area named like the old one gets its own slug.
+  const again = await call('POST', '/api/areas', { name: 'Side projects' });
+  assert.equal(again.data.id, 'side-projects-2');
+  const badColor = await call('PATCH', '/api/areas/home', { color: 'red' });
+  assert.equal(badColor.status, 400);
+
+  // Capture finds the new area by name.
+  const cap = await call('POST', '/api/capture', { text: 'Sketch logo #projects', date: D });
+  assert.equal(cap.data.task.area, 'side-projects');
+  assert.equal(cap.data.task.title, 'Sketch logo');
+
+  for (const name of ['Six', 'Seven', 'Eight']) assert.equal((await call('POST', '/api/areas', { name })).status, 201);
+  const full = await call('POST', '/api/areas', { name: 'Eleven' });
+  assert.equal(full.status, 400);
+  assert.match(full.data.error, /up to 10/);
+
+  const ids = (await call('GET', '/api/areas')).data.map((a: any) => a.id);
+  assert.equal(ids.length, 10);
+  await call('PUT', '/api/areas/order', { ids: [...ids].reverse() });
+  assert.equal((await call('GET', '/api/areas')).data[0].id, ids[9]);
+  await call('PUT', '/api/areas/order', { ids });
+
+  for (const id of ['six', 'seven', 'eight', 'side-projects-2']) assert.equal((await call('DELETE', `/api/areas/${id}`)).status, 200);
+  const unknownArea = await call('POST', '/api/tasks', { title: 'Nowhere', area: 'nope' });
+  assert.equal(unknownArea.status, 400);
+});
+
+test('areas: removing one moves its tasks and notes first', async () => {
+  await call('POST', '/api/areas', { name: 'Garden' });
+  const t = await call('POST', `/api/tasks?date=${D}`, { title: 'Plant bulbs', area: 'garden' });
+  const n = await call('POST', '/api/notes', { title: 'Seed list', area: 'garden' });
+  const counts = (await call('GET', '/api/areas')).data.find((a: any) => a.id === 'garden');
+  assert.equal(counts.open, 1);
+  assert.equal(counts.notes, 1);
+  assert.equal((await call('DELETE', '/api/areas/garden?moveTo=garden')).status, 400);
+  assert.equal((await call('DELETE', '/api/areas/garden?moveTo=missing')).status, 400);
+  assert.equal((await call('DELETE', '/api/areas/garden?moveTo=home')).status, 200);
+  assert.equal((await call('GET', `/api/tasks/${t.data.id}`)).data.task.area, 'home');
+  assert.equal((await call('GET', `/api/notes/${n.data.id}`)).data.note.area, 'home');
+  assert.equal((await call('GET', '/api/areas/garden')).status, 400);
+
+  // Removing to "No area" leaves them unfiled.
+  await call('POST', '/api/areas', { name: 'Garden' });
+  const t2 = await call('POST', `/api/tasks?date=${D}`, { title: 'Mulch', area: 'garden' });
+  assert.equal((await call('DELETE', '/api/areas/garden')).status, 200);
+  assert.equal((await call('GET', `/api/tasks/${t2.data.id}`)).data.task.area, null);
+});
+
+test('areas: A-numbers follow the per-area switch', async () => {
+  await call('POST', '/api/areas', { name: 'Clients' });
+  const before = await call('POST', `/api/tasks?date=${D}`, { title: 'Onboard Acme', area: 'clients' });
+  assert.equal(before.data.number, null);
+  await call('PATCH', `/api/areas/clients?date=${D}`, { numbered: true });
+  // Turning it on numbers what's already there; new tasks get one too.
+  assert.match((await call('GET', `/api/tasks/${before.data.id}`)).data.task.number, /^A26\d{4}$/);
+  const after = await call('POST', `/api/tasks?date=${D}`, { title: 'Invoice Acme', area: 'clients' });
+  assert.match(after.data.number, /^A26\d{4}$/);
+  // Moving a task into a numbered area numbers it.
+  const moved = await call('POST', `/api/tasks?date=${D}`, { title: 'Call Acme', area: 'home' });
+  const patched = await call('PATCH', `/api/tasks/${moved.data.id}?date=${D}`, { area: 'clients' });
+  assert.match(patched.data.number, /^A26\d{4}$/);
+  await call('PATCH', '/api/areas/clients', { numbered: false });
+  const off = await call('POST', `/api/tasks?date=${D}`, { title: 'Lunch with Acme', area: 'clients' });
+  assert.equal(off.data.number, null);
+  await call('DELETE', '/api/areas/clients');
 });

@@ -15,13 +15,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-export const AREAS = ['work', 'home', 'family', 'health', 'personal'] as const;
-export type Area = (typeof AREAS)[number];
-
 export const STATUSES = ['open', 'waiting', 'someday', 'done', 'dropped'] as const;
 export type Status = (typeof STATUSES)[number];
 
-export const areaEnum = pgEnum('area', AREAS);
 export const statusEnum = pgEnum('item_status', STATUSES);
 
 const stamps = {
@@ -30,8 +26,23 @@ const stamps = {
 };
 
 /**
+ * Areas of life you define (Work, Home, ...): each has a task list and notes. The id is a slug made
+ * from the first name and never changes. `numbered` areas give their top-level tasks A-numbers.
+ */
+export const areas = pgTable('areas', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  icon: text('icon').notNull().default('folder'),
+  color: text('color').notNull().default('#6B7280'),
+  sort: integer('sort').notNull().default(0),
+  numbered: boolean('numbered').notNull().default(false),
+  ...stamps,
+});
+export type AreaRow = typeof areas.$inferSelect;
+
+/**
  * Everything is a task. A task can have sub-tasks (one level, via parentId).
- * Top-level work tasks get an A-number (A + two-digit year + four-digit count); sub-tasks and other areas don't.
+ * Top-level tasks in a numbered area get an A-number (A + two-digit year + four-digit count); sub-tasks don't.
  * A top-level task with no area is in the Inbox. Sub-tasks take their area from their parent.
  */
 export const tasks = pgTable(
@@ -41,7 +52,7 @@ export const tasks = pgTable(
     number: text('number').unique(),
     title: text('title').notNull(),
     parentId: uuid('parent_id').references((): AnyPgColumn => tasks.id, { onDelete: 'cascade' }),
-    area: areaEnum('area'),
+    area: text('area').references(() => areas.id, { onDelete: 'set null' }),
     status: statusEnum('status').notNull().default('open'),
     dueDate: date('due_date', { mode: 'string' }),
     flagged: boolean('flagged').notNull().default(false),
@@ -71,7 +82,7 @@ export const notes = pgTable(
     startTime: text('start_time'),
     endTime: text('end_time'),
     taskId: uuid('task_id').references(() => tasks.id, { onDelete: 'set null' }),
-    area: areaEnum('area'),
+    area: text('area').references(() => areas.id, { onDelete: 'set null' }),
     ...stamps,
   },
   (t) => [
