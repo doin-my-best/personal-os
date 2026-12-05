@@ -35,6 +35,9 @@
   --tabbar: 64px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
+  --rs: 1;
+  --rr: 1;
+  --rp: 1;
   color-scheme: light;
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   font-size: 14px;
@@ -74,6 +77,61 @@
   --family-ink: #f7d3b1;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
+}
+
+/* Cyberpunk: off-red on near black, cyan highlights, yellow flags, and sharp corners. Dark only. */
+:root[data-palette='cyberpunk'] {
+  --bg: #0b0a0f;
+  --surface: #120c11;
+  --surface-2: #1a0f14;
+  --hover: #241119;
+  --line: #2d151b;
+  --line-2: #47202a;
+  --text: #f4dcd6;
+  --text-2: #d8776c;
+  --text-3: #a85d57;
+  --chip: #1f1016;
+  --chip-text: #f08a7f;
+  --check: #7a3a3f;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: color-mix(in srgb, var(--accent) 78%, white);
+  --accent-text: var(--accent);
+  --on-accent: #0b0a0f;
+  --flag: #fcee0a;
+  --danger: #ff3b4e;
+  --work: #5ef6ff;
+  --work-bg: #0b2226;
+  --work-ink: #b5fbff;
+  --personal: #fcee0a;
+  --personal-bg: #24220a;
+  --personal-ink: #fff9a8;
+  --family: #ff8f6b;
+  --family-bg: #2a1310;
+  --family-ink: #ffd0c0;
+  --day-dot: #5ef6ff;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.6), 0 0 0 1px #47202a;
+  --rs: 0.2;
+  --rr: 0.08;
+  --rp: 0.003;
+  color-scheme: dark;
+}
+:root[data-palette='cyberpunk'] .btn.primary,
+:root[data-palette='cyberpunk'] .new-btn,
+:root[data-palette='cyberpunk'] .tab-add {
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+}
+:root[data-palette='cyberpunk'] .tab-add {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+:root[data-palette='cyberpunk'] .seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+:root[data-palette='cyberpunk'] ::selection {
+  background: #5ef6ff;
+  color: #0b0a0f;
 }
 
 * {
@@ -118,7 +176,7 @@ p {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: calc(6px * var(--rs));
 }
 .sr-only {
   position: absolute;
@@ -157,7 +215,7 @@ p {
 .mark {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   background: var(--accent);
   color: var(--on-accent);
   display: grid;
@@ -170,7 +228,7 @@ p {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   color: var(--text-2);
 }
 .nav-link:hover {
@@ -195,7 +253,7 @@ p {
   gap: 10px;
   padding: 9px 10px;
   margin: 0 0 14px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--rs));
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 500;
@@ -214,7 +272,7 @@ p {
   font-weight: 500;
   color: var(--chip-text);
   background: var(--chip);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   padding: 0 8px;
   min-width: 22px;
   text-align: center;
@@ -231,7 +289,7 @@ p {
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   border: 1px solid var(--line-2);
   background: var(--surface);
   color: var(--text-3);
@@ -309,13 +367,13 @@ kbd {
     right: 14px;
     width: 8px;
     height: 8px;
-    border-radius: 50%;
+    border-radius: calc(50% * var(--rr));
     background: var(--accent);
   }
   .tab-add {
     width: 50px;
     height: 50px;
-    border-radius: 50%;
+    border-radius: calc(50% * var(--rr));
     background: var(--text);
     color: var(--bg);
     display: grid;
@@ -325,35 +383,92 @@ kbd {
 
 /* ---------- headers ---------- */
 
-.page-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-.stack-head {
+/* Every screen's header: fixed-height top line, title line, and day line, so they line up across screens. */
+.ph {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+}
+.ph-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  margin-bottom: 4px;
+}
+.ph-top .eyebrow {
+  margin: 0;
+}
+.ph-top .back + .eyebrow::before {
+  content: '·';
+  margin-right: 8px;
+}
+.ph-aside {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+.ph-main {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+}
+.ph-title {
+  flex: 1;
+  min-width: 0;
+}
+.ph-title > .title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ph-title > .title-input {
+  display: block;
+  line-height: 1.25;
+}
+.ph-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.head-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tag-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: var(--display-small-weight);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.tag-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: calc(9px * var(--rp));
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: Inter, system-ui, sans-serif;
+  font-size: 11px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 /* The day line: a hairline under each title that fills with the accent as the day goes. */
 .day-line {
-  flex: 1 0 100%;
   display: flex;
   align-items: center;
   gap: 12px;
   margin-top: 12px;
-}
-.page-head > .day-line {
-  margin-top: -4px;
-}
-.stack-head > .day-line {
-  margin-top: 2px;
-}
-.detail > .day-line {
-  margin-top: -6px;
 }
 .day-track {
   position: relative;
@@ -373,8 +488,8 @@ kbd {
   width: 8px;
   height: 8px;
   margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: var(--accent-text);
+  border-radius: calc(50% * var(--rr));
+  background: var(--day-dot, var(--accent-text));
   box-shadow: 0 0 0 3px var(--bg);
   transition: left 0.6s ease;
 }
@@ -450,25 +565,6 @@ kbd {
   text-transform: uppercase;
   color: var(--accent-text);
 }
-.review-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-weight: 500;
-}
-.review-pill span {
-  font-variant-numeric: tabular-nums;
-  background: var(--accent);
-  color: var(--on-accent);
-  border-radius: 10px;
-  padding: 0 7px;
-  font-size: 12px;
-}
 .h2 .grow {
   flex: 1;
 }
@@ -495,7 +591,7 @@ kbd {
   gap: 8px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--rs));
   border: 1px solid var(--line-2);
   background: var(--surface);
   font-weight: 500;
@@ -545,7 +641,7 @@ kbd {
 .icon-btn {
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   display: inline-grid;
   place-items: center;
   color: var(--text-2);
@@ -567,7 +663,7 @@ kbd {
   width: 100%;
   border: 1px solid var(--line-2);
   background: var(--surface);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   padding: 9px 12px;
   outline: none;
 }
@@ -600,7 +696,7 @@ kbd {
   gap: 10px;
   min-width: 300px;
   padding: 0 14px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   border: 1px solid var(--line-2);
   background: var(--surface);
   color: var(--text-3);
@@ -631,11 +727,11 @@ kbd {
   gap: 4px;
   padding: 3px;
   background: var(--surface-2);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
 }
 .seg button {
   padding: 5px 12px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   color: var(--text-2);
   font-size: 13px;
   font-weight: 500;
@@ -659,7 +755,7 @@ kbd {
   font-size: 12px;
   color: var(--chip-text);
   background: var(--chip);
-  border-radius: 6px;
+  border-radius: calc(6px * var(--rs));
   padding: 1px 7px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -705,7 +801,7 @@ button.chip.num {
   gap: 12px;
   padding: 10px 2px;
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   transition: opacity 0.25s;
 }
 .row.list-row {
@@ -787,7 +883,7 @@ button.chip.num {
   width: 20px;
   height: 20px;
   flex: none;
-  border-radius: 50%;
+  border-radius: calc(50% * var(--rr));
   border: 1.5px solid var(--check);
   background: var(--surface);
   display: grid;
@@ -810,7 +906,7 @@ button.chip.num {
   color: var(--on-accent);
 }
 .check.square {
-  border-radius: 6px;
+  border-radius: calc(6px * var(--rs));
 }
 .check.waiting {
   border-style: dashed;
@@ -856,7 +952,7 @@ button.chip.num {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--rs));
   padding: 16px;
 }
 .card-link {
@@ -901,7 +997,7 @@ button.chip.num {
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--rs));
   border: 1px solid var(--line);
   background: var(--surface);
   text-align: left;
@@ -929,7 +1025,7 @@ button.chip.num {
 .dot {
   width: 10px;
   height: 10px;
-  border-radius: 50%;
+  border-radius: calc(50% * var(--rr));
   border: 1.5px solid var(--line-2);
 }
 .dot.on {
@@ -946,7 +1042,7 @@ button.chip.num {
   bottom: 8px;
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   color: var(--text-3);
   display: grid;
   place-items: center;
@@ -958,7 +1054,7 @@ button.chip.num {
 
 .jot {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--rs));
   background: var(--surface);
   padding: 12px 16px;
   display: flex;
@@ -1011,7 +1107,7 @@ button.chip.num {
   position: absolute;
   left: 62px;
   right: 0;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--rs));
   padding: 4px 10px;
   font-size: 12px;
   overflow: hidden;
@@ -1051,7 +1147,7 @@ button.chip.num {
   content: '';
   width: 8px;
   height: 8px;
-  border-radius: 50%;
+  border-radius: calc(50% * var(--rr));
   background: var(--accent);
 }
 .now-line::after {
@@ -1063,7 +1159,7 @@ button.chip.num {
 .up-next {
   display: block;
   padding: 14px 16px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--rs));
   background: var(--surface);
   border: 1px solid var(--line);
 }
@@ -1099,7 +1195,7 @@ button.chip.num {
 .palette {
   width: min(620px, calc(100% - 24px));
   background: var(--surface);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--rs));
   box-shadow: var(--shadow);
   overflow: hidden;
   animation: pop 0.14s ease-out;
@@ -1132,7 +1228,7 @@ button.chip.num {
   gap: 10px;
   width: 100%;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   text-align: left;
 }
 .palette-item.sel {
@@ -1153,7 +1249,7 @@ button.chip.num {
     width: 100%;
     height: auto;
     max-height: 88dvh;
-    border-radius: 18px 18px 0 0;
+    border-radius: calc(18px * var(--rs)) calc(18px * var(--rs)) 0 0;
     animation: slide-up 0.2s ease-out;
   }
   .overlay.center {
@@ -1169,7 +1265,7 @@ button.chip.num {
   bottom: 0;
   z-index: 60;
   background: var(--surface);
-  border-radius: 18px 18px 0 0;
+  border-radius: calc(18px * var(--rs)) calc(18px * var(--rs)) 0 0;
   box-shadow: var(--shadow);
   padding: 16px 16px calc(16px + var(--safe-b));
   transform: translateY(110%);
@@ -1211,7 +1307,7 @@ button.chip.num {
   min-width: 200px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--rs));
   box-shadow: var(--shadow);
   padding: 6px;
 }
@@ -1221,7 +1317,7 @@ button.chip.num {
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
   text-align: left;
 }
 .menu button:hover {
@@ -1237,7 +1333,7 @@ button.chip.num {
   background: var(--text);
   color: var(--bg);
   padding: 10px 16px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   font-weight: 500;
   box-shadow: var(--shadow);
   animation: pop 0.15s ease-out;
@@ -1312,7 +1408,7 @@ button.chip.num {
 .md a.wikilink {
   text-decoration: none;
   background: var(--accent-soft);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--rs));
   padding: 0 4px;
 }
 .md code {
@@ -1320,7 +1416,7 @@ button.chip.num {
   font-size: 0.9em;
   background: var(--surface-2);
   padding: 1px 5px;
-  border-radius: 5px;
+  border-radius: calc(5px * var(--rs));
 }
 .md blockquote {
   margin: 0;
@@ -1345,7 +1441,7 @@ button.chip.num {
 .editable {
   cursor: text;
   min-height: 80px;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--rs));
 }
 .editable.empty-body {
   color: var(--text-3);
@@ -1381,7 +1477,7 @@ button.chip.num {
   flex-direction: column;
   gap: 4px;
   padding: 16px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--rs));
   border: 1px solid var(--line);
   background: var(--surface);
 }
@@ -1404,7 +1500,7 @@ button.chip.num {
 .swatch {
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: calc(50% * var(--rr));
   border: 2px solid var(--surface);
   box-shadow: 0 0 0 1px var(--line-2);
 }
@@ -1549,7 +1645,7 @@ button.chip.num {
 }
 .pill {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--rp));
   border: 1px solid var(--line-2);
   font-size: 13px;
   color: var(--text-2);
@@ -1583,14 +1679,14 @@ button.chip.num {
   gap: 2px;
   padding: 4px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   background: var(--surface);
   align-self: flex-start;
 }
 .md-toolbar button {
   width: 34px;
   height: 32px;
-  border-radius: 7px;
+  border-radius: calc(7px * var(--rs));
   display: grid;
   place-items: center;
   color: var(--text-2);
@@ -1636,7 +1732,7 @@ button.chip.num {
 .md-inline a.wikilink {
   color: var(--accent-ink);
   background: var(--accent-soft);
-  border-radius: 5px;
+  border-radius: calc(5px * var(--rs));
   padding: 0 4px;
 }
 .md-inline code {
@@ -1653,7 +1749,7 @@ button.chip.num {
   .panel {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: calc(16px * var(--rs));
     padding: 12px 16px 6px;
   }
   .panel .rows > li:last-child .row,
@@ -1709,6 +1805,59 @@ button.chip.num {
   align-items: center;
   gap: 12px;
 }
+.theme-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+}
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 12px;
+  border-radius: calc(12px * var(--rs));
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+}
+.theme-card.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.theme-card > .small {
+  padding: 0 4px;
+}
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: calc(8px * var(--rs));
+}
+.theme-preview b {
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: 18px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+.theme-preview i {
+  position: relative;
+  display: block;
+  height: 2px;
+}
+.theme-preview i::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 70%;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: calc(50% * var(--rr));
+  background: var(--dot);
+}
 .font-cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -1719,7 +1868,7 @@ button.chip.num {
   flex-direction: column;
   gap: 4px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--rs));
   border: 1px solid var(--line);
   background: var(--surface);
   text-align: left;
@@ -1748,7 +1897,7 @@ button.chip.num {
 .icon-choice {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   display: grid;
   place-items: center;
   color: var(--text-2);
@@ -1777,7 +1926,7 @@ button.chip.num {
   padding: 8px;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--rs));
   box-shadow: var(--shadow);
 }
 @media (max-width: 480px) {
@@ -1803,7 +1952,7 @@ button.chip.num {
   gap: 8px;
   min-height: 40px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: calc(999px * var(--rp));
   border: 1px solid var(--line-2);
   background: var(--surface);
   color: var(--text-2);
@@ -1843,7 +1992,7 @@ button.chip.num {
 .cal {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--rs));
   padding: 10px 12px 12px;
 }
 .cal-head {
@@ -1883,7 +2032,7 @@ button.chip.num {
   justify-content: center;
   gap: 3px;
   height: 46px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--rs));
   font-variant-numeric: tabular-nums;
 }
 .cal-day:hover {
@@ -1910,7 +2059,7 @@ button.chip.num {
   display: inline-block;
   width: 6px;
   height: 6px;
-  border-radius: 50%;
+  border-radius: calc(50% * var(--rr));
 }
 .dot-meeting {
   background: var(--work);

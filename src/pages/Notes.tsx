@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
-import { DayLine } from '../components/DayLine';
+import { PageHeader } from '../components/PageHeader';
 import { MarkdownEditor, resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
@@ -18,18 +18,19 @@ export function NotesPage() {
   const ui = useUI();
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">Notes</h1>
-        <div className="field-row">
-          <button className="btn" onClick={() => ui.openCapture('meeting')}>
-            <Icon name="calendar" size={16} /> Meeting
-          </button>
-          <button className="btn primary" onClick={() => ui.openCapture('note')}>
-            <Icon name="plus" size={16} /> Note
-          </button>
-        </div>
-        <DayLine />
-      </header>
+      <PageHeader
+        title="Notes"
+        actions={
+          <>
+            <button className="btn" onClick={() => ui.openCapture('meeting')}>
+              <Icon name="calendar" size={16} /> Meeting
+            </button>
+            <button className="btn primary" onClick={() => ui.openCapture('note')}>
+              <Icon name="plus" size={16} /> Note
+            </button>
+          </>
+        }
+      />
       <div className="seg" role="tablist" style={{ alignSelf: 'flex-start' }}>
         {[
           ['note', 'Notes'],
@@ -222,21 +223,22 @@ export function NotePage() {
 
   return (
     <div className="page narrow">
-      <header className="stack-head">
-        <Link to={`/notes?kind=${n.kind}`} className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Icon name="back" size={14} /> {meeting ? 'Meetings' : 'Notes'}
-        </Link>
-        <input
-          className="title-input"
-          value={title}
-          autoFocus={params.get('fresh') === '1'}
-          placeholder={meeting ? 'Meeting name' : 'Untitled'}
-          aria-label="Title"
-          onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== n.title && save({ title: title.trim() })}
-          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      <div className="head-group">
+        <PageHeader
+          back={{ to: `/notes?kind=${n.kind}`, label: meeting ? 'Meetings' : 'Notes' }}
+          title={
+            <input
+              className="title-input"
+              value={title}
+              autoFocus={params.get('fresh') === '1'}
+              placeholder={meeting ? 'Meeting name' : 'Untitled'}
+              aria-label="Title"
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => title !== n.title && save({ title: title.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+          }
         />
-        <DayLine />
         {meeting && (
           <div className="field-row">
             <input className="input" type="date" style={{ width: 'auto' }} value={n.date ?? ''} onChange={(e) => save({ date: e.target.value || null })} aria-label="Date" />
@@ -276,7 +278,7 @@ export function NotePage() {
           )}
         </div>
         {meeting && <PeoplePicker selected={data.people} onChange={(ids) => save({ personIds: ids })} />}
-      </header>
+      </div>
 
       <MarkdownEditor
         value={n.body}
@@ -395,13 +397,11 @@ export function DailyPage() {
   if (!data || !date) return null;
   return (
     <div className="page narrow">
-      <header>
-        <Link to="/notes?kind=daily" className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Icon name="back" size={14} /> Daily
-        </Link>
-        <h1 className="title">{parseDate(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h1>
-        <DayLine />
-      </header>
+      <PageHeader
+        back={{ to: '/notes?kind=daily', label: 'Daily' }}
+        eyebrow={parseDate(date).toLocaleDateString(undefined, { weekday: 'long' })}
+        title={parseDate(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+      />
       <MarkdownEditor value={data.body} onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })} placeholder="Write about the day" minHeight={300} />
     </div>
   );

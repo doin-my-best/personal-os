@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { friendlyDate, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
-import { DayLine } from '../components/DayLine';
+import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
 import { MarkdownEditor } from '../components/Markdown';
 import type { ListItemT } from './Hobbies';
@@ -22,10 +22,7 @@ export function PeoplePage() {
   ];
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">People</h1>
-        <DayLine />
-      </header>
+      <PageHeader title="People" />
       <form
         className="field-row"
         onSubmit={async (e) => {
@@ -102,19 +99,20 @@ export function PersonPage() {
 
   return (
     <div className="page narrow">
-      <header className="stack-head">
-        <Link to="/people" className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Icon name="back" size={14} /> People
-        </Link>
-        <input
-          className="title-input"
-          value={name}
-          aria-label="Name"
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })}
-          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+      <div className="head-group">
+        <PageHeader
+          back={{ to: '/people', label: 'People' }}
+          title={
+            <input
+              className="title-input"
+              value={name}
+              aria-label="Name"
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+          }
         />
-        <DayLine />
         <div className="field-row">
           <div className="seg" role="group" aria-label="Kind">
             {(['work', 'personal'] as const).map((k) => (
@@ -129,7 +127,7 @@ export function PersonPage() {
             </button>
           )}
         </div>
-      </header>
+      </div>
 
       <MarkdownEditor value={p.body} onSave={(body) => save({ body })} placeholder="Notes" minHeight={120} />
 

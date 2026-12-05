@@ -1,11 +1,14 @@
 import { type Area, useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
+import type { ThemeId } from './themes';
 
 export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope';
 
 export type Settings = {
   accent: string;
   theme: 'system' | 'light' | 'dark';
+  palette: ThemeId;
+  accents: Partial<Record<ThemeId, string>>;
   headerFont: HeaderFont;
   areaIcons: Partial<Record<Area, string>>;
   listIcons: Record<string, string>;

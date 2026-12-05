@@ -191,3 +191,16 @@ test('header font and icons are saved in settings', async () => {
   const bad = await call('PATCH', '/api/settings', { headerFont: 'comic' });
   assert.equal(bad.status, 400);
 });
+
+test('themes keep their own accent', async () => {
+  const before = await call('GET', '/api/settings');
+  assert.equal(before.data.palette, 'calm');
+  await call('PATCH', '/api/settings', { palette: 'cyberpunk', accents: { cyberpunk: '#5EF6FF' } });
+  const s = await call('GET', '/api/settings');
+  assert.equal(s.data.palette, 'cyberpunk');
+  assert.equal(s.data.accents.cyberpunk, '#5EF6FF');
+  assert.equal(s.data.accent, before.data.accent);
+  assert.equal((await call('PATCH', '/api/settings', { palette: 'vaporwave' })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { accents: { calm: 'red' } })).status, 400);
+  await call('PATCH', '/api/settings', { palette: 'calm' });
+});

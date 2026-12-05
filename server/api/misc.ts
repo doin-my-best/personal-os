@@ -224,11 +224,15 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 /* ---------- Settings and markdown mirror ---------- */
 
 export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope'] as const;
+/** Color themes; `theme` stays the light/dark mode. */
+export const PALETTES = ['calm', 'cyberpunk'] as const;
 
 misc.get('/settings', requireAuth, async (c) => {
   return c.json({
     accent: await getSetting('accent', '#1F6F68'),
     theme: await getSetting('theme', 'system'),
+    palette: await getSetting('palette', 'calm'),
+    accents: await getSetting<Record<string, string>>('accents', {}),
     headerFont: await getSetting('headerFont', 'quicksand'),
     areaIcons: await getSetting<Record<string, string>>('areaIcons', {}),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
@@ -242,6 +246,8 @@ misc.patch('/settings', requireAuth, async (c) => {
     .object({
       accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       theme: z.enum(['system', 'light', 'dark']).optional(),
+      palette: z.enum(PALETTES).optional(),
+      accents: z.partialRecord(z.enum(PALETTES), z.string().regex(/^#[0-9a-fA-F]{6}$/)).optional(),
       headerFont: z.enum(HEADER_FONTS).optional(),
       areaIcons: z.partialRecord(z.enum(AREAS), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),

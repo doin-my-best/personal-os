@@ -63088,10 +63088,13 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   return c.json({ kind: "task", task }, 201);
 });
 var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope"];
+var PALETTES = ["calm", "cyberpunk"];
 misc.get("/settings", requireAuth, async (c) => {
   return c.json({
     accent: await getSetting("accent", "#1F6F68"),
     theme: await getSetting("theme", "system"),
+    palette: await getSetting("palette", "calm"),
+    accents: await getSetting("accents", {}),
     headerFont: await getSetting("headerFont", "quicksand"),
     areaIcons: await getSetting("areaIcons", {}),
     listIcons: await getSetting("listIcons", {}),
@@ -63103,6 +63106,8 @@ misc.patch("/settings", requireAuth, async (c) => {
   const input2 = external_exports.object({
     accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     theme: external_exports.enum(["system", "light", "dark"]).optional(),
+    palette: external_exports.enum(PALETTES).optional(),
+    accents: external_exports.partialRecord(external_exports.enum(PALETTES), external_exports.string().regex(/^#[0-9a-fA-F]{6}$/)).optional(),
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
     areaIcons: external_exports.partialRecord(external_exports.enum(AREAS), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional()

@@ -4,7 +4,8 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, usePa
 import { type Item, type TaskItem, api, today, useApi } from './api';
 import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
-import { DayLine } from './components/DayLine';
+import { PageHeader } from './components/PageHeader';
+import { THEMES, accentFor, themeOf } from './themes';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
@@ -35,19 +36,28 @@ function useTheme() {
       } catch {}
     }
   }, [data?.headerFont]);
+  const palette = themeOf(data?.palette);
+  const accent = data ? accentFor(data) : null;
   useEffect(() => {
     const root = document.documentElement;
-    if (data?.accent) {
-      root.style.setProperty('--accent', data.accent);
+    if (data) {
+      root.dataset.palette = palette;
       try {
-        localStorage.setItem('pos-accent', data.accent);
+        localStorage.setItem('pos-palette', palette);
+      } catch {}
+    }
+    if (accent) {
+      root.style.setProperty('--accent', accent);
+      try {
+        localStorage.setItem('pos-accent', accent);
       } catch {}
     }
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
-      const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
+      const mode = THEMES[palette].darkOnly || data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
       root.dataset.theme = mode;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#131314' : '#FBFAF8');
+      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (mode === 'dark' ? '#131314' : '#FBFAF8'));
       try {
         localStorage.setItem('pos-theme', mode);
       } catch {}
@@ -55,7 +65,7 @@ function useTheme() {
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [data?.accent, data?.theme]);
+  }, [data, palette, accent]);
 }
 
 const NAV: { to: string; label: string; icon: IconName; count?: 'inbox' | 'review' }[] = [
@@ -231,10 +241,7 @@ function MorePage({ counts }: { counts?: { inbox: number; review: number } }) {
   ];
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">More</h1>
-        <DayLine />
-      </header>
+      <PageHeader title="More" />
       <ul className="rows">
         {items.map((i) => (
           <li key={i.to}>

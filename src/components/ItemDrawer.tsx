@@ -17,7 +17,7 @@ import {
 } from '../api';
 import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
-import { DayLine } from './DayLine';
+import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
 import { MarkdownEditor } from './Markdown';
 
@@ -147,43 +147,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     }
   };
 
-  return (
-    <div className="detail">
-      <div className="detail-top">
-        {isSub ? (
-          <button className="chip" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
-            <Icon name="corner" size={11} stroke={2} /> Part of {t.parentNumber ?? t.parentTitle}
-          </button>
-        ) : t.number || t.area === 'work' ? (
-          <NumberEditor task={t} />
-        ) : (
-          <span />
-        )}
-        <span style={{ flex: 1 }} />
-        {!asPage && (
-          <Link to={`/t/${t.id}`} className="icon-btn" aria-label="Open as page" onClick={onClose}>
-            <Icon name="expand" size={16} />
-          </Link>
-        )}
-        {onClose && (
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <Icon name="x" />
-          </button>
-        )}
-      </div>
-
-      <textarea
-        ref={titleRef}
-        className="title-input detail-title"
-        rows={1}
-        value={title}
-        aria-label="Title"
-        onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
-        onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLTextAreaElement).blur()}
-      />
-      {asPage && <DayLine />}
-
+  const fields = (
+    <>
       <div className="field">
         <span className="label">When</span>
         <DateButtons value={t.dueDate} onChange={(d) => save({ dueDate: d })} />
@@ -323,6 +288,66 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           <Icon name="trash" size={16} /> Delete
         </button>
       </div>
+    </>
+  );
+
+  const chip = isSub ? (
+    <button className="chip" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
+      <Icon name="corner" size={11} stroke={2} /> Part of {t.parentNumber ?? t.parentTitle}
+    </button>
+  ) : t.number || t.area === 'work' ? (
+    <NumberEditor task={t} />
+  ) : null;
+
+  if (asPage) {
+    return (
+      <div className="detail">
+        <PageHeader
+          back={t.area ? { to: `/tasks/${t.area}`, label: AREA_LABEL[t.area] } : { to: '/tasks', label: 'Tasks' }}
+          title={
+            <input
+              className="title-input"
+              value={title}
+              aria-label="Title"
+              onChange={(e) => setTitle(e.target.value)}
+              onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            />
+          }
+        />
+        {chip && <div className="detail-top">{chip}</div>}
+        {fields}
+      </div>
+    );
+  }
+
+  return (
+    <div className="detail">
+      <div className="detail-top">
+        {chip ?? <span />}
+        <span style={{ flex: 1 }} />
+        <Link to={`/t/${t.id}`} className="icon-btn" aria-label="Open as page" onClick={onClose}>
+          <Icon name="expand" size={16} />
+        </Link>
+        {onClose && (
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        )}
+      </div>
+
+      <textarea
+        ref={titleRef}
+        className="title-input detail-title"
+        rows={1}
+        value={title}
+        aria-label="Title"
+        onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
+        onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
+        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLTextAreaElement).blur()}
+      />
+
+      {fields}
     </div>
   );
 }

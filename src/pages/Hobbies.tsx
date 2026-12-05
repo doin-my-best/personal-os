@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
-import { DayLine } from '../components/DayLine';
+import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
@@ -34,11 +34,7 @@ export function HobbiesPage() {
 
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">Hobbies</h1>
-        <NewList section="hobbies" onCreated={setSel} />
-        <DayLine />
-      </header>
+      <PageHeader title="Hobbies" actions={<NewList section="hobbies" onCreated={setSel} />} />
       <div className="list-tabs" role="tablist" aria-label="Lists">
         {(data ?? []).map((l) => (
           <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`list-tab${l.id === list?.id ? ' on' : ''}`} onClick={() => setSel(l.id)}>

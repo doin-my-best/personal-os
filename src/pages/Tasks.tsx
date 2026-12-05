@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AREAS, AREA_LABEL, type Area, type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
 import { NumberEditor, TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
-import { DayLine } from '../components/DayLine';
+import { PageHeader } from '../components/PageHeader';
 import { AddTask, Check, ItemList, TitleText } from '../components/Items';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
@@ -15,10 +15,7 @@ export function InboxPage() {
   const { data } = useApi<TaskItem[]>('/api/inbox');
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">Inbox</h1>
-        <DayLine />
-      </header>
+      <PageHeader title="Inbox" />
       <section className="section">
         {data && <ItemList items={data} empty="Inbox zero." />}
         <AddTask defaults={{}} placeholder="Add to Inbox" />
@@ -40,11 +37,7 @@ export function ReviewPage() {
   };
   return (
     <div className="page narrow">
-      <header className="page-head">
-        <h1 className="title">Review</h1>
-        {!!data?.length && <span className="muted">{data.length} to sort</span>}
-        <DayLine />
-      </header>
+      <PageHeader title="Review" aside={!!data?.length && <span className="eyebrow">{data.length} to sort</span>} />
       {data && !data.length && <p className="empty">All clear. Nothing is past its date.</p>}
       <ul className="rows">
         {(data ?? []).map((item) => (
@@ -117,13 +110,14 @@ export function TasksPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <h1 className="title">Tasks</h1>
-        <button className="btn" onClick={() => ui.openCapture('task')}>
-          <Icon name="plus" size={16} /> New task
-        </button>
-        <DayLine />
-      </header>
+      <PageHeader
+        title="Tasks"
+        actions={
+          <button className="btn" onClick={() => ui.openCapture('task')}>
+            <Icon name="plus" size={16} /> New task
+          </button>
+        }
+      />
       <div className="grid-cards tight">
         {AREAS.flatMap((a) => {
           const n = areas?.find((x) => x.area === a)?.open;
@@ -176,22 +170,21 @@ export function AreaPage() {
   const someday = (data?.tasks ?? []).filter((t) => t.status === 'someday');
   return (
     <div className="page narrow">
-      <header>
-        <Link to="/tasks" className="eyebrow back">
-          <Icon name="back" size={14} /> Tasks
-        </Link>
-        <div className="page-head">
+      <PageHeader
+        back={{ to: '/tasks', label: 'Tasks' }}
+        title={
           <h1 className="title with-icon">
             <Icon name={icons.area(area)} size={28} stroke={1.5} /> {AREA_LABEL[area]}
           </h1>
-          {area === 'work' && (
-            <Link to="/numbers" className="btn ghost sm">
-              <Icon name="hash" size={14} /> A-numbers
+        }
+        aside={
+          area === 'work' && (
+            <Link to="/numbers" className="tag-link">
+              <Icon name="hash" size={13} /> A-numbers
             </Link>
-          )}
-          <DayLine />
-        </div>
-      </header>
+          )
+        }
+      />
       <section className="section">
         <h2 className="h2">
           Open <span className="count">{open.length || ''}</span>
@@ -238,15 +231,14 @@ export function ListPage() {
   if (!list) return null;
   return (
     <div className="page narrow">
-      <header>
-        <Link to="/tasks" className="eyebrow back">
-          <Icon name="back" size={14} /> Tasks
-        </Link>
-        <h1 className="title with-icon">
-          <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}
-        </h1>
-        <DayLine />
-      </header>
+      <PageHeader
+        back={{ to: '/tasks', label: 'Tasks' }}
+        title={
+          <h1 className="title with-icon">
+            <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}
+          </h1>
+        }
+      />
       <ListCard list={list} hideTitle />
     </div>
   );
@@ -279,13 +271,7 @@ export function NumbersPage() {
 
   return (
     <div className="page narrow">
-      <header>
-        <Link to="/tasks" className="eyebrow back">
-          <Icon name="back" size={14} /> Tasks
-        </Link>
-        <h1 className="title">A-numbers</h1>
-        <DayLine />
-      </header>
+      <PageHeader back={{ to: '/tasks', label: 'Tasks' }} title="A-numbers" />
 
       <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>
         <div style={{ flex: 1, minWidth: 160 }}>

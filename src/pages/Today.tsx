@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
-import { DayLine } from '../components/DayLine';
+import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { MarkdownView } from '../components/Markdown';
 import { useIsMobile } from '../ui';
@@ -16,18 +16,17 @@ export function TodayPage() {
 
   return (
     <div className="page">
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">{date.toLocaleDateString(undefined, { weekday: 'long' })}</p>
-          <h1 className="title">{date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}</h1>
-        </div>
-        {!!data?.counts.review && (
-          <Link to="/review" className="review-pill">
-            Review <span>{data.counts.review}</span>
-          </Link>
-        )}
-        <DayLine />
-      </header>
+      <PageHeader
+        eyebrow={date.toLocaleDateString(undefined, { weekday: 'long' })}
+        title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+        aside={
+          !!data?.counts.review && (
+            <Link to="/review" className="tag-link">
+              Review <span className="tag-count">{data.counts.review}</span>
+            </Link>
+          )
+        }
+      />
 
       <div className="today-grid">
         <div className="today-main">
