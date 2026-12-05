@@ -205,10 +205,32 @@ notesApi.post('/daily/:date/jot', async (c) => {
 
 /* ---------- People ---------- */
 
+/** YYYY-MM-DD, or --MM-DD without a year. Feb 29 is fine without a year or in a leap year. */
+const birthday = z
+  .string()
+  .regex(/^(\d{4}|-)-(\d{2})-(\d{2})$/)
+  .refine((s) => {
+    const [y, m, d] = [s.slice(0, s.length - 6), Number(s.slice(-5, -3)), Number(s.slice(-2))];
+    const year = y === '-' ? 2000 : Number(y);
+    if (y !== '-' && (year < 1900 || year > 2100)) return false;
+    const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+    return m >= 1 && m <= 12 && d >= 1 && d <= last;
+  }, 'Not a real date');
+/** Blank text clears the field. */
+const optionalText = z
+  .string()
+  .trim()
+  .max(200)
+  .nullable()
+  .transform((s) => s || null);
+
 const PersonInput = z.object({
   name: z.string().trim().min(1).max(200),
   kind: z.enum(['work', 'personal']).optional(),
   body: z.string().max(200_000).optional(),
+  birthday: birthday.nullable().optional(),
+  title: optionalText.optional(),
+  company: optionalText.optional(),
 });
 
 notesApi.get('/people', async (c) => {

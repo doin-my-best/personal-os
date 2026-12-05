@@ -229,3 +229,26 @@ test('Today modules save in order and reject repeats', async () => {
   assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'daily', on: true }, { id: 'daily', on: false }] })).status, 400);
   assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'weather', on: true }] })).status, 400);
 });
+
+test('people keep a birthday (year optional), title, and company', async () => {
+  const p = await call('POST', '/api/people', { name: 'Robin Field', kind: 'work' });
+  const put = (body: object) => call('PATCH', `/api/people/${p.data.id}`, body);
+  assert.equal((await put({ birthday: '--03-14', title: 'Project manager', company: 'Northwind Builders' })).status, 200);
+  let got = (await call('GET', `/api/people/${p.data.id}`)).data.person;
+  assert.equal(got.birthday, '--03-14');
+  assert.equal(got.title, 'Project manager');
+  assert.equal(got.company, 'Northwind Builders');
+  assert.equal((await put({ birthday: '1985-03-14' })).status, 200);
+  assert.equal((await put({ birthday: '--02-29' })).status, 200);
+  assert.equal((await put({ birthday: '2024-02-29' })).status, 200);
+  for (const bad of ['2023-02-29', '--02-30', '--13-01', '1985-3-14', 'March 14', '1700-01-01']) {
+    assert.equal((await put({ birthday: bad })).status, 400, bad);
+  }
+  const hits = (await call('GET', '/api/search?q=northwind')).data;
+  assert.ok(hits.some((h: any) => h.type === 'person' && h.title === 'Robin Field' && h.sub === 'Project manager · Northwind Builders'));
+  await put({ birthday: null, title: '  ', company: '' });
+  got = (await call('GET', `/api/people/${p.data.id}`)).data.person;
+  assert.equal(got.birthday, null);
+  assert.equal(got.title, null);
+  assert.equal(got.company, null);
+});

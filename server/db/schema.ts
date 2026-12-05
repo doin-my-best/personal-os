@@ -85,6 +85,10 @@ export const people = pgTable('people', {
   name: text('name').notNull(),
   kind: text('kind').notNull().default('work'),
   body: text('body').notNull().default(''),
+  /** YYYY-MM-DD, or --MM-DD when the year isn't known (the ISO 8601 form for a date without a year). */
+  birthday: text('birthday'),
+  title: text('title'),
+  company: text('company'),
   ...stamps,
 });
 

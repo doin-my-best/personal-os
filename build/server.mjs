@@ -61724,6 +61724,10 @@ var people = pgTable("people", {
   name: text("name").notNull(),
   kind: text("kind").notNull().default("work"),
   body: text("body").notNull().default(""),
+  /** YYYY-MM-DD, or --MM-DD when the year isn't known (the ISO 8601 form for a date without a year). */
+  birthday: text("birthday"),
+  title: text("title"),
+  company: text("company"),
   ...stamps
 });
 var meetingPeople = pgTable(
@@ -62669,7 +62673,7 @@ ${fixLinks(n.body)}
     const meetings = allNotes.filter((n) => n.kind === "meeting" && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
     const gl = allLists.find((l) => l.section === "gifts" && l.personId === p.id);
     const gifts = gl ? allItems.filter((i) => i.listId === gl.id) : [];
-    let md = `${frontmatter({ kind: p.kind })}
+    let md = `${frontmatter({ kind: p.kind, title: p.title, company: p.company, birthday: p.birthday })}
 # ${p.name}
 
 `;
@@ -62934,10 +62938,21 @@ notesApi.post("/daily/:date/jot", async (c) => {
   const { text: text2, heading } = external_exports.object({ text: external_exports.string().trim().min(1).max(2e3), heading: external_exports.string().max(200).nullish() }).parse(await c.req.json());
   return c.json(await appendJot(date6, text2, heading), 201);
 });
+var birthday = external_exports.string().regex(/^(\d{4}|-)-(\d{2})-(\d{2})$/).refine((s) => {
+  const [y, m, d] = [s.slice(0, s.length - 6), Number(s.slice(-5, -3)), Number(s.slice(-2))];
+  const year = y === "-" ? 2e3 : Number(y);
+  if (y !== "-" && (year < 1900 || year > 2100)) return false;
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return m >= 1 && m <= 12 && d >= 1 && d <= last;
+}, "Not a real date");
+var optionalText = external_exports.string().trim().max(200).nullable().transform((s) => s || null);
 var PersonInput = external_exports.object({
   name: external_exports.string().trim().min(1).max(200),
   kind: external_exports.enum(["work", "personal"]).optional(),
-  body: external_exports.string().max(2e5).optional()
+  body: external_exports.string().max(2e5).optional(),
+  birthday: birthday.nullable().optional(),
+  title: optionalText.optional(),
+  company: optionalText.optional()
 });
 notesApi.get("/people", async (c) => {
   const kind = c.req.query("kind");
@@ -63073,7 +63088,7 @@ misc.get("/search", requireAuth, async (c) => {
   const [t, n, ppl, li] = await Promise.all([
     db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
     db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
-    db.select().from(people).where(ilike(people.name, like2)).limit(6),
+    db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2))).limit(6),
     db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), eq(listItems.done, false))).limit(6)
   ]);
   return c.json([
@@ -63084,7 +63099,7 @@ misc.get("/search", requireAuth, async (c) => {
       sub: x.status === "done" ? "done" : x.parentId ? "sub-task" : x.area ?? "inbox"
     })),
     ...n.map((x) => ({ type: "note", id: x.id, title: x.title || x.date || "Untitled", sub: x.kind })),
-    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: x.kind })),
+    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || x.kind })),
     ...li.map((x) => ({ type: "listItem", id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section }))
   ]);
 });

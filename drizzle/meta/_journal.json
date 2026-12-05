@@ -15,6 +15,13 @@
       "when": 1796422847498,
       "tag": "0001_tasks_and_subtasks",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796479810436,
+      "tag": "0002_people_details",
+      "breakpoints": true
     }
   ]
 }

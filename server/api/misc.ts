@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
@@ -136,7 +136,11 @@ misc.get('/search', requireAuth, async (c) => {
       .where(sql`(${notes.title} ilike ${like} or ${notes.body} ilike ${like})`)
       .orderBy(desc(notes.updatedAt))
       .limit(8),
-    db.select().from(people).where(ilike(people.name, like)).limit(6),
+    db
+      .select()
+      .from(people)
+      .where(or(ilike(people.name, like), ilike(people.company, like), ilike(people.title, like)))
+      .limit(6),
     db
       .select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId })
       .from(listItems)
@@ -152,7 +156,7 @@ misc.get('/search', requireAuth, async (c) => {
       sub: x.status === 'done' ? 'done' : x.parentId ? 'sub-task' : (x.area ?? 'inbox'),
     })),
     ...n.map((x) => ({ type: 'note', id: x.id, title: x.title || x.date || 'Untitled', sub: x.kind })),
-    ...ppl.map((x) => ({ type: 'person', id: x.id, title: x.name, sub: x.kind })),
+    ...ppl.map((x) => ({ type: 'person', id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || x.kind })),
     ...li.map((x) => ({ type: 'listItem', id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section })),
   ]);
 });
