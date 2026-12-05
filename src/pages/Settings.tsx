@@ -1,18 +1,79 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { AREAS, AREA_LABEL, BASE, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
 import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, type TodaySlot, todayLayout, useIcons } from '../settings';
-import { useUI } from '../ui';
+import { useMedia, useUI } from '../ui';
+import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
+/** Settings is a short menu; each item is its own page (side by side on a wide screen). */
+const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
+  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, header font' },
+  { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
+  { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Connected calendars' },
+  { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'Icons and habits' },
+  { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
+  { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
+  { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
+];
+
 export function SettingsPage() {
+  const { section } = useParams();
+  const wide = useMedia('(min-width: 1024px)');
+  const current = SECTIONS.find((x) => x.id === section)?.id ?? (wide ? 'appearance' : null);
+  if (!current) {
+    return (
+      <div className="page narrow">
+        <PageHeader title="Settings" />
+        <SettingsMenu current={null} />
+      </div>
+    );
+  }
+  const meta = SECTIONS.find((x) => x.id === current)!;
+  return (
+    <div className={wide ? 'page settings-split' : 'page narrow'}>
+      {wide && (
+        <aside className="settings-menu">
+          <PageHeader title="Settings" />
+          <SettingsMenu current={current} />
+        </aside>
+      )}
+      <div className="settings-body">
+        {wide ? <PageHeader eyebrow="Settings" title={meta.label} /> : <PageHeader back={{ to: '/settings', label: 'Settings' }} title={meta.label} />}
+        <SettingsSection id={current} />
+      </div>
+    </div>
+  );
+}
+
+function SettingsMenu({ current }: { current: string | null }) {
+  return (
+    <ul className="rows settings-list">
+      {SECTIONS.map((x) => (
+        <li key={x.id}>
+          <Link to={`/settings/${x.id}`} className={`row${current === x.id ? ' on' : ''}`}>
+            <Icon name={x.icon} size={18} />
+            <span className="person-main">
+              <span className="row-title">{x.label}</span>
+              <span className="small faint">{x.hint}</span>
+            </span>
+            <Icon name="chevron" size={14} className="faint" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SettingsSection({ id }: { id: string }) {
   const { data } = useApi<Settings>('/api/settings');
   const { data: habits } = useApi<Habit[]>('/api/habits');
   const { data: lists } = useApi<ListT[]>('/api/lists');
@@ -25,12 +86,14 @@ export function SettingsPage() {
   const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
   const endpoint = `${location.origin}${BASE}/api/capture`;
 
-  return (
-    <div className="page narrow">
-      <PageHeader title="Settings" />
+  const show = (x: string) => id === x;
 
+  return (
+    <div className="settings-sections">
+      {show('appearance') && (
+      <>
       <section className="section" style={{ gap: 12 }}>
-        <h2 className="h2">Look</h2>
+        <h2 className="h2">Accent and mode</h2>
         <div className="swatches" role="radiogroup" aria-label="Accent color">
           {ACCENTS.map((c) => (
             <button
@@ -80,6 +143,11 @@ export function SettingsPage() {
         </div>
       </section>
 
+      </>
+      )}
+
+      {show('today') && (
+      <>
       <TodaySection saved={data.todayModules} onSave={(todayModules) => set({ todayModules })} />
 
       <section className="section" style={{ gap: 10 }}>
@@ -89,7 +157,13 @@ export function SettingsPage() {
         </div>
       </section>
 
-      <CalendarsSection />
+      </>
+      )}
+
+      {show('calendars') && <CalendarsSection />}
+
+      {show('today') && (
+      <>
 
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Weather</h2>
@@ -106,6 +180,11 @@ export function SettingsPage() {
         </a>
       </section>
 
+      </>
+      )}
+
+      {show('lists') && (
+      <>
       <section className="section">
         <h2 className="h2">Icons</h2>
         <ul className="rows">
@@ -182,6 +261,10 @@ export function SettingsPage() {
         </form>
       </section>
 
+      </>
+      )}
+
+      {show('backup') && (
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Markdown copy</h2>
         {data.vault.configured ? (
@@ -216,6 +299,9 @@ export function SettingsPage() {
         )}
       </section>
 
+      )}
+
+      {show('shortcut') && (
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">iPhone shortcut</h2>
         <p className="muted small">For a Share Sheet or Siri shortcut: POST JSON {'{"text": "…"}'} to this address with the key below as a Bearer token.</p>
@@ -240,6 +326,9 @@ export function SettingsPage() {
         </div>
       </section>
 
+      )}
+
+      {show('signin') && (
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Sign-in</h2>
         <div className="field-row">
@@ -269,6 +358,7 @@ export function SettingsPage() {
           </button>
         </div>
       </section>
+      )}
     </div>
   );
 }

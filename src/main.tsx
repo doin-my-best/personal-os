@@ -17,6 +17,13 @@ import '@fontsource/nunito-sans/latin-300.css';
 import '@fontsource/nunito-sans/latin-500.css';
 import '@fontsource/manrope/latin-300.css';
 import '@fontsource/manrope/latin-500.css';
+import '@fontsource/inter/latin-300.css';
+import '@fontsource/dm-sans/latin-300.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/figtree/latin-300.css';
+import '@fontsource/figtree/latin-500.css';
+import '@fontsource/outfit/latin-300.css';
+import '@fontsource/outfit/latin-500.css';
 import './styles.css';
 
 // Paint the saved look before data arrives, so there's no flash on open.

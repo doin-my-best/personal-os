@@ -3,7 +3,8 @@ import type { Item } from './api';
 import type { CaptureKind } from './components/Capture';
 
 type UI = {
-  toast: (msg: string) => void;
+  /** A short message; with an action (like Undo) it stays a little longer. */
+  toast: (msg: string, action?: { label: string; run: () => void }) => void;
   openItem: (item: Item) => void;
   openCapture: (kind?: CaptureKind) => void;
   openPalette: () => void;
@@ -23,19 +24,30 @@ export function UIProvider({
   onOpenCapture: (kind?: CaptureKind) => void;
   onOpenPalette: () => void;
 }) {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  const toast = useCallback((m: string) => {
-    setMsg(m);
+  const toast = useCallback((text: string, action?: { label: string; run: () => void }) => {
+    setMsg({ text, action });
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(null), 2200);
+    timer.current = window.setTimeout(() => setMsg(null), action ? 5000 : 2200);
   }, []);
   return (
     <Ctx.Provider value={{ toast, openItem: onOpenItem, openCapture: onOpenCapture, openPalette: onOpenPalette }}>
       {children}
       {msg && (
         <div className="toast" role="status">
-          {msg}
+          {msg.text}
+          {msg.action && (
+            <button
+              className="toast-action"
+              onClick={() => {
+                msg.action!.run();
+                setMsg(null);
+              }}
+            >
+              {msg.action.label}
+            </button>
+          )}
         </div>
       )}
     </Ctx.Provider>

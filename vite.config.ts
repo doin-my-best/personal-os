@@ -33,7 +33,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/os\/api/],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/os/api/') && !url.pathname.startsWith('/os/api/auth'),
+            // Every read, sign-in state included, so the app opens from its last copy without signal.
+            urlPattern: ({ url }) => url.pathname.startsWith('/os/api/'),
             handler: 'NetworkFirst',
             method: 'GET',
             options: { cacheName: 'api', networkTimeoutSeconds: 4, expiration: { maxEntries: 300, maxAgeSeconds: 7 * 86400 } },

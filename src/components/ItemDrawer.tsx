@@ -281,10 +281,11 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         <button
           className="btn ghost danger"
           onClick={async () => {
-            if (!confirm(subs.length ? `Delete this task and its ${subs.length} sub-tasks?` : 'Delete this task?')) return;
             if (onClose) onClose();
             else nav(-1);
-            remove(`/api/tasks/${t.id}`, t.id).catch(() => ui.toast("Couldn't delete that task. Try again."));
+            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} sub-task${subs.length === 1 ? '' : 's'}` : 'Task deleted').catch(() =>
+              ui.toast("Couldn't delete that task. Try again."),
+            );
           }}
         >
           <Icon name="trash" size={16} /> Delete

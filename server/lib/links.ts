@@ -10,8 +10,28 @@ export function extractWikilinks(body: string): string[] {
 
 export type LinkTarget = { type: 'task' | 'person' | 'note'; id: string; label: string };
 
-/** Resolve "[[A260001]]", "[[A260001 Q1 planning]]", "[[Q1 planning]]", "[[Person name]]" or "[[Note title]]". */
+/** Mentions point at an object by type and id: [[task:<uuid>|Label]]. Renames never break them. */
+export const MENTION = /^(task|note|person):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+/**
+ * Resolve "[[task:<id>]]" (a mention), "[[A260001]]", "[[A260001 Q1 planning]]", "[[Q1 planning]]",
+ * "[[Person name]]" or "[[Note title]]".
+ */
 export async function resolveLink(db: DB, text: string): Promise<LinkTarget | null> {
+  const mention = MENTION.exec(text);
+  if (mention) {
+    const [type, id] = [mention[1].toLowerCase() as LinkTarget['type'], mention[2].toLowerCase()];
+    if (type === 'task') {
+      const [t] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+      return t ? { type, id, label: t.number ? `${t.number} ${t.title}` : t.title } : null;
+    }
+    if (type === 'person') {
+      const [p] = await db.select().from(people).where(eq(people.id, id)).limit(1);
+      return p ? { type, id, label: p.name } : null;
+    }
+    const [n] = await db.select().from(notes).where(eq(notes.id, id)).limit(1);
+    return n ? { type, id, label: n.title || n.date || 'Note' } : null;
+  }
   const num = text.match(/^(A\d{6})\b/i);
   if (num) {
     const [t] = await db.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
@@ -38,5 +58,18 @@ export async function saveLinks(db: DB, fromId: string, body: string) {
     if (!t || t.id === fromId || seen.has(t.id)) continue;
     seen.add(t.id);
     await db.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
+  }
+}
+
+/** After a rename, mentions of the object everywhere show its new name. */
+export async function relabelMentions(db: DB, type: LinkTarget['type'], id: string, label: string) {
+  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
+  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, '').replace(/\$/g, '$$$$')}]]`;
+  const like = `%${type}:${id}%`;
+  for (const table of [notes, tasks, people]) {
+    await db
+      .update(table)
+      .set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` })
+      .where(sql`${table.body} like ${like}`);
   }
 }

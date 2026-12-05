@@ -345,3 +345,46 @@ test('calendars: a rate-limited Google link is kept and retried, and the last co
     globalThis.fetch = real;
   }
 });
+
+test('@ mentions: suggestions, links by id, and renames carry through', async () => {
+  const t = (await call('POST', '/api/tasks', { title: 'Bid package review', area: 'home' })).data;
+  const p = (await call('POST', '/api/people', { name: 'Robin Mention', kind: 'work' })).data;
+  const m = (await call('POST', '/api/notes', { kind: 'meeting', title: 'Kickoff with Robin', date: '2026-12-09' })).data;
+
+  // Empty @ offers recent things of every type; a type word filters; typing narrows.
+  const recent = (await call('GET', '/api/mentions?q=')).data;
+  assert.ok(recent.length > 0 && recent.length <= 8);
+  assert.ok(['task', 'person', 'note'].every((type) => recent.some((h: any) => h.type === type)));
+  const people = (await call('GET', '/api/mentions?q=person%20rob')).data;
+  assert.ok(people.length && people.every((h: any) => h.type === 'person'));
+  assert.equal(people[0].label, 'Robin Mention');
+  const meetings = (await call('GET', '/api/mentions?q=meeting')).data;
+  assert.ok(meetings.length && meetings.every((h: any) => h.kind === 'meeting'));
+  assert.equal((await call('GET', '/api/mentions?q=bid%20pack')).data[0].id, t.id);
+
+  // A note mentioning all three: backlinks and resolving work by id.
+  const body = `- Ask [[person:${p.id}|Robin Mention]] about [[task:${t.id}|Bid package review]] from [[note:${m.id}|Kickoff with Robin]]\n`;
+  const n = (await call('POST', '/api/notes', { kind: 'note', title: 'Mention test', body })).data;
+  assert.deepEqual((await call('GET', `/api/resolve?text=person:${p.id}`)).data, { type: 'person', id: p.id, label: 'Robin Mention' });
+  const back = (await call('GET', `/api/people/${p.id}`)).data;
+  assert.ok(JSON.stringify(back).includes('Mention test'), 'the person shows the note that mentions them');
+
+  // Renames update the labels everywhere.
+  await call('PATCH', `/api/people/${p.id}`, { name: 'Robin Field-Mention' });
+  await call('PATCH', `/api/tasks/${t.id}`, { title: 'Bid package final review' });
+  await call('PATCH', `/api/notes/${m.id}`, { title: 'Kickoff (moved)' });
+  const after = (await call('GET', `/api/notes/${n.id}`)).data.note.body;
+  assert.equal(after, `- Ask [[person:${p.id}|Robin Field-Mention]] about [[task:${t.id}|Bid package final review]] from [[note:${m.id}|Kickoff (moved)]]\n`);
+});
+
+test('Review: move everything overdue at once, with undo', async () => {
+  const day = '2026-12-10';
+  const a = (await call('POST', '/api/tasks', { title: 'Old one', area: 'home', dueDate: '2026-12-01' })).data;
+  const b = (await call('POST', '/api/tasks', { title: 'Older one', area: 'home', dueDate: '2026-11-20' })).data;
+  const moved = (await call('POST', `/api/review/move?date=${day}`, { to: day })).data.moved;
+  assert.ok(moved.some((m: any) => m.id === a.id && m.dueDate === '2026-12-01'));
+  assert.equal((await call('GET', `/api/tasks/${a.id}`)).data.task.dueDate, day);
+  assert.equal((await call('GET', `/api/review?date=${day}`)).data.length, 0);
+  await call('POST', '/api/review/restore', { moved });
+  assert.equal((await call('GET', `/api/tasks/${b.id}`)).data.task.dueDate, '2026-11-20');
+});

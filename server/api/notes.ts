@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { db } from '../db/client.js';
 import { AREAS, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { isDate } from '../lib/dates.js';
-import { saveLinks } from '../lib/links.js';
+import { relabelMentions, saveLinks } from '../lib/links.js';
 import { dailyTemplate, insertUnderHeading } from '../lib/daily.js';
 
 export const notesApi = new Hono();
@@ -151,6 +151,7 @@ notesApi.patch('/notes/:id', async (c) => {
     .where(eq(notes.id, id))
     .returning();
   if (!row) return c.json({ error: 'Not found' }, 404);
+  if (input.title !== undefined) await relabelMentions(db, 'note', id, row.title || row.date || 'Note');
   await setPeople(id, personIds);
   if (input.body !== undefined) await saveLinks(db, id, row.body);
   return c.json(row);
@@ -288,7 +289,10 @@ notesApi.patch('/people/:id', async (c) => {
     .where(eq(people.id, c.req.param('id')))
     .returning();
   if (!row) return c.json({ error: 'Not found' }, 404);
-  if (input.name) await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
+  if (input.name) {
+    await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
+    await relabelMentions(db, 'person', row.id, row.name);
+  }
   return c.json(row);
 });
 

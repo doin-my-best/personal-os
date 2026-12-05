@@ -110,9 +110,7 @@ function SimpleList({ list }: { list: ListT }) {
                 className="icon-btn"
                 aria-label={`Remove ${i.title}`}
                 onClick={() =>
-                  remove(`/api/list-items/${i.id}`, i.id)
-                    .then(() => ui.toast(`Removed ${i.title}`))
-                    .catch(() => ui.toast("Couldn't remove that. Try again."))
+                  remove(`/api/list-items/${i.id}`, i.id, `Removed ${i.title}`).catch(() => ui.toast("Couldn't remove that. Try again."))
                 }
               >
                 <Icon name="x" size={14} />
@@ -134,8 +132,7 @@ function SimpleList({ list }: { list: ListT }) {
         <button
           className="btn ghost sm danger"
           onClick={async () => {
-            if (!confirm(`Delete the ${list.name} list and everything on it?`)) return;
-            remove(`/api/lists/${list.id}`, list.id).catch(() => ui.toast("Couldn't delete that list. Try again."));
+            remove(`/api/lists/${list.id}`, list.id, `Deleted ${list.name}`).catch(() => ui.toast("Couldn't delete that list. Try again."));
           }}
         >
           Delete list

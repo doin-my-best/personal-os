@@ -62106,6 +62106,60 @@ async function numberWorkTasks(db2) {
   }
 }
 
+// server/lib/links.ts
+function extractWikilinks(body) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
+  return [...out].filter(Boolean);
+}
+var MENTION = /^(task|note|person):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+async function resolveLink(db2, text2) {
+  const mention = MENTION.exec(text2);
+  if (mention) {
+    const [type, id] = [mention[1].toLowerCase(), mention[2].toLowerCase()];
+    if (type === "task") {
+      const [t2] = await db2.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+      return t2 ? { type, id, label: t2.number ? `${t2.number} ${t2.title}` : t2.title } : null;
+    }
+    if (type === "person") {
+      const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
+      return p ? { type, id, label: p.name } : null;
+    }
+    const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
+    return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
+  }
+  const num = text2.match(/^(A\d{6})\b/i);
+  if (num) {
+    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
+    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
+  }
+  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
+  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
+  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
+  if (person) return { type: "person", id: person.id, label: person.name };
+  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
+  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
+  return null;
+}
+async function saveLinks(db2, fromId, body) {
+  await db2.delete(links).where(eq(links.fromId, fromId));
+  const seen = /* @__PURE__ */ new Set();
+  for (const text2 of extractWikilinks(body)) {
+    const t = await resolveLink(db2, text2);
+    if (!t || t.id === fromId || seen.has(t.id)) continue;
+    seen.add(t.id);
+    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
+  }
+}
+async function relabelMentions(db2, type, id, label) {
+  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
+  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
+  const like2 = `%${type}:${id}%`;
+  for (const table of [notes, tasks, people]) {
+    await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
+  }
+}
+
 // server/lib/daily.ts
 var DEFAULT_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
 async function dailyTemplate() {
@@ -62270,6 +62324,18 @@ items.get("/review", async (c) => {
   const rows = await selectTasks().where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d))).orderBy(asc(tasks.dueDate));
   return c.json(rows.map(taskItem));
 });
+items.post("/review/move", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const { to } = external_exports.object({ to: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(await c.req.json());
+  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d)));
+  if (rows.length) await db.update(tasks).set({ dueDate: to, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+items.post("/review/restore", async (c) => {
+  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable() })).max(2e3) }).parse(await c.req.json());
+  for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
+});
 items.get("/inbox", async (c) => {
   const rows = await selectTasks().where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel)).orderBy(desc(tasks.createdAt));
   return c.json(rows.map(taskItem));
@@ -62395,6 +62461,7 @@ items.patch("/tasks/:id", async (c) => {
     } else set2.completedAt = null;
   }
   const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
+  if (input2.title !== void 0 || input2.number !== void 0) await relabelMentions(db, "task", id, row.number ? `${row.number} ${row.title}` : row.title);
   return c.json({ ...row, rolledTo: cur.recurrence && input2.status === "done" ? row.dueDate : void 0 });
 });
 items.delete("/tasks/:id", async (c) => {
@@ -62456,37 +62523,6 @@ function parseCapture(raw2, today) {
   }
   title = title.replace(/\s+/g, " ").trim();
   return { kind: "task", title: title || text2, area: area2, dueDate, flagged };
-}
-
-// server/lib/links.ts
-function extractWikilinks(body) {
-  const out = /* @__PURE__ */ new Set();
-  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
-  return [...out].filter(Boolean);
-}
-async function resolveLink(db2, text2) {
-  const num = text2.match(/^(A\d{6})\b/i);
-  if (num) {
-    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
-    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
-  }
-  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
-  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
-  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
-  if (person) return { type: "person", id: person.id, label: person.name };
-  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
-  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
-  return null;
-}
-async function saveLinks(db2, fromId, body) {
-  await db2.delete(links).where(eq(links.fromId, fromId));
-  const seen = /* @__PURE__ */ new Set();
-  for (const text2 of extractWikilinks(body)) {
-    const t = await resolveLink(db2, text2);
-    if (!t || t.id === fromId || seen.has(t.id)) continue;
-    seen.add(t.id);
-    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
-  }
 }
 
 // server/export/vault.ts
@@ -62581,7 +62617,12 @@ async function renderVault() {
   }
   for (const p of allPeople) lookup2.set(p.name.toLowerCase(), stem.get(p.id));
   for (const n of allNotes) if (n.title) lookup2.set(n.title.toLowerCase(), stem.get(n.id));
-  const fixLinks = (body) => extractWikilinks(body).reduce((b, text2) => {
+  const fixLinks = (body) => extractWikilinks(
+    body = body.replace(
+      /\[\[(?:task|note|person):([0-9a-f-]{36})\|([^\]]+)\]\]/gi,
+      (_m, id, label2) => stem.get(id.toLowerCase()) ? `[[${stem.get(id.toLowerCase())}|${label2}]]` : label2
+    )
+  ).reduce((b, text2) => {
     const key = text2.match(/^A\d{6}\b/i)?.[0].toLowerCase() ?? text2.toLowerCase();
     const target = lookup2.get(key) ?? lookup2.get(text2.toLowerCase());
     if (!target || target === text2) return b;
@@ -62908,6 +62949,7 @@ notesApi.patch("/notes/:id", async (c) => {
   const { personIds, ...input2 } = NoteInput.partial().parse(await c.req.json());
   const [row] = await db.update(notes).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, id)).returning();
   if (!row) return c.json({ error: "Not found" }, 404);
+  if (input2.title !== void 0) await relabelMentions(db, "note", id, row.title || row.date || "Note");
   await setPeople(id, personIds);
   if (input2.body !== void 0) await saveLinks(db, id, row.body);
   return c.json(row);
@@ -62999,7 +63041,10 @@ notesApi.patch("/people/:id", async (c) => {
   const input2 = PersonInput.partial().parse(await c.req.json());
   const [row] = await db.update(people).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
   if (!row) return c.json({ error: "Not found" }, 404);
-  if (input2.name) await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
+  if (input2.name) {
+    await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
+    await relabelMentions(db, "person", row.id, row.name);
+  }
   return c.json(row);
 });
 notesApi.delete("/people/:id", async (c) => {
@@ -63110,6 +63155,42 @@ misc.get("/search", requireAuth, async (c) => {
     ...li.map((x) => ({ type: "listItem", id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section }))
   ]);
 });
+var MENTION_TYPES = {
+  task: ["task", "tasks"],
+  person: ["person", "people"],
+  meeting: ["meeting", "meetings"],
+  note: ["note", "notes"],
+  daily: ["daily", "day"]
+};
+misc.get("/mentions", requireAuth, async (c) => {
+  let q = (c.req.query("q") ?? "").trim();
+  let only = null;
+  const [first, ...rest] = q.split(/\s+/);
+  for (const [type, words] of Object.entries(MENTION_TYPES)) {
+    if (words.includes(first?.toLowerCase())) {
+      only = type;
+      q = rest.join(" ");
+    }
+  }
+  const like2 = `%${q}%`;
+  const want = (t2) => !only || only === t2;
+  const noteKinds = ["meeting", "note", "daily"].filter((k) => want(k));
+  const [t, n, ppl] = await Promise.all([
+    want("task") ? db.select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status }).from(tasks).where(and(q ? sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})` : sql`true`, ne(tasks.status, "dropped"))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.updatedAt)).limit(8) : [],
+    noteKinds.length ? db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(and(inArray(notes.kind, noteKinds), q ? sql`(${notes.title} ilike ${like2} or ${notes.date}::text ilike ${like2})` : sql`true`)).orderBy(desc(notes.updatedAt)).limit(8) : [],
+    want("person") ? db.select().from(people).where(q ? or(ilike(people.name, like2), ilike(people.company, like2)) : sql`true`).orderBy(desc(people.updatedAt)).limit(8) : []
+  ]);
+  const lower = q.toLowerCase();
+  const groups = [
+    t.map((x) => ({ type: "task", kind: "task", id: x.id, label: x.number ? `${x.number} ${x.title}` : x.title, sub: x.status === "done" ? "done" : x.area ?? "inbox" })),
+    ppl.map((x) => ({ type: "person", kind: "person", id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "person" })),
+    n.map((x) => ({ type: "note", kind: x.kind, id: x.id, label: x.title || x.date || "Untitled", sub: x.kind === "note" ? "note" : `${x.kind}${x.date ? ` \xB7 ${x.date}` : ""}` }))
+  ];
+  const starts = (h) => !!lower && h.label.toLowerCase().replace(/^a\d{6}\s/, "").startsWith(lower);
+  const out = groups.flat().filter(starts);
+  for (let i = 0; out.length < 8 && groups.some((g) => i < g.length); i++) for (const g of groups) if (g[i] && !out.includes(g[i])) out.push(g[i]);
+  return c.json(out.slice(0, 8));
+});
 misc.get("/resolve", requireAuth, async (c) => {
   const text2 = (c.req.query("text") ?? "").trim();
   return c.json(text2 ? await resolveLink(db, text2) : null);
@@ -63163,7 +63244,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   );
   return c.json({ kind: "task", task }, 201);
 });
-var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope"];
+var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope", "inter", "dmsans", "figtree", "outfit"];
 var TODAY_MODULES = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
 misc.get("/settings", requireAuth, async (c) => {
   return c.json({

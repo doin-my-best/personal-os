@@ -120,7 +120,11 @@ export async function renderVault(): Promise<Map<string, string>> {
   for (const p of allPeople) lookup.set(p.name.toLowerCase(), stem.get(p.id)!);
   for (const n of allNotes) if (n.title) lookup.set(n.title.toLowerCase(), stem.get(n.id)!);
   const fixLinks = (body: string) =>
-    extractWikilinks(body).reduce((b, text) => {
+    extractWikilinks(
+      (body = body.replace(/\[\[(?:task|note|person):([0-9a-f-]{36})\|([^\]]+)\]\]/gi, (_m, id: string, label: string) =>
+        stem.get(id.toLowerCase()) ? `[[${stem.get(id.toLowerCase())}|${label}]]` : label,
+      )),
+    ).reduce((b, text) => {
       const key = text.match(/^A\d{6}\b/i)?.[0].toLowerCase() ?? text.toLowerCase();
       const target = lookup.get(key) ?? lookup.get(text.toLowerCase());
       if (!target || target === text) return b;

@@ -346,9 +346,8 @@ export function PersonPage() {
         <button
           className="btn ghost danger sm"
           onClick={async () => {
-            if (!confirm(`Remove ${p.name}?`)) return;
             nav('/people');
-            remove(`/api/people/${p.id}`, p.id).catch(() => ui.toast(`Couldn't remove ${p.name}. Try again.`));
+            remove(`/api/people/${p.id}`, p.id, `Removed ${p.name}`).catch(() => ui.toast(`Couldn't remove ${p.name}. Try again.`));
           }}
         >
           <Icon name="trash" size={14} /> Remove

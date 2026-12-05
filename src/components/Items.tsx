@@ -56,7 +56,9 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     await new Promise((r) => setTimeout(r, 320));
     try {
       const r = await act(patchItem(item, { status: 'done' }));
-      ui.toast(r.rolledTo ? `Done. Next one ${friendlyDate(r.rolledTo).toLowerCase()}.` : 'Done');
+      // Undo puts it back as it was: the same status, or (for a repeating task) the same date.
+      const undo = { label: 'Undo', run: () => void act(patchItem(item, r.rolledTo ? { dueDate: item.dueDate } : { status: item.status })) };
+      ui.toast(r.rolledTo ? `Done. Next one ${friendlyDate(r.rolledTo).toLowerCase()}.` : 'Done', undo);
       if (r.rolledTo) setCompleting(false);
     } catch (e) {
       setCompleting(false);

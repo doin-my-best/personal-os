@@ -176,6 +176,7 @@ function Shell() {
             <Route path="/people/:id" element={<PersonPage />} />
             <Route path="/hobbies" element={<HobbiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage counts={counts} />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>

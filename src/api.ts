@@ -1,5 +1,6 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
+import { useUI } from './ui';
 
 export const AREAS = ['work', 'home', 'family', 'health', 'personal'] as const;
 export type Area = (typeof AREAS)[number];
@@ -143,6 +144,8 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
+      // Ask even when the phone thinks it's offline: the service worker answers from its last copy.
+      networkMode: 'offlineFirst',
       staleTime: 15_000,
       refetchOnWindowFocus: true,
       // Retry network hiccups, but not answers like "not found" that won't change on a retry.
@@ -178,21 +181,47 @@ function forgetItem(qc: QueryClient, id: string) {
 }
 
 /**
- * Deletes something by id. It leaves every list on screen right away; if the server
- * refuses, the refresh afterward brings it back and the returned promise rejects.
+ * Deletes something by id, with Undo. It leaves every list on screen right away, and the
+ * delete is sent after five seconds (or at once if the app goes to the background). Undo
+ * brings it back. If the server refuses, the refresh brings it back and the promise rejects.
  */
 export function useRemove() {
   const qc = useQueryClient();
+  const ui = useUI();
   return useCallback(
-    async (path: string, id: string) => {
-      forgetItem(qc, id);
-      try {
-        await api(path, { method: 'DELETE' });
-      } finally {
-        void qc.invalidateQueries();
-      }
-    },
-    [qc],
+    (path: string, id: string, label = 'Deleted') =>
+      new Promise<void>((resolve, reject) => {
+        forgetItem(qc, id);
+        let settled = false;
+        const commit = async () => {
+          if (settled) return;
+          settled = true;
+          document.removeEventListener('visibilitychange', onHide);
+          try {
+            await api(path, { method: 'DELETE' });
+            resolve();
+          } catch (e) {
+            reject(e);
+          } finally {
+            void qc.invalidateQueries();
+          }
+        };
+        const onHide = () => document.visibilityState === 'hidden' && void commit();
+        document.addEventListener('visibilitychange', onHide);
+        const timer = window.setTimeout(() => void commit(), 5000);
+        ui.toast(label, {
+          label: 'Undo',
+          run: () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timer);
+            document.removeEventListener('visibilitychange', onHide);
+            void qc.invalidateQueries();
+            resolve();
+          },
+        });
+      }),
+    [qc, ui],
   );
 }
 

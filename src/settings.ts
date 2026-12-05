@@ -2,7 +2,7 @@ import { type Area, useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
 import type { Place } from './lib/weather';
 
-export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope';
+export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope' | 'inter' | 'dmsans' | 'figtree' | 'outfit';
 
 export type Settings = {
   accent: string;
@@ -24,6 +24,10 @@ export const FONTS: Record<HeaderFont, { label: string; family: string; title: n
   montserrat: { label: 'Montserrat', family: "'Montserrat'", title: 300, small: 400 },
   nunito: { label: 'Nunito Sans', family: "'Nunito Sans'", title: 300, small: 500 },
   manrope: { label: 'Manrope', family: "'Manrope'", title: 300, small: 500 },
+  inter: { label: 'Inter', family: "'Inter'", title: 300, small: 500 },
+  dmsans: { label: 'DM Sans', family: "'DM Sans'", title: 300, small: 500 },
+  figtree: { label: 'Figtree', family: "'Figtree'", title: 300, small: 500 },
+  outfit: { label: 'Outfit', family: "'Outfit'", title: 300, small: 500 },
 };
 
 export function applyFont(font: HeaderFont) {

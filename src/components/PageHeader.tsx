@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DayLine } from './DayLine';
+import { useUI } from '../ui';
 import { Icon } from './Icon';
 
 type Props = {
@@ -21,6 +22,7 @@ type Props = {
  * so titles and day lines sit at the same height on every screen.
  */
 export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
+  const ui = useUI();
   return (
     <header className="ph">
       <div className="ph-top">
@@ -31,6 +33,10 @@ export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
         )}
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
         {aside && <span className="ph-aside">{aside}</span>}
+        {/* On a phone there's no ⌘K, so search lives at the top of every screen. */}
+        <button type="button" className="ph-search" aria-label="Search" onClick={() => ui.openPalette()}>
+          <Icon name="search" size={17} />
+        </button>
       </div>
       <div className="ph-main">
         <div className="ph-title">{typeof title === 'string' ? <h1 className="title">{title}</h1> : title}</div>

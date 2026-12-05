@@ -7,7 +7,9 @@ import { BASE, api } from '../api';
 marked.setOptions({ gfm: true, breaks: true });
 
 function withWikilinks(md: string) {
-  return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => {
+  return md.replace(/\[\[(task|note|person):([0-9a-f-]{36})\|([^\]]+)\]\]/gi, (_m, type: string, id: string, label: string) =>
+    `<a class="wikilink mention" href="${BASE}/go/${type}:${id}">@${label.replace(/</g, '&lt;')}</a>`,
+  ).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => {
     const t = target.trim();
     return `<a class="wikilink" href="${BASE}/go/${encodeURIComponent(t)}">${(label ?? t).replace(/</g, '&lt;')}</a>`;
   });

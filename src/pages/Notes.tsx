@@ -312,11 +312,8 @@ export function NotePage() {
         <button
           className="btn ghost danger sm"
           onClick={async () => {
-            if (!confirm('Delete this note?')) return;
             nav(`/notes?kind=${n.kind}`);
-            remove(`/api/notes/${n.id}`, n.id)
-              .then(() => ui.toast('Deleted'))
-              .catch(() => ui.toast("Couldn't delete that note. Try again."));
+            remove(`/api/notes/${n.id}`, n.id, 'Note deleted').catch(() => ui.toast("Couldn't delete that note. Try again."));
           }}
         >
           <Icon name="trash" size={14} /> Delete

@@ -31,6 +31,10 @@ export function ReviewPage() {
   const act = useAct();
   const ui = useUI();
   const t = today();
+  const moveAll = async (to: string, label: string) => {
+    const r = await act({ path: '/api/review/move', body: { to } });
+    ui.toast(`Moved ${r.moved.length} to ${label}`, { label: 'Undo', run: () => void act({ path: '/api/review/restore', body: { moved: r.moved } }) });
+  };
   const move = async (item: Item, body: Record<string, unknown>, msg?: string) => {
     await act(patchItem(item, body));
     if (msg) ui.toast(msg);
@@ -39,6 +43,16 @@ export function ReviewPage() {
     <div className="page narrow">
       <PageHeader title="Review" aside={!!data?.length && <span className="eyebrow">{data.length} to sort</span>} />
       {data && !data.length && <p className="empty">All clear. Nothing is past its date.</p>}
+      {!!data?.length && data.length > 1 && (
+        <div className="field-row">
+          <button className="btn" onClick={() => moveAll(t, 'today')}>
+            Move all to today
+          </button>
+          <button className="btn ghost" onClick={() => moveAll(nextWeekday(t, 1), 'Monday')}>
+            Move all to Monday
+          </button>
+        </div>
+      )}
       <ul className="rows">
         {(data ?? []).map((item) => (
           <li key={item.id} style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>

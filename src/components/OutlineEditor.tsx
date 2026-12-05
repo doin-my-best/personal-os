@@ -27,7 +27,7 @@ import {
   toMarkdown,
 } from '../lib/outline';
 import { useIsMobile } from '../ui';
-import { Icon, type IconName } from './Icon';
+import { Icon, type IconName, iconElement } from './Icon';
 
 /*
  * A Workflowy-style outline editor. Every line is a bullet; leading tabs set the depth and are
@@ -142,6 +142,35 @@ class ArrowWidget extends WidgetType {
   }
 }
 
+/** Mentions show as a chip with the object's icon; the cursor treats one as a single character. */
+const MENTION_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', note: 'notes' };
+
+class MentionWidget extends WidgetType {
+  type: string;
+  id: string;
+  label: string;
+  constructor(type: string, id: string, label: string) {
+    super();
+    this.type = type;
+    this.id = id;
+    this.label = label;
+  }
+  eq(o: MentionWidget) {
+    return o.type === this.type && o.id === this.id && o.label === this.label;
+  }
+  toDOM() {
+    const s = document.createElement('span');
+    s.className = 'cm-ol-mention';
+    s.dataset.href = `/go/${this.type}:${this.id}`;
+    s.appendChild(iconElement(MENTION_ICON[this.type] ?? 'link', 13));
+    s.appendChild(document.createTextNode(this.label));
+    return s;
+  }
+  ignoreEvent(e: Event) {
+    return e.type !== 'mousedown';
+  }
+}
+
 /* ---------- Decorations ---------- */
 
 const hidden = Decoration.replace({});
@@ -150,7 +179,7 @@ type Span = [number, number];
 const overlaps = (taken: Span[], a: number, b: number) => taken.some(([x, y]) => a < y && b > x);
 
 /** Inline formatting inside one bullet's text (from..to in the document). */
-function inline(out: Range<Decoration>[], text: string, from: number, active: boolean) {
+function inline(out: Range<Decoration>[], text: string, from: number, active: boolean, atomic: Range<Decoration>[]) {
   const taken: Span[] = [];
   const mark = (cls: string, a: number, b: number, attrs?: Record<string, string>) => {
     if (b > a) out.push(Decoration.mark({ class: cls, attributes: attrs }).range(from + a, from + b));
@@ -173,6 +202,14 @@ function inline(out: Range<Decoration>[], text: string, from: number, active: bo
     hide(a, a + 1);
     mark('cm-ol-code', a + 1, b - 1);
     hide(b - 1, b);
+  });
+  each(/\[\[(task|note|person):([0-9a-f-]{36})\|([^\]\n]+)\]\]/gi, (m) => {
+    const a = m.index;
+    const b = a + m[0].length;
+    taken.push([a, b]);
+    const r = Decoration.replace({ widget: new MentionWidget(m[1].toLowerCase(), m[2].toLowerCase(), m[3]) }).range(from + a, from + b);
+    out.push(r);
+    atomic.push(r);
   });
   each(/\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g, (m) => {
     const a = m.index;
@@ -253,7 +290,7 @@ function decorate(view: EditorView) {
         }
       }
       if (checked && line.to > textFrom) out.push(Decoration.mark({ class: 'cm-ol-donetext' }).range(textFrom, line.to));
-      inline(out, line.text.slice(depth + marker), textFrom, active.has(line.number));
+      inline(out, line.text.slice(depth + marker), textFrom, active.has(line.number), atomic);
       pos = line.to + 1;
     }
   }
@@ -598,6 +635,36 @@ async function linkSuggestions(ctx: CompletionContext): Promise<CompletionResult
   };
 }
 
+/* ---------- @ mentions ---------- */
+
+type MentionHit = { type: 'task' | 'note' | 'person'; kind: string; id: string; label: string; sub: string };
+const KIND_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', meeting: 'calendar', daily: 'today', note: 'notes' };
+
+/** "@" offers what you touched recently; typing narrows it; a type word ("@person", "@meeting") filters. */
+async function mentionSuggestions(ctx: CompletionContext): Promise<CompletionResult | null> {
+  const m = ctx.matchBefore(/@[^@\n[\]]{0,40}$/);
+  if (!m) return null;
+  const before = m.from > 0 ? ctx.state.sliceDoc(m.from - 1, m.from) : '';
+  if (before && !/[\s(\t]/.test(before)) return null; // an email address, not a mention
+  const q = m.text.slice(1);
+  if (/\s{2}|^\s/.test(q)) return null;
+  const hits = await api<MentionHit[]>(`/api/mentions?q=${encodeURIComponent(q)}`).catch(() => [] as MentionHit[]);
+  if (!hits.length) return null;
+  return {
+    from: m.from,
+    filter: false,
+    options: hits.map((h) => ({
+      label: h.label,
+      detail: h.sub,
+      kindIcon: KIND_ICON[h.kind] ?? 'link',
+      apply: (view: EditorView, _c: unknown, from: number, to: number) => {
+        const text = `[[${h.type}:${h.id}|${h.label.replace(/[\]|]/g, '')}]] `;
+        view.dispatch({ changes: { from, to, insert: text }, selection: { anchor: from + text.length } });
+      },
+    })),
+  };
+}
+
 /** CodeMirror's own popups, scoped so these styles win over its defaults. */
 const editorTheme = EditorView.theme({
   '.cm-tooltip.cm-tooltip-autocomplete': {
@@ -609,9 +676,11 @@ const editorTheme = EditorView.theme({
     zIndex: '50',
   },
   '.cm-tooltip.cm-tooltip-autocomplete > ul': { fontFamily: 'Inter, system-ui, sans-serif', fontSize: '14px', maxHeight: '260px', minWidth: '220px' },
-  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { padding: '7px 12px', color: 'var(--text)', lineHeight: '1.3' },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { background: 'var(--accent-soft)', color: 'var(--accent-ink)' },
   '.cm-completionDetail': { marginLeft: '8px', color: 'var(--text-3)', fontStyle: 'normal', fontSize: '12px' },
+  '.cm-tooltip.cm-tooltip-autocomplete > ul > li': { display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', color: 'var(--text)', lineHeight: '1.3' },
+  '.cm-mention-icon': { display: 'inline-flex', color: 'var(--text-3)', flex: 'none', order: '-1' },
+  '.cm-completionLabel': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: '0' },
 });
 
 /* ---------- The editor ---------- */
@@ -689,7 +758,23 @@ export function NoteEditor({
         doc: lastDoc.current,
         extensions: [
           history(),
-          autocompletion({ override: [linkSuggestions], icons: false }),
+          autocompletion({
+            override: [mentionSuggestions, linkSuggestions],
+            icons: false,
+            addToOptions: [
+              {
+                position: 20,
+                render: (c) => {
+                  const icon = (c as { kindIcon?: IconName }).kindIcon;
+                  if (!icon) return null;
+                  const s = document.createElement('span');
+                  s.className = 'cm-mention-icon';
+                  s.appendChild(iconElement(icon, 15));
+                  return s;
+                },
+              },
+            ],
+          }),
           outlineKeymap,
           keymap.of([...historyKeymap, ...defaultKeymap]),
           outlineFolds,

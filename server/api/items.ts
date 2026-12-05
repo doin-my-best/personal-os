@@ -7,6 +7,7 @@ import { db } from '../db/client.js';
 import { AREAS, STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { NUMBER_RE, nextTaskNumber, peekNextNumber, setNextNumber } from '../lib/numbering.js';
+import { relabelMentions } from '../lib/links.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
 
@@ -137,6 +138,25 @@ items.get('/review', async (c) => {
     .where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)))
     .orderBy(asc(tasks.dueDate));
   return c.json(rows.map(taskItem));
+});
+
+/** Move every overdue open task to one day (today, or next Monday). Returns their old dates for Undo. */
+items.post('/review/move', async (c) => {
+  const d = clientDate(c.req.query('date'));
+  const { to } = z.object({ to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(await c.req.json());
+  const rows = await db
+    .select({ id: tasks.id, dueDate: tasks.dueDate })
+    .from(tasks)
+    .where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)));
+  if (rows.length) await db.update(tasks).set({ dueDate: to, updatedAt: new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+
+/** Undo for a bulk move: put each task back on its own date. */
+items.post('/review/restore', async (c) => {
+  const { moved } = z.object({ moved: z.array(z.object({ id: z.string().uuid(), dueDate: z.string().nullable() })).max(2000) }).parse(await c.req.json());
+  for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
 });
 
 items.get('/inbox', async (c) => {
@@ -307,6 +327,7 @@ items.patch('/tasks/:id', async (c) => {
   }
 
   const [row] = await db.update(tasks).set(set).where(eq(tasks.id, id)).returning();
+  if (input.title !== undefined || input.number !== undefined) await relabelMentions(db, 'task', id, row.number ? `${row.number} ${row.title}` : row.title);
   return c.json({ ...row, rolledTo: cur.recurrence && input.status === 'done' ? row.dueDate : undefined });
 });
 

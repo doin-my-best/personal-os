@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
@@ -161,6 +161,71 @@ misc.get('/search', requireAuth, async (c) => {
   ]);
 });
 
+/**
+ * What @ offers. Object types live in one list, so a new type later means one more entry here.
+ * Empty query: what you touched most recently. A leading type word filters ("person rob", "meeting").
+ */
+const MENTION_TYPES = {
+  task: ['task', 'tasks'],
+  person: ['person', 'people'],
+  meeting: ['meeting', 'meetings'],
+  note: ['note', 'notes'],
+  daily: ['daily', 'day'],
+} as const;
+type MentionType = keyof typeof MENTION_TYPES;
+
+misc.get('/mentions', requireAuth, async (c) => {
+  let q = (c.req.query('q') ?? '').trim();
+  let only: MentionType | null = null;
+  const [first, ...rest] = q.split(/\s+/);
+  for (const [type, words] of Object.entries(MENTION_TYPES) as [MentionType, readonly string[]][]) {
+    if ((words as readonly string[]).includes(first?.toLowerCase())) {
+      only = type;
+      q = rest.join(' ');
+    }
+  }
+  const like = `%${q}%`;
+  const want = (t: MentionType) => !only || only === t;
+  const noteKinds = (['meeting', 'note', 'daily'] as const).filter((k) => want(k));
+  const [t, n, ppl] = await Promise.all([
+    want('task')
+      ? db
+          .select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status })
+          .from(tasks)
+          .where(and(q ? sql`(${tasks.title} ilike ${like} or ${tasks.number} ilike ${like})` : sql`true`, ne(tasks.status, 'dropped')))
+          .orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.updatedAt))
+          .limit(8)
+      : [],
+    noteKinds.length
+      ? db
+          .select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date })
+          .from(notes)
+          .where(and(inArray(notes.kind, noteKinds), q ? sql`(${notes.title} ilike ${like} or ${notes.date}::text ilike ${like})` : sql`true`))
+          .orderBy(desc(notes.updatedAt))
+          .limit(8)
+      : [],
+    want('person')
+      ? db
+          .select()
+          .from(people)
+          .where(q ? or(ilike(people.name, like), ilike(people.company, like)) : sql`true`)
+          .orderBy(desc(people.updatedAt))
+          .limit(8)
+      : [],
+  ]);
+  const lower = q.toLowerCase();
+  const groups = [
+    t.map((x) => ({ type: 'task', kind: 'task', id: x.id, label: x.number ? `${x.number} ${x.title}` : x.title, sub: x.status === 'done' ? 'done' : (x.area ?? 'inbox') })),
+    ppl.map((x) => ({ type: 'person', kind: 'person', id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || 'person' })),
+    n.map((x) => ({ type: 'note', kind: x.kind, id: x.id, label: x.title || x.date || 'Untitled', sub: x.kind === 'note' ? 'note' : `${x.kind}${x.date ? ` · ${x.date}` : ''}` })),
+  ];
+  // Names that start with what you typed first; then take turns across types so no one type crowds the list.
+  const starts = (h: { label: string }) => !!lower && h.label.toLowerCase().replace(/^a\d{6}\s/, '').startsWith(lower);
+  const out = groups.flat().filter(starts);
+  for (let i = 0; out.length < 8 && groups.some((g) => i < g.length); i++) for (const g of groups) if (g[i] && !out.includes(g[i])) out.push(g[i]);
+  return c.json(out.slice(0, 8));
+});
+
 misc.get('/resolve', requireAuth, async (c) => {
   const text = (c.req.query('text') ?? '').trim();
   return c.json(text ? await resolveLink(db, text) : null);
@@ -229,7 +294,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 
 /* ---------- Settings and markdown mirror ---------- */
 
-export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope'] as const;
+export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope', 'inter', 'dmsans', 'figtree', 'outfit'] as const;
 /** Sections of the Today screen, in their default order. */
 export const TODAY_MODULES = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 
