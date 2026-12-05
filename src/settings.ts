@@ -1,5 +1,6 @@
 import { type Area, useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
+import type { Place } from './lib/weather';
 
 export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope';
 
@@ -10,6 +11,8 @@ export type Settings = {
   areaIcons: Partial<Record<Area, string>>;
   listIcons: Record<string, string>;
   dailyTemplate: string;
+  weatherUnit: 'F' | 'C';
+  weatherLocation: Place | null;
   todayModules: { id: string; on: boolean }[];
   captureToken: string;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };

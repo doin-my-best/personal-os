@@ -241,6 +241,8 @@ misc.get('/settings', requireAuth, async (c) => {
     areaIcons: await getSetting<Record<string, string>>('areaIcons', {}),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     dailyTemplate: await dailyTemplate(),
+    weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
+    weatherLocation: await getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
     todayModules: await getSetting<{ id: string; on: boolean }[]>('todayModules', TODAY_MODULES.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus(),
@@ -256,6 +258,11 @@ misc.patch('/settings', requireAuth, async (c) => {
       areaIcons: z.partialRecord(z.enum(AREAS), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       dailyTemplate: z.string().max(5000).optional(),
+      weatherUnit: z.enum(['F', 'C']).optional(),
+      weatherLocation: z
+        .object({ name: z.string().trim().min(1).max(120), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
+        .nullable()
+        .optional(),
       todayModules: z
         .array(z.object({ id: z.enum(TODAY_MODULES), on: z.boolean() }))
         .max(TODAY_MODULES.length)

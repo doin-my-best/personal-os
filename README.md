@@ -4,7 +4,7 @@ Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm 
 
 ## What's in Phase 1
 
-- **Today**: today's tasks, Waiting, Done today, habits, the day's daily note (edited right there), and the day's meetings on a timeline (on iPhone, an "Up next" card). Turn sections on or off and reorder them in Settings.
+- **Today**: today's tasks, Waiting, Done today, habits, the day's daily note (edited right there), and the day's meetings on a timeline (on iPhone, an "Up next" card). Turn sections on or off and reorder them in Settings. The top line shows the weather (conditions, now, high, and low) once a location is set in Settings (°F or °C; data from Open-Meteo).
 - **Review**: anything whose date has passed lands here instead of piling up on Today. Move it to today, tomorrow, next week, a date, someday, or no date.
 - **Inbox**: anything captured without an area or project.
 - **Tasks**: everything is a task, and any task can have sub-tasks. Five areas (Work, Home, Family, Health, Personal) and an Upcoming list. Top-level work tasks get the next **A-number** automatically (A + two-digit year + four-digit count, restarting each January, e.g. A260001); sub-tasks and personal tasks don't, and a sub-task shows which task it belongs to. E- and M-numbers typed into a title show as tags.
@@ -12,7 +12,7 @@ Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm 
 - **Notes**: notes, meeting notes (date, time, people, linked task), and daily notes, written as Workflowy-style outlines: every line is a bullet; Tab and Shift+Tab indent and outdent a bullet with everything under it; ⌥⇧↑/↓ (or ⌘⇧↑/↓) move it; ⌘↑/⌘↓ or the arrow beside a bullet collapse and expand it (remembered on every device); ⌘Enter marks it done; `[ ]` makes a to-do. Bold, italics, links, and `[[links]]` format as you type, and `[[` suggests tasks, people, and notes. Notes are stored as markdown nested lists. Daily notes start from a template set in Settings (sections are bold top-level bullets) and have previous/next day arrows.
 - **People**: work and personal; meetings and mentions; gift ideas per person.
 - **Hobbies**: Watch, Read, Listen, Play, Games (and any list you add). Groceries live under Home.
-- **Settings**: accent color, light/dark, Today sections, the daily note template, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
+- **Settings**: accent color, light/dark, Today sections, the daily note template, weather unit and location, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
 
 ### Adding things
 

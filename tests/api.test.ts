@@ -265,3 +265,18 @@ test('people keep a birthday (year optional), title, and company', async () => {
   assert.equal(got.title, null);
   assert.equal(got.company, null);
 });
+
+test('weather settings: unit and location', async () => {
+  const s = (await call('GET', '/api/settings')).data;
+  assert.equal(s.weatherUnit, 'F');
+  assert.equal(s.weatherLocation, null);
+  const place = { name: 'Springfield, Ohio', lat: 39.92, lon: -83.81 };
+  assert.equal((await call('PATCH', '/api/settings', { weatherUnit: 'C', weatherLocation: place })).status, 200);
+  const t = (await call('GET', '/api/settings')).data;
+  assert.equal(t.weatherUnit, 'C');
+  assert.deepEqual(t.weatherLocation, place);
+  assert.equal((await call('PATCH', '/api/settings', { weatherUnit: 'K' })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { weatherLocation: { name: 'Nowhere', lat: 95, lon: 0 } })).status, 400);
+  await call('PATCH', '/api/settings', { weatherUnit: 'F', weatherLocation: null });
+  assert.equal((await call('GET', '/api/settings')).data.weatherLocation, null);
+});

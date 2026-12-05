@@ -7,6 +7,7 @@ import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
 import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useUI } from '../ui';
+import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
@@ -86,6 +87,21 @@ export function SettingsPage() {
         <div className="editor-box">
           <NoteEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} foldKey="template:daily" placeholder="Professional" minHeight={70} />
         </div>
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Weather</h2>
+        <div className="seg" role="group" aria-label="Temperature unit" style={{ alignSelf: 'flex-start' }}>
+          {(['F', 'C'] as const).map((u) => (
+            <button key={u} className={(data.weatherUnit ?? 'F') === u ? 'on' : ''} onClick={() => set({ weatherUnit: u })}>
+              °{u}
+            </button>
+          ))}
+        </div>
+        <LocationPicker value={data.weatherLocation} onPick={(weatherLocation) => set({ weatherLocation })} />
+        <a className="small faint" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+          Weather data by Open-Meteo.com
+        </a>
       </section>
 
       <section className="section">
@@ -331,3 +347,101 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
     </section>
   );
 }
+
+/** Pick the weather location: search a town or ZIP code, or use where you are now. */
+function LocationPicker({ value, onPick }: { value: Place | null; onPick: (p: Place | null) => unknown }) {
+  const [editing, setEditing] = useState(!value);
+  const [q, setQ] = useState('');
+  const [results, setResults] = useState<(Place & { detail: string })[]>([]);
+  const [note, setNote] = useState('');
+  useEffect(() => setEditing(!value), [value]);
+  useEffect(() => {
+    if (q.trim().length < 2) {
+      setResults([]);
+      return;
+    }
+    let live = true;
+    const t = window.setTimeout(() => {
+      void searchPlaces(q).then((r) => {
+        if (!live) return;
+        setResults(r);
+        setNote(r.length ? '' : 'No places found');
+      });
+    }, 300);
+    return () => {
+      live = false;
+      window.clearTimeout(t);
+    };
+  }, [q]);
+  const pick = (p: Place | null) => {
+    void onPick(p);
+    setQ('');
+    setResults([]);
+    setNote('');
+    setEditing(false);
+  };
+
+  if (value && !editing) {
+    return (
+      <div className="field-row" style={{ alignItems: 'center' }}>
+        <Icon name="pin" size={16} className="faint" />
+        <span>{value.name}</span>
+        <button className="btn ghost sm" onClick={() => setEditing(true)}>
+          Change
+        </button>
+        <button className="btn ghost sm" onClick={() => pick(null)}>
+          Remove
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="location-picker">
+      <div className="field-row">
+        <input
+          className="input"
+          style={{ flex: '1 1 220px' }}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Town or ZIP code"
+          aria-label="Weather location"
+          autoComplete="off"
+        />
+        {'geolocation' in navigator && (
+          <button
+            className="btn"
+            onClick={() => {
+              setNote('Finding you…');
+              navigator.geolocation.getCurrentPosition(
+                (pos) => pick({ name: 'Current location', lat: pos.coords.latitude, lon: pos.coords.longitude }),
+                () => setNote('Location access is off for this app'),
+                { timeout: 10_000 },
+              );
+            }}
+          >
+            <Icon name="pin" size={15} /> Use my location
+          </button>
+        )}
+        {value && (
+          <button className="btn ghost" onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        )}
+      </div>
+      {results.length > 0 && (
+        <ul className="rows">
+          {results.map((r) => (
+            <li key={`${r.lat},${r.lon}`}>
+              <button className="row" style={{ width: '100%', textAlign: 'left' }} onClick={() => pick({ name: r.name, lat: r.lat, lon: r.lon })}>
+                <span className="row-title">{r.name}</span>
+                {r.detail && <span className="small muted">{r.detail}</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {note && <p className="small muted">{note}</p>}
+    </div>
+  );
+}
+

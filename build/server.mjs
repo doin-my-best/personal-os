@@ -63169,6 +63169,8 @@ misc.get("/settings", requireAuth, async (c) => {
     areaIcons: await getSetting("areaIcons", {}),
     listIcons: await getSetting("listIcons", {}),
     dailyTemplate: await dailyTemplate(),
+    weatherUnit: await getSetting("weatherUnit", "F"),
+    weatherLocation: await getSetting("weatherLocation", null),
     todayModules: await getSetting("todayModules", TODAY_MODULES.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus()
@@ -63182,6 +63184,8 @@ misc.patch("/settings", requireAuth, async (c) => {
     areaIcons: external_exports.partialRecord(external_exports.enum(AREAS), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     dailyTemplate: external_exports.string().max(5e3).optional(),
+    weatherUnit: external_exports.enum(["F", "C"]).optional(),
+    weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
     todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
   }).parse(await c.req.json());
   for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
