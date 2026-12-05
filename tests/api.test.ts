@@ -388,3 +388,29 @@ test('Review: move everything overdue at once, with undo', async () => {
   await call('POST', '/api/review/restore', { moved });
   assert.equal((await call('GET', `/api/tasks/${b.id}`)).data.task.dueDate, '2026-11-20');
 });
+
+test('dragging tasks saves their order, and only those tasks change', async () => {
+  const day = '2026-12-11';
+  const mk = async (title: string) => (await call('POST', '/api/tasks', { title, area: 'family', dueDate: day })).data;
+  const a = await mk('Reorder A');
+  const b = await mk('Reorder B');
+  const c = await mk('Reorder C');
+  const other = await mk('Reorder untouched');
+  const titles = async () => (await call('GET', `/api/today?date=${day}`)).data.items.map((i: any) => i.title).filter((t: string) => t.startsWith('Reorder'));
+  assert.deepEqual(await titles(), ['Reorder A', 'Reorder B', 'Reorder C', 'Reorder untouched']);
+  assert.equal((await call('POST', '/api/tasks/reorder', { ids: [c.id, a.id, b.id] })).status, 200);
+  // Placed tasks first in their new order; never-placed ones after.
+  assert.deepEqual(await titles(), ['Reorder C', 'Reorder A', 'Reorder B', 'Reorder untouched']);
+  assert.equal((await call('GET', `/api/tasks/${other.id}`)).data.task.sort, 0);
+  const area = (await call('GET', '/api/areas/family')).data.tasks.map((i: any) => i.title).filter((t: string) => t.startsWith('Reorder'));
+  assert.deepEqual(area, ['Reorder C', 'Reorder A', 'Reorder B', 'Reorder untouched']);
+  assert.equal((await call('POST', '/api/tasks/reorder', { ids: [a.id, a.id] })).status, 400);
+});
+
+test('sub-tasks keep a dragged order', async () => {
+  const p = (await call('POST', '/api/tasks', { title: 'Reorder parent', area: 'home' })).data;
+  const s1 = (await call('POST', '/api/tasks', { title: 'first', parentId: p.id })).data;
+  const s2 = (await call('POST', '/api/tasks', { title: 'second', parentId: p.id })).data;
+  await call('POST', '/api/tasks/reorder', { ids: [s2.id, s1.id] });
+  assert.deepEqual((await call('GET', `/api/tasks/${p.id}`)).data.subtasks.map((x: any) => x.title), ['second', 'first']);
+});
