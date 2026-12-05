@@ -267,6 +267,22 @@ misc.patch('/settings', requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 
+/* ---------- Collapsed outline branches, per note, so they stay collapsed on every device ---------- */
+
+const foldKey = z.string().regex(/^[a-z]+:[A-Za-z0-9-]{1,64}$/);
+
+misc.get('/folds/:key', requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param('key'));
+  return c.json({ paths: await getSetting<string[]>(`fold:${key}`, []) });
+});
+
+misc.put('/folds/:key', requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param('key'));
+  const { paths } = z.object({ paths: z.array(z.string().max(4000)).max(500) }).parse(await c.req.json());
+  await setSetting(`fold:${key}`, paths.length ? paths : null);
+  return c.json({ ok: true });
+});
+
 misc.post('/settings/capture-token/rotate', requireAuth, async (c) => {
   await setSetting('captureToken', null);
   return c.json({ captureToken: await getCaptureToken() });

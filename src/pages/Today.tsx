@@ -4,7 +4,7 @@ import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, p
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
-import { MarkdownEditor } from '../components/LiveEditor';
+import { NoteEditor } from '../components/OutlineEditor';
 import { type TodayModule, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 
@@ -103,7 +103,13 @@ function DailyNote({ body, date }: { body: string; date: string }) {
           Open
         </Link>
       </h2>
-      <MarkdownEditor value={body} onSave={(b) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b } })} placeholder="Write about the day" minHeight={110} />
+      <NoteEditor
+        value={body}
+        onSave={(b) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b } })}
+        foldKey={`daily:${date}`}
+        placeholder="Write about the day"
+        minHeight={110}
+      />
     </section>
   );
 }

@@ -54,7 +54,7 @@ app.route('/api/auth', auth);
 app.use('/api/*', async (c, next) => {
   await next();
   const m = c.req.method;
-  if (m !== 'GET' && c.res.status < 300 && !c.req.path.startsWith('/api/auth') && !c.req.path.startsWith('/api/vault')) {
+  if (m !== 'GET' && c.res.status < 300 && !c.req.path.startsWith('/api/auth') && !c.req.path.startsWith('/api/vault') && !c.req.path.startsWith('/api/folds')) {
     void markDirty();
   }
 });

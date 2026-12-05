@@ -4,7 +4,7 @@ import { friendlyDate, today, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
-import { MarkdownEditor } from '../components/LiveEditor';
+import { NoteEditor } from '../components/OutlineEditor';
 import type { ListItemT } from './Hobbies';
 import { useUI } from '../ui';
 
@@ -264,7 +264,7 @@ export function PersonPage() {
         </div>
       </div>
 
-      <MarkdownEditor value={p.body} onSave={(body) => save({ body })} placeholder="Notes" minHeight={120} />
+      <NoteEditor key={p.id} value={p.body} onSave={(body) => save({ body })} foldKey={`person:${p.id}`} placeholder="Notes" minHeight={120} />
 
       {(p.kind === 'personal' || data.gifts.items.length > 0) && (
         <section className="section">

@@ -178,8 +178,8 @@ export async function renderVault(): Promise<Map<string, string>> {
       const meetings = allNotes.filter((m) => m.kind === 'meeting' && m.date === n.date);
       const finished = allTasks.filter((t) => t.status === 'done' && localDay(t.completedAt) === n.date);
       let extra = '';
-      if (meetings.length) extra += `\n## Meetings\n\n${meetings.map((m) => `- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ''}${link(m.id)}`).join('\n')}\n`;
-      if (finished.length) extra += `\n## Done\n\n${finished.map((t) => taskLine(t)).join('\n')}\n`;
+      if (meetings.length) extra += `- **Meetings**\n${meetings.map((m) => `\t- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ''}${link(m.id)}`).join('\n')}\n`;
+      if (finished.length) extra += `- **Done**\n${finished.map((t) => `\t${taskLine(t)}`).join('\n')}\n`;
       files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}\n${fixLinks(n.body).replace(/\s+$/, '')}\n${extra}`);
       continue;
     }

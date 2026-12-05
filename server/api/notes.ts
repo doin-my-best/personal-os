@@ -186,10 +186,10 @@ notesApi.put('/daily/:date', async (c) => {
   return c.json(row);
 });
 
-/** Adds "- text" to a day's note, under the given heading when there is one. */
+/** Adds a bullet to a day's note, under the given section when there is one. */
 export async function appendJot(date: string, text: string, heading?: string | null) {
   const existing = await dailyFor(date);
-  const body = insertUnderHeading(existing?.body ?? (await dailyTemplate()), heading, `- ${text.trim()}`);
+  const body = insertUnderHeading(existing?.body ?? (await dailyTemplate()), heading, text);
   const [row] = existing
     ? await db.update(notes).set({ body, updatedAt: new Date() }).where(eq(notes.id, existing.id)).returning()
     : await db.insert(notes).values({ kind: 'daily', date, title: date, body }).returning();

@@ -194,15 +194,19 @@ test('header font and icons are saved in settings', async () => {
   assert.equal(bad.status, 400);
 });
 
-test('daily notes start from the template, and jots land under a heading', async () => {
+test('daily notes start from the template, and jots land under a section', async () => {
   const { insertUnderHeading } = await import('../server/lib/daily.js');
-  const tpl = '## Professional\n\n## Personal\n';
-  assert.equal(insertUnderHeading(tpl, 'Professional', '- a'), '## Professional\n- a\n\n## Personal\n');
-  assert.equal(insertUnderHeading(tpl, 'personal', '- b'), '## Professional\n\n## Personal\n- b\n');
-  assert.equal(insertUnderHeading('## Professional\n- a\n\n## Personal\n', 'Professional', '- c'), '## Professional\n- a\n- c\n\n## Personal\n');
-  assert.equal(insertUnderHeading('## A\n### A1\n- x\n## B\n', 'A', '- y'), '## A\n### A1\n- x\n- y\n\n## B\n');
-  assert.equal(insertUnderHeading('Just text', 'Nope', '- z'), 'Just text\n- z\n');
-  assert.equal(insertUnderHeading('', 'Professional', '- z'), '- z\n');
+  const tpl = '- **Professional**\n- **Personal**\n';
+  // Outline sections: bold top-level bullets; the jot becomes the section's last child.
+  assert.equal(insertUnderHeading(tpl, 'Professional', 'a'), '- **Professional**\n\t- a\n- **Personal**\n');
+  assert.equal(insertUnderHeading('- **Professional**\n\t- a\n\t\t- a1\n- **Personal**\n', 'professional', 'b'), '- **Professional**\n\t- a\n\t\t- a1\n\t- b\n- **Personal**\n');
+  assert.equal(insertUnderHeading(tpl, 'Personal', 'c'), '- **Professional**\n- **Personal**\n\t- c\n');
+  // Older notes with markdown headings still work.
+  assert.equal(insertUnderHeading('## Professional\n\n## Personal\n', 'Professional', 'a'), '## Professional\n- a\n\n## Personal\n');
+  assert.equal(insertUnderHeading('## A\n### A1\n- x\n## B\n', 'A', 'y'), '## A\n### A1\n- x\n- y\n\n## B\n');
+  // No section: a top-level bullet at the end.
+  assert.equal(insertUnderHeading('- Just text', 'Nope', 'z'), '- Just text\n- z\n');
+  assert.equal(insertUnderHeading('', 'Professional', 'z'), '- z\n');
 
   const day = '2026-12-20';
   const empty = await call('GET', `/api/daily/${day}`);
@@ -211,11 +215,20 @@ test('daily notes start from the template, and jots land under a heading', async
   await call('POST', '/api/capture', { text: 'Call the GC back', date: day, kind: 'jot', heading: 'Professional' });
   await call('POST', '/api/capture', { text: 'Pick up the cake', date: day, kind: 'jot', heading: 'Personal' });
   const filled = await call('GET', `/api/daily/${day}`);
-  assert.equal(filled.data.body, '## Professional\n- Call the GC back\n\n## Personal\n- Pick up the cake\n');
+  assert.equal(filled.data.body, '- **Professional**\n\t- Call the GC back\n- **Personal**\n\t- Pick up the cake\n');
 
-  await call('PATCH', '/api/settings', { dailyTemplate: '## Focus\n' });
-  assert.equal((await call('GET', '/api/daily/2026-12-21')).data.body, '## Focus\n');
+  await call('PATCH', '/api/settings', { dailyTemplate: '- **Focus**\n' });
+  assert.equal((await call('GET', '/api/daily/2026-12-21')).data.body, '- **Focus**\n');
   await call('PATCH', '/api/settings', { dailyTemplate: tpl });
+});
+
+test('collapsed branches are remembered per note', async () => {
+  assert.deepEqual((await call('GET', '/api/folds/note:abc-123')).data, { paths: [] });
+  await call('PUT', '/api/folds/note:abc-123', { paths: ['**Professional**', '**Personal**\u001fCake'] });
+  assert.deepEqual((await call('GET', '/api/folds/note:abc-123')).data.paths, ['**Professional**', '**Personal**\u001fCake']);
+  await call('PUT', '/api/folds/note:abc-123', { paths: [] });
+  assert.deepEqual((await call('GET', '/api/folds/note:abc-123')).data.paths, []);
+  assert.equal((await call('GET', '/api/folds/..%2Fsecret')).status, 400);
 });
 
 test('Today modules save in order and reject repeats', async () => {

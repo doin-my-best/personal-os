@@ -62103,44 +62103,51 @@ async function numberWorkTasks(db2) {
 }
 
 // server/lib/daily.ts
-var DEFAULT_DAILY_TEMPLATE = "## Professional\n\n## Personal\n";
+var DEFAULT_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
 async function dailyTemplate() {
   return getSetting("dailyTemplate", DEFAULT_DAILY_TEMPLATE);
 }
 var HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-function insertUnderHeading(body, heading, line2) {
-  if (!body.trim()) return `${line2}
+var TOP_BULLET = /^[-*+][ \t]+(.*)$/;
+var plain = (s) => s.replace(/^\*\*(.*)\*\*$/, "$1").trim().toLowerCase();
+function insertUnderHeading(body, heading, text2) {
+  const item = text2.trim();
+  if (!body.trim()) return `- ${item}
 `;
   const lines = body.replace(/\s+$/, "").split("\n");
-  let at = -1;
-  let level = 0;
-  if (heading?.trim()) {
-    const want = heading.trim().toLowerCase();
+  const want = heading?.trim().toLowerCase();
+  if (want) {
     for (let i = 0; i < lines.length; i++) {
-      const m = HEADING.exec(lines[i]);
-      if (m && m[2].trim().toLowerCase() === want) {
-        at = i;
-        level = m[1].length;
-        break;
-      }
-    }
-  }
-  if (at === -1) return `${lines.join("\n")}
-${line2}
+      const b = TOP_BULLET.exec(lines[i]);
+      if (!b || plain(b[1]) !== want) continue;
+      let j = i;
+      while (j + 1 < lines.length && /^[ \t]/.test(lines[j + 1])) j++;
+      lines.splice(j + 1, 0, `	- ${item}`);
+      return `${lines.join("\n")}
 `;
-  let end = lines.length;
-  for (let i = at + 1; i < lines.length; i++) {
-    const m = HEADING.exec(lines[i]);
-    if (m && m[1].length <= level) {
-      end = i;
-      break;
+    }
+    for (let i = 0; i < lines.length; i++) {
+      const h = HEADING.exec(lines[i]);
+      if (!h || plain(h[2]) !== want) continue;
+      const level = h[1].length;
+      let end = lines.length;
+      for (let k = i + 1; k < lines.length; k++) {
+        const m = HEADING.exec(lines[k]);
+        if (m && m[1].length <= level) {
+          end = k;
+          break;
+        }
+      }
+      let last = i;
+      for (let k = i + 1; k < end; k++) if (lines[k].trim()) last = k;
+      lines.splice(last + 1, 0, `- ${item}`);
+      if (last + 2 < lines.length && HEADING.test(lines[last + 2])) lines.splice(last + 2, 0, "");
+      return `${lines.join("\n")}
+`;
     }
   }
-  let last = at;
-  for (let i = at + 1; i < end; i++) if (lines[i].trim()) last = i;
-  lines.splice(last + 1, 0, line2);
-  if (last + 2 < lines.length && HEADING.test(lines[last + 2])) lines.splice(last + 2, 0, "");
   return `${lines.join("\n")}
+- ${item}
 `;
 }
 
@@ -62637,15 +62644,11 @@ ${subs.map((k) => taskLine(k)).join("\n")}
       const meetings = allNotes.filter((m) => m.kind === "meeting" && m.date === n.date);
       const finished = allTasks.filter((t) => t.status === "done" && localDay(t.completedAt) === n.date);
       let extra = "";
-      if (meetings.length) extra += `
-## Meetings
-
-${meetings.map((m) => `- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ""}${link(m.id)}`).join("\n")}
+      if (meetings.length) extra += `- **Meetings**
+${meetings.map((m) => `	- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ""}${link(m.id)}`).join("\n")}
 `;
-      if (finished.length) extra += `
-## Done
-
-${finished.map((t) => taskLine(t)).join("\n")}
+      if (finished.length) extra += `- **Done**
+${finished.map((t) => `	${taskLine(t)}`).join("\n")}
 `;
       files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}
 ${fixLinks(n.body).replace(/\s+$/, "")}
@@ -62928,7 +62931,7 @@ notesApi.put("/daily/:date", async (c) => {
 });
 async function appendJot(date6, text2, heading) {
   const existing = await dailyFor(date6);
-  const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, `- ${text2.trim()}`);
+  const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, text2);
   const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
   await saveLinks(db, row.id, body);
   return row;
@@ -63184,6 +63187,17 @@ misc.patch("/settings", requireAuth, async (c) => {
   for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
   return c.json({ ok: true });
 });
+var foldKey = external_exports.string().regex(/^[a-z]+:[A-Za-z0-9-]{1,64}$/);
+misc.get("/folds/:key", requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param("key"));
+  return c.json({ paths: await getSetting(`fold:${key}`, []) });
+});
+misc.put("/folds/:key", requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param("key"));
+  const { paths } = external_exports.object({ paths: external_exports.array(external_exports.string().max(4e3)).max(500) }).parse(await c.req.json());
+  await setSetting(`fold:${key}`, paths.length ? paths : null);
+  return c.json({ ok: true });
+});
 misc.post("/settings/capture-token/rotate", requireAuth, async (c) => {
   await setSetting("captureToken", null);
   return c.json({ captureToken: await getCaptureToken() });
@@ -63227,7 +63241,7 @@ app.route("/api/auth", auth);
 app.use("/api/*", async (c, next) => {
   await next();
   const m = c.req.method;
-  if (m !== "GET" && c.res.status < 300 && !c.req.path.startsWith("/api/auth") && !c.req.path.startsWith("/api/vault")) {
+  if (m !== "GET" && c.res.status < 300 && !c.req.path.startsWith("/api/auth") && !c.req.path.startsWith("/api/vault") && !c.req.path.startsWith("/api/folds")) {
     void markDirty();
   }
 });

@@ -20,7 +20,7 @@ import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
-import { MarkdownEditor } from './LiveEditor';
+import { NoteEditor } from './OutlineEditor';
 
 export const REPEATS: [string, string][] = [
   ['', 'Doesn’t repeat'],
@@ -227,7 +227,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       <div className="field">
         <span className="label">Notes</span>
         <div className="card" style={{ padding: '10px 12px' }}>
-          <MarkdownEditor value={t.body} onSave={(body) => save({ body })} placeholder="Add notes" minHeight={90} />
+          <NoteEditor key={t.id} value={t.body} onSave={(body) => save({ body })} foldKey={`task:${t.id}`} placeholder="Add notes" minHeight={90} />
         </div>
       </div>
 

@@ -4,7 +4,7 @@ import { AREAS, AREA_LABEL, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
-import { MarkdownEditor } from '../components/LiveEditor';
+import { NoteEditor } from '../components/OutlineEditor';
 import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useUI } from '../ui';
 import type { ListT } from './Hobbies';
@@ -84,7 +84,7 @@ export function SettingsPage() {
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Daily note template</h2>
         <div className="editor-box">
-          <MarkdownEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} placeholder="## Professional" minHeight={70} />
+          <NoteEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} foldKey="template:daily" placeholder="Professional" minHeight={70} />
         </div>
       </section>
 

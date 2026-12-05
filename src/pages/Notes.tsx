@@ -4,7 +4,7 @@ import { AREAS, AREA_LABEL, type Area, type TaskRef, addDays, api, friendlyDate,
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { MarkdownEditor } from '../components/LiveEditor';
+import { NoteEditor } from '../components/OutlineEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
@@ -282,9 +282,11 @@ export function NotePage() {
         {meeting && <PeoplePicker selected={data.people} onChange={(ids) => save({ personIds: ids })} />}
       </div>
 
-      <MarkdownEditor
+      <NoteEditor
+        key={n.id}
         value={n.body}
         onSave={(body) => save({ body })}
+        foldKey={`note:${n.id}`}
         placeholder={meeting ? 'Notes, decisions, follow-ups' : 'Write something'}
         startEditing={params.get('fresh') === '1' && !!n.title}
         minHeight={260}
@@ -420,10 +422,11 @@ export function DailyPage() {
           </>
         }
       />
-      <MarkdownEditor
+      <NoteEditor
         key={date}
         value={data.body}
         onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })}
+        foldKey={`daily:${date}`}
         placeholder="Write about the day"
         minHeight={300}
       />

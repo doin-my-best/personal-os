@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AREAS, AREA_LABEL, type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct, useApi } from '../api';
+import { sectionsOf } from '../lib/outline';
 import { useDismiss, useUI } from '../ui';
 import { Icon, type IconName } from './Icon';
 
@@ -20,7 +21,7 @@ function nextHour() {
 }
 
 /**
- * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (a line under a heading of today's note).
+ * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (a bullet under a section of today's note).
  * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
  */
 export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; setKind: (k: CaptureKind) => void; onDone: () => void }>(
@@ -38,14 +39,7 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
     const t = today();
     // Jots go under a heading of today's note; the last one you picked is remembered.
     const daily = useApi<{ body: string }>(kind === 'jot' ? `/api/daily/${t}` : null, ['daily-headings', t]);
-    const headings = useMemo(
-      () =>
-        (daily.data?.body ?? '')
-          .split('\n')
-          .map((l) => /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(l)?.[1])
-          .filter((h): h is string => !!h),
-      [daily.data],
-    );
+    const headings = useMemo(() => sectionsOf(daily.data?.body ?? ''), [daily.data]);
     const [heading, setHeading] = useState(() => {
       try {
         return localStorage.getItem('pos-jot-heading') ?? '';

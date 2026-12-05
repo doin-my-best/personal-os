@@ -9,14 +9,14 @@ Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm 
 - **Inbox**: anything captured without an area or project.
 - **Tasks**: everything is a task, and any task can have sub-tasks. Five areas (Work, Home, Family, Health, Personal) and an Upcoming list. Top-level work tasks get the next **A-number** automatically (A + two-digit year + four-digit count, restarting each January, e.g. A260001); sub-tasks and personal tasks don't, and a sub-task shows which task it belongs to. E- and M-numbers typed into a title show as tags.
 - **A-numbers**: a register of every number, with the next number shown and editable. Click any number to change or remove it.
-- **Notes**: notes, meeting notes (date, time, people, linked task), and daily notes, written in markdown that formats as you type (symbols show only on the line you're editing, like Obsidian's live preview). Checklist boxes and links work right in the editor; type `[[` for link suggestions. Daily notes start from a template set in Settings and have previous/next day arrows. Link anything with `[[A260001]]`, `[[Task name]]`, `[[Person]]`, or `[[Note title]]`; linked pages list their backlinks.
+- **Notes**: notes, meeting notes (date, time, people, linked task), and daily notes, written as Workflowy-style outlines: every line is a bullet; Tab and Shift+Tab indent and outdent a bullet with everything under it; ⌥⇧↑/↓ (or ⌘⇧↑/↓) move it; ⌘↑/⌘↓ or the arrow beside a bullet collapse and expand it (remembered on every device); ⌘Enter marks it done; `[ ]` makes a to-do. Bold, italics, links, and `[[links]]` format as you type, and `[[` suggests tasks, people, and notes. Notes are stored as markdown nested lists. Daily notes start from a template set in Settings (sections are bold top-level bullets) and have previous/next day arrows.
 - **People**: work and personal; meetings and mentions; gift ideas per person.
 - **Hobbies**: Watch, Read, Listen, Play, Games (and any list you add). Groceries live under Home.
 - **Settings**: accent color, light/dark, Today sections, the daily note template, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
 
 ### Adding things
 
-Press **N** or **New** (desktop) or the **+** button (iPhone), then pick **Task**, **Note**, **Meeting**, or **Jot**. Tasks can take an area and a day; meetings take a date and time; jots go under the heading you pick in today's daily note. In Task, this shorthand also works:
+Press **N** or **New** (desktop) or the **+** button (iPhone), then pick **Task**, **Note**, **Meeting**, or **Jot**. Tasks can take an area and a day; meetings take a date and time; jots go under the section you pick in today's daily note. In Task, this shorthand also works:
 
 | You type | It becomes |
 |---|---|
