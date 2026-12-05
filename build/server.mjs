@@ -27,8 +27,8 @@ var __commonJS = (cb, mod) => function __require2() {
   }
 };
 var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
+  for (var name2 in all)
+    __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 var __copyProps = (to, from, except2, desc2) => {
   if (from && typeof from === "object" || typeof from === "function") {
@@ -144,10 +144,10 @@ var init_column_builder = __esm({
     ColumnBuilder = class {
       static [entityKind] = "ColumnBuilder";
       config;
-      constructor(name, dataType, columnType) {
+      constructor(name2, dataType, columnType) {
         this.config = {
-          name,
-          keyAsName: name === "",
+          name: name2,
+          keyAsName: name2 === "",
           notNull: false,
           default: void 0,
           hasDefault: false,
@@ -237,9 +237,9 @@ var init_column_builder = __esm({
         return this;
       }
       /** @internal Sets the name of the column to the key within the table definition if a name was not given. */
-      setName(name) {
+      setName(name2) {
         if (this.config.name !== "") return;
-        this.config.name = name;
+        this.config.name = name2;
       }
     };
   }
@@ -269,8 +269,8 @@ var init_foreign_keys = __esm({
       _onDelete = "no action";
       constructor(config3, actions) {
         this.reference = () => {
-          const { name, columns, foreignColumns } = config3();
-          return { name, columns, foreignTable: foreignColumns[0].table, foreignColumns };
+          const { name: name2, columns, foreignColumns } = config3();
+          return { name: name2, columns, foreignTable: foreignColumns[0].table, foreignColumns };
         };
         if (actions) {
           this._onUpdate = actions.onUpdate;
@@ -302,7 +302,7 @@ var init_foreign_keys = __esm({
       onUpdate;
       onDelete;
       getName() {
-        const { name, columns, foreignColumns } = this.reference();
+        const { name: name2, columns, foreignColumns } = this.reference();
         const columnNames = columns.map((column) => column.name);
         const foreignColumnNames = foreignColumns.map((column) => column.name);
         const chunks = [
@@ -311,7 +311,7 @@ var init_foreign_keys = __esm({
           foreignColumns[0].table[TableName],
           ...foreignColumnNames
         ];
-        return name ?? `${chunks.join("_")}_fk`;
+        return name2 ?? `${chunks.join("_")}_fk`;
       }
     };
   }
@@ -336,8 +336,8 @@ var init_unique_constraint = __esm({
     init_entity();
     init_table_utils();
     UniqueConstraintBuilder = class {
-      constructor(columns, name) {
-        this.name = name;
+      constructor(columns, name2) {
+        this.name = name2;
         this.columns = columns;
       }
       static [entityKind] = "PgUniqueConstraintBuilder";
@@ -358,18 +358,18 @@ var init_unique_constraint = __esm({
       static [entityKind] = "PgUniqueOnConstraintBuilder";
       /** @internal */
       name;
-      constructor(name) {
-        this.name = name;
+      constructor(name2) {
+        this.name = name2;
       }
       on(...columns) {
         return new UniqueConstraintBuilder(columns, this.name);
       }
     };
     UniqueConstraint = class {
-      constructor(table, columns, nullsNotDistinct, name) {
+      constructor(table, columns, nullsNotDistinct, name2) {
         this.table = table;
         this.columns = columns;
-        this.name = name ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
+        this.name = name2 ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
         this.nullsNotDistinct = nullsNotDistinct;
       }
       static [entityKind] = "PgUniqueConstraint";
@@ -484,9 +484,9 @@ var init_common = __esm({
         this.foreignKeyConfigs.push({ ref, actions });
         return this;
       }
-      unique(name, config3) {
+      unique(name2, config3) {
         this.config.isUnique = true;
-        this.config.uniqueName = name;
+        this.config.uniqueName = name2;
         this.config.uniqueType = config3?.nulls;
         return this;
       }
@@ -602,8 +602,8 @@ var init_common = __esm({
     };
     IndexedColumn = class {
       static [entityKind] = "IndexedColumn";
-      constructor(name, keyAsName, type, indexConfig) {
-        this.name = name;
+      constructor(name2, keyAsName, type, indexConfig) {
+        this.name = name2;
         this.keyAsName = keyAsName;
         this.type = type;
         this.indexConfig = indexConfig;
@@ -615,8 +615,8 @@ var init_common = __esm({
     };
     PgArrayBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgArrayBuilder";
-      constructor(name, baseBuilder, size) {
-        super(name, "array", "PgArray");
+      constructor(name2, baseBuilder, size) {
+        super(name2, "array", "PgArray");
         this.config.baseBuilder = baseBuilder;
         this.config.size = size;
       }
@@ -668,7 +668,7 @@ function pgEnum(enumName, input2) {
 }
 function pgEnumWithSchema(enumName, values, schema) {
   const enumInstance = Object.assign(
-    (name) => new PgEnumColumnBuilder(name ?? "", enumInstance),
+    (name2) => new PgEnumColumnBuilder(name2 ?? "", enumInstance),
     {
       enumName,
       enumValues: values,
@@ -680,7 +680,7 @@ function pgEnumWithSchema(enumName, values, schema) {
 }
 function pgEnumObjectWithSchema(enumName, values, schema) {
   const enumInstance = Object.assign(
-    (name) => new PgEnumObjectColumnBuilder(name ?? "", enumInstance),
+    (name2) => new PgEnumObjectColumnBuilder(name2 ?? "", enumInstance),
     {
       enumName,
       enumValues: Object.values(values),
@@ -697,8 +697,8 @@ var init_enum = __esm({
     init_common();
     PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgEnumObjectColumnBuilder";
-      constructor(name, enumInstance) {
-        super(name, "string", "PgEnumObjectColumn");
+      constructor(name2, enumInstance) {
+        super(name2, "string", "PgEnumObjectColumn");
         this.config.enum = enumInstance;
       }
       /** @internal */
@@ -724,8 +724,8 @@ var init_enum = __esm({
     isPgEnumSym = /* @__PURE__ */ Symbol.for("drizzle:isPgEnum");
     PgEnumColumnBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgEnumColumnBuilder";
-      constructor(name, enumInstance) {
-        super(name, "string", "PgEnumColumn");
+      constructor(name2, enumInstance) {
+        super(name2, "string", "PgEnumColumn");
         this.config.enum = enumInstance;
       }
       /** @internal */
@@ -793,7 +793,7 @@ var init_tracing = __esm({
     init_tracing_utils();
     init_version();
     tracer = {
-      startActiveSpan(name, fn) {
+      startActiveSpan(name2, fn) {
         if (!otel) {
           return fn();
         }
@@ -802,7 +802,7 @@ var init_tracing = __esm({
         }
         return iife(
           (otel2, rawTracer2) => rawTracer2.startActiveSpan(
-            name,
+            name2,
             (span) => {
               try {
                 return fn(span);
@@ -894,8 +894,8 @@ var init_table = __esm({
       [IsDrizzleTable] = true;
       /** @internal */
       [ExtraConfigBuilder] = void 0;
-      constructor(name, schema, baseName) {
-        this[TableName] = this[OriginalName] = name;
+      constructor(name2, schema, baseName) {
+        this[TableName] = this[OriginalName] = name2;
         this[Schema] = schema;
         this[BaseName] = baseName;
       }
@@ -1564,11 +1564,11 @@ function mapResultRow(columns, row, joinsNotNullableMap) {
   return result;
 }
 function orderSelectedFields(fields, pathPrefix) {
-  return Object.entries(fields).reduce((result, [name, field]) => {
-    if (typeof name !== "string") {
+  return Object.entries(fields).reduce((result, [name2, field]) => {
+    if (typeof name2 !== "string") {
       return result;
     }
-    const newPath = pathPrefix ? [...pathPrefix, name] : [name];
+    const newPath = pathPrefix ? [...pathPrefix, name2] : [name2];
     if (is(field, Column) || is(field, SQL) || is(field, SQL.Aliased) || is(field, Subquery)) {
       result.push({ path: newPath, field });
     } else if (is(field, Table)) {
@@ -1607,12 +1607,12 @@ function mapUpdateSet(table, values) {
 }
 function applyMixins(baseClass, extendedClasses) {
   for (const extendedClass of extendedClasses) {
-    for (const name of Object.getOwnPropertyNames(extendedClass.prototype)) {
-      if (name === "constructor") continue;
+    for (const name2 of Object.getOwnPropertyNames(extendedClass.prototype)) {
+      if (name2 === "constructor") continue;
       Object.defineProperty(
         baseClass.prototype,
-        name,
-        Object.getOwnPropertyDescriptor(extendedClass.prototype, name) || /* @__PURE__ */ Object.create(null)
+        name2,
+        Object.getOwnPropertyDescriptor(extendedClass.prototype, name2) || /* @__PURE__ */ Object.create(null)
       );
     }
   }
@@ -1687,10 +1687,10 @@ var init_int_common = __esm({
       static [entityKind] = "PgIntColumnBaseBuilder";
       generatedAlwaysAsIdentity(sequence) {
         if (sequence) {
-          const { name, ...options } = sequence;
+          const { name: name2, ...options } = sequence;
           this.config.generatedIdentity = {
             type: "always",
-            sequenceName: name,
+            sequenceName: name2,
             sequenceOptions: options
           };
         } else {
@@ -1704,10 +1704,10 @@ var init_int_common = __esm({
       }
       generatedByDefaultAsIdentity(sequence) {
         if (sequence) {
-          const { name, ...options } = sequence;
+          const { name: name2, ...options } = sequence;
           this.config.generatedIdentity = {
             type: "byDefault",
-            sequenceName: name,
+            sequenceName: name2,
             sequenceOptions: options
           };
         } else {
@@ -1725,11 +1725,11 @@ var init_int_common = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/bigint.js
 function bigint(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3.mode === "number") {
-    return new PgBigInt53Builder(name);
+    return new PgBigInt53Builder(name2);
   }
-  return new PgBigInt64Builder(name);
+  return new PgBigInt64Builder(name2);
 }
 var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
 var init_bigint = __esm({
@@ -1740,8 +1740,8 @@ var init_bigint = __esm({
     init_int_common();
     PgBigInt53Builder = class extends PgIntColumnBaseBuilder {
       static [entityKind] = "PgBigInt53Builder";
-      constructor(name) {
-        super(name, "number", "PgBigInt53");
+      constructor(name2) {
+        super(name2, "number", "PgBigInt53");
       }
       /** @internal */
       build(table) {
@@ -1762,8 +1762,8 @@ var init_bigint = __esm({
     };
     PgBigInt64Builder = class extends PgIntColumnBaseBuilder {
       static [entityKind] = "PgBigInt64Builder";
-      constructor(name) {
-        super(name, "bigint", "PgBigInt64");
+      constructor(name2) {
+        super(name2, "bigint", "PgBigInt64");
       }
       /** @internal */
       build(table) {
@@ -1788,11 +1788,11 @@ var init_bigint = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/bigserial.js
 function bigserial(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3.mode === "number") {
-    return new PgBigSerial53Builder(name);
+    return new PgBigSerial53Builder(name2);
   }
-  return new PgBigSerial64Builder(name);
+  return new PgBigSerial64Builder(name2);
 }
 var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
 var init_bigserial = __esm({
@@ -1802,8 +1802,8 @@ var init_bigserial = __esm({
     init_common();
     PgBigSerial53Builder = class extends PgColumnBuilder {
       static [entityKind] = "PgBigSerial53Builder";
-      constructor(name) {
-        super(name, "number", "PgBigSerial53");
+      constructor(name2) {
+        super(name2, "number", "PgBigSerial53");
         this.config.hasDefault = true;
         this.config.notNull = true;
       }
@@ -1829,8 +1829,8 @@ var init_bigserial = __esm({
     };
     PgBigSerial64Builder = class extends PgColumnBuilder {
       static [entityKind] = "PgBigSerial64Builder";
-      constructor(name) {
-        super(name, "bigint", "PgBigSerial64");
+      constructor(name2) {
+        super(name2, "bigint", "PgBigSerial64");
         this.config.hasDefault = true;
       }
       /** @internal */
@@ -1855,8 +1855,8 @@ var init_bigserial = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/boolean.js
-function boolean(name) {
-  return new PgBooleanBuilder(name ?? "");
+function boolean(name2) {
+  return new PgBooleanBuilder(name2 ?? "");
 }
 var PgBooleanBuilder, PgBoolean;
 var init_boolean = __esm({
@@ -1865,8 +1865,8 @@ var init_boolean = __esm({
     init_common();
     PgBooleanBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgBooleanBuilder";
-      constructor(name) {
-        super(name, "boolean", "PgBoolean");
+      constructor(name2) {
+        super(name2, "boolean", "PgBoolean");
       }
       /** @internal */
       build(table) {
@@ -1884,8 +1884,8 @@ var init_boolean = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/char.js
 function char(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgCharBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgCharBuilder(name2, config3);
 }
 var PgCharBuilder, PgChar;
 var init_char = __esm({
@@ -1895,8 +1895,8 @@ var init_char = __esm({
     init_common();
     PgCharBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgCharBuilder";
-      constructor(name, config3) {
-        super(name, "string", "PgChar");
+      constructor(name2, config3) {
+        super(name2, "string", "PgChar");
         this.config.length = config3.length;
         this.config.enumValues = config3.enum;
       }
@@ -1920,8 +1920,8 @@ var init_char = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/cidr.js
-function cidr(name) {
-  return new PgCidrBuilder(name ?? "");
+function cidr(name2) {
+  return new PgCidrBuilder(name2 ?? "");
 }
 var PgCidrBuilder, PgCidr;
 var init_cidr = __esm({
@@ -1930,8 +1930,8 @@ var init_cidr = __esm({
     init_common();
     PgCidrBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgCidrBuilder";
-      constructor(name) {
-        super(name, "string", "PgCidr");
+      constructor(name2) {
+        super(name2, "string", "PgCidr");
       }
       /** @internal */
       build(table) {
@@ -1950,8 +1950,8 @@ var init_cidr = __esm({
 // node_modules/drizzle-orm/pg-core/columns/custom.js
 function customType(customTypeParams) {
   return (a, b) => {
-    const { name, config: config3 } = getColumnNameAndConfig(a, b);
-    return new PgCustomColumnBuilder(name, config3, customTypeParams);
+    const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+    return new PgCustomColumnBuilder(name2, config3, customTypeParams);
   };
 }
 var PgCustomColumnBuilder, PgCustomColumn;
@@ -1962,8 +1962,8 @@ var init_custom = __esm({
     init_common();
     PgCustomColumnBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgCustomColumnBuilder";
-      constructor(name, fieldConfig, customTypeParams) {
-        super(name, "custom", "PgCustomColumn");
+      constructor(name2, fieldConfig, customTypeParams) {
+        super(name2, "custom", "PgCustomColumn");
         this.config.fieldConfig = fieldConfig;
         this.config.customTypeParams = customTypeParams;
       }
@@ -2017,11 +2017,11 @@ var init_date_common = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/date.js
 function date(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3?.mode === "date") {
-    return new PgDateBuilder(name);
+    return new PgDateBuilder(name2);
   }
-  return new PgDateStringBuilder(name);
+  return new PgDateStringBuilder(name2);
 }
 var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
 var init_date = __esm({
@@ -2032,8 +2032,8 @@ var init_date = __esm({
     init_date_common();
     PgDateBuilder = class extends PgDateColumnBaseBuilder {
       static [entityKind] = "PgDateBuilder";
-      constructor(name) {
-        super(name, "date", "PgDate");
+      constructor(name2) {
+        super(name2, "date", "PgDate");
       }
       /** @internal */
       build(table) {
@@ -2055,8 +2055,8 @@ var init_date = __esm({
     };
     PgDateStringBuilder = class extends PgDateColumnBaseBuilder {
       static [entityKind] = "PgDateStringBuilder";
-      constructor(name) {
-        super(name, "string", "PgDateString");
+      constructor(name2) {
+        super(name2, "string", "PgDateString");
       }
       /** @internal */
       build(table) {
@@ -2080,8 +2080,8 @@ var init_date = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/double-precision.js
-function doublePrecision(name) {
-  return new PgDoublePrecisionBuilder(name ?? "");
+function doublePrecision(name2) {
+  return new PgDoublePrecisionBuilder(name2 ?? "");
 }
 var PgDoublePrecisionBuilder, PgDoublePrecision;
 var init_double_precision = __esm({
@@ -2090,8 +2090,8 @@ var init_double_precision = __esm({
     init_common();
     PgDoublePrecisionBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgDoublePrecisionBuilder";
-      constructor(name) {
-        super(name, "number", "PgDoublePrecision");
+      constructor(name2) {
+        super(name2, "number", "PgDoublePrecision");
       }
       /** @internal */
       build(table) {
@@ -2117,8 +2117,8 @@ var init_double_precision = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/inet.js
-function inet(name) {
-  return new PgInetBuilder(name ?? "");
+function inet(name2) {
+  return new PgInetBuilder(name2 ?? "");
 }
 var PgInetBuilder, PgInet;
 var init_inet = __esm({
@@ -2127,8 +2127,8 @@ var init_inet = __esm({
     init_common();
     PgInetBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgInetBuilder";
-      constructor(name) {
-        super(name, "string", "PgInet");
+      constructor(name2) {
+        super(name2, "string", "PgInet");
       }
       /** @internal */
       build(table) {
@@ -2145,8 +2145,8 @@ var init_inet = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/integer.js
-function integer(name) {
-  return new PgIntegerBuilder(name ?? "");
+function integer(name2) {
+  return new PgIntegerBuilder(name2 ?? "");
 }
 var PgIntegerBuilder, PgInteger;
 var init_integer = __esm({
@@ -2156,8 +2156,8 @@ var init_integer = __esm({
     init_int_common();
     PgIntegerBuilder = class extends PgIntColumnBaseBuilder {
       static [entityKind] = "PgIntegerBuilder";
-      constructor(name) {
-        super(name, "number", "PgInteger");
+      constructor(name2) {
+        super(name2, "number", "PgInteger");
       }
       /** @internal */
       build(table) {
@@ -2181,8 +2181,8 @@ var init_integer = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/interval.js
 function interval(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgIntervalBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgIntervalBuilder(name2, config3);
 }
 var PgIntervalBuilder, PgInterval;
 var init_interval = __esm({
@@ -2192,8 +2192,8 @@ var init_interval = __esm({
     init_common();
     PgIntervalBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgIntervalBuilder";
-      constructor(name, intervalConfig) {
-        super(name, "string", "PgInterval");
+      constructor(name2, intervalConfig) {
+        super(name2, "string", "PgInterval");
         this.config.intervalConfig = intervalConfig;
       }
       /** @internal */
@@ -2215,8 +2215,8 @@ var init_interval = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/json.js
-function json2(name) {
-  return new PgJsonBuilder(name ?? "");
+function json2(name2) {
+  return new PgJsonBuilder(name2 ?? "");
 }
 var PgJsonBuilder, PgJson;
 var init_json = __esm({
@@ -2225,8 +2225,8 @@ var init_json = __esm({
     init_common();
     PgJsonBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgJsonBuilder";
-      constructor(name) {
-        super(name, "json", "PgJson");
+      constructor(name2) {
+        super(name2, "json", "PgJson");
       }
       /** @internal */
       build(table) {
@@ -2259,8 +2259,8 @@ var init_json = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/jsonb.js
-function jsonb(name) {
-  return new PgJsonbBuilder(name ?? "");
+function jsonb(name2) {
+  return new PgJsonbBuilder(name2 ?? "");
 }
 var PgJsonbBuilder, PgJsonb;
 var init_jsonb = __esm({
@@ -2269,8 +2269,8 @@ var init_jsonb = __esm({
     init_common();
     PgJsonbBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgJsonbBuilder";
-      constructor(name) {
-        super(name, "json", "PgJsonb");
+      constructor(name2) {
+        super(name2, "json", "PgJsonb");
       }
       /** @internal */
       build(table) {
@@ -2304,11 +2304,11 @@ var init_jsonb = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/line.js
 function line(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
-    return new PgLineBuilder(name);
+    return new PgLineBuilder(name2);
   }
-  return new PgLineABCBuilder(name);
+  return new PgLineABCBuilder(name2);
 }
 var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
 var init_line = __esm({
@@ -2318,8 +2318,8 @@ var init_line = __esm({
     init_common();
     PgLineBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgLineBuilder";
-      constructor(name) {
-        super(name, "array", "PgLine");
+      constructor(name2) {
+        super(name2, "array", "PgLine");
       }
       /** @internal */
       build(table) {
@@ -2344,8 +2344,8 @@ var init_line = __esm({
     };
     PgLineABCBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgLineABCBuilder";
-      constructor(name) {
-        super(name, "json", "PgLineABC");
+      constructor(name2) {
+        super(name2, "json", "PgLineABC");
       }
       /** @internal */
       build(table) {
@@ -2372,8 +2372,8 @@ var init_line = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/macaddr.js
-function macaddr(name) {
-  return new PgMacaddrBuilder(name ?? "");
+function macaddr(name2) {
+  return new PgMacaddrBuilder(name2 ?? "");
 }
 var PgMacaddrBuilder, PgMacaddr;
 var init_macaddr = __esm({
@@ -2382,8 +2382,8 @@ var init_macaddr = __esm({
     init_common();
     PgMacaddrBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgMacaddrBuilder";
-      constructor(name) {
-        super(name, "string", "PgMacaddr");
+      constructor(name2) {
+        super(name2, "string", "PgMacaddr");
       }
       /** @internal */
       build(table) {
@@ -2400,8 +2400,8 @@ var init_macaddr = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/macaddr8.js
-function macaddr8(name) {
-  return new PgMacaddr8Builder(name ?? "");
+function macaddr8(name2) {
+  return new PgMacaddr8Builder(name2 ?? "");
 }
 var PgMacaddr8Builder, PgMacaddr8;
 var init_macaddr8 = __esm({
@@ -2410,8 +2410,8 @@ var init_macaddr8 = __esm({
     init_common();
     PgMacaddr8Builder = class extends PgColumnBuilder {
       static [entityKind] = "PgMacaddr8Builder";
-      constructor(name) {
-        super(name, "string", "PgMacaddr8");
+      constructor(name2) {
+        super(name2, "string", "PgMacaddr8");
       }
       /** @internal */
       build(table) {
@@ -2429,9 +2429,9 @@ var init_macaddr8 = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/numeric.js
 function numeric(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   const mode = config3?.mode;
-  return mode === "number" ? new PgNumericNumberBuilder(name, config3?.precision, config3?.scale) : mode === "bigint" ? new PgNumericBigIntBuilder(name, config3?.precision, config3?.scale) : new PgNumericBuilder(name, config3?.precision, config3?.scale);
+  return mode === "number" ? new PgNumericNumberBuilder(name2, config3?.precision, config3?.scale) : mode === "bigint" ? new PgNumericBigIntBuilder(name2, config3?.precision, config3?.scale) : new PgNumericBuilder(name2, config3?.precision, config3?.scale);
 }
 var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
 var init_numeric = __esm({
@@ -2441,8 +2441,8 @@ var init_numeric = __esm({
     init_common();
     PgNumericBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgNumericBuilder";
-      constructor(name, precision, scale) {
-        super(name, "string", "PgNumeric");
+      constructor(name2, precision, scale) {
+        super(name2, "string", "PgNumeric");
         this.config.precision = precision;
         this.config.scale = scale;
       }
@@ -2476,8 +2476,8 @@ var init_numeric = __esm({
     };
     PgNumericNumberBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgNumericNumberBuilder";
-      constructor(name, precision, scale) {
-        super(name, "number", "PgNumericNumber");
+      constructor(name2, precision, scale) {
+        super(name2, "number", "PgNumericNumber");
         this.config.precision = precision;
         this.config.scale = scale;
       }
@@ -2515,8 +2515,8 @@ var init_numeric = __esm({
     };
     PgNumericBigIntBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgNumericBigIntBuilder";
-      constructor(name, precision, scale) {
-        super(name, "bigint", "PgNumericBigInt");
+      constructor(name2, precision, scale) {
+        super(name2, "bigint", "PgNumericBigInt");
         this.config.precision = precision;
         this.config.scale = scale;
       }
@@ -2554,11 +2554,11 @@ var init_numeric = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/point.js
 function point(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
-    return new PgPointTupleBuilder(name);
+    return new PgPointTupleBuilder(name2);
   }
-  return new PgPointObjectBuilder(name);
+  return new PgPointObjectBuilder(name2);
 }
 var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
 var init_point = __esm({
@@ -2568,8 +2568,8 @@ var init_point = __esm({
     init_common();
     PgPointTupleBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgPointTupleBuilder";
-      constructor(name) {
-        super(name, "array", "PgPointTuple");
+      constructor(name2) {
+        super(name2, "array", "PgPointTuple");
       }
       /** @internal */
       build(table) {
@@ -2597,8 +2597,8 @@ var init_point = __esm({
     };
     PgPointObjectBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgPointObjectBuilder";
-      constructor(name) {
-        super(name, "json", "PgPointObject");
+      constructor(name2) {
+        super(name2, "json", "PgPointObject");
       }
       /** @internal */
       build(table) {
@@ -2672,11 +2672,11 @@ var init_utils2 = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
 function geometry(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
-    return new PgGeometryBuilder(name);
+    return new PgGeometryBuilder(name2);
   }
-  return new PgGeometryObjectBuilder(name);
+  return new PgGeometryObjectBuilder(name2);
 }
 var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
 var init_geometry = __esm({
@@ -2687,8 +2687,8 @@ var init_geometry = __esm({
     init_utils2();
     PgGeometryBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgGeometryBuilder";
-      constructor(name) {
-        super(name, "array", "PgGeometry");
+      constructor(name2) {
+        super(name2, "array", "PgGeometry");
       }
       /** @internal */
       build(table) {
@@ -2712,8 +2712,8 @@ var init_geometry = __esm({
     };
     PgGeometryObjectBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgGeometryObjectBuilder";
-      constructor(name) {
-        super(name, "json", "PgGeometryObject");
+      constructor(name2) {
+        super(name2, "json", "PgGeometryObject");
       }
       /** @internal */
       build(table) {
@@ -2740,8 +2740,8 @@ var init_geometry = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/real.js
-function real(name) {
-  return new PgRealBuilder(name ?? "");
+function real(name2) {
+  return new PgRealBuilder(name2 ?? "");
 }
 var PgRealBuilder, PgReal;
 var init_real = __esm({
@@ -2750,8 +2750,8 @@ var init_real = __esm({
     init_common();
     PgRealBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgRealBuilder";
-      constructor(name, length) {
-        super(name, "number", "PgReal");
+      constructor(name2, length) {
+        super(name2, "number", "PgReal");
         this.config.length = length;
       }
       /** @internal */
@@ -2778,8 +2778,8 @@ var init_real = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/serial.js
-function serial(name) {
-  return new PgSerialBuilder(name ?? "");
+function serial(name2) {
+  return new PgSerialBuilder(name2 ?? "");
 }
 var PgSerialBuilder, PgSerial;
 var init_serial = __esm({
@@ -2788,8 +2788,8 @@ var init_serial = __esm({
     init_common();
     PgSerialBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgSerialBuilder";
-      constructor(name) {
-        super(name, "number", "PgSerial");
+      constructor(name2) {
+        super(name2, "number", "PgSerial");
         this.config.hasDefault = true;
         this.config.notNull = true;
       }
@@ -2808,8 +2808,8 @@ var init_serial = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/smallint.js
-function smallint(name) {
-  return new PgSmallIntBuilder(name ?? "");
+function smallint(name2) {
+  return new PgSmallIntBuilder(name2 ?? "");
 }
 var PgSmallIntBuilder, PgSmallInt;
 var init_smallint = __esm({
@@ -2819,8 +2819,8 @@ var init_smallint = __esm({
     init_int_common();
     PgSmallIntBuilder = class extends PgIntColumnBaseBuilder {
       static [entityKind] = "PgSmallIntBuilder";
-      constructor(name) {
-        super(name, "number", "PgSmallInt");
+      constructor(name2) {
+        super(name2, "number", "PgSmallInt");
       }
       /** @internal */
       build(table) {
@@ -2843,8 +2843,8 @@ var init_smallint = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/smallserial.js
-function smallserial(name) {
-  return new PgSmallSerialBuilder(name ?? "");
+function smallserial(name2) {
+  return new PgSmallSerialBuilder(name2 ?? "");
 }
 var PgSmallSerialBuilder, PgSmallSerial;
 var init_smallserial = __esm({
@@ -2853,8 +2853,8 @@ var init_smallserial = __esm({
     init_common();
     PgSmallSerialBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgSmallSerialBuilder";
-      constructor(name) {
-        super(name, "number", "PgSmallSerial");
+      constructor(name2) {
+        super(name2, "number", "PgSmallSerial");
         this.config.hasDefault = true;
         this.config.notNull = true;
       }
@@ -2877,8 +2877,8 @@ var init_smallserial = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/text.js
 function text(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgTextBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgTextBuilder(name2, config3);
 }
 var PgTextBuilder, PgText;
 var init_text = __esm({
@@ -2888,8 +2888,8 @@ var init_text = __esm({
     init_common();
     PgTextBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgTextBuilder";
-      constructor(name, config3) {
-        super(name, "string", "PgText");
+      constructor(name2, config3) {
+        super(name2, "string", "PgText");
         this.config.enumValues = config3.enum;
       }
       /** @internal */
@@ -2909,8 +2909,8 @@ var init_text = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/time.js
 function time(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgTimeBuilder(name, config3.withTimezone ?? false, config3.precision);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgTimeBuilder(name2, config3.withTimezone ?? false, config3.precision);
 }
 var PgTimeBuilder, PgTime;
 var init_time = __esm({
@@ -2920,8 +2920,8 @@ var init_time = __esm({
     init_common();
     init_date_common();
     PgTimeBuilder = class extends PgDateColumnBaseBuilder {
-      constructor(name, withTimezone, precision) {
-        super(name, "string", "PgTime");
+      constructor(name2, withTimezone, precision) {
+        super(name2, "string", "PgTime");
         this.withTimezone = withTimezone;
         this.precision = precision;
         this.config.withTimezone = withTimezone;
@@ -2952,11 +2952,11 @@ var init_time = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/timestamp.js
 function timestamp(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3?.mode === "string") {
-    return new PgTimestampStringBuilder(name, config3.withTimezone ?? false, config3.precision);
+    return new PgTimestampStringBuilder(name2, config3.withTimezone ?? false, config3.precision);
   }
-  return new PgTimestampBuilder(name, config3?.withTimezone ?? false, config3?.precision);
+  return new PgTimestampBuilder(name2, config3?.withTimezone ?? false, config3?.precision);
 }
 var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
 var init_timestamp = __esm({
@@ -2967,8 +2967,8 @@ var init_timestamp = __esm({
     init_date_common();
     PgTimestampBuilder = class extends PgDateColumnBaseBuilder {
       static [entityKind] = "PgTimestampBuilder";
-      constructor(name, withTimezone, precision) {
-        super(name, "date", "PgTimestamp");
+      constructor(name2, withTimezone, precision) {
+        super(name2, "date", "PgTimestamp");
         this.config.withTimezone = withTimezone;
         this.config.precision = precision;
       }
@@ -3000,8 +3000,8 @@ var init_timestamp = __esm({
     };
     PgTimestampStringBuilder = class extends PgDateColumnBaseBuilder {
       static [entityKind] = "PgTimestampStringBuilder";
-      constructor(name, withTimezone, precision) {
-        super(name, "string", "PgTimestampString");
+      constructor(name2, withTimezone, precision) {
+        super(name2, "string", "PgTimestampString");
         this.config.withTimezone = withTimezone;
         this.config.precision = precision;
       }
@@ -3041,8 +3041,8 @@ var init_timestamp = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/columns/uuid.js
-function uuid(name) {
-  return new PgUUIDBuilder(name ?? "");
+function uuid(name2) {
+  return new PgUUIDBuilder(name2 ?? "");
 }
 var PgUUIDBuilder, PgUUID;
 var init_uuid = __esm({
@@ -3052,8 +3052,8 @@ var init_uuid = __esm({
     init_common();
     PgUUIDBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgUUIDBuilder";
-      constructor(name) {
-        super(name, "string", "PgUUID");
+      constructor(name2) {
+        super(name2, "string", "PgUUID");
       }
       /**
        * Adds `default gen_random_uuid()` to the column definition.
@@ -3077,8 +3077,8 @@ var init_uuid = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/varchar.js
 function varchar(a, b = {}) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgVarcharBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgVarcharBuilder(name2, config3);
 }
 var PgVarcharBuilder, PgVarchar;
 var init_varchar = __esm({
@@ -3088,8 +3088,8 @@ var init_varchar = __esm({
     init_common();
     PgVarcharBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgVarcharBuilder";
-      constructor(name, config3) {
-        super(name, "string", "PgVarchar");
+      constructor(name2, config3) {
+        super(name2, "string", "PgVarchar");
         this.config.length = config3.length;
         this.config.enumValues = config3.enum;
       }
@@ -3114,8 +3114,8 @@ var init_varchar = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
 function bit(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgBinaryVectorBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgBinaryVectorBuilder(name2, config3);
 }
 var PgBinaryVectorBuilder, PgBinaryVector;
 var init_bit = __esm({
@@ -3125,8 +3125,8 @@ var init_bit = __esm({
     init_common();
     PgBinaryVectorBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgBinaryVectorBuilder";
-      constructor(name, config3) {
-        super(name, "string", "PgBinaryVector");
+      constructor(name2, config3) {
+        super(name2, "string", "PgBinaryVector");
         this.config.dimensions = config3.dimensions;
       }
       /** @internal */
@@ -3149,8 +3149,8 @@ var init_bit = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
 function halfvec(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgHalfVectorBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgHalfVectorBuilder(name2, config3);
 }
 var PgHalfVectorBuilder, PgHalfVector;
 var init_halfvec = __esm({
@@ -3160,8 +3160,8 @@ var init_halfvec = __esm({
     init_common();
     PgHalfVectorBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgHalfVectorBuilder";
-      constructor(name, config3) {
-        super(name, "array", "PgHalfVector");
+      constructor(name2, config3) {
+        super(name2, "array", "PgHalfVector");
         this.config.dimensions = config3.dimensions;
       }
       /** @internal */
@@ -3190,8 +3190,8 @@ var init_halfvec = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
 function sparsevec(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgSparseVectorBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgSparseVectorBuilder(name2, config3);
 }
 var PgSparseVectorBuilder, PgSparseVector;
 var init_sparsevec = __esm({
@@ -3201,8 +3201,8 @@ var init_sparsevec = __esm({
     init_common();
     PgSparseVectorBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgSparseVectorBuilder";
-      constructor(name, config3) {
-        super(name, "string", "PgSparseVector");
+      constructor(name2, config3) {
+        super(name2, "string", "PgSparseVector");
         this.config.dimensions = config3.dimensions;
       }
       /** @internal */
@@ -3225,8 +3225,8 @@ var init_sparsevec = __esm({
 
 // node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
 function vector(a, b) {
-  const { name, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgVectorBuilder(name, config3);
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgVectorBuilder(name2, config3);
 }
 var PgVectorBuilder, PgVector;
 var init_vector = __esm({
@@ -3236,8 +3236,8 @@ var init_vector = __esm({
     init_common();
     PgVectorBuilder = class extends PgColumnBuilder {
       static [entityKind] = "PgVectorBuilder";
-      constructor(name, config3) {
-        super(name, "array", "PgVector");
+      constructor(name2, config3) {
+        super(name2, "array", "PgVector");
         this.config.dimensions = config3.dimensions;
       }
       /** @internal */
@@ -3339,24 +3339,24 @@ var init_all = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/table.js
-function pgTableWithSchema(name, columns, extraConfig, schema, baseName = name) {
-  const rawTable = new PgTable(name, schema, baseName);
+function pgTableWithSchema(name2, columns, extraConfig, schema, baseName = name2) {
+  const rawTable = new PgTable(name2, schema, baseName);
   const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
   const builtColumns = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name2, colBuilderBase]) => {
+    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
       const colBuilder = colBuilderBase;
-      colBuilder.setName(name2);
+      colBuilder.setName(name22);
       const column = colBuilder.build(rawTable);
       rawTable[InlineForeignKeys].push(...colBuilder.buildForeignKeys(column, rawTable));
-      return [name2, column];
+      return [name22, column];
     })
   );
   const builtColumnsForExtraConfig = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name2, colBuilderBase]) => {
+    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
       const colBuilder = colBuilderBase;
-      colBuilder.setName(name2);
+      colBuilder.setName(name22);
       const column = colBuilder.buildExtraConfigColumn(rawTable);
-      return [name2, column];
+      return [name22, column];
     })
   );
   const table = Object.assign(rawTable, builtColumns);
@@ -3396,8 +3396,8 @@ var init_table2 = __esm({
       /** @internal */
       [Table.Symbol.ExtraConfigColumns] = {};
     };
-    pgTable = (name, columns, extraConfig) => {
-      return pgTableWithSchema(name, columns, extraConfig, void 0);
+    pgTable = (name2, columns, extraConfig) => {
+      return pgTableWithSchema(name2, columns, extraConfig, void 0);
     };
   }
 });
@@ -3420,9 +3420,9 @@ var init_primary_keys = __esm({
       columns;
       /** @internal */
       name;
-      constructor(columns, name) {
+      constructor(columns, name2) {
         this.columns = columns;
-        this.name = name;
+        this.name = name2;
       }
       /** @internal */
       build(table) {
@@ -3430,10 +3430,10 @@ var init_primary_keys = __esm({
       }
     };
     PrimaryKey = class {
-      constructor(table, columns, name) {
+      constructor(table, columns, name2) {
         this.table = table;
         this.columns = columns;
-        this.name = name;
+        this.name = name2;
       }
       static [entityKind] = "PgPrimaryKey";
       columns;
@@ -4001,9 +4001,9 @@ function __runInitializers(thisArg, initializers, value) {
 function __propKey(x) {
   return typeof x === "symbol" ? x : "".concat(x);
 }
-function __setFunctionName(f, name, prefix) {
-  if (typeof name === "symbol") name = name.description ? "[".concat(name.description, "]") : "";
-  return Object.defineProperty(f, "name", { configurable: true, value: prefix ? "".concat(prefix, " ", name) : name });
+function __setFunctionName(f, name2, prefix) {
+  if (typeof name2 === "symbol") name2 = name2.description ? "[".concat(name2.description, "]") : "";
+  return Object.defineProperty(f, "name", { configurable: true, value: prefix ? "".concat(prefix, " ", name2) : name2 });
 }
 function __metadata(metadataKey, metadataValue) {
   if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(metadataKey, metadataValue);
@@ -4797,12 +4797,12 @@ var require_utils = __commonJS({
     function getUTCDate(date6) {
       return new Date(date6.getTime() + date6.getTimezoneOffset() * 6e4);
     }
-    function getParametersValue(parameters, name, defaultValue) {
+    function getParametersValue(parameters, name2, defaultValue) {
       var _a3;
       if (parameters instanceof Object === false) {
         return defaultValue;
       }
-      return (_a3 = parameters[name]) !== null && _a3 !== void 0 ? _a3 : defaultValue;
+      return (_a3 = parameters[name2]) !== null && _a3 !== void 0 ? _a3 : defaultValue;
     }
     function bufferToHexCodes(inputBuffer, inputOffset = 0, inputLength = inputBuffer.byteLength - inputOffset, insertSpace = false) {
       let result = "";
@@ -5614,8 +5614,8 @@ var require_build2 = __commonJS({
       }
       builtinRegistry = { ...nextInternals, ...builtinConstructors };
     }
-    function dataProperty(object2, name) {
-      const descriptor = Object.getOwnPropertyDescriptor(object2, name);
+    function dataProperty(object2, name2) {
+      const descriptor = Object.getOwnPropertyDescriptor(object2, name2);
       if (!descriptor || !("value" in descriptor))
         return void 0;
       return descriptor.value;
@@ -5671,10 +5671,10 @@ var require_build2 = __commonJS({
     function writerMethodsStable(registry2) {
       return sameDataMethod(Object.getOwnPropertyDescriptor(registry2.ViewWriter.prototype, "write"), registry2.originalWriterWrite) && sameDataMethod(Object.getOwnPropertyDescriptor(registry2.ViewWriter.prototype, "final"), registry2.originalWriterFinal);
     }
-    function findMethod(prototype, name) {
+    function findMethod(prototype, name2) {
       let current = prototype;
       while (current) {
-        const descriptor = Object.getOwnPropertyDescriptor(current, name);
+        const descriptor = Object.getOwnPropertyDescriptor(current, name2);
         if (descriptor) {
           if ("value" in descriptor && typeof descriptor.value === "function") {
             return { declaringPrototype: current, method: descriptor.value };
@@ -5685,12 +5685,12 @@ var require_build2 = __commonJS({
       }
       return void 0;
     }
-    function stableInheritedMethod(prototype, name, original) {
+    function stableInheritedMethod(prototype, name2, original) {
       if (!original)
         return false;
       let current = prototype;
       while (current) {
-        const descriptor = Object.getOwnPropertyDescriptor(current, name);
+        const descriptor = Object.getOwnPropertyDescriptor(current, name2);
         if (current === original.declaringPrototype) {
           return !!descriptor && "value" in descriptor && descriptor.value === original.method;
         }
@@ -5700,33 +5700,33 @@ var require_build2 = __commonJS({
       }
       return false;
     }
-    function prototypeMethod(object2, prototype, name, expected) {
-      if (Object.prototype.hasOwnProperty.call(object2, name))
+    function prototypeMethod(object2, prototype, name2, expected) {
+      if (Object.prototype.hasOwnProperty.call(object2, name2))
         return false;
       if (Object.getPrototypeOf(object2) !== prototype)
         return false;
-      const descriptor = Object.getOwnPropertyDescriptor(prototype, name);
+      const descriptor = Object.getOwnPropertyDescriptor(prototype, name2);
       return !!descriptor && "value" in descriptor && descriptor.value === expected;
     }
-    function inheritedMethod(object2, name, expected, primitiveConstructor) {
-      if (Object.prototype.hasOwnProperty.call(object2, name))
+    function inheritedMethod(object2, name2, expected, primitiveConstructor) {
+      if (Object.prototype.hasOwnProperty.call(object2, name2))
         return false;
       const prototype = Object.getPrototypeOf(object2);
       const originalPrimitiveValuePrototype = Object.getPrototypeOf(primitiveConstructor.prototype);
       if (prototype !== primitiveConstructor.prototype || Object.getPrototypeOf(prototype) !== originalPrimitiveValuePrototype) {
         return false;
       }
-      const descriptor = prototype && Object.getOwnPropertyDescriptor(prototype, name);
+      const descriptor = prototype && Object.getOwnPropertyDescriptor(prototype, name2);
       if (descriptor)
         return false;
-      const parentDescriptor = Object.getOwnPropertyDescriptor(originalPrimitiveValuePrototype, name);
+      const parentDescriptor = Object.getOwnPropertyDescriptor(originalPrimitiveValuePrototype, name2);
       return !!parentDescriptor && "value" in parentDescriptor && parentDescriptor.value === expected;
     }
     function plainPayload(value, allowEmpty = false) {
       if (!(value instanceof Uint8Array) || Object.getPrototypeOf(value) !== Uint8Array.prototype)
         return void 0;
-      for (const name of ["buffer", "byteOffset", "byteLength", "length", "slice", "constructor"]) {
-        if (Object.prototype.hasOwnProperty.call(value, name))
+      for (const name2 of ["buffer", "byteOffset", "byteLength", "length", "slice", "constructor"]) {
+        if (Object.prototype.hasOwnProperty.call(value, name2))
           return void 0;
       }
       const constructorDescriptor = Object.getOwnPropertyDescriptor(Uint8Array.prototype, "constructor");
@@ -5962,9 +5962,9 @@ var require_build2 = __commonJS({
       return output2.buffer;
     }
     var BaseBlock = class extends LocalBaseBlock {
-      constructor({ name = EMPTY_STRING, optional: optional2 = false, primitiveSchema, ...parameters } = {}, valueBlockType) {
+      constructor({ name: name2 = EMPTY_STRING, optional: optional2 = false, primitiveSchema, ...parameters } = {}, valueBlockType) {
         super(parameters);
-        this.name = name;
+        this.name = name2;
         this.optional = optional2;
         if (primitiveSchema) {
           this.primitiveSchema = primitiveSchema;
@@ -6037,9 +6037,9 @@ var require_build2 = __commonJS({
         return pvtsutils__namespace.Convert.ToHex(this.toBER());
       }
       onAsciiEncoding() {
-        const name = this.constructor.NAME;
+        const name2 = this.constructor.NAME;
         const value = pvtsutils__namespace.Convert.ToHex(this.valueBlock.valueBeforeDecodeView);
-        return `${name} : ${value}`;
+        return `${name2} : ${value}`;
       }
       isEqual(other) {
         if (this === other) {
@@ -6138,8 +6138,8 @@ var require_build2 = __commonJS({
         return false;
       return typeof nodes.value === "number" && Number.isSafeInteger(nodes.value) && nodes.value >= 0 && typeof maxNodes.value === "number" && Number.isSafeInteger(maxNodes.value) && maxNodes.value >= 0 && typeof maxContentLength.value === "number" && Number.isSafeInteger(maxContentLength.value) && maxContentLength.value >= 0 && nodes.value < maxNodes.value;
     }
-    function fastParserType(store, name, value) {
-      const descriptor = Object.getOwnPropertyDescriptor(store, name);
+    function fastParserType(store, name2, value) {
+      const descriptor = Object.getOwnPropertyDescriptor(store, name2);
       return !!descriptor && "value" in descriptor && descriptor.value === value;
     }
     function tryFastFromBER(inputBuffer, inputOffset, inputLength, context) {
@@ -6817,9 +6817,9 @@ ${values.join("\n")}` : `${blockName} :`;
         if (this.valueBlock.isConstructed || this.valueBlock.value && this.valueBlock.value.length) {
           return Constructed.prototype.onAsciiEncoding.call(this);
         }
-        const name = this.constructor.NAME;
+        const name2 = this.constructor.NAME;
         const value = pvtsutils__namespace.Convert.ToHex(this.valueBlock.valueHexView);
-        return `${name} : ${value}`;
+        return `${name2} : ${value}`;
       }
       getValue() {
         if (!this.idBlock.isConstructed) {
@@ -6966,9 +6966,9 @@ ${values.join("\n")}` : `${blockName} :`;
             bits.push(byte.toString(2).padStart(8, "0"));
           }
           const bitsStr = bits.join("");
-          const name = this.constructor.NAME;
+          const name2 = this.constructor.NAME;
           const value = bitsStr.substring(0, bitsStr.length - this.valueBlock.unusedBits);
-          return `${name} : ${value}`;
+          return `${name2} : ${value}`;
         }
       }
     };
@@ -8294,8 +8294,8 @@ ${values.join("\n")}` : `${blockName} :`;
     })();
     TIME.NAME = "TIME";
     var Any = class {
-      constructor({ name = EMPTY_STRING, optional: optional2 = false } = {}) {
-        this.name = name;
+      constructor({ name: name2 = EMPTY_STRING, optional: optional2 = false } = {}) {
+        this.name = name2;
         this.optional = optional2;
       }
     };
@@ -9655,8 +9655,8 @@ var require_pem = __commonJS({
       const newline = options.newline ?? "\n";
       const lines = [`-----BEGIN ${label}-----`];
       if (options.headers) {
-        for (const [name, value] of Object.entries(options.headers)) {
-          lines.push(`${name}: ${value}`);
+        for (const [name2, value] of Object.entries(options.headers)) {
+          lines.push(`${name2}: ${value}`);
         }
         lines.push("");
       }
@@ -9760,8 +9760,8 @@ var require_registry = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createConverterRegistry = createConverterRegistry;
-    function keyOf(name) {
-      return name.trim().toLowerCase();
+    function keyOf(name2) {
+      return name2.trim().toLowerCase();
     }
     function toError(error62) {
       return error62 instanceof Error ? error62 : new Error(String(error62));
@@ -9772,15 +9772,15 @@ var require_registry = __commonJS({
       }
       primaryNames.delete(keyOf(converter.name));
     }
-    function requireCapability(converter, name, capability) {
+    function requireCapability(converter, name2, capability) {
       const method = converter[capability];
       if (typeof method !== "function") {
-        throw new Error(`Converter '${name}' does not support ${capability}()`);
+        throw new Error(`Converter '${name2}' does not support ${capability}()`);
       }
       return method;
     }
-    function detectConfidence(name, text2, converter) {
-      const normalizedName = keyOf(converter.name || name);
+    function detectConfidence(name2, text2, converter) {
+      const normalizedName = keyOf(converter.name || name2);
       const trimmed = text2.trim();
       if (!trimmed) {
         return 0;
@@ -9847,77 +9847,77 @@ var require_registry = __commonJS({
           }
           const names = [...new Set([converter.name, ...converter.aliases ?? []].map(keyOf))];
           const conflicts = /* @__PURE__ */ new Set();
-          for (const name of names) {
-            const existing = converters.get(name);
+          for (const name2 of names) {
+            const existing = converters.get(name2);
             if (!existing) {
               continue;
             }
             if (!options.override) {
-              throw new Error(`Converter '${name}' is already registered`);
+              throw new Error(`Converter '${name2}' is already registered`);
             }
             conflicts.add(existing);
           }
           for (const conflicting of conflicts) {
             removeConverter(converters, primaryNames, conflicting);
           }
-          for (const name of names) {
-            converters.set(name, converter);
+          for (const name2 of names) {
+            converters.set(name2, converter);
           }
           primaryNames.add(keyOf(converter.name));
           return this;
         },
-        unregister(name) {
-          const converter = converters.get(keyOf(name));
+        unregister(name2) {
+          const converter = converters.get(keyOf(name2));
           if (!converter) {
             return false;
           }
           removeConverter(converters, primaryNames, converter);
           return true;
         },
-        has(name) {
-          return converters.has(keyOf(name));
+        has(name2) {
+          return converters.has(keyOf(name2));
         },
-        get(name) {
-          const converter = converters.get(keyOf(name));
+        get(name2) {
+          const converter = converters.get(keyOf(name2));
           if (!converter) {
-            throw new Error(`Converter '${name}' is not registered`);
+            throw new Error(`Converter '${name2}' is not registered`);
           }
           return converter;
         },
         list() {
-          return [...primaryNames].map((name) => this.get(name));
+          return [...primaryNames].map((name2) => this.get(name2));
         },
-        encode(name, data, options) {
-          return this.get(name).encode(data, options);
+        encode(name2, data, options) {
+          return this.get(name2).encode(data, options);
         },
-        decode(name, text2, options) {
-          return this.get(name).decode(text2, options);
+        decode(name2, text2, options) {
+          return this.get(name2).decode(text2, options);
         },
-        tryDecode(name, text2, options) {
+        tryDecode(name2, text2, options) {
           try {
-            return { ok: true, bytes: this.decode(name, text2, options) };
+            return { ok: true, bytes: this.decode(name2, text2, options) };
           } catch (error62) {
             return { ok: false, error: toError(error62) };
           }
         },
-        normalize(name, text2, options) {
-          const converter = this.get(name);
-          return requireCapability(converter, name, "normalize").call(converter, text2, options);
+        normalize(name2, text2, options) {
+          const converter = this.get(name2);
+          return requireCapability(converter, name2, "normalize").call(converter, text2, options);
         },
-        parse(name, text2, options) {
-          const converter = this.get(name);
-          return requireCapability(converter, name, "parse").call(converter, text2, options);
+        parse(name2, text2, options) {
+          const converter = this.get(name2);
+          return requireCapability(converter, name2, "parse").call(converter, text2, options);
         },
-        format(name, data, format) {
-          const converter = this.get(name);
-          return requireCapability(converter, name, "format").call(converter, data, format);
+        format(name2, data, format) {
+          const converter = this.get(name2);
+          return requireCapability(converter, name2, "format").call(converter, data, format);
         },
         transcode(text2, options) {
           const bytes = this.decode(options.from, text2, options.fromOptions);
           return this.encode(options.to, bytes, options.toOptions);
         },
         detect(text2, options = {}) {
-          const formatNames = options.formats?.length ? options.formats.map((name) => String(name)) : this.list().map((converter) => converter.name).filter((name) => !["binary", "utf8", "utf16be", "utf16le"].includes(keyOf(name)));
+          const formatNames = options.formats?.length ? options.formats.map((name2) => String(name2)) : this.list().map((converter) => converter.name).filter((name2) => !["binary", "utf8", "utf16be", "utf16le"].includes(keyOf(name2)));
           const detections = /* @__PURE__ */ new Map();
           for (const requestedName of formatNames) {
             const converter = this.get(requestedName);
@@ -10031,23 +10031,23 @@ var require_convert = __commonJS({
     var index_js_1 = require_bytes();
     var index_js_2 = require_encoding();
     var defaults_js_1 = require_defaults();
-    function encode4(name, data, ...args) {
-      return defaults_js_1.defaultConverterRegistry.encode(name, data, ...args);
+    function encode4(name2, data, ...args) {
+      return defaults_js_1.defaultConverterRegistry.encode(name2, data, ...args);
     }
-    function decode3(name, text2, ...args) {
-      return defaults_js_1.defaultConverterRegistry.decode(name, text2, ...args);
+    function decode3(name2, text2, ...args) {
+      return defaults_js_1.defaultConverterRegistry.decode(name2, text2, ...args);
     }
-    function tryDecode3(name, text2, ...args) {
-      return defaults_js_1.defaultConverterRegistry.tryDecode(name, text2, ...args);
+    function tryDecode3(name2, text2, ...args) {
+      return defaults_js_1.defaultConverterRegistry.tryDecode(name2, text2, ...args);
     }
-    function normalize(name, text2, ...args) {
-      return defaults_js_1.defaultConverterRegistry.normalize(name, text2, ...args);
+    function normalize(name2, text2, ...args) {
+      return defaults_js_1.defaultConverterRegistry.normalize(name2, text2, ...args);
     }
-    function parse5(name, text2, ...args) {
-      return defaults_js_1.defaultConverterRegistry.parse(name, text2, ...args);
+    function parse5(name2, text2, ...args) {
+      return defaults_js_1.defaultConverterRegistry.parse(name2, text2, ...args);
     }
-    function format(name, data, value) {
-      return defaults_js_1.defaultConverterRegistry.format(name, data, value);
+    function format(name2, data, value) {
+      return defaults_js_1.defaultConverterRegistry.format(name2, data, value);
     }
     function transcode(text2, options) {
       return defaults_js_1.defaultConverterRegistry.transcode(text2, options);
@@ -10425,8 +10425,8 @@ var require_bit_string = __commonJS({
           valueHex: this.value
         });
       }
-      toSchema(name) {
-        return new asn1js.BitString({ name });
+      toSchema(name2) {
+        return new asn1js.BitString({ name: name2 });
       }
       toNumber() {
         let res = "";
@@ -10498,8 +10498,8 @@ var require_octet_string = __commonJS({
       toASN() {
         return new asn1js.OctetString({ valueHex: this.buffer });
       }
-      toSchema(name) {
-        return new asn1js.OctetString({ name });
+      toSchema(name2) {
+        return new asn1js.OctetString({ name: name2 });
       }
     };
     exports.OctetString = OctetString2;
@@ -10765,7 +10765,7 @@ var require_schema = __commonJS({
         const asn1Value = [];
         for (const key in schema.items) {
           const item = schema.items[key];
-          const name = useNames ? key : "";
+          const name2 = useNames ? key : "";
           let asn1Item;
           if (typeof item.type === "number") {
             const Asn1TypeName = enums_1.AsnPropTypes[item.type];
@@ -10773,20 +10773,20 @@ var require_schema = __commonJS({
             if (!Asn1Type) {
               throw new Error(`Cannot get ASN1 class by name '${Asn1TypeName}'`);
             }
-            asn1Item = new Asn1Type({ name });
+            asn1Item = new Asn1Type({ name: name2 });
           } else if ((0, helper_1.isConvertible)(item.type)) {
             const instance = new item.type();
-            asn1Item = instance.toSchema(name);
+            asn1Item = instance.toSchema(name2);
           } else if (item.optional) {
             const itemSchema = this.get(item.type);
             if (itemSchema.type === enums_1.AsnTypeTypes.Choice) {
-              asn1Item = new asn1js.Any({ name });
+              asn1Item = new asn1js.Any({ name: name2 });
             } else {
               asn1Item = this.create(item.type, false);
-              asn1Item.name = name;
+              asn1Item.name = name2;
             }
           } else {
-            asn1Item = new asn1js.Any({ name });
+            asn1Item = new asn1js.Any({ name: name2 });
           }
           const optional2 = !!item.optional || item.defaultValue !== void 0;
           if (item.repeated) {
@@ -10796,7 +10796,7 @@ var require_schema = __commonJS({
               name: "",
               value: [
                 new asn1js.Repeated({
-                  name,
+                  name: name2,
                   value: asn1Item
                 })
               ]
@@ -10807,7 +10807,7 @@ var require_schema = __commonJS({
               if (typeof item.type === "number" || (0, helper_1.isConvertible)(item.type)) {
                 const Container = item.repeated ? asn1js.Constructed : asn1js.Primitive;
                 asn1Value.push(new Container({
-                  name,
+                  name: name2,
                   optional: optional2,
                   idBlock: {
                     tagClass: 3,
@@ -10820,7 +10820,7 @@ var require_schema = __commonJS({
                 let value = !isRepeated ? this.get(item.type, true).schema : asn1Item;
                 value = "valueBlock" in value ? value.valueBlock.value : value.value;
                 asn1Value.push(new asn1js.Constructed({
-                  name: !isRepeated ? name : "",
+                  name: !isRepeated ? name2 : "",
                   optional: optional2,
                   idBlock: {
                     tagClass: 3,
@@ -17941,10 +17941,10 @@ var require_lazy_helpers = __commonJS({
       }
       createHandler(delayedObject) {
         const handler = {};
-        const install = (name) => {
-          handler[name] = (...args) => {
+        const install = (name2) => {
+          handler[name2] = (...args) => {
             args[0] = delayedObject();
-            const method = Reflect[name];
+            const method = Reflect[name2];
             return method(...args);
           };
         };
@@ -20319,8 +20319,8 @@ var require_x509_cjs = __commonJS({
     var NAME = /* @__PURE__ */ Symbol("name");
     var VALUE = /* @__PURE__ */ Symbol("value");
     var TextObject = class {
-      constructor(name, items2 = {}, value = "") {
-        this[NAME] = name;
+      constructor(name2, items2 = {}, value = "") {
+        this[NAME] = name2;
         this[VALUE] = value;
         for (const key in items2) {
           this[key] = items2[key];
@@ -20352,9 +20352,9 @@ var require_x509_cjs = __commonJS({
     };
     var OidSerializer = class {
       static toString(oid) {
-        const name = this.items[oid];
-        if (name) {
-          return name;
+        const name2 = this.items[oid];
+        if (name2) {
+          return name2;
         }
         return oid;
       }
@@ -20683,9 +20683,9 @@ var require_x509_cjs = __commonJS({
         }
         return idOrName;
       }
-      register(id, name) {
-        this.items[id] = name;
-        this.items[name] = id;
+      register(id, name2) {
+        this.items[id] = name2;
+        this.items[name2] = id;
       }
     };
     var names = new NameIdentifier();
@@ -20742,8 +20742,8 @@ var require_x509_cjs = __commonJS({
       getField(idOrName) {
         const id = this.extraNames.findId(idOrName) || names.findId(idOrName);
         const res = [];
-        for (const name of this.asn) {
-          for (const rdn of name) {
+        for (const name2 of this.asn) {
+          for (const rdn of name2) {
             if (rdn.type === id) {
               res.push(rdn.value.toString());
             }
@@ -20904,25 +20904,25 @@ var require_x509_cjs = __commonJS({
     var GeneralName = class extends AsnData {
       constructor(...args) {
         var _a4;
-        let name;
+        let name2;
         let options;
         if (pvtsutils.BufferSourceConverter.isBufferSource(args[0])) {
           options = args[1];
-          name = asn1Schema.AsnConvert.parse(args[0], asn1X509__namespace.GeneralName, options);
+          name2 = asn1Schema.AsnConvert.parse(args[0], asn1X509__namespace.GeneralName, options);
         } else if (typeof args[0] === "string") {
           options = selfProducedParseOptions;
           switch (args[0]) {
             case DN: {
               const derName = new Name2(args[1]).toArrayBuffer();
               const asnName = asn1Schema.AsnConvert.parse(derName, asn1X509__namespace.Name, selfProducedParseOptions);
-              name = new asn1X509__namespace.GeneralName({ directoryName: asnName });
+              name2 = new asn1X509__namespace.GeneralName({ directoryName: asnName });
               break;
             }
             case DNS:
-              name = new asn1X509__namespace.GeneralName({ dNSName: args[1] });
+              name2 = new asn1X509__namespace.GeneralName({ dNSName: args[1] });
               break;
             case EMAIL:
-              name = new asn1X509__namespace.GeneralName({ rfc822Name: args[1] });
+              name2 = new asn1X509__namespace.GeneralName({ rfc822Name: args[1] });
               break;
             case GUID: {
               const matches = new RegExp(GUID_REGEX, "i").exec(args[1]);
@@ -20935,7 +20935,7 @@ var require_x509_cjs = __commonJS({
                 }
                 return o;
               }).join("");
-              name = new asn1X509__namespace.GeneralName({
+              name2 = new asn1X509__namespace.GeneralName({
                 otherName: new asn1X509__namespace.OtherName({
                   typeId: id_GUID,
                   value: asn1Schema.AsnConvert.serialize(new asn1Schema.OctetString(pvtsutils.Convert.FromHex(hex3)))
@@ -20944,13 +20944,13 @@ var require_x509_cjs = __commonJS({
               break;
             }
             case IP:
-              name = new asn1X509__namespace.GeneralName({ iPAddress: args[1] });
+              name2 = new asn1X509__namespace.GeneralName({ iPAddress: args[1] });
               break;
             case REGISTERED_ID:
-              name = new asn1X509__namespace.GeneralName({ registeredID: args[1] });
+              name2 = new asn1X509__namespace.GeneralName({ registeredID: args[1] });
               break;
             case UPN: {
-              name = new asn1X509__namespace.GeneralName({
+              name2 = new asn1X509__namespace.GeneralName({
                 otherName: new asn1X509__namespace.OtherName({
                   typeId: id_UPN,
                   value: asn1Schema.AsnConvert.serialize(asn1Schema.AsnUtf8StringConverter.toASN(args[1]))
@@ -20959,16 +20959,16 @@ var require_x509_cjs = __commonJS({
               break;
             }
             case URL2:
-              name = new asn1X509__namespace.GeneralName({ uniformResourceIdentifier: args[1] });
+              name2 = new asn1X509__namespace.GeneralName({ uniformResourceIdentifier: args[1] });
               break;
             default:
               throw new Error("Cannot create GeneralName. Unsupported type of the name");
           }
         } else {
-          name = args[0];
+          name2 = args[0];
           options = (_a4 = args[1]) !== null && _a4 !== void 0 ? _a4 : selfProducedParseOptions;
         }
-        super(name, options);
+        super(name2, options);
       }
       onInit(asn) {
         if (asn.dNSName != void 0) {
@@ -21052,11 +21052,11 @@ var require_x509_cjs = __commonJS({
           names2 = params;
         } else if (Array.isArray(params)) {
           const items2 = [];
-          for (const name of params) {
-            if (name instanceof asn1X509__namespace.GeneralName) {
-              items2.push(name);
+          for (const name2 of params) {
+            if (name2 instanceof asn1X509__namespace.GeneralName) {
+              items2.push(name2);
             } else {
-              const asnName = asn1Schema.AsnConvert.parse(new GeneralName(name.type, name.value).rawData, asn1X509__namespace.GeneralName, selfProducedParseOptions);
+              const asnName = asn1Schema.AsnConvert.parse(new GeneralName(name2.type, name2.value).rawData, asn1X509__namespace.GeneralName, selfProducedParseOptions);
               items2.push(asnName);
             }
           }
@@ -21072,13 +21072,13 @@ var require_x509_cjs = __commonJS({
       onInit(asn) {
         const items2 = [];
         for (const asnName of asn) {
-          let name = null;
+          let name2 = null;
           try {
-            name = new GeneralName(asnName, this.parseOptions);
+            name2 = new GeneralName(asnName, this.parseOptions);
           } catch {
             continue;
           }
-          items2.push(name);
+          items2.push(name2);
         }
         this.items = items2;
       }
@@ -21087,8 +21087,8 @@ var require_x509_cjs = __commonJS({
       }
       toTextObject() {
         const res = super.toTextObjectEmpty();
-        for (const name of this.items) {
-          const nameObj = name.toTextObject();
+        for (const name2 of this.items) {
+          const nameObj = name2.toTextObject();
           let field = res[nameObj[TextObject.NAME]];
           if (!Array.isArray(field)) {
             field = [];
@@ -21652,7 +21652,7 @@ var require_x509_cjs = __commonJS({
           var _a4;
           const dpObj = new TextObject("");
           if ((_a4 = dp.distributionPoint) === null || _a4 === void 0 ? void 0 : _a4.fullName) {
-            dpObj[""] = dp.distributionPoint.fullName.map((name) => new GeneralName(name).toString()).join(", ");
+            dpObj[""] = dp.distributionPoint.fullName.map((name2) => new GeneralName(name2).toString()).join(", ");
           }
           if (dp.reasons) {
             dpObj["Reasons"] = dp.reasons.toString();
@@ -21735,8 +21735,8 @@ var require_x509_cjs = __commonJS({
         obj[key] = urls[0].toTextObject();
       } else {
         const names2 = new TextObject("");
-        urls.forEach((name, index2) => {
-          const nameObj = name.toTextObject();
+        urls.forEach((name2, index2) => {
+          const nameObj = name2.toTextObject();
           const indexedKey = `${nameObj[TextObject.NAME]} ${index2 + 1}`;
           let field = names2[indexedKey];
           if (!Array.isArray(field)) {
@@ -22456,8 +22456,8 @@ var require_x509_cjs = __commonJS({
           })
         });
         if (params.name) {
-          const name = params.name instanceof Name2 ? params.name : new Name2(params.name);
-          asnReq.certificationRequestInfo.subject = asn1Schema.AsnConvert.parse(name.toArrayBuffer(), asn1X509.Name, selfProducedParseOptions);
+          const name2 = params.name instanceof Name2 ? params.name : new Name2(params.name);
+          asnReq.certificationRequestInfo.subject = asn1Schema.AsnConvert.parse(name2.toArrayBuffer(), asn1X509.Name, selfProducedParseOptions);
         }
         if (params.attributes) {
           for (const o of params.attributes) {
@@ -22959,12 +22959,12 @@ var require_x509_cjs = __commonJS({
           })
         });
         if (params.subject) {
-          const name = params.subject instanceof Name2 ? params.subject : new Name2(params.subject);
-          asnX509.tbsCertificate.subject = asn1Schema.AsnConvert.parse(name.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions);
+          const name2 = params.subject instanceof Name2 ? params.subject : new Name2(params.subject);
+          asnX509.tbsCertificate.subject = asn1Schema.AsnConvert.parse(name2.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions);
         }
         if (params.issuer) {
-          const name = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
-          asnX509.tbsCertificate.issuer = asn1Schema.AsnConvert.parse(name.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions);
+          const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
+          asnX509.tbsCertificate.issuer = asn1Schema.AsnConvert.parse(name2.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions);
         }
         const defaultSigningAlgorithm = { hash: "SHA-256" };
         const signatureAlgorithm = "signingKey" in params ? {
@@ -23276,11 +23276,11 @@ var require_x509_cjs = __commonJS({
     var X509CrlGenerator = class {
       static async create(params, crypto3 = cryptoProvider.get()) {
         var _a4;
-        const name = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
+        const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
         const asnX509Crl = new asn1X509__namespace.CertificateList({
           tbsCertList: new asn1X509__namespace.TBSCertList({
             version: asn1X509__namespace.Version.v2,
-            issuer: asn1Schema.AsnConvert.parse(name.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions),
+            issuer: asn1Schema.AsnConvert.parse(name2.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions),
             thisUpdate: new asn1X509.Time(params.thisUpdate || /* @__PURE__ */ new Date())
           })
         });
@@ -23323,11 +23323,11 @@ var require_x509_cjs = __commonJS({
                 }));
               }
               if (entry.issuer) {
-                const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
+                const name3 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
                 revokedCert.crlEntryExtensions.push(new asn1X509__namespace.Extension({
                   extnID: asn1X509__namespace.id_ce_certificateIssuer,
                   critical: false,
-                  extnValue: new asn1Schema.OctetString(asn1Schema.AsnConvert.serialize(asn1Schema.AsnConvert.parse(name2.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions)))
+                  extnValue: new asn1Schema.OctetString(asn1Schema.AsnConvert.serialize(asn1Schema.AsnConvert.parse(name3.toArrayBuffer(), asn1X509__namespace.Name, selfProducedParseOptions)))
                 }));
               }
             }
@@ -24145,8 +24145,8 @@ var init_checks = __esm({
   "node_modules/drizzle-orm/pg-core/checks.js"() {
     init_entity();
     CheckBuilder = class {
-      constructor(name, value) {
-        this.name = name;
+      constructor(name2, value) {
+        this.name = name2;
         this.value = value;
       }
       static [entityKind] = "PgCheckBuilder";
@@ -24290,11 +24290,11 @@ var init_selection_proxy = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/indexes.js
-function index(name) {
-  return new IndexBuilderOn(false, name);
+function index(name2) {
+  return new IndexBuilderOn(false, name2);
 }
-function uniqueIndex(name) {
-  return new IndexBuilderOn(true, name);
+function uniqueIndex(name2) {
+  return new IndexBuilderOn(true, name2);
 }
 var IndexBuilderOn, IndexBuilder, Index;
 var init_indexes = __esm({
@@ -24303,9 +24303,9 @@ var init_indexes = __esm({
     init_entity();
     init_columns();
     IndexBuilderOn = class {
-      constructor(unique, name) {
+      constructor(unique, name2) {
         this.unique = unique;
-        this.name = name;
+        this.name = name2;
       }
       static [entityKind] = "PgIndexBuilderOn";
       on(...columns) {
@@ -24373,9 +24373,9 @@ var init_indexes = __esm({
       static [entityKind] = "PgIndexBuilder";
       /** @internal */
       config;
-      constructor(columns, unique, only, name, method = "btree") {
+      constructor(columns, unique, only, name2, method = "btree") {
         this.config = {
-          name,
+          name: name2,
           columns,
           unique,
           only,
@@ -24415,8 +24415,8 @@ var init_policies = __esm({
   "node_modules/drizzle-orm/pg-core/policies.js"() {
     init_entity();
     PgPolicy = class {
-      constructor(name, config3) {
-        this.name = name;
+      constructor(name2, config3) {
+        this.name = name2;
         if (config3) {
           this.as = config3.as;
           this.for = config3.for;
@@ -24575,8 +24575,8 @@ var init_dialect = __esm({
           }
         });
       }
-      escapeName(name) {
-        return `"${name.replace(/"/g, '""')}"`;
+      escapeName(name2) {
+        return `"${name2.replace(/"/g, '""')}"`;
       }
       escapeParam(num) {
         return `$${num + 1}`;
@@ -26438,7 +26438,7 @@ var init_select2 = __esm({
     PgSelectBase = class extends PgSelectQueryBuilderBase {
       static [entityKind] = "PgSelect";
       /** @internal */
-      _prepare(name) {
+      _prepare(name2) {
         const { session, config: config3, dialect, joinsNotNullableMap, authToken, cacheConfig, usedTables } = this;
         if (!session) {
           throw new Error("Cannot execute a query on a query builder. Please use a database instance instead.");
@@ -26446,7 +26446,7 @@ var init_select2 = __esm({
         const { fields } = config3;
         return tracer.startActiveSpan("drizzle.prepareQuery", () => {
           const fieldsList = orderSelectedFields(fields);
-          const query = session.prepareQuery(dialect.sqlToQuery(this.getSQL()), fieldsList, name, true, void 0, {
+          const query = session.prepareQuery(dialect.sqlToQuery(this.getSQL()), fieldsList, name2, true, void 0, {
             type: "select",
             tables: [...usedTables]
           }, cacheConfig);
@@ -26461,8 +26461,8 @@ var init_select2 = __esm({
        *
        * {@link https://www.postgresql.org/docs/current/sql-prepare.html | Postgres prepare documentation}
        */
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       authToken;
       /** @internal */
@@ -26592,17 +26592,17 @@ var init_query_builder2 = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/view.js
-function pgViewWithSchema(name, selection, schema) {
+function pgViewWithSchema(name2, selection, schema) {
   if (selection) {
-    return new ManualViewBuilder(name, selection, schema);
+    return new ManualViewBuilder(name2, selection, schema);
   }
-  return new ViewBuilder(name, schema);
+  return new ViewBuilder(name2, schema);
 }
-function pgMaterializedViewWithSchema(name, selection, schema) {
+function pgMaterializedViewWithSchema(name2, selection, schema) {
   if (selection) {
-    return new ManualMaterializedViewBuilder(name, selection, schema);
+    return new ManualMaterializedViewBuilder(name2, selection, schema);
   }
-  return new MaterializedViewBuilder(name, schema);
+  return new MaterializedViewBuilder(name2, schema);
 }
 var DefaultViewBuilderCore, ViewBuilder, ManualViewBuilder, MaterializedViewBuilderCore, MaterializedViewBuilder, ManualMaterializedViewBuilder, PgView, PgMaterializedViewConfig, PgMaterializedView;
 var init_view = __esm({
@@ -26615,8 +26615,8 @@ var init_view = __esm({
     init_view_base();
     init_view_common2();
     DefaultViewBuilderCore = class {
-      constructor(name, schema) {
-        this.name = name;
+      constructor(name2, schema) {
+        this.name = name2;
         this.schema = schema;
       }
       static [entityKind] = "PgDefaultViewBuilderCore";
@@ -26656,9 +26656,9 @@ var init_view = __esm({
     ManualViewBuilder = class extends DefaultViewBuilderCore {
       static [entityKind] = "PgManualViewBuilder";
       columns;
-      constructor(name, columns, schema) {
-        super(name, schema);
-        this.columns = getTableColumns(pgTable(name, columns));
+      constructor(name2, columns, schema) {
+        super(name2, schema);
+        this.columns = getTableColumns(pgTable(name2, columns));
       }
       existing() {
         return new Proxy(
@@ -26700,8 +26700,8 @@ var init_view = __esm({
       }
     };
     MaterializedViewBuilderCore = class {
-      constructor(name, schema) {
-        this.name = name;
+      constructor(name2, schema) {
+        this.name = name2;
         this.schema = schema;
       }
       static [entityKind] = "PgMaterializedViewBuilderCore";
@@ -26758,9 +26758,9 @@ var init_view = __esm({
     ManualMaterializedViewBuilder = class extends MaterializedViewBuilderCore {
       static [entityKind] = "PgManualMaterializedViewBuilder";
       columns;
-      constructor(name, columns, schema) {
-        super(name, schema);
-        this.columns = getTableColumns(pgTable(name, columns));
+      constructor(name2, columns, schema) {
+        super(name2, schema);
+        this.columns = getTableColumns(pgTable(name2, columns));
       }
       existing() {
         return new Proxy(
@@ -26931,16 +26931,16 @@ var init_delete = __esm({
         return rest;
       }
       /** @internal */
-      _prepare(name) {
+      _prepare(name2) {
         return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
+          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name2, true, void 0, {
             type: "delete",
             tables: extractUsedTable(this.config.table)
           }, this.cacheConfig);
         });
       }
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       authToken;
       /** @internal */
@@ -27138,16 +27138,16 @@ var init_insert = __esm({
         return rest;
       }
       /** @internal */
-      _prepare(name) {
+      _prepare(name2) {
         return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
+          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name2, true, void 0, {
             type: "insert",
             tables: extractUsedTable(this.config.table)
           }, this.cacheConfig);
         });
       }
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       authToken;
       /** @internal */
@@ -27217,13 +27217,13 @@ var init_refresh_materialized_view = __esm({
         return rest;
       }
       /** @internal */
-      _prepare(name) {
+      _prepare(name2) {
         return tracer.startActiveSpan("drizzle.prepareQuery", () => {
-          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), void 0, name, true);
+          return this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), void 0, name2, true);
         });
       }
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       authToken;
       /** @internal */
@@ -27435,16 +27435,16 @@ var init_update = __esm({
         return rest;
       }
       /** @internal */
-      _prepare(name) {
-        const query = this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name, true, void 0, {
+      _prepare(name2) {
+        const query = this.session.prepareQuery(this.dialect.sqlToQuery(this.getSQL()), this.config.returning, name2, true, void 0, {
           type: "insert",
           tables: extractUsedTable(this.config.table)
         }, this.cacheConfig);
         query.joinsNotNullableMap = this.joinsNotNullableMap;
         return query;
       }
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       authToken;
       /** @internal */
@@ -27605,13 +27605,13 @@ var init_query = __esm({
       }
       static [entityKind] = "PgRelationalQuery";
       /** @internal */
-      _prepare(name) {
+      _prepare(name2) {
         return tracer.startActiveSpan("drizzle.prepareQuery", () => {
           const { query, builtQuery } = this._toSQL();
           return this.session.prepareQuery(
             builtQuery,
             void 0,
-            name,
+            name2,
             true,
             (rawRows, mapColumnValue) => {
               const rows = rawRows.map(
@@ -27625,8 +27625,8 @@ var init_query = __esm({
           );
         });
       }
-      prepare(name) {
-        return this._prepare(name);
+      prepare(name2) {
+        return this._prepare(name2);
       }
       _getQuery() {
         return this.dialect.buildRelationalQueryWithoutPK({
@@ -28001,8 +28001,8 @@ var init_roles = __esm({
   "node_modules/drizzle-orm/pg-core/roles.js"() {
     init_entity();
     PgRole = class {
-      constructor(name, config3) {
-        this.name = name;
+      constructor(name2, config3) {
+        this.name = name2;
         if (config3) {
           this.createDb = config3.createDb;
           this.createRole = config3.createRole;
@@ -28027,8 +28027,8 @@ var init_roles = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/sequence.js
-function pgSequenceWithSchema(name, options, schema) {
-  return new PgSequence(name, options, schema);
+function pgSequenceWithSchema(name2, options, schema) {
+  return new PgSequence(name2, options, schema);
 }
 var PgSequence;
 var init_sequence = __esm({
@@ -28060,14 +28060,14 @@ var init_schema = __esm({
         this.schemaName = schemaName;
       }
       static [entityKind] = "PgSchema";
-      table = (name, columns, extraConfig) => {
-        return pgTableWithSchema(name, columns, extraConfig, this.schemaName);
+      table = (name2, columns, extraConfig) => {
+        return pgTableWithSchema(name2, columns, extraConfig, this.schemaName);
       };
-      view = (name, columns) => {
-        return pgViewWithSchema(name, columns, this.schemaName);
+      view = (name2, columns) => {
+        return pgViewWithSchema(name2, columns, this.schemaName);
       };
-      materializedView = (name, columns) => {
-        return pgMaterializedViewWithSchema(name, columns, this.schemaName);
+      materializedView = (name2, columns) => {
+        return pgMaterializedViewWithSchema(name2, columns, this.schemaName);
       };
       enum(enumName, input2) {
         return Array.isArray(input2) ? pgEnumWithSchema(
@@ -28076,8 +28076,8 @@ var init_schema = __esm({
           this.schemaName
         ) : pgEnumObjectWithSchema(enumName, input2, this.schemaName);
       }
-      sequence = (name, options) => {
-        return pgSequenceWithSchema(name, options, this.schemaName);
+      sequence = (name2, options) => {
+        return pgSequenceWithSchema(name2, options, this.schemaName);
       };
       getSQL() {
         return new SQL([sql.identifier(this.schemaName)]);
@@ -29774,9 +29774,9 @@ var require_sasl = __commonJS({
           if (!/^.=/.test(attrValue)) {
             throw new Error("SASL: Invalid attribute pair entry");
           }
-          const name = attrValue[0];
+          const name2 = attrValue[0];
           const value = attrValue.substring(2);
-          return [name, value];
+          return [name2, value];
         })
       );
     }
@@ -30553,10 +30553,10 @@ var require_messages = __commonJS({
       length: 4
     };
     var DatabaseError2 = class extends Error {
-      constructor(message, length, name) {
+      constructor(message, length, name2) {
         super(message);
         this.length = length;
-        this.name = name;
+        this.name = name2;
       }
     };
     exports.DatabaseError = DatabaseError2;
@@ -30569,17 +30569,17 @@ var require_messages = __commonJS({
     };
     exports.CopyDataMessage = CopyDataMessage;
     var CopyResponse = class {
-      constructor(length, name, binary, columnCount) {
+      constructor(length, name2, binary, columnCount) {
         this.length = length;
-        this.name = name;
+        this.name = name2;
         this.binary = binary;
         this.columnTypes = new Array(columnCount);
       }
     };
     exports.CopyResponse = CopyResponse;
     var Field = class {
-      constructor(name, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, format) {
-        this.name = name;
+      constructor(name2, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, format) {
+        this.name = name2;
         this.tableID = tableID;
         this.columnID = columnID;
         this.dataTypeID = dataTypeID;
@@ -30843,15 +30843,15 @@ var require_serializer2 = __commonJS({
     };
     var emptyArray = [];
     var parse5 = (query2) => {
-      const name = query2.name || "";
-      if (name.length > 63) {
+      const name2 = query2.name || "";
+      if (name2.length > 63) {
         console.error("Warning! Postgres only supports 63 characters for query names.");
-        console.error("You supplied %s (%s)", name, name.length);
+        console.error("You supplied %s (%s)", name2, name2.length);
         console.error("This can cause conflicts and silent errors executing queries");
       }
       const types3 = query2.types || emptyArray;
       const len = types3.length;
-      const buffer = writer.addCString(name).addCString(query2.text).addInt16(len);
+      const buffer = writer.addCString(name2).addCString(query2.text).addInt16(len);
       for (let i = 0; i < len; i++) {
         buffer.addInt32(types3[i]);
       }
@@ -31259,14 +31259,14 @@ var require_parser2 = __commonJS({
       return message;
     };
     var parseField = (reader) => {
-      const name = reader.cstring();
+      const name2 = reader.cstring();
       const tableID = reader.uint32();
       const columnID = reader.int16();
       const dataTypeID = reader.uint32();
       const dataTypeSize = reader.int16();
       const dataTypeModifier = reader.int32();
       const mode = reader.int16() === 0 ? "text" : "binary";
-      return new messages_1.Field(name, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, mode);
+      return new messages_1.Field(name2, tableID, columnID, dataTypeID, dataTypeSize, dataTypeModifier, mode);
     };
     var parseParameterDescriptionMessage = (reader) => {
       const parameterCount = reader.int16();
@@ -31286,9 +31286,9 @@ var require_parser2 = __commonJS({
       return new messages_1.DataRowMessage(LATEINIT_LENGTH, fields);
     };
     var parseParameterStatusMessage = (reader) => {
-      const name = reader.cstring();
+      const name2 = reader.cstring();
       const value = reader.cstring();
-      return new messages_1.ParameterStatusMessage(LATEINIT_LENGTH, name, value);
+      return new messages_1.ParameterStatusMessage(LATEINIT_LENGTH, name2, value);
     };
     var parseBackendKeyData = (reader) => {
       const processID = reader.int32();
@@ -31342,7 +31342,7 @@ var require_parser2 = __commonJS({
       }
       return message;
     };
-    var parseErrorMessage = (reader, name) => {
+    var parseErrorMessage = (reader, name2) => {
       const fields = {};
       let fieldType = reader.string(1);
       while (fieldType !== "\0") {
@@ -31350,7 +31350,7 @@ var require_parser2 = __commonJS({
         fieldType = reader.string(1);
       }
       const messageValue = fields.M;
-      const message = name === "notice" ? new messages_1.NoticeMessage(LATEINIT_LENGTH, messageValue) : new messages_1.DatabaseError(messageValue, LATEINIT_LENGTH, name);
+      const message = name2 === "notice" ? new messages_1.NoticeMessage(LATEINIT_LENGTH, messageValue) : new messages_1.DatabaseError(messageValue, LATEINIT_LENGTH, name2);
       message.severity = fields.S;
       message.code = fields.C;
       message.detail = fields.D;
@@ -33701,7 +33701,7 @@ var init_session2 = __esm({
     init_utils();
     ({ Pool: Pool2, types: types2 } = esm_default);
     NodePgPreparedQuery = class extends PgPreparedQuery {
-      constructor(client, queryString, params, logger, cache2, queryMetadata, cacheConfig, fields, name, _isResponseInArrayMode, customResultMapper) {
+      constructor(client, queryString, params, logger, cache2, queryMetadata, cacheConfig, fields, name2, _isResponseInArrayMode, customResultMapper) {
         super({ sql: queryString, params }, cache2, queryMetadata, cacheConfig);
         this.client = client;
         this.queryString = queryString;
@@ -33711,7 +33711,7 @@ var init_session2 = __esm({
         this._isResponseInArrayMode = _isResponseInArrayMode;
         this.customResultMapper = customResultMapper;
         this.rawQueryConfig = {
-          name,
+          name: name2,
           text: queryString,
           types: {
             // @ts-ignore
@@ -33748,7 +33748,7 @@ var init_session2 = __esm({
           }
         };
         this.queryConfig = {
-          name,
+          name: name2,
           text: queryString,
           rowMode: "array",
           types: {
@@ -33854,7 +33854,7 @@ var init_session2 = __esm({
       static [entityKind] = "NodePgSession";
       logger;
       cache;
-      prepareQuery(query, fields, name, isResponseInArrayMode, customResultMapper, queryMetadata, cacheConfig) {
+      prepareQuery(query, fields, name2, isResponseInArrayMode, customResultMapper, queryMetadata, cacheConfig) {
         return new NodePgPreparedQuery(
           this.client,
           query.sql,
@@ -33864,7 +33864,7 @@ var init_session2 = __esm({
           queryMetadata,
           cacheConfig,
           fields,
-          name,
+          name2,
           isResponseInArrayMode,
           customResultMapper
         );
@@ -34144,8 +34144,8 @@ var GlobalHeaders = globalThis.Headers;
 var materializeHeaders = (rawHeaders, HeadersCtor = GlobalHeaders) => {
   const headers = new HeadersCtor();
   for (let i = 0; i < rawHeaders.length; i += 2) {
-    const name = rawHeaders[i];
-    if (!name.startsWith(":")) headers.append(name, rawHeaders[i + 1]);
+    const name2 = rawHeaders[i];
+    if (!name2.startsWith(":")) headers.append(name2, rawHeaders[i + 1]);
   }
   return headers;
 };
@@ -34168,10 +34168,10 @@ var RequestHeaders = class {
     }
     return this.#headers;
   }
-  #normalizedName(name) {
-    if (typeof name !== "string") return;
-    if (!validHeaderName.test(name)) throw new TypeError(`Invalid header name: ${name}`);
-    return name.toLowerCase();
+  #normalizedName(name2) {
+    if (typeof name2 !== "string") return;
+    if (!validHeaderName.test(name2)) throw new TypeError(`Invalid header name: ${name2}`);
+    return name2.toLowerCase();
   }
   #lookupHttp1(lowerName) {
     const headers = this.#incoming instanceof Http2ServerRequest ? void 0 : this.#incoming.headers;
@@ -34199,34 +34199,34 @@ var RequestHeaders = class {
     }
     return value;
   }
-  append(name, value) {
-    this.#native.append(name, value);
+  append(name2, value) {
+    this.#native.append(name2, value);
   }
-  delete(name) {
-    this.#native.delete(name);
+  delete(name2) {
+    this.#native.delete(name2);
   }
-  get(name) {
-    const lowerName = this.#normalizedName(name);
+  get(name2) {
+    const lowerName = this.#normalizedName(name2);
     if (lowerName && !this.#headers && !this.#invalidValue) {
       const http1Value = this.#lookupHttp1(lowerName);
       if (http1Value !== void 0) return http1Value;
       const value = this.#lookup(this.#lazyRawHeaders, lowerName);
       if (value !== void 0) return value;
     }
-    return this.#native.get(name);
+    return this.#native.get(name2);
   }
-  has(name) {
-    const lowerName = this.#normalizedName(name);
+  has(name2) {
+    const lowerName = this.#normalizedName(name2);
     if (lowerName && !this.#headers && !this.#invalidValue) {
       const http1Value = this.#lookupHttp1(lowerName);
       if (http1Value !== void 0) return http1Value !== null;
       const value = this.#lookup(this.#lazyRawHeaders, lowerName);
       if (value !== void 0) return value !== null;
     }
-    return this.#native.has(name);
+    return this.#native.has(name2);
   }
-  set(name, value) {
-    this.#native.set(name, value);
+  set(name2, value) {
+    this.#native.set(name2, value);
   }
   getSetCookie() {
     return this.#native.getSetCookie();
@@ -35989,10 +35989,10 @@ var _getQueryParam = (url2, key, multiple) => {
     const nextKeyIndex = url2.indexOf("&", keyIndex + 1);
     let valueIndex = url2.indexOf("=", keyIndex);
     if (valueIndex > nextKeyIndex && nextKeyIndex !== -1) valueIndex = -1;
-    let name = url2.slice(keyIndex + 1, valueIndex === -1 ? nextKeyIndex === -1 ? void 0 : nextKeyIndex : valueIndex);
-    if (encoded) name = _decodeURI(name);
+    let name2 = url2.slice(keyIndex + 1, valueIndex === -1 ? nextKeyIndex === -1 ? void 0 : nextKeyIndex : valueIndex);
+    if (encoded) name2 = _decodeURI(name2);
     keyIndex = nextKeyIndex;
-    if (name === "") continue;
+    if (name2 === "") continue;
     let value;
     if (valueIndex === -1) value = "";
     else {
@@ -36000,9 +36000,9 @@ var _getQueryParam = (url2, key, multiple) => {
       if (encoded) value = _decodeURI(value);
     }
     if (multiple) {
-      if (!(results[name] && Array.isArray(results[name]))) results[name] = [];
-      results[name].push(value);
-    } else results[name] ??= value;
+      if (!(results[name2] && Array.isArray(results[name2]))) results[name2] = [];
+      results[name2].push(value);
+    } else results[name2] ??= value;
   }
   return key ? results[key] : results;
 };
@@ -36077,8 +36077,8 @@ var HonoRequest = class {
   queries(key) {
     return getQueryParams(this.url, key);
   }
-  header(name) {
-    if (name) return this.raw.headers.get(name) ?? void 0;
+  header(name2) {
+    if (name2) return this.raw.headers.get(name2) ?? void 0;
     const headerData = /* @__PURE__ */ Object.create(null);
     this.raw.headers.forEach((value, key) => {
       headerData[key] = value;
@@ -36508,12 +36508,12 @@ var Context = class {
   * })
   * ```
   */
-  header = (name, value, options) => {
+  header = (name2, value, options) => {
     if (this.finalized && !this.#res.bodyUsed) this.#res = createResponseInstance(this.#res.body, this.#res);
     const headers = this.#res ? this.#res.headers : this.#preparedHeaders ??= new Headers();
-    if (value === void 0) headers.delete(name);
-    else if (options?.append) headers.append(name, value);
-    else headers.set(name, value);
+    if (value === void 0) headers.delete(name2);
+    else if (options?.append) headers.append(name2, value);
+    else headers.set(name2, value);
   };
   status = (status2) => {
     this.#status = status2;
@@ -36758,9 +36758,9 @@ var getPathPrefixLength = (c, pathPrefix, routePath2) => {
     if (part[0] === ":" && part.endsWith("}?")) throw new Error(`mount(): Optional regular expression parameters are not supported in "${routePath2}".`);
     const pattern = getPattern(part);
     if (pattern && pattern !== "*") {
-      const name = pattern[1];
-      if (paramNames.has(name)) throw new Error(`mount(): Duplicate path parameter "${name}" in "${routePath2}".`);
-      paramNames.add(name);
+      const name2 = pattern[1];
+      if (paramNames.has(name2)) throw new Error(`mount(): Duplicate path parameter "${name2}" in "${routePath2}".`);
+      paramNames.add(name2);
     }
     if (pattern && pattern !== "*" && pattern[2] !== true) {
       const value = matchResult.length === 2 ? matchResult[1][matchResult[0][c.req.routeIndex][1][pattern[1]]] : matchResult[0][c.req.routeIndex][1][pattern[1]];
@@ -37193,9 +37193,9 @@ var Node = class Node2 {
       ] : token.match(/^\:([^\{\}]+)(?:\{(.+)\})?$/);
       let nextNode;
       if (pattern) {
-        const name = pattern[1];
+        const name2 = pattern[1];
         let regexpStr = pattern[2] || "[^/]+";
-        if (name && pattern[2]) {
+        if (name2 && pattern[2]) {
           if (new RegExp(regexpStr).test("")) throw PATH_ERROR;
           regexpStr = regexpStr.replace(/^\((?!\?:)(?=[^)]+\)$)/, "(?:");
           if (/\((?!\?:)/.test(regexpStr)) throw PATH_ERROR;
@@ -37209,9 +37209,9 @@ var Node = class Node2 {
           }
           nextNode = node2.#children[regexpStr] = new Node2();
         }
-        if (name !== "") {
+        if (name2 !== "") {
           nextNode.#varIndex ??= context.varIndex++;
-          paramMap.push([name, nextNode.#varIndex]);
+          paramMap.push([name2, nextNode.#varIndex]);
         }
       } else {
         keys.push(token);
@@ -37527,7 +37527,7 @@ var Node3 = class Node4 {
             }
             continue;
           }
-          const [, name, matcher] = pattern;
+          const [, name2, matcher] = pattern;
           if (!part && matcher === true) continue;
           if (matcher !== true) {
             if (!partOffsets) {
@@ -37541,7 +37541,7 @@ var Node3 = class Node4 {
             const restPathString = path3.slice(partOffsets[i]);
             const m = matcher.exec(restPathString);
             if (m) {
-              if (!Object.hasOwn(params, name)) params[name] = m[0];
+              if (!Object.hasOwn(params, name2)) params[name2] = m[0];
               this.#pushHandlerSets(handlerSets, child, method, node2.#params, params);
               if (m[0].length === restPathString.length && child.#children["*"]) this.#pushHandlerSets(handlerSets, child.#children["*"], method, node2.#params, params);
               for (const _ in child.#children) {
@@ -37554,7 +37554,7 @@ var Node3 = class Node4 {
             }
           }
           if (matcher === true || matcher.test(part)) {
-            if (!Object.hasOwn(params, name)) params[name] = part;
+            if (!Object.hasOwn(params, name2)) params[name2] = part;
             if (isLast) {
               this.#pushHandlerSets(handlerSets, child, method, params, node2.#params);
               if (child.#children["*"]) this.#pushHandlerSets(handlerSets, child.#children["*"], method, params, node2.#params);
@@ -38719,12 +38719,12 @@ function merge(a, b) {
   });
   return clone(a, def);
 }
-function partial(Class2, schema, mask, name = "partial") {
+function partial(Class2, schema, mask, name2 = "partial") {
   const currDef = schema._zod.def;
   const checks = currDef.checks;
   const hasChecks = checks && checks.length > 0;
   if (hasChecks) {
-    throw new Error(`.${name}() cannot be used on object schemas containing refinements`);
+    throw new Error(`.${name2}() cannot be used on object schemas containing refinements`);
   }
   const selected = mask ? new Set(maskedKeys(schema, mask)) : void 0;
   const newShape = {};
@@ -39064,7 +39064,7 @@ function newError(Definition) {
   return new Definition();
 }
 // @__NO_SIDE_EFFECTS__
-function $constructor(name, initializer3, proto, params) {
+function $constructor(name2, initializer3, proto, params) {
   const zodProto = {};
   function Internals(def) {
     this.def = def;
@@ -39082,10 +39082,10 @@ function $constructor(name, initializer3, proto, params) {
       } finally {
         _zodDesc.value = void 0;
       }
-    } else if (inst._zod.traits.has(name)) {
+    } else if (inst._zod.traits.has(name2)) {
       return;
     }
-    inst._zod.traits.add(name);
+    inst._zod.traits.add(name2);
     initializer3(inst, def);
     if (initialized) {
       const own2 = Object.getPrototypeOf(inst);
@@ -39111,7 +39111,7 @@ function $constructor(name, initializer3, proto, params) {
   const Parent = params?.Parent ?? Object;
   class Definition extends Parent {
   }
-  Object.defineProperty(Definition, "name", { value: name });
+  Object.defineProperty(Definition, "name", { value: name2 });
   function _(def) {
     const inst = params?.Parent ? newError(Definition) : this;
     init(inst, def);
@@ -39132,10 +39132,10 @@ function $constructor(name, initializer3, proto, params) {
     value: (inst) => {
       if (params?.Parent && inst instanceof params.Parent)
         return true;
-      return inst?._zod?.traits?.has(name);
+      return inst?._zod?.traits?.has(name2);
     }
   });
-  Object.defineProperty(_, "name", { value: name });
+  Object.defineProperty(_, "name", { value: name2 });
   return _;
 }
 var $brand = /* @__PURE__ */ Symbol("zod_brand");
@@ -39145,8 +39145,8 @@ var $ZodAsyncError = class extends Error {
   }
 };
 var $ZodEncodeError = class extends Error {
-  constructor(name) {
-    super(`Encountered unidirectional transform during encode: ${name}`);
+  constructor(name2) {
+    super(`Encountered unidirectional transform during encode: ${name2}`);
     this.name = "ZodEncodeError";
   }
 };
@@ -50673,13 +50673,13 @@ ${code}
   return fn;
 }
 function addConstant(ctx, value) {
-  for (const [name2, v] of ctx.constants) {
+  for (const [name3, v] of ctx.constants) {
     if (v === value)
-      return name2;
+      return name3;
   }
-  const name = `c${ctx.constantCounter++}`;
-  ctx.constants.set(name, value);
-  return name;
+  const name2 = `c${ctx.constantCounter++}`;
+  ctx.constants.set(name2, value);
+  return name2;
 }
 function addUserConstant(ctx, fn) {
   ctx.definite = false;
@@ -59613,12 +59613,12 @@ var SERVICE_STATE;
   SERVICE_STATE2["READY"] = "READY";
 })(SERVICE_STATE || (SERVICE_STATE = {}));
 var ServiceStateTracker = class {
-  constructor(name, logger) {
+  constructor(name2, logger) {
     Object.defineProperty(this, "name", {
       enumerable: true,
       configurable: true,
       writable: true,
-      value: name
+      value: name2
     });
     Object.defineProperty(this, "logger", {
       enumerable: true,
@@ -61540,29 +61540,29 @@ var trimCookieWhitespace = (value) => {
   }
   return start === 0 && end === value.length ? value : value.slice(start, end);
 };
-var parse3 = (cookie, name) => {
-  if (name && cookie.indexOf(name) === -1) return {};
+var parse3 = (cookie, name2) => {
+  if (name2 && cookie.indexOf(name2) === -1) return {};
   const pairs = cookie.split(";");
   const parsedCookie = /* @__PURE__ */ Object.create(null);
   for (const pairStr of pairs) {
     const valueStartPos = pairStr.indexOf("=");
     if (valueStartPos === -1) continue;
     const cookieName = trimCookieWhitespace(pairStr.substring(0, valueStartPos));
-    if (name && name !== cookieName || !relaxedCookieNameRegEx.test(cookieName) || cookieName in parsedCookie) continue;
+    if (name2 && name2 !== cookieName || !relaxedCookieNameRegEx.test(cookieName) || cookieName in parsedCookie) continue;
     let cookieValue = trimCookieWhitespace(pairStr.substring(valueStartPos + 1));
     if (cookieValue.length >= 2 && cookieValue.startsWith('"') && cookieValue.endsWith('"')) cookieValue = cookieValue.slice(1, -1);
     if (validCookieValueRegEx.test(cookieValue)) {
       parsedCookie[cookieName] = tryDecodeURIComponent(cookieValue);
-      if (name) break;
+      if (name2) break;
     }
   }
   return parsedCookie;
 };
-var _serialize = (name, value, opt = {}) => {
-  if (!validCookieNameRegEx.test(name)) throw new Error("Invalid cookie name");
-  let cookie = `${name}=${value}`;
-  if (/^__secure-/i.test(name) && !opt.secure) throw new Error("__Secure- Cookie must have Secure attributes");
-  if (/^__host-/i.test(name)) {
+var _serialize = (name2, value, opt = {}) => {
+  if (!validCookieNameRegEx.test(name2)) throw new Error("Invalid cookie name");
+  let cookie = `${name2}=${value}`;
+  if (/^__secure-/i.test(name2) && !opt.secure) throw new Error("__Secure- Cookie must have Secure attributes");
+  if (/^__host-/i.test(name2)) {
     if (!opt.secure) throw new Error("__Host- Cookie must have Secure attributes");
     if (opt.path !== "/") throw new Error('__Host- Cookie must have Path attributes with "/"');
     if (opt.domain) throw new Error("__Host- Cookie must not have Domain attributes");
@@ -61593,9 +61593,9 @@ var _serialize = (name, value, opt = {}) => {
   }
   return cookie;
 };
-var serialize = (name, value, opt) => {
+var serialize = (name2, value, opt) => {
   value = encodeURIComponent(value);
-  return _serialize(name, value, opt);
+  return _serialize(name2, value, opt);
 };
 
 // node_modules/hono/dist/helper/cookie/index.js
@@ -61611,32 +61611,32 @@ var getCookie = (c, key, prefix) => {
   if (!cookie) return {};
   return parse3(cookie);
 };
-var generateCookie = (name, value, opt) => {
+var generateCookie = (name2, value, opt) => {
   let cookie;
-  if (opt?.prefix === "secure") cookie = serialize("__Secure-" + name, value, {
+  if (opt?.prefix === "secure") cookie = serialize("__Secure-" + name2, value, {
     path: "/",
     ...opt,
     secure: true
   });
-  else if (opt?.prefix === "host") cookie = serialize("__Host-" + name, value, {
+  else if (opt?.prefix === "host") cookie = serialize("__Host-" + name2, value, {
     ...opt,
     path: "/",
     secure: true,
     domain: void 0
   });
-  else cookie = serialize(name, value, {
+  else cookie = serialize(name2, value, {
     path: "/",
     ...opt
   });
   return cookie;
 };
-var setCookie = (c, name, value, opt) => {
-  const cookie = generateCookie(name, value, opt);
+var setCookie = (c, name2, value, opt) => {
+  const cookie = generateCookie(name2, value, opt);
   c.header("Set-Cookie", cookie, { append: true });
 };
-var deleteCookie = (c, name, opt) => {
-  const deletedCookie = getCookie(c, name, opt?.prefix);
-  setCookie(c, name, "", {
+var deleteCookie = (c, name2, opt) => {
+  const deletedCookie = getCookie(c, name2, opt?.prefix);
+  setCookie(c, name2, "", {
     ...opt,
     maxAge: 0
   });
@@ -61649,9 +61649,8 @@ import path from "node:path";
 // server/db/schema.ts
 var schema_exports = {};
 __export(schema_exports, {
-  AREAS: () => AREAS,
   STATUSES: () => STATUSES,
-  areaEnum: () => areaEnum,
+  areas: () => areas,
   challenges: () => challenges,
   counters: () => counters,
   credentials: () => credentials,
@@ -61669,14 +61668,21 @@ __export(schema_exports, {
   tasks: () => tasks
 });
 init_pg_core();
-var AREAS = ["work", "home", "family", "health", "personal"];
 var STATUSES = ["open", "waiting", "someday", "done", "dropped"];
-var areaEnum = pgEnum("area", AREAS);
 var statusEnum = pgEnum("item_status", STATUSES);
 var stamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
 };
+var areas = pgTable("areas", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  icon: text("icon").notNull().default("folder"),
+  color: text("color").notNull().default("#6B7280"),
+  sort: integer("sort").notNull().default(0),
+  numbered: boolean("numbered").notNull().default(false),
+  ...stamps
+});
 var tasks = pgTable(
   "tasks",
   {
@@ -61684,7 +61690,7 @@ var tasks = pgTable(
     number: text("number").unique(),
     title: text("title").notNull(),
     parentId: uuid("parent_id").references(() => tasks.id, { onDelete: "cascade" }),
-    area: areaEnum("area"),
+    area: text("area").references(() => areas.id, { onDelete: "set null" }),
     status: statusEnum("status").notNull().default("open"),
     dueDate: date("due_date", { mode: "string" }),
     flagged: boolean("flagged").notNull().default(false),
@@ -61711,7 +61717,7 @@ var notes = pgTable(
     startTime: text("start_time"),
     endTime: text("end_time"),
     taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
-    area: areaEnum("area"),
+    area: text("area").references(() => areas.id, { onDelete: "set null" }),
     ...stamps
   },
   (t) => [
@@ -62099,7 +62105,7 @@ async function setNextNumber(db2, number5) {
   );
 }
 async function numberWorkTasks(db2) {
-  const missing = await db2.select({ id: tasks.id, createdAt: tasks.createdAt }).from(tasks).where(and(eq(tasks.area, "work"), isNull(tasks.parentId), isNull(tasks.number))).orderBy(asc(tasks.createdAt));
+  const missing = await db2.select({ id: tasks.id, createdAt: tasks.createdAt }).from(tasks).where(and(inArray(tasks.area, db2.select({ id: areas.id }).from(areas).where(eq(areas.numbered, true))), isNull(tasks.parentId), isNull(tasks.number))).orderBy(asc(tasks.createdAt));
   for (const t of missing) {
     const number5 = await nextTaskNumber(db2, new Date(t.createdAt).toISOString().slice(0, 10));
     await db2.update(tasks).set({ number: number5 }).where(eq(tasks.id, t.id));
@@ -62158,6 +62164,32 @@ async function relabelMentions(db2, type, id, label) {
   for (const table of [notes, tasks, people]) {
     await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
   }
+}
+
+// server/lib/areas.ts
+var AREA_CAP = 10;
+var listAreas = () => db.select().from(areas).orderBy(asc(areas.sort), asc(areas.createdAt));
+async function requireArea(id) {
+  const [a] = await db.select().from(areas).where(eq(areas.id, id));
+  if (!a) throw new HTTPException(400, { message: `There's no area called "${id}"` });
+  return a;
+}
+async function isNumbered(id) {
+  if (!id) return false;
+  const [a] = await db.select({ numbered: areas.numbered }).from(areas).where(eq(areas.id, id));
+  return !!a?.numbered;
+}
+function slugFor(name2, taken2) {
+  const base = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
+  let id = base;
+  for (let n = 2; taken2.has(id); n++) id = `${base}-${n}`;
+  return id;
+}
+async function adoptOldAreaIcons() {
+  const old = await getSetting("areaIcons", null);
+  if (!old) return;
+  for (const [id, icon2] of Object.entries(old)) if (/^[a-zA-Z]{1,30}$/.test(icon2)) await db.update(areas).set({ icon: icon2 }).where(eq(areas.id, id));
+  await setSetting("areaIcons", null);
 }
 
 // server/lib/daily.ts
@@ -62255,7 +62287,7 @@ function describeRule(rule2) {
 // server/api/items.ts
 var items = new Hono3();
 var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
-var area = external_exports.enum(AREAS);
+var area = external_exports.string().trim().min(1).max(60);
 var status = external_exports.enum(STATUSES);
 var rule = external_exports.string().refine(isValidRule, "Unknown repeat rule");
 var number4 = external_exports.string().trim().transform((s) => s.toUpperCase()).refine((s) => NUMBER_RE.test(s), "A-numbers look like A260001");
@@ -62276,6 +62308,11 @@ function taskItem(r) {
 }
 var selectTasks = () => db.select(cols).from(tasks).leftJoin(parent, eq(tasks.parentId, parent.id));
 var bySort = (a, b) => Number(b.flagged) - Number(a.flagged) || Number(!!b.number) - Number(!!a.number) || a.sort - b.sort || +new Date(a.createdAt) - +new Date(b.createdAt);
+var placed = (r) => r.sort > 0 ? r.sort : Number.POSITIVE_INFINITY;
+var byManual = (a, b) => {
+  const d = placed(a) - placed(b);
+  return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
+};
 var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
 var topLevel = isNull(tasks.parentId);
 async function counts(d) {
@@ -62286,8 +62323,8 @@ async function counts(d) {
 items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("date")))));
 items.get("/today", async (c) => {
   const d = clientDate(c.req.query("date"));
-  const due = (await selectTasks().where(and(eq(tasks.status, "open"), eq(tasks.dueDate, d)))).sort(bySort).map(taskItem);
-  const waiting = (await selectTasks().where(eq(tasks.status, "waiting"))).sort(bySort).map(taskItem);
+  const due = (await selectTasks().where(and(eq(tasks.status, "open"), eq(tasks.dueDate, d)))).sort(byManual).map(taskItem);
+  const waiting = (await selectTasks().where(eq(tasks.status, "waiting"))).sort(byManual).map(taskItem);
   const done = (await selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence))))).map(taskItem);
   const meetings = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime));
   const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
@@ -62308,7 +62345,7 @@ items.get("/today", async (c) => {
       startTime: m.startTime,
       endTime: m.endTime,
       taskId: m.taskId,
-      people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name }))
+      people: attendees.filter((a) => a.noteId === m.id).map(({ id, name: name2 }) => ({ id, name: name2 }))
     })),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
     habits: habitRows.map((h) => ({
@@ -62345,16 +62382,12 @@ items.get("/upcoming", async (c) => {
   const rows = await selectTasks().where(and(eq(tasks.status, "open"), sql`${tasks.dueDate} > ${d}::date`)).orderBy(asc(tasks.dueDate));
   return c.json(rows.map(taskItem));
 });
-items.get("/areas", async (c) => {
-  const rows = await db.select({ area: tasks.area, n: sql`count(*)::int` }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting"]))).groupBy(tasks.area);
-  return c.json(AREAS.map((a) => ({ area: a, open: rows.find((r) => r.area === a)?.n ?? 0 })));
-});
 items.get("/areas/:area", async (c) => {
-  const a = area.parse(c.req.param("area"));
+  const a = (await requireArea(c.req.param("area"))).id;
   const open2 = await selectTasks().where(and(eq(tasks.area, a), topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
   const done = await selectTasks().where(and(eq(tasks.area, a), topLevel, eq(tasks.status, "done"))).orderBy(desc(tasks.completedAt)).limit(20);
   const order2 = (s) => s === "open" ? 0 : s === "waiting" ? 1 : 2;
-  return c.json({ area: a, tasks: open2.sort((x, y) => order2(x.status) - order2(y.status)).map(taskItem), done: done.map(taskItem) });
+  return c.json({ area: a, tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) });
 });
 var TaskInput = external_exports.object({
   title: external_exports.string().trim().min(1).max(500),
@@ -62389,11 +62422,12 @@ async function checkParent(parentId, selfId) {
 }
 async function createTask(input2, today) {
   const values = { ...input2, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
+  if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
     values.area = null;
     values.number = null;
-  } else if (input2.area === "work") {
+  } else if (await isNumbered(input2.area)) {
     if (input2.number) await checkNumber(input2.number);
     values.number = input2.number ?? await nextTaskNumber(db, today);
   } else {
@@ -62416,7 +62450,7 @@ items.get("/tasks/:id", async (c) => {
   const [row] = await selectTasks().where(eq(tasks.id, id));
   if (!row) return c.json({ error: "Not found" }, 404);
   const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, "dropped")))).sort(
-    (a, b) => Number(a.status === "done") - Number(b.status === "done") || bySort(a, b)
+    (a, b) => Number(a.status === "done") - Number(b.status === "done") || byManual(a, b)
   );
   const related = await db.execute(sql`
     select n.id, n.kind, n.title, n.date, n.start_time as "startTime"
@@ -62437,6 +62471,7 @@ items.patch("/tasks/:id", async (c) => {
   if (!cur) return c.json({ error: "Not found" }, 404);
   const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
   if (input2.number !== void 0 && input2.number !== null) await checkNumber(input2.number, id);
+  if (input2.area) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId, id);
     set2.area = null;
@@ -62448,7 +62483,7 @@ items.patch("/tasks/:id", async (c) => {
   const isTop = input2.parentId === void 0 ? !cur.parentId : !input2.parentId;
   const nextArea = set2.area !== void 0 ? set2.area : cur.area;
   const nextNumber = set2.number !== void 0 ? set2.number : cur.number;
-  if (isTop && nextArea === "work" && !nextNumber && input2.number !== null) set2.number = await nextTaskNumber(db, today);
+  if (isTop && await isNumbered(nextArea) && !nextNumber && input2.number !== null) set2.number = await nextTaskNumber(db, today);
   if (input2.status && input2.status !== cur.status) {
     if (input2.status === "done" && cur.recurrence) {
       set2.status = "open";
@@ -62463,6 +62498,14 @@ items.patch("/tasks/:id", async (c) => {
   const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
   if (input2.title !== void 0 || input2.number !== void 0) await relabelMentions(db, "task", id, row.number ? `${row.number} ${row.title}` : row.title);
   return c.json({ ...row, rolledTo: cur.recurrence && input2.status === "done" ? row.dueDate : void 0 });
+});
+items.post("/tasks/reorder", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).min(1).max(500) }).parse(await c.req.json());
+  if (new Set(ids).size !== ids.length) throw new Bad("Each task once");
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(tasks).set({ sort: (i + 1) * 10 }).where(eq(tasks.id, id));
+  });
+  return c.json({ ok: true });
 });
 items.delete("/tasks/:id", async (c) => {
   await db.delete(tasks).where(eq(tasks.id, c.req.param("id")));
@@ -62492,7 +62535,7 @@ var LIST_PREFIXES = {
   groceries: "Groceries",
   g: "Groceries"
 };
-function parseCapture(raw2, today) {
+function parseCapture(raw2, today, areas2 = []) {
   const text2 = raw2.trim().replace(/\s+/g, " ");
   const prefix = text2.match(/^([a-z]+):\s*(.+)$/i);
   if (prefix) {
@@ -62502,12 +62545,18 @@ function parseCapture(raw2, today) {
   }
   let title = text2;
   let area2 = null;
+  const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const byTag = /* @__PURE__ */ new Map();
+  for (const a of areas2) {
+    byTag.set(squash(a.name), a.id);
+    byTag.set(squash(a.id), a.id);
+  }
   let dueDate = null;
   let flagged = false;
-  title = title.replace(/(^|\s)#([a-z]+)\b/gi, (m, sp, tag) => {
-    const t = tag.toLowerCase();
-    if (AREAS.includes(t)) {
-      area2 = t;
+  title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
+    const id = byTag.get(squash(tag));
+    if (id && !area2) {
+      area2 = id;
       return sp;
     }
     return m;
@@ -62528,7 +62577,6 @@ function parseCapture(raw2, today) {
 // server/export/vault.ts
 import { createHash as createHash2 } from "node:crypto";
 var MANAGED = ["Projects/", "Tasks/", "Notes/", "Meetings/", "Daily/", "People/", "Lists/", "Habits/", "README.md"];
-var AREA_NAMES = { work: "Work", home: "Home", family: "Family", health: "Health", personal: "Personal" };
 var config2 = () => ({
   token: process.env.GITHUB_TOKEN,
   repo: process.env.VAULT_REPO,
@@ -62583,6 +62631,7 @@ function taskLine(t, label) {
 }
 async function renderVault() {
   const files = /* @__PURE__ */ new Map();
+  const areaNames = new Map((await db.select().from(areas)).map((a) => [a.id, a.name]));
   const used = /* @__PURE__ */ new Set();
   const uniquePath = (p, id) => {
     let path3 = p;
@@ -62630,9 +62679,9 @@ async function renderVault() {
   }, body);
   const link = (id) => id && stem.get(id) ? `[[${stem.get(id)}]]` : null;
   const label = (t) => {
-    const name = t.number ? `${t.number} ${t.title}` : t.title;
+    const name2 = t.number ? `${t.number} ${t.title}` : t.title;
     const s = stem.get(t.id);
-    return s ? s === name ? `[[${s}]]` : `[[${s}|${name}]]` : name;
+    return s ? s === name2 ? `[[${s}]]` : `[[${s}|${name2}]]` : name2;
   };
   files.set(
     "README.md",
@@ -62640,13 +62689,13 @@ async function renderVault() {
   );
   const groups = /* @__PURE__ */ new Map();
   for (const t of top) {
-    const key = t.area ? AREA_NAMES[t.area] : "Inbox";
+    const key = t.area ? areaNames.get(t.area) ?? t.area : "Inbox";
     groups.set(key, [...groups.get(key) ?? [], t]);
   }
-  for (const [name, list] of groups) {
+  for (const [name2, list] of groups) {
     const closed = (t) => t.status === "done" || t.status === "dropped";
     const lines = (ts) => ts.map((t) => [taskLine(t, label(t)), ...kids(t.id).map((k) => `    ${taskLine(k)}`)].join("\n")).join("\n");
-    let md = `# ${name}
+    let md = `# ${name2}
 
 ${lines(list.filter((t) => !closed(t))) || "_Nothing open_"}
 `;
@@ -62656,7 +62705,7 @@ ${lines(list.filter((t) => !closed(t))) || "_Nothing open_"}
 
 ${lines(done)}
 `;
-    files.set(`Tasks/${name}.md`, md);
+    files.set(`Tasks/${name2}.md`, md);
     for (const t of list.filter(ownFile)) {
       const fm = frontmatter({
         number: t.number,
@@ -62681,7 +62730,7 @@ ${lines(done)}
 
 ${subs.map((k) => taskLine(k)).join("\n")}
 `;
-      files.set(uniquePath(`Tasks/${name}/${stem.get(t.id)}.md`, t.id), body);
+      files.set(uniquePath(`Tasks/${name2}/${stem.get(t.id)}.md`, t.id), body);
     }
   }
   for (const n of allNotes) {
@@ -62870,7 +62919,7 @@ var NoteInput = external_exports.object({
   startTime: time4.nullable().optional(),
   endTime: time4.nullable().optional(),
   taskId: external_exports.string().uuid().nullable().optional(),
-  area: external_exports.enum(AREAS).nullable().optional(),
+  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
   personIds: external_exports.array(external_exports.string().uuid()).optional()
 });
 notesApi.get("/notes", async (c) => {
@@ -62893,7 +62942,7 @@ notesApi.get("/notes", async (c) => {
       )
     );
   if (area2 === "none") conds.push(sql`${notes.area} is null`);
-  else if (area2 && AREAS.includes(area2)) conds.push(eq(notes.area, area2));
+  else if (area2) conds.push(eq(notes.area, area2));
   if (day2 && isDate(day2)) conds.push(eq(notes.date, day2));
   else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
   const dated = kind === "meeting" || kind === "daily";
@@ -62928,6 +62977,7 @@ notesApi.get("/notes/calendar", async (c) => {
 });
 notesApi.post("/notes", async (c) => {
   const { personIds, ...input2 } = NoteInput.parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
   const [row] = await db.insert(notes).values({ kind: input2.kind ?? "note", ...input2 }).returning();
   await setPeople(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
@@ -62947,6 +62997,7 @@ notesApi.get("/notes/:id", async (c) => {
 notesApi.patch("/notes/:id", async (c) => {
   const id = c.req.param("id");
   const { personIds, ...input2 } = NoteInput.partial().parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
   const [row] = await db.update(notes).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, id)).returning();
   if (!row) return c.json({ error: "Not found" }, 404);
   if (input2.title !== void 0) await relabelMentions(db, "note", id, row.title || row.date || "Note");
@@ -63202,7 +63253,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     date: external_exports.string().optional(),
     jot: external_exports.boolean().optional(),
     heading: external_exports.string().max(200).nullish(),
-    area: external_exports.enum(AREAS).nullable().optional(),
+    area: external_exports.string().trim().min(1).max(60).nullable().optional(),
     dueDate: external_exports.string().refine(isDate).nullable().optional(),
     parentId: external_exports.string().uuid().nullable().optional(),
     meetingDate: external_exports.string().refine(isDate).optional(),
@@ -63221,7 +63272,8 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     ).returning();
     return c.json({ kind, note: row }, 201);
   }
-  const parsed = parseCapture(body.text, today);
+  if (body.area) await requireArea(body.area);
+  const parsed = parseCapture(body.text, today, await listAreas());
   if (parsed.kind === "list") {
     let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ["hobbies", "home"])));
     if (!l) [l] = await db.insert(lists).values({ name: parsed.list, section: parsed.list === "Groceries" ? "home" : "hobbies" }).returning();
@@ -63251,7 +63303,6 @@ misc.get("/settings", requireAuth, async (c) => {
     accent: await getSetting("accent", "#1F6F68"),
     theme: await getSetting("theme", "system"),
     headerFont: await getSetting("headerFont", "quicksand"),
-    areaIcons: await getSetting("areaIcons", {}),
     listIcons: await getSetting("listIcons", {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting("weatherUnit", "F"),
@@ -63266,7 +63317,6 @@ misc.patch("/settings", requireAuth, async (c) => {
     accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     theme: external_exports.enum(["system", "light", "dark"]).optional(),
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
-    areaIcons: external_exports.partialRecord(external_exports.enum(AREAS), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     dailyTemplate: external_exports.string().max(5e3).optional(),
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
@@ -65081,7 +65131,7 @@ parse4._handleContentLine = function(line2, state) {
   let paramPos = line2.indexOf(PARAM_DELIMITER);
   let lastParamIndex;
   let lastValuePos;
-  let name;
+  let name2;
   let value;
   let params = {};
   if (paramPos !== -1 && valuePos !== -1) {
@@ -65091,7 +65141,7 @@ parse4._handleContentLine = function(line2, state) {
   }
   let parsedParams;
   if (paramPos !== -1) {
-    name = line2.slice(0, Math.max(0, paramPos)).toLowerCase();
+    name2 = line2.slice(0, Math.max(0, paramPos)).toLowerCase();
     parsedParams = parse4._parseParameters(line2.slice(Math.max(0, paramPos)), 0, state.designSet);
     if (parsedParams[2] == -1) {
       throw new ParserError("Invalid parameters in '" + line2 + "'");
@@ -65112,9 +65162,9 @@ parse4._handleContentLine = function(line2, state) {
       throw new ParserError("Missing parameter value in '" + line2 + "'");
     }
   } else if (valuePos !== -1) {
-    name = line2.slice(0, Math.max(0, valuePos)).toLowerCase();
+    name2 = line2.slice(0, Math.max(0, valuePos)).toLowerCase();
     value = line2.slice(Math.max(0, valuePos + 1));
-    if (name === "begin") {
+    if (name2 === "begin") {
       let newComponent = [value.toLowerCase(), [], []];
       if (state.stack.length === 1) {
         state.component.push(newComponent);
@@ -65127,7 +65177,7 @@ parse4._handleContentLine = function(line2, state) {
         state.designSet = design.getDesignSet(state.component[0]);
       }
       return;
-    } else if (name === "end") {
+    } else if (name2 === "end") {
       state.component = state.stack.pop();
       return;
     }
@@ -65142,12 +65192,12 @@ parse4._handleContentLine = function(line2, state) {
   let propertyDetails;
   let splitName;
   let ungroupedName;
-  if (state.designSet.propertyGroups && name.indexOf(".") !== -1) {
-    splitName = name.split(".");
+  if (state.designSet.propertyGroups && name2.indexOf(".") !== -1) {
+    splitName = name2.split(".");
     params.group = splitName[0];
     ungroupedName = splitName[1];
   } else {
-    ungroupedName = name;
+    ungroupedName = name2;
   }
   if (ungroupedName in state.designSet.property) {
     propertyDetails = state.designSet.property[ungroupedName];
@@ -65187,7 +65237,7 @@ parse4._handleContentLine = function(line2, state) {
     value = parse4._parseValue(value, valueType, state.designSet, false);
     result = [ungroupedName, params, valueType, value];
   }
-  if (state.component[0] === "vcard" && state.component[1].length === 0 && !(name === "version" && value === "4.0")) {
+  if (state.component[0] === "vcard" && state.component[1].length === 0 && !(name2 === "version" && value === "4.0")) {
     state.designSet = design.getDesignSet("vcard3");
   }
   state.component[1].push(result);
@@ -65203,15 +65253,15 @@ parse4._parseParameters = function(line2, start, designSet) {
   let pos = 0;
   let delim = PARAM_NAME_DELIMITER;
   let result = {};
-  let name, lcname;
+  let name2, lcname;
   let value, valuePos = -1;
   let type, multiValue, mvdelim;
   while (pos !== false && (pos = line2.indexOf(delim, pos + 1)) !== -1) {
-    name = line2.slice(lastParam + 1, pos);
-    if (name.length == 0) {
+    name2 = line2.slice(lastParam + 1, pos);
+    if (name2.length == 0) {
       throw new ParserError("Empty parameter name in '" + line2 + "'");
     }
-    lcname = name.toLowerCase();
+    lcname = name2.toLowerCase();
     mvdelim = false;
     multiValue = false;
     if (lcname in designSet.param && designSet.param[lcname].valueType) {
@@ -65819,28 +65869,28 @@ var TimezoneService = {
    *        The name of the timezone. Defaults to the component's TZID if not
    *        passed.
    */
-  register: function(timezone, name) {
+  register: function(timezone, name2) {
     if (zones === null) {
       this.reset();
     }
-    if (typeof timezone === "string" && name instanceof Timezone) {
-      [timezone, name] = [name, timezone];
+    if (typeof timezone === "string" && name2 instanceof Timezone) {
+      [timezone, name2] = [name2, timezone];
     }
-    if (!name) {
+    if (!name2) {
       if (timezone instanceof Timezone) {
-        name = timezone.tzid;
+        name2 = timezone.tzid;
       } else {
         if (timezone.name === "vtimezone") {
           timezone = new Timezone(timezone);
-          name = timezone.tzid;
+          name2 = timezone.tzid;
         }
       }
     }
-    if (!name) {
+    if (!name2) {
       throw new TypeError("Neither a timezone nor a name was passed");
     }
     if (timezone instanceof Timezone) {
-      zones[name] = timezone;
+      zones[name2] = timezone;
     } else {
       throw new TypeError("timezone must be ICAL.Timezone or ICAL.Component");
     }
@@ -65960,11 +66010,11 @@ function clone2(aSrc, aDeep) {
     return arr;
   } else {
     let obj = {};
-    for (let [name, value] of Object.entries(aSrc)) {
+    for (let [name2, value] of Object.entries(aSrc)) {
       if (aDeep) {
-        obj[name] = clone2(value, true);
+        obj[name2] = clone2(value, true);
       } else {
-        obj[name] = value;
+        obj[name2] = value;
       }
     }
     return obj;
@@ -67483,7 +67533,7 @@ var Recur = class _Recur {
       let parts = values[i].split("=");
       let ucname = parts[0].toUpperCase();
       let lcname = parts[0].toLowerCase();
-      let name = fmtIcal ? lcname : ucname;
+      let name2 = fmtIcal ? lcname : ucname;
       let value = parts[1];
       if (ucname in partDesign) {
         let partArr = value.split(",");
@@ -67492,7 +67542,7 @@ var Recur = class _Recur {
           partSet.add(partDesign[ucname](part));
         }
         partArr = [...partSet];
-        dict[name] = partArr.length == 1 ? partArr[0] : partArr;
+        dict[name2] = partArr.length == 1 ? partArr[0] : partArr;
       } else if (ucname in optionDesign) {
         optionDesign[ucname](value, dict, fmtIcal);
       } else {
@@ -68771,8 +68821,8 @@ function stringify(jCal) {
   return result;
 }
 stringify.component = function(component, designSet) {
-  let name = component[0].toUpperCase();
-  let result = "BEGIN:" + name + LINE_ENDING;
+  let name2 = component[0].toUpperCase();
+  let result = "BEGIN:" + name2 + LINE_ENDING;
   let props = component[1];
   let propIdx = 0;
   let propLen = props.length;
@@ -68790,11 +68840,11 @@ stringify.component = function(component, designSet) {
   for (; compIdx < compLen; compIdx++) {
     result += stringify.component(comps[compIdx], designSet) + LINE_ENDING;
   }
-  result += "END:" + name;
+  result += "END:" + name2;
   return result;
 };
 stringify.property = function(property, designSet, noFold) {
-  let name = property[0].toUpperCase();
+  let name2 = property[0].toUpperCase();
   let jsName = property[0];
   let params = property[1];
   if (!designSet) {
@@ -68803,9 +68853,9 @@ stringify.property = function(property, designSet, noFold) {
   let groupName = params.group;
   let line2;
   if (designSet.propertyGroups && groupName) {
-    line2 = groupName.toUpperCase() + "." + name;
+    line2 = groupName.toUpperCase() + "." + name2;
   } else {
-    line2 = name;
+    line2 = name2;
   }
   for (let [paramName, value] of Object.entries(params)) {
     if (designSet.propertyGroups && paramName == "group") {
@@ -69091,9 +69141,9 @@ var Property = class _Property {
    * @param {String}        name   Parameter name (lowercase)
    * @return {Array|String}        Parameter value
    */
-  getParameter(name) {
-    if (name in this.jCal[PROP_INDEX]) {
-      return this.jCal[PROP_INDEX][name];
+  getParameter(name2) {
+    if (name2 in this.jCal[PROP_INDEX]) {
+      return this.jCal[PROP_INDEX][name2];
     } else {
       return void 0;
     }
@@ -69104,8 +69154,8 @@ var Property = class _Property {
    * @param {String}        name   Parameter name (lowercase)
    * @return {String}        Parameter value
    */
-  getFirstParameter(name) {
-    let parameters = this.getParameter(name);
+  getFirstParameter(name2) {
+    let parameters = this.getParameter(name2);
     if (Array.isArray(parameters)) {
       return parameters[0];
     }
@@ -69117,20 +69167,20 @@ var Property = class _Property {
    * @param {String}       name     The parameter name
    * @param {Array|String} value    The parameter value
    */
-  setParameter(name, value) {
-    let lcname = name.toLowerCase();
+  setParameter(name2, value) {
+    let lcname = name2.toLowerCase();
     if (typeof value === "string" && lcname in this._designSet.param && "multiValue" in this._designSet.param[lcname]) {
       value = [value];
     }
-    this.jCal[PROP_INDEX][name] = value;
+    this.jCal[PROP_INDEX][name2] = value;
   }
   /**
    * Removes a parameter
    *
    * @param {String} name     The parameter name
    */
-  removeParameter(name) {
-    delete this.jCal[PROP_INDEX][name];
+  removeParameter(name2) {
+    delete this.jCal[PROP_INDEX][name2];
   }
   /**
    * Get the default type based on this property's name.
@@ -69138,10 +69188,10 @@ var Property = class _Property {
    * @return {String}     The default type for this property
    */
   getDefaultType() {
-    let name = this.jCal[NAME_INDEX$1];
+    let name2 = this.jCal[NAME_INDEX$1];
     let designSet = this._designSet;
-    if (name in designSet.property) {
-      let details = designSet.property[name];
+    if (name2 in designSet.property) {
+      let details = designSet.property[name2];
       if ("defaultType" in details) {
         return details.defaultType;
       }
@@ -69392,13 +69442,13 @@ var Component = class _Component {
    * @param {String=} name        Optional name to filter by
    * @return {?Component}     The found subcomponent
    */
-  getFirstSubcomponent(name) {
-    if (name) {
+  getFirstSubcomponent(name2) {
+    if (name2) {
       let i = 0;
       let comps = this.jCal[COMPONENT_INDEX];
       let len = comps.length;
       for (; i < len; i++) {
-        if (comps[i][NAME_INDEX] === name) {
+        if (comps[i][NAME_INDEX] === name2) {
           let result = this._hydrateComponent(i);
           return result;
         }
@@ -69416,14 +69466,14 @@ var Component = class _Component {
    * @param {String=} name            Optional name to filter by
    * @return {Component[]}       The found sub components
    */
-  getAllSubcomponents(name) {
+  getAllSubcomponents(name2) {
     let jCalLen = this.jCal[COMPONENT_INDEX].length;
     let i = 0;
-    if (name) {
+    if (name2) {
       let comps = this.jCal[COMPONENT_INDEX];
       let result = [];
       for (; i < jCalLen; i++) {
-        if (name === comps[i][NAME_INDEX]) {
+        if (name2 === comps[i][NAME_INDEX]) {
           result.push(
             this._hydrateComponent(i)
           );
@@ -69445,12 +69495,12 @@ var Component = class _Component {
    * @param {String} name     The property name
    * @return {Boolean}        True, when property is found
    */
-  hasProperty(name) {
+  hasProperty(name2) {
     let props = this.jCal[PROPERTY_INDEX];
     let len = props.length;
     let i = 0;
     for (; i < len; i++) {
-      if (props[i][NAME_INDEX] === name) {
+      if (props[i][NAME_INDEX] === name2) {
         return true;
       }
     }
@@ -69462,13 +69512,13 @@ var Component = class _Component {
    * @param {String=} name        Lowercase property name
    * @return {?Property}     The found property
    */
-  getFirstProperty(name) {
-    if (name) {
+  getFirstProperty(name2) {
+    if (name2) {
       let i = 0;
       let props = this.jCal[PROPERTY_INDEX];
       let len = props.length;
       for (; i < len; i++) {
-        if (props[i][NAME_INDEX] === name) {
+        if (props[i][NAME_INDEX] === name2) {
           let result = this._hydrateProperty(i);
           return result;
         }
@@ -69487,8 +69537,8 @@ var Component = class _Component {
    * @return {Binary | Duration | Period |
    * Recur | Time | UtcOffset | Geo | string | null}         The found property value.
    */
-  getFirstPropertyValue(name) {
-    let prop = this.getFirstProperty(name);
+  getFirstPropertyValue(name2) {
+    let prop = this.getFirstProperty(name2);
     if (prop) {
       return prop.getFirstValue();
     }
@@ -69500,14 +69550,14 @@ var Component = class _Component {
    * @param {String=} name        Lowercase property name
    * @return {Property[]}    List of properties
    */
-  getAllProperties(name) {
+  getAllProperties(name2) {
     let jCalLen = this.jCal[PROPERTY_INDEX].length;
     let i = 0;
-    if (name) {
+    if (name2) {
       let props = this.jCal[PROPERTY_INDEX];
       let result = [];
       for (; i < jCalLen; i++) {
-        if (name === props[i][NAME_INDEX]) {
+        if (name2 === props[i][NAME_INDEX]) {
           result.push(
             this._hydrateProperty(i)
           );
@@ -69565,12 +69615,12 @@ var Component = class _Component {
   /**
    * @private
    */
-  _removeAllObjects(jCalIndex, cache2, name) {
+  _removeAllObjects(jCalIndex, cache2, name2) {
     let cached2 = this[cache2];
     let objects = this.jCal[jCalIndex];
     let i = objects.length - 1;
     for (; i >= 0; i--) {
-      if (!name || objects[i][NAME_INDEX] === name) {
+      if (!name2 || objects[i][NAME_INDEX] === name2) {
         this._removeObjectByIndex(jCalIndex, cached2, i);
       }
     }
@@ -69615,8 +69665,8 @@ var Component = class _Component {
    *
    * @param {String=} name            Lowercase component name
    */
-  removeAllSubcomponents(name) {
-    let removed = this._removeAllObjects(COMPONENT_INDEX, "_components", name);
+  removeAllSubcomponents(name2) {
+    let removed = this._removeAllObjects(COMPONENT_INDEX, "_components", name2);
     this._hydratedComponentCount = 0;
     return removed;
   }
@@ -69650,8 +69700,8 @@ var Component = class _Component {
    * @param {String|Number|Object} value        Property value
    * @return {Property}                    The created property
    */
-  addPropertyWithValue(name, value) {
-    let prop = new Property(name);
+  addPropertyWithValue(name2, value) {
+    let prop = new Property(name2);
     prop.setValue(value);
     this.addProperty(prop);
     return prop;
@@ -69665,12 +69715,12 @@ var Component = class _Component {
    * @param {String|Number|Object} value        Property value
    * @return {Property}                    The created property
    */
-  updatePropertyWithValue(name, value) {
-    let prop = this.getFirstProperty(name);
+  updatePropertyWithValue(name2, value) {
+    let prop = this.getFirstProperty(name2);
     if (prop) {
       prop.setValue(value);
     } else {
-      prop = this.addPropertyWithValue(name, value);
+      prop = this.addPropertyWithValue(name2, value);
     }
     return prop;
   }
@@ -69695,8 +69745,8 @@ var Component = class _Component {
    * @param {String=} name        Lowercase property name
    * @return {Boolean}            True, when deleted
    */
-  removeAllProperties(name) {
-    let removed = this._removeAllObjects(PROPERTY_INDEX, "_properties", name);
+  removeAllProperties(name2) {
+    let removed = this._removeAllObjects(PROPERTY_INDEX, "_properties", name2);
     this._hydratedPropertyCount = 0;
     return removed;
   }
@@ -70497,11 +70547,11 @@ var Event2 = class _Event {
     }
     prop.setValue(time5);
   }
-  _setProp(name, value) {
-    this.component.updatePropertyWithValue(name, value);
+  _setProp(name2, value) {
+    this.component.updatePropertyWithValue(name2, value);
   }
-  _firstProp(name) {
-    return this.component.getFirstPropertyValue(name);
+  _firstProp(name2) {
+    return this.component.getFirstPropertyValue(name2);
   }
   /**
    * The string representation of this event.
@@ -70852,11 +70902,69 @@ calendarApi.post("/events/note", async (c) => {
   if (!isDate(date6)) return c.json({ error: "Bad date" }, 400);
   const startTime = body.allDay ? null : clockIn(new Date(body.start));
   const endTime = body.allDay ? null : clockIn(new Date(body.end));
-  const same = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, date6), eq(notes.title, body.title)));
-  const existing = same.find((n) => (n.startTime?.slice(0, 5) ?? null) === startTime);
+  const same2 = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, date6), eq(notes.title, body.title)));
+  const existing = same2.find((n) => (n.startTime?.slice(0, 5) ?? null) === startTime);
   if (existing) return c.json({ id: existing.id });
   const [row] = await db.insert(notes).values({ kind: "meeting", title: body.title, date: date6, startTime, endTime, body: "" }).returning();
   return c.json({ id: row.id }, 201);
+});
+
+// server/api/areas.ts
+var areasApi = new Hono3();
+var color2 = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var icon = external_exports.string().regex(/^[a-zA-Z]{1,30}$/);
+var name = external_exports.string().trim().min(1).max(40).refine((s) => /[a-z0-9]/i.test(s), "Give the area a name with a letter or number in it");
+var same = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLowerCase().replace(/[^a-z0-9]/g, "");
+areasApi.get("/areas", async (c) => {
+  const list = await listAreas();
+  const open2 = await db.select({ area: tasks.area, n: sql`count(*)::int` }).from(tasks).where(and(isNull(tasks.parentId), inArray(tasks.status, ["open", "waiting"]))).groupBy(tasks.area);
+  const noteCounts = await db.select({ area: notes.area, n: sql`count(*)::int` }).from(notes).where(eq(notes.kind, "note")).groupBy(notes.area);
+  return c.json(
+    list.map((a) => ({
+      ...a,
+      open: open2.find((r) => r.area === a.id)?.n ?? 0,
+      notes: noteCounts.find((r) => r.area === a.id)?.n ?? 0
+    }))
+  );
+});
+areasApi.post("/areas", async (c) => {
+  const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional(), numbered: external_exports.boolean().optional() }).parse(await c.req.json());
+  const list = await listAreas();
+  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now` }, 400);
+  if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
+  const id = slugFor(body.name, new Set(list.map((a) => a.id)));
+  const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", numbered: body.numbered ?? false, sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
+  return c.json(row, 201);
+});
+areasApi.patch("/areas/:id", async (c) => {
+  const body = external_exports.object({ name: name.optional(), icon: icon.optional(), color: color2.optional(), numbered: external_exports.boolean().optional() }).parse(await c.req.json());
+  const cur = await requireArea(c.req.param("id"));
+  if (body.name) {
+    const clash = (await listAreas()).find((a) => a.id !== cur.id && same(a.name, body.name));
+    if (clash) return c.json({ error: `There's already an area called ${body.name}` }, 400);
+  }
+  const [row] = await db.update(areas).set({ ...body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(areas.id, cur.id)).returning();
+  if (body.numbered && !cur.numbered) {
+    const today = clientDate(c.req.query("date"));
+    const unnumbered = await db.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.area, cur.id), isNull(tasks.parentId), isNull(tasks.number), inArray(tasks.status, ["open", "waiting", "someday"])));
+    for (const t of unnumbered) await db.update(tasks).set({ number: await nextTaskNumber(db, today) }).where(eq(tasks.id, t.id));
+  }
+  return c.json(row);
+});
+areasApi.put("/areas/order", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string()).max(AREA_CAP) }).parse(await c.req.json());
+  for (const [i, id] of ids.entries()) await db.update(areas).set({ sort: i }).where(eq(areas.id, id));
+  return c.json({ ok: true });
+});
+areasApi.delete("/areas/:id", async (c) => {
+  const cur = await requireArea(c.req.param("id"));
+  const moveTo = c.req.query("moveTo") || null;
+  if (moveTo === cur.id) return c.json({ error: "Pick a different area to move things to" }, 400);
+  if (moveTo) await requireArea(moveTo);
+  await db.update(tasks).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.area, cur.id));
+  await db.update(notes).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.area, cur.id));
+  await db.delete(areas).where(eq(areas.id, cur.id));
+  return c.json({ ok: true, movedTo: moveTo });
 });
 
 // server/index.ts
@@ -70903,6 +71011,7 @@ app.use("/api/*", requireAuth);
 app.route("/api", items);
 app.route("/api", notesApi);
 app.route("/api", calendarApi);
+app.route("/api", areasApi);
 app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
@@ -70930,6 +71039,7 @@ server.get("/", (c) => c.html('<!doctype html><meta http-equiv="refresh" content
 server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await seed();
+await adoptOldAreaIcons();
 await numberWorkTasks(db);
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
