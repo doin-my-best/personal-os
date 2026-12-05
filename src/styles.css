@@ -1100,12 +1100,88 @@ button.chip.num {
   height: 1.5px;
   background: var(--accent);
 }
-.up-next {
-  display: block;
+/* Phone schedule: the next event, then the rest of the day */
+.up-next-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   padding: 14px 16px;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--line);
+}
+.up-next {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+}
+.up-next-title {
+  font-size: 17px;
+  font-weight: 500;
+}
+.up-next-link {
+  margin-top: 2px;
+  color: var(--accent-ink);
+  font-weight: 500;
+}
+.up-next-card .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.later {
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+}
+.later button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+}
+.later-time {
+  flex: none;
+  width: 64px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.later-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.allday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.event-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  background: var(--work-bg);
+  color: var(--work-ink);
+}
+.event-chip.cal,
+.event.cal {
+  background: color-mix(in srgb, var(--ev) 16%, var(--surface));
+  color: var(--text);
+}
+.event.cal {
+  border-left: 3px solid var(--ev);
+  border-radius: 4px 7px 7px 4px;
+}
+.event.cal .t {
+  color: var(--text-2);
 }
 
 /* ---------- overlays ---------- */
@@ -1628,6 +1704,30 @@ button.chip.num {
 .weather-hl {
   margin-left: 4px;
   color: var(--text-3);
+}
+.cal-swatch {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.plain-input {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  outline: none;
+}
+.cal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.swatch.sm {
+  width: 24px;
+  height: 24px;
 }
 .location-picker {
   display: flex;

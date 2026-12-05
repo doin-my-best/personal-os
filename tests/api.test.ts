@@ -280,3 +280,35 @@ test('weather settings: unit and location', async () => {
   await call('PATCH', '/api/settings', { weatherUnit: 'F', weatherLocation: null });
   assert.equal((await call('GET', '/api/settings')).data.weatherLocation, null);
 });
+
+test('calendars: links are checked, kept private, and feed the day', async () => {
+  const ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:a@test\nSUMMARY:Bid review\nDTSTART:20261207T183000Z\nDTEND:20261207T193000Z\nEND:VEVENT\nEND:VCALENDAR\n';
+  const real = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL) =>
+    String(url).includes('broken') ? new Response('nope', { status: 404 }) : new Response(ics, { status: 200 })) as typeof fetch;
+  try {
+    assert.equal((await call('POST', '/api/calendars', { name: 'Work', url: 'http://example.com/a.ics', color: '#3E5FCB' })).status, 400);
+    assert.equal((await call('POST', '/api/calendars', { name: 'Work', url: 'https://calendar.google.com/broken/basic.ics', color: '#3E5FCB' })).status, 400);
+    const secret = 'https://calendar.google.com/calendar/ical/abc%40group.calendar.google.com/private-0123456789abcdef/basic.ics';
+    const made = await call('POST', '/api/calendars', { name: 'Exchange', url: secret.replace('https://', 'webcal://'), color: '#3E5FCB' });
+    assert.equal(made.status, 201);
+    const listed = (await call('GET', '/api/calendars')).data;
+    assert.equal(listed.length, 1);
+    assert.ok(!JSON.stringify(listed).includes('private-0123456789abcdef'), 'the secret link never comes back');
+    const day = (await call('GET', '/api/events?date=2026-12-07')).data;
+    assert.equal(day.connected, 1);
+    assert.deepEqual(day.events.map((e: any) => [e.title, e.calendar, e.color]), [['Bid review', 'Exchange', '#3E5FCB']]);
+    // Tapping the event makes its meeting note once, then reopens it.
+    const ev = day.events[0];
+    const first = await call('POST', '/api/events/note', { title: ev.title, start: ev.start, end: ev.end, allDay: false });
+    const again = await call('POST', '/api/events/note', { title: ev.title, start: ev.start, end: ev.end, allDay: false });
+    assert.equal(first.status, 201);
+    assert.equal(again.data.id, first.data.id);
+    const note = (await call('GET', `/api/notes/${first.data.id}`)).data.note;
+    assert.deepEqual([note.kind, note.date, note.startTime?.slice(0, 5), note.endTime?.slice(0, 5)], ['meeting', '2026-12-07', '13:30', '14:30']);
+    await call('DELETE', `/api/calendars/${made.data.id}`);
+    assert.equal((await call('GET', '/api/calendars')).data.length, 0);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

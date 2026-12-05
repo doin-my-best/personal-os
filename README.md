@@ -12,7 +12,8 @@ Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm 
 - **Notes**: notes, meeting notes (date, time, people, linked task), and daily notes, written as Workflowy-style outlines: every line is a bullet; Tab and Shift+Tab indent and outdent a bullet with everything under it; ⌥⇧↑/↓ (or ⌘⇧↑/↓) move it; ⌘↑/⌘↓ or the arrow beside a bullet collapse and expand it (remembered on every device); ⌘Enter marks it done; `[ ]` makes a to-do. Bold, italics, links, and `[[links]]` format as you type, and `[[` suggests tasks, people, and notes. Notes are stored as markdown nested lists. Daily notes start from a template set in Settings (sections are bold top-level bullets) and have previous/next day arrows.
 - **People**: work and personal; meetings and mentions; gift ideas per person.
 - **Hobbies**: Watch, Read, Listen, Play, Games (and any list you add). Groceries live under Home.
-- **Settings**: accent color, light/dark, Today sections, the daily note template, weather unit and location, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
+- **Calendars**: Google calendars connected by their secret iCal links (Settings → Calendars) show on Today: an hour-by-hour timeline on desktop, and on a phone the next event plus the rest of the day. Repeats, moved occurrences, and time zones are handled; tapping an event opens or starts its meeting note. Read-only, refreshed every 10 minutes.
+- **Settings**: accent color, light/dark, calendars, Today sections, the daily note template, weather unit and location, habits, the iPhone capture shortcut, the markdown copy, and passkeys.
 
 ### Adding things
 

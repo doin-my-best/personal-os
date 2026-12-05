@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
+import { Fragment, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { type Habit, type TodayData, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
+import { Schedule, UpNext } from '../components/Schedule';
 import { conditions, fetchWeather } from '../lib/weather';
 import { type Settings, type TodayModule, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
@@ -29,7 +30,7 @@ export function TodayPage() {
     if (!data) return null;
     switch (id) {
       case 'schedule':
-        return mobile ? <UpNext meetings={data.meetings} /> : <Schedule meetings={data.meetings} date={d} />;
+        return mobile ? <UpNext meetings={data.meetings} date={d} /> : <Schedule meetings={data.meetings} date={d} />;
       case 'tasks':
         return (
           <section className="section panel">
@@ -190,100 +191,3 @@ function Habits({ habits, date }: { habits: Habit[]; date: string }) {
   );
 }
 
-const toMin = (t: string | null) => {
-  if (!t) return null;
-  const [h, m] = t.split(':').map(Number);
-  return h * 60 + m;
-};
-
-function useNow() {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 60_000);
-    return () => window.clearInterval(id);
-  }, []);
-  return now;
-}
-
-function Schedule({ meetings, date }: { meetings: Meeting[]; date: string }) {
-  const nav = useNavigate();
-  const now = useNow();
-  const PX = 56;
-  const starts = meetings.map((m) => toMin(m.startTime)).filter((x): x is number => x !== null);
-  const ends = meetings.map((m) => toMin(m.endTime) ?? (toMin(m.startTime) ?? 0) + 30);
-  const first = Math.min(8, ...starts.map((s) => Math.floor(s / 60)));
-  const last = Math.max(18, ...ends.map((e) => Math.ceil(e / 60)));
-  const hours = Array.from({ length: last - first }, (_, i) => first + i);
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const untimed = meetings.filter((m) => !m.startTime);
-
-  return (
-    <section className="section">
-      <h2 className="h2" style={{ marginBottom: 14 }}>
-        Schedule
-        <span className="grow" />
-        <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&date=${date}`)}>
-          <Icon name="plus" size={14} /> Meeting
-        </button>
-      </h2>
-      {untimed.map((m) => (
-        <button key={m.id} className="event" style={{ position: 'static', marginBottom: 6, width: '100%' }} onClick={() => nav(`/notes/${m.id}`)}>
-          <b>{m.title || 'Meeting'}</b>
-        </button>
-      ))}
-      <div className="timeline" style={{ height: hours.length * PX }}>
-        {hours.map((h) => (
-          <div className="hour" key={h}>
-            <span>{h === 12 ? '12 PM' : h > 12 ? `${h - 12} PM` : `${h} AM`}</span>
-            <i />
-          </div>
-        ))}
-        {meetings
-          .filter((m) => m.startTime)
-          .map((m) => {
-            const s = toMin(m.startTime)!;
-            const e = toMin(m.endTime) ?? s + 30;
-            const top = ((s - first * 60) / 60) * PX + 1;
-            const height = Math.max(24, ((e - s) / 60) * PX - 2);
-            return (
-              <button key={m.id} className="event" style={{ top, height }} onClick={() => nav(`/notes/${m.id}`)}>
-                <b>{m.title || 'Meeting'}</b> <span className="t">{formatTime(m.startTime)}</span>
-                {height > 40 && m.people.length > 0 && (
-                  <>
-                    <br />
-                    <span className="t">{m.people.map((p) => p.name).join(', ')}</span>
-                  </>
-                )}
-              </button>
-            );
-          })}
-        {date === today() && nowMin >= first * 60 && nowMin <= last * 60 && (
-          <div className="now-line" style={{ top: ((nowMin - first * 60) / 60) * PX - 4 }} aria-hidden="true" />
-        )}
-      </div>
-    </section>
-  );
-}
-
-function UpNext({ meetings }: { meetings: Meeting[] }) {
-  const nav = useNavigate();
-  const now = useNow();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const upcoming = meetings.filter((m) => (toMin(m.endTime) ?? (toMin(m.startTime) ?? 0) + 30) > nowMin);
-  const next = upcoming[0];
-  if (!next) return null;
-  return (
-    <Link to={`/notes/${next.id}`} className="up-next">
-      <span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--work)' }} />
-        {toMin(next.startTime)! <= nowMin ? 'Now' : 'Up next'} · {formatTimeFull(next.startTime)}
-        {next.endTime ? ` to ${formatTimeFull(next.endTime)}` : ''}
-      </span>
-      <span style={{ display: 'block', marginTop: 4, fontSize: 17, fontWeight: 500 }}>{next.title || 'Meeting'}</span>
-      <span className="small" style={{ display: 'block', marginTop: 6, color: 'var(--accent-ink)', fontWeight: 500 }}>
-        Open meeting note
-        {upcoming.length > 1 ? ` · ${upcoming.length - 1} more today` : ''}
-      </span>
-    </Link>
-  );
-}

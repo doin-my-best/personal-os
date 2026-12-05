@@ -12,6 +12,7 @@ import { habits, lists } from './db/schema.js';
 import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
+import { calendarApi } from './api/calendar.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
 import { numberWorkTasks } from './lib/numbering.js';
 import { getSetting, setSetting } from './lib/settings.js';
@@ -64,6 +65,7 @@ app.route('/api', misc);
 app.use('/api/*', requireAuth);
 app.route('/api', items);
 app.route('/api', notesApi);
+app.route('/api', calendarApi);
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
