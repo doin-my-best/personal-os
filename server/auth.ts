@@ -18,13 +18,28 @@ const SESSION_DAYS = 180;
 
 const devBypass = () => process.env.DEV_AUTH_BYPASS === '1' && process.env.NODE_ENV !== 'production';
 
+/**
+ * Public addresses that may front the app. The Cloudflare Worker for doinmybest.com/os sends its
+ * address in X-App-Host; only hosts listed here are believed. Passkeys belong to the address they
+ * were made on, so this decides which passkeys a sign-in uses.
+ */
+const PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? 'doinmybest.com')
+  .split(',')
+  .map((h) => h.trim().toLowerCase())
+  .filter(Boolean);
+
 function rp(c: Context) {
   const url = new URL(c.req.url);
-  const proto = c.req.header('x-forwarded-proto')?.split(',')[0]?.trim() || url.protocol.replace(':', '');
-  const host = c.req.header('x-forwarded-host') || c.req.header('host') || url.host;
+  const appHost = c.req.header('x-app-host')?.trim().toLowerCase();
+  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
+  const proto = fronted ? 'https' : c.req.header('x-forwarded-proto')?.split(',')[0]?.trim() || url.protocol.replace(':', '');
+  const host = fronted || c.req.header('x-forwarded-host') || c.req.header('host') || url.host;
   const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
   return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith('https:') };
 }
+
+/** The sign-in routes' path, with the /os prefix when the request came in under it. */
+const authPath = (c: Context) => (c.req.path.startsWith('/os/') ? '/os/api/auth' : '/api/auth');
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 
@@ -41,13 +56,13 @@ async function storeChallenge(c: Context, challenge: string) {
   const id = randomBytes(16).toString('base64url');
   await db.delete(challenges).where(lt(challenges.expiresAt, new Date()));
   await db.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 60_000) });
-  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: 'Strict', secure: rp(c).secure, path: '/api/auth', maxAge: 300 });
+  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: 'Strict', secure: rp(c).secure, path: authPath(c), maxAge: 300 });
 }
 
 async function takeChallenge(c: Context): Promise<string | null> {
   const id = getCookie(c, CHALLENGE_COOKIE);
   if (!id) return null;
-  deleteCookie(c, CHALLENGE_COOKIE, { path: '/api/auth' });
+  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
   const [row] = await db.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, new Date())));
   await db.delete(challenges).where(eq(challenges.id, id));
   return row?.challenge ?? null;

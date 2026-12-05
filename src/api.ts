@@ -122,9 +122,12 @@ export function formatTimeFull(t: string | null) {
 
 /* ---------- fetch ---------- */
 
+/** Where the app lives, without the trailing slash ("/os"). */
+export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
   const sep = path.includes('?') ? '&' : '?';
-  const url = path.startsWith('/api/auth') ? path : `${path}${sep}date=${today()}`;
+  const url = BASE + (path.startsWith('/api/auth') ? path : `${path}${sep}date=${today()}`);
   const res = await fetch(url, {
     method: opts.method ?? 'GET',
     credentials: 'same-origin',

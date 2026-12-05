@@ -1,4 +1,4 @@
-# Personal OS
+# Doin’ My Best
 
 Steven's calendar, tasks, notes, habits, hobbies, and (soon) money, in one calm web app that installs to the iPhone home screen.
 
@@ -69,3 +69,15 @@ Schema changes: edit `server/db/schema.ts`, then `npm run db:generate`. Migratio
 ## Coming next
 
 Phase 2: Monday (your Deliverables, read-only) and Google calendars (Personal, Family, Exchange). Phase 3: money via SimpleFIN. Phase 4: polish, notifications.
+
+## Address: doinmybest.com/os
+
+The app is built to live under `/os` (`vite.config.ts` sets the base; the server mounts everything at `/os`, and other paths redirect there). On Replit it's at `https://outlying-remarkable-hertz.replit.app/os/`; the public address is `https://doinmybest.com/os/`, through the Cloudflare Worker in `cloudflare/worker.js`:
+
+1. In Cloudflare, doinmybest.com → DNS: an AAAA record, name `@`, address `100::`, proxied (until something else lives at the root).
+2. Workers & Pages → create a Worker, paste `cloudflare/worker.js`, deploy.
+3. The Worker's Settings → Domains & Routes → add the route `doinmybest.com/os*`.
+
+Passkeys belong to the address they were made on. The server believes the Worker's `X-App-Host` only for hosts in `PUBLIC_HOSTS` (default `doinmybest.com`). The first sign-in at a new address uses **Use setup code** to make a passkey there.
+
+The old root service worker (`/sw.js`) is answered with one that clears its caches and unregisters, so a pre-`/os` home-screen install moves over by itself.

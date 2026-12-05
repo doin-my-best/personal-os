@@ -154,12 +154,14 @@ p {
   padding: 0 10px 20px;
   font-weight: 600;
 }
+/* The brand mark matches the app icon: white on semi-black. */
 .mark {
+  --mark-bg: #1c1c1e;
   width: 28px;
   height: 28px;
   border-radius: 8px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--mark-bg);
+  color: #fff;
   display: grid;
   place-items: center;
   font-size: 12px;

@@ -2,14 +2,14 @@ import DOMPurify from 'dompurify';
 import { marked } from 'marked';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../api';
+import { BASE, api } from '../api';
 
 marked.setOptions({ gfm: true, breaks: true });
 
 function withWikilinks(md: string) {
   return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => {
     const t = target.trim();
-    return `<a class="wikilink" href="/go/${encodeURIComponent(t)}">${(label ?? t).replace(/</g, '&lt;')}</a>`;
+    return `<a class="wikilink" href="${BASE}/go/${encodeURIComponent(t)}">${(label ?? t).replace(/</g, '&lt;')}</a>`;
   });
 }
 
@@ -62,7 +62,8 @@ export function MarkdownView({ body, inline, onToggle }: { body: string; inline?
         if (href.startsWith('/')) {
           e.preventDefault();
           e.stopPropagation();
-          nav(href);
+          // In-app links carry the /os prefix; the router adds it back itself.
+          nav(href.startsWith(`${BASE}/`) ? href.slice(BASE.length) : href);
         } else {
           a.setAttribute('target', '_blank');
           a.setAttribute('rel', 'noreferrer');

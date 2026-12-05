@@ -54,7 +54,8 @@ app.route('/api/auth', auth);
 app.use('/api/*', async (c, next) => {
   await next();
   const m = c.req.method;
-  if (m !== 'GET' && c.res.status < 300 && !c.req.path.startsWith('/api/auth') && !c.req.path.startsWith('/api/vault') && !c.req.path.startsWith('/api/folds')) {
+  const p = c.req.path.replace(/^\/os(?=\/)/, '');
+  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds')) {
     void markDirty();
   }
 });
@@ -67,7 +68,7 @@ app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
 if (existsSync(dist)) {
-  app.use('/*', serveStatic({ root: './dist' }));
+  app.use('/*', serveStatic({ root: './dist', rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, '') }));
   const indexFile = path.join(dist, 'index.html');
   let cached = process.env.NODE_ENV === 'production' ? readFileSync(indexFile, 'utf8') : null;
   app.get('*', (c) => {
@@ -76,11 +77,33 @@ if (existsSync(dist)) {
   });
 }
 
+/**
+ * The app lives under /os (doinmybest.com/os, through a Cloudflare Worker, and /os on the Replit
+ * address). Everything else redirects there. The old service worker at /sw.js is replaced by one
+ * that clears its caches and removes itself, so an old home-screen install moves to /os cleanly.
+ */
+export const server = new Hono();
+server.route('/os', app);
+server.get('/sw.js', (c) => {
+  c.header('Content-Type', 'application/javascript');
+  c.header('Cache-Control', 'no-cache');
+  return c.body(`self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) await caches.delete(k);
+  await self.registration.unregister();
+  for (const w of await self.clients.matchAll({ type: 'window' })) w.navigate('/os/');
+})()));`);
+});
+// A 200 page (not a bare redirect) at the root, so platform health checks stay happy.
+server.get('/', (c) => c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>'));
+server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
+server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
+
 await seed();
 await numberWorkTasks(db);
 
 if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));
-  serve({ fetch: app.fetch, port, hostname: '0.0.0.0' }, () => console.log(`Personal OS listening on :${port}`));
+  serve({ fetch: server.fetch, port, hostname: '0.0.0.0' }, () => console.log(`Doin’ My Best listening on :${port}/os`));
   startVaultSchedule();
 }

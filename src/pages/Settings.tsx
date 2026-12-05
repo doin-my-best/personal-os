@@ -1,6 +1,6 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
-import { AREAS, AREA_LABEL, type Habit, api, useAct, useApi } from '../api';
+import { AREAS, AREA_LABEL, BASE, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
@@ -23,7 +23,7 @@ export function SettingsPage() {
   const [syncing, setSyncing] = useState(false);
   if (!data) return null;
   const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
-  const endpoint = `${location.origin}/api/capture`;
+  const endpoint = `${location.origin}${BASE}/api/capture`;
 
   return (
     <div className="page narrow">
@@ -260,7 +260,7 @@ export function SettingsPage() {
             className="btn ghost"
             onClick={async () => {
               await api('/api/auth/logout', { method: 'POST' });
-              location.href = '/';
+              location.href = `${BASE}/`;
             }}
           >
             Sign out

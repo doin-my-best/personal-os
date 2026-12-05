@@ -35274,7 +35274,7 @@ var createUpgradeRequest = (request) => {
   return new Request(url2, { headers });
 };
 var setupWebSocket = (options) => {
-  const { server, fetchCallback, wss } = options;
+  const { server: server2, fetchCallback, wss } = options;
   const waiterMap = /* @__PURE__ */ new Map();
   wss.on("connection", (ws, request) => {
     const waiter = waiterMap.get(request);
@@ -35299,12 +35299,12 @@ var setupWebSocket = (options) => {
       });
     });
   };
-  server.on("upgrade", async (request, socket, head) => {
+  server2.on("upgrade", async (request, socket, head) => {
     const ignoreSocketError = () => {
     };
     socket.on("error", ignoreSocketError);
     if (request.headers.upgrade?.toLowerCase() !== "websocket") {
-      if (server.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, 400);
+      if (server2.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, 400);
       return;
     }
     const reclaimWaiterOnClose = () => rejectWaiter(request);
@@ -35324,7 +35324,7 @@ var setupWebSocket = (options) => {
         responseHeaders = response.headers;
       }
     } catch (error62) {
-      if (server.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, error62 instanceof RequestError ? 400 : 500);
+      if (server2.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, error62 instanceof RequestError ? 400 : 500);
       return;
     }
     if (socket.destroyed) {
@@ -35334,7 +35334,7 @@ var setupWebSocket = (options) => {
     const waiter = waiterMap.get(request);
     if (!waiter || waiter.connectionSymbol !== env[CONNECTION_SYMBOL_KEY]) {
       rejectWaiter(request);
-      if (server.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, status2, responseHeaders);
+      if (server2.listenerCount("upgrade") === 1) rejectUpgradeRequest(socket, status2, responseHeaders);
       return;
     }
     const addResponseHeaders = (headers) => {
@@ -35351,7 +35351,7 @@ var setupWebSocket = (options) => {
       wss.off("headers", addResponseHeaders);
     }
   });
-  server.on("close", () => {
+  server2.on("close", () => {
     wss.close();
   });
 };
@@ -35434,24 +35434,24 @@ var createAdaptorServer = (options) => {
     overrideGlobalObjects: options.overrideGlobalObjects,
     autoCleanupIncoming: options.autoCleanupIncoming
   });
-  const server = (options.createServer || createServer)(options.serverOptions || {}, requestListener);
+  const server2 = (options.createServer || createServer)(options.serverOptions || {}, requestListener);
   if (options.websocket && options.websocket.server) {
     if (options.websocket.server.options.noServer !== true) throw new Error("WebSocket server must be created with { noServer: true } option");
     setupWebSocket({
-      server,
+      server: server2,
       fetchCallback,
       wss: options.websocket.server
     });
   }
-  return server;
+  return server2;
 };
 var serve = (options, listeningListener) => {
-  const server = createAdaptorServer(options);
-  server.listen(options?.port ?? 3e3, options.hostname, () => {
-    const serverInfo = server.address();
+  const server2 = createAdaptorServer(options);
+  server2.listen(options?.port ?? 3e3, options.hostname, () => {
+    const serverInfo = server2.address();
     listeningListener && listeningListener(serverInfo);
   });
-  return server;
+  return server2;
 };
 
 // node_modules/@hono/node-server/dist/utils/stream.mjs
@@ -59760,28 +59760,28 @@ var MDSCache = class {
    * Set the MDS server's nextUpdate
    */
   setMDSServerNextUpdate(url2, newNextUpdate) {
-    const server = this.serverCache.get(url2);
-    if (!server) {
+    const server2 = this.serverCache.get(url2);
+    if (!server2) {
       throw new SimpleWebAuthnError({
         message: `No MDS server has been registered for "${url2}". Register it with registerMDSServer() first`,
         code: "BAD_ARGUMENT"
       });
     }
-    server.nextUpdate = newNextUpdate;
-    this.serverCache.set(url2, server);
+    server2.nextUpdate = newNextUpdate;
+    this.serverCache.set(url2, server2);
   }
   /**
    * Retrieve the version number of the MDS server's latest known data
    */
   getMDSServerDataVersion(url2) {
-    const server = this.serverCache.get(url2);
-    if (!server) {
+    const server2 = this.serverCache.get(url2);
+    if (!server2) {
       throw new SimpleWebAuthnError({
         message: `No MDS server has been registered for "${url2}". Register it with registerMDSServer() first`,
         code: "BAD_ARGUMENT"
       });
     }
-    return server.no;
+    return server2.no;
   }
   /**
    * Return a list of MDS server URLs with nextUpdates earlier than the provided date
@@ -61854,13 +61854,17 @@ var SESSION_COOKIE = "pos_session";
 var CHALLENGE_COOKIE = "pos_chal";
 var SESSION_DAYS = 180;
 var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
+var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 function rp(c) {
   const url2 = new URL(c.req.url);
-  const proto = c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
-  const host = c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
+  const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
+  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
+  const proto = fronted ? "https" : c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
+  const host = fronted || c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
   const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
   return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith("https:") };
 }
+var authPath = (c) => c.req.path.startsWith("/os/") ? "/os/api/auth" : "/api/auth";
 var hash2 = (s) => createHash("sha256").update(s).digest("hex");
 async function userId() {
   let id = await getSetting("ownerId", null);
@@ -61874,12 +61878,12 @@ async function storeChallenge(c, challenge) {
   const id = randomBytes2(16).toString("base64url");
   await db.delete(challenges).where(lt(challenges.expiresAt, /* @__PURE__ */ new Date()));
   await db.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 6e4) });
-  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: "/api/auth", maxAge: 300 });
+  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: authPath(c), maxAge: 300 });
 }
 async function takeChallenge(c) {
   const id = getCookie(c, CHALLENGE_COOKIE);
   if (!id) return null;
-  deleteCookie(c, CHALLENGE_COOKIE, { path: "/api/auth" });
+  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
   const [row] = await db.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, /* @__PURE__ */ new Date())));
   await db.delete(challenges).where(eq(challenges.id, id));
   return row?.challenge ?? null;
@@ -63245,7 +63249,8 @@ app.route("/api/auth", auth);
 app.use("/api/*", async (c, next) => {
   await next();
   const m = c.req.method;
-  if (m !== "GET" && c.res.status < 300 && !c.req.path.startsWith("/api/auth") && !c.req.path.startsWith("/api/vault") && !c.req.path.startsWith("/api/folds")) {
+  const p = c.req.path.replace(/^\/os(?=\/)/, "");
+  if (m !== "GET" && c.res.status < 300 && !p.startsWith("/api/auth") && !p.startsWith("/api/vault") && !p.startsWith("/api/folds")) {
     void markDirty();
   }
 });
@@ -63256,7 +63261,7 @@ app.route("/api", notesApi);
 app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
-  app.use("/*", serveStatic({ root: "./dist" }));
+  app.use("/*", serveStatic({ root: "./dist", rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, "") }));
   const indexFile = path2.join(dist, "index.html");
   let cached2 = process.env.NODE_ENV === "production" ? readFileSync(indexFile, "utf8") : null;
   app.get("*", (c) => {
@@ -63264,13 +63269,29 @@ if (existsSync2(dist)) {
     return c.html(cached2 ?? readFileSync(indexFile, "utf8"));
   });
 }
+var server = new Hono3();
+server.route("/os", app);
+server.get("/sw.js", (c) => {
+  c.header("Content-Type", "application/javascript");
+  c.header("Cache-Control", "no-cache");
+  return c.body(`self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) await caches.delete(k);
+  await self.registration.unregister();
+  for (const w of await self.clients.matchAll({ type: 'window' })) w.navigate('/os/');
+})()));`);
+});
+server.get("/", (c) => c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>'));
+server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
+server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await seed();
 await numberWorkTasks(db);
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
-  serve({ fetch: app.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Personal OS listening on :${port}`));
+  serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));
   startVaultSchedule();
 }
 export {
-  app
+  app,
+  server
 };

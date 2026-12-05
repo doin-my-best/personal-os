@@ -2,6 +2,7 @@ import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 import { useState } from 'react';
 import { api } from '../api';
 import { Icon } from '../components/Icon';
+import { BrandMark } from '../components/BrandMark';
 
 export function LoginPage({ registered, onDone }: { registered: boolean; onDone: () => void }) {
   const [code, setCode] = useState('');
@@ -40,11 +41,11 @@ export function LoginPage({ registered, onDone }: { registered: boolean; onDone:
   return (
     <div className="login">
       <div className="login-card">
-        <span className="mark" style={{ width: 52, height: 52, borderRadius: 14 }}>
-          <Icon name="today" size={26} stroke={1.75} />
+        <span className="mark" style={{ width: 56, height: 56, borderRadius: 14 }}>
+          <BrandMark size={36} />
         </span>
         <h1 className="title" style={{ fontSize: 26 }}>
-          Personal OS
+          Doin’ My Best
         </h1>
         {!useCode ? (
           <>

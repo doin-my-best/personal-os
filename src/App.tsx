@@ -5,6 +5,7 @@ import { type Item, type TaskItem, api, today, useApi } from './api';
 import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
+import { BrandMark } from './components/BrandMark';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
@@ -124,9 +125,9 @@ function Shell() {
         <nav className="sidebar" aria-label="Main">
           <div className="brand">
             <span className="mark">
-              <Icon name="today" size={16} />
+              <BrandMark size={18} />
             </span>
-            <span className="brand-name">Personal OS</span>
+            <span className="brand-name">Doin’ My Best</span>
           </div>
           <button className="new-btn" onClick={() => openCapture('task')}>
             <Icon name="plus" size={16} stroke={2} />
