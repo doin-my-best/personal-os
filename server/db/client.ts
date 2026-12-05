@@ -1,4 +1,3 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './schema.js';
@@ -8,8 +7,8 @@ export type DB = NodePgDatabase<typeof schema>;
 const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
 
 /**
- * Postgres when DATABASE_URL is set (Replit), otherwise an embedded Postgres (PGlite)
- * stored in .data/ so the app runs locally with no setup. PGLITE_MEMORY=1 keeps it in memory (tests).
+ * Postgres when DATABASE_URL is set (Replit), otherwise an embedded Postgres (PGlite) for local work.
+ * The local module is loaded by a runtime path so the production bundle never pulls it in.
  */
 async function connect(): Promise<DB> {
   const url = process.env.DATABASE_URL;
@@ -22,18 +21,9 @@ async function connect(): Promise<DB> {
     await migrate(db, { migrationsFolder });
     return db;
   }
-  const { PGlite } = await import('@electric-sql/pglite');
-  const { drizzle } = await import('drizzle-orm/pglite');
-  const { migrate } = await import('drizzle-orm/pglite/migrator');
-  let dataDir: string | undefined;
-  if (process.env.PGLITE_MEMORY !== '1') {
-    dataDir = path.resolve(process.cwd(), '.data/pglite');
-    mkdirSync(dataDir, { recursive: true });
-  }
-  const client = new PGlite(dataDir);
-  const db = drizzle({ client, schema });
-  await migrate(db, { migrationsFolder });
-  return db as unknown as DB;
+  const localModule = './local.js';
+  const { connectLocal } = (await import(localModule)) as typeof import('./local.js');
+  return (await connectLocal(migrationsFolder)) as unknown as DB;
 }
 
 export const db: DB = await connect();
