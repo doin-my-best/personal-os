@@ -20,7 +20,7 @@ import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
-import { MarkdownEditor } from './Markdown';
+import { MarkdownEditor } from './LiveEditor';
 
 export const REPEATS: [string, string][] = [
   ['', 'Doesn’t repeat'],

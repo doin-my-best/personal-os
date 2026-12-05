@@ -62098,6 +62098,48 @@ async function numberWorkTasks(db2) {
   }
 }
 
+// server/lib/daily.ts
+var DEFAULT_DAILY_TEMPLATE = "## Professional\n\n## Personal\n";
+async function dailyTemplate() {
+  return getSetting("dailyTemplate", DEFAULT_DAILY_TEMPLATE);
+}
+var HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+function insertUnderHeading(body, heading, line2) {
+  if (!body.trim()) return `${line2}
+`;
+  const lines = body.replace(/\s+$/, "").split("\n");
+  let at = -1;
+  let level = 0;
+  if (heading?.trim()) {
+    const want = heading.trim().toLowerCase();
+    for (let i = 0; i < lines.length; i++) {
+      const m = HEADING.exec(lines[i]);
+      if (m && m[2].trim().toLowerCase() === want) {
+        at = i;
+        level = m[1].length;
+        break;
+      }
+    }
+  }
+  if (at === -1) return `${lines.join("\n")}
+${line2}
+`;
+  let end = lines.length;
+  for (let i = at + 1; i < lines.length; i++) {
+    const m = HEADING.exec(lines[i]);
+    if (m && m[1].length <= level) {
+      end = i;
+      break;
+    }
+  }
+  let last = at;
+  for (let i = at + 1; i < end; i++) if (lines[i].trim()) last = i;
+  lines.splice(last + 1, 0, line2);
+  if (last + 2 < lines.length && HEADING.test(lines[last + 2])) lines.splice(last + 2, 0, "");
+  return `${lines.join("\n")}
+`;
+}
+
 // server/lib/recurrence.ts
 function isValidRule(rule2) {
   return /^(daily|weekdays|weekly|monthly|weekly:[0-6](,[0-6])*|every:\d{1,3}:(days|weeks))$/.test(rule2);
@@ -62199,7 +62241,7 @@ items.get("/today", async (c) => {
       taskId: m.taskId,
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name }))
     })),
-    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: "" },
+    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
     habits: habitRows.map((h) => ({
       ...h,
       today: logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0,
@@ -62468,6 +62510,7 @@ function startVaultSchedule() {
 }
 var safe = (s) => s.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 100) || "Untitled";
 var day = (d) => d ? new Date(d).toISOString().slice(0, 10) : "";
+var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
 function frontmatter(obj) {
   const lines = Object.entries(obj).filter(([, v]) => v !== null && v !== void 0 && v !== "" && !(Array.isArray(v) && v.length === 0)).map(([k, v]) => Array.isArray(v) ? `${k}:
 ${v.map((x) => `  - ${JSON.stringify(x)}`).join("\n")}` : `${k}: ${JSON.stringify(v)}`);
@@ -62587,8 +62630,22 @@ ${subs.map((k) => taskLine(k)).join("\n")}
   }
   for (const n of allNotes) {
     if (n.kind === "daily") {
+      const meetings = allNotes.filter((m) => m.kind === "meeting" && m.date === n.date);
+      const finished = allTasks.filter((t) => t.status === "done" && localDay(t.completedAt) === n.date);
+      let extra = "";
+      if (meetings.length) extra += `
+## Meetings
+
+${meetings.map((m) => `- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ""}${link(m.id)}`).join("\n")}
+`;
+      if (finished.length) extra += `
+## Done
+
+${finished.map((t) => taskLine(t)).join("\n")}
+`;
       files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}
-${fixLinks(n.body)}`);
+${fixLinks(n.body).replace(/\s+$/, "")}
+${extra}`);
       continue;
     }
     if (n.kind === "meeting") {
@@ -62855,7 +62912,7 @@ async function dailyFor(date6) {
 notesApi.get("/daily/:date", async (c) => {
   const date6 = dateStr2.parse(c.req.param("date"));
   const n = await dailyFor(date6);
-  return c.json(n ?? { id: null, kind: "daily", date: date6, body: "" });
+  return c.json(n ?? { id: null, kind: "daily", date: date6, body: await dailyTemplate() });
 });
 notesApi.put("/daily/:date", async (c) => {
   const date6 = dateStr2.parse(c.req.param("date"));
@@ -62865,21 +62922,17 @@ notesApi.put("/daily/:date", async (c) => {
   await saveLinks(db, row.id, body);
   return c.json(row);
 });
-async function appendJot(date6, text2) {
-  const line2 = `- ${text2.trim()}`;
+async function appendJot(date6, text2, heading) {
   const existing = await dailyFor(date6);
-  const body = existing?.body ? `${existing.body.replace(/\s+$/, "")}
-${line2}
-` : `${line2}
-`;
+  const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, `- ${text2.trim()}`);
   const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
   await saveLinks(db, row.id, body);
   return row;
 }
 notesApi.post("/daily/:date/jot", async (c) => {
   const date6 = dateStr2.parse(c.req.param("date"));
-  const { text: text2 } = external_exports.object({ text: external_exports.string().trim().min(1).max(2e3) }).parse(await c.req.json());
-  return c.json(await appendJot(date6, text2), 201);
+  const { text: text2, heading } = external_exports.object({ text: external_exports.string().trim().min(1).max(2e3), heading: external_exports.string().max(200).nullish() }).parse(await c.req.json());
+  return c.json(await appendJot(date6, text2, heading), 201);
 });
 var PersonInput = external_exports.object({
   name: external_exports.string().trim().min(1).max(200),
@@ -63045,6 +63098,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     kind: external_exports.enum(["task", "note", "meeting", "jot"]).optional(),
     date: external_exports.string().optional(),
     jot: external_exports.boolean().optional(),
+    heading: external_exports.string().max(200).nullish(),
     area: external_exports.enum(AREAS).nullable().optional(),
     dueDate: external_exports.string().refine(isDate).nullable().optional(),
     parentId: external_exports.string().uuid().nullable().optional(),
@@ -63055,7 +63109,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   const today = clientDate(body.date ?? c.req.query("date"));
   const kind = body.jot ? "jot" : body.kind;
   if (kind === "jot") {
-    await appendJot(today, body.text);
+    await appendJot(today, body.text, body.heading);
     return c.json({ kind: "jot", date: today }, 201);
   }
   if (kind === "note" || kind === "meeting") {
@@ -63088,6 +63142,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   return c.json({ kind: "task", task }, 201);
 });
 var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope"];
+var TODAY_MODULES = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
 misc.get("/settings", requireAuth, async (c) => {
   return c.json({
     accent: await getSetting("accent", "#1F6F68"),
@@ -63095,6 +63150,8 @@ misc.get("/settings", requireAuth, async (c) => {
     headerFont: await getSetting("headerFont", "quicksand"),
     areaIcons: await getSetting("areaIcons", {}),
     listIcons: await getSetting("listIcons", {}),
+    dailyTemplate: await dailyTemplate(),
+    todayModules: await getSetting("todayModules", TODAY_MODULES.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus()
   });
@@ -63105,7 +63162,9 @@ misc.patch("/settings", requireAuth, async (c) => {
     theme: external_exports.enum(["system", "light", "dark"]).optional(),
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
     areaIcons: external_exports.partialRecord(external_exports.enum(AREAS), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
-    listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional()
+    listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
+    dailyTemplate: external_exports.string().max(5e3).optional(),
+    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
   }).parse(await c.req.json());
   for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
   return c.json({ ok: true });

@@ -193,3 +193,39 @@ test('header font and icons are saved in settings', async () => {
   const bad = await call('PATCH', '/api/settings', { headerFont: 'comic' });
   assert.equal(bad.status, 400);
 });
+
+test('daily notes start from the template, and jots land under a heading', async () => {
+  const { insertUnderHeading } = await import('../server/lib/daily.js');
+  const tpl = '## Professional\n\n## Personal\n';
+  assert.equal(insertUnderHeading(tpl, 'Professional', '- a'), '## Professional\n- a\n\n## Personal\n');
+  assert.equal(insertUnderHeading(tpl, 'personal', '- b'), '## Professional\n\n## Personal\n- b\n');
+  assert.equal(insertUnderHeading('## Professional\n- a\n\n## Personal\n', 'Professional', '- c'), '## Professional\n- a\n- c\n\n## Personal\n');
+  assert.equal(insertUnderHeading('## A\n### A1\n- x\n## B\n', 'A', '- y'), '## A\n### A1\n- x\n- y\n\n## B\n');
+  assert.equal(insertUnderHeading('Just text', 'Nope', '- z'), 'Just text\n- z\n');
+  assert.equal(insertUnderHeading('', 'Professional', '- z'), '- z\n');
+
+  const day = '2026-12-20';
+  const empty = await call('GET', `/api/daily/${day}`);
+  assert.equal(empty.data.id, null);
+  assert.equal(empty.data.body, tpl);
+  await call('POST', '/api/capture', { text: 'Call the GC back', date: day, kind: 'jot', heading: 'Professional' });
+  await call('POST', '/api/capture', { text: 'Pick up the cake', date: day, kind: 'jot', heading: 'Personal' });
+  const filled = await call('GET', `/api/daily/${day}`);
+  assert.equal(filled.data.body, '## Professional\n- Call the GC back\n\n## Personal\n- Pick up the cake\n');
+
+  await call('PATCH', '/api/settings', { dailyTemplate: '## Focus\n' });
+  assert.equal((await call('GET', '/api/daily/2026-12-21')).data.body, '## Focus\n');
+  await call('PATCH', '/api/settings', { dailyTemplate: tpl });
+});
+
+test('Today modules save in order and reject repeats', async () => {
+  const order = [
+    { id: 'daily', on: true },
+    { id: 'tasks', on: true },
+    { id: 'habits', on: false },
+  ];
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: order })).status, 200);
+  assert.deepEqual((await call('GET', '/api/settings')).data.todayModules, order);
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'daily', on: true }, { id: 'daily', on: false }] })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'weather', on: true }] })).status, 400);
+});

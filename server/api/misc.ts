@@ -5,6 +5,7 @@ import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
 import { AREAS, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
 import { parseCapture } from '../lib/capture.js';
+import { dailyTemplate } from '../lib/daily.js';
 import { clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
@@ -170,6 +171,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       kind: z.enum(['task', 'note', 'meeting', 'jot']).optional(),
       date: z.string().optional(),
       jot: z.boolean().optional(),
+      heading: z.string().max(200).nullish(),
       area: z.enum(AREAS).nullable().optional(),
       dueDate: z.string().refine(isDate).nullable().optional(),
       parentId: z.string().uuid().nullable().optional(),
@@ -182,7 +184,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
   const kind = body.jot ? 'jot' : body.kind;
 
   if (kind === 'jot') {
-    await appendJot(today, body.text);
+    await appendJot(today, body.text, body.heading);
     return c.json({ kind: 'jot', date: today }, 201);
   }
   if (kind === 'note' || kind === 'meeting') {
@@ -224,6 +226,8 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 /* ---------- Settings and markdown mirror ---------- */
 
 export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope'] as const;
+/** Sections of the Today screen, in their default order. */
+export const TODAY_MODULES = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 
 misc.get('/settings', requireAuth, async (c) => {
   return c.json({
@@ -232,6 +236,8 @@ misc.get('/settings', requireAuth, async (c) => {
     headerFont: await getSetting('headerFont', 'quicksand'),
     areaIcons: await getSetting<Record<string, string>>('areaIcons', {}),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
+    dailyTemplate: await dailyTemplate(),
+    todayModules: await getSetting<{ id: string; on: boolean }[]>('todayModules', TODAY_MODULES.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus(),
   });
@@ -245,6 +251,12 @@ misc.patch('/settings', requireAuth, async (c) => {
       headerFont: z.enum(HEADER_FONTS).optional(),
       areaIcons: z.partialRecord(z.enum(AREAS), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
+      dailyTemplate: z.string().max(5000).optional(),
+      todayModules: z
+        .array(z.object({ id: z.enum(TODAY_MODULES), on: z.boolean() }))
+        .max(TODAY_MODULES.length)
+        .refine((a) => new Set(a.map((m) => m.id)).size === a.length, 'Each module once')
+        .optional(),
     })
     .parse(await c.req.json());
   for (const [k, v] of Object.entries(input)) await setSetting(k, v);

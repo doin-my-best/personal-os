@@ -1,10 +1,11 @@
 import { startRegistration } from '@simplewebauthn/browser';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AREAS, AREA_LABEL, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
-import { FONTS, type HeaderFont, type Settings, useIcons } from '../settings';
+import { MarkdownEditor } from '../components/LiveEditor';
+import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useUI } from '../ui';
 import type { ListT } from './Hobbies';
 
@@ -75,6 +76,15 @@ export function SettingsPage() {
               <span className="small muted">{FONTS[k].label}</span>
             </button>
           ))}
+        </div>
+      </section>
+
+      <TodaySection saved={data.todayModules} onSave={(todayModules) => set({ todayModules })} />
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Daily note template</h2>
+        <div className="editor-box">
+          <MarkdownEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} placeholder="## Professional" minHeight={70} />
         </div>
       </section>
 
@@ -266,5 +276,58 @@ function CopyField({ value, secret }: { value: string; secret?: boolean }) {
         Copy
       </button>
     </div>
+  );
+}
+
+/** Turn Today's sections on or off and put them in order. */
+function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSave: (m: TodaySlot[]) => unknown }) {
+  const [layout, setLayout] = useState(() => todayLayout(saved));
+  useEffect(() => setLayout(todayLayout(saved)), [saved]);
+  const save = (next: TodaySlot[]) => {
+    setLayout(next);
+    void onSave(next);
+  };
+  const move = (i: number, by: number) => {
+    const next = [...layout];
+    const [m] = next.splice(i, 1);
+    next.splice(i + by, 0, m);
+    save(next);
+  };
+  return (
+    <section className="section">
+      <h2 className="h2">Today</h2>
+      <ul className="rows">
+        {layout.map((m, i) => {
+          const label = TODAY_MODULES[m.id];
+          return (
+            <li key={m.id} className="row module-row">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={m.on}
+                aria-label={`Show ${label}`}
+                className={`switch${m.on ? ' on' : ''}`}
+                onClick={() => save(layout.map((x) => (x.id === m.id ? { ...x, on: !x.on } : x)))}
+              >
+                <span />
+              </button>
+              <span className={`row-title${m.on ? '' : ' faint'}`}>{label}</span>
+              <button type="button" className="icon-btn" aria-label={`Move ${label} up`} style={{ visibility: i === 0 ? 'hidden' : undefined }} onClick={() => move(i, -1)}>
+                <Icon name="chevron" size={16} className="up" />
+              </button>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`Move ${label} down`}
+                style={{ visibility: i === layout.length - 1 ? 'hidden' : undefined }}
+                onClick={() => move(i, 1)}
+              >
+                <Icon name="chevron" size={16} className="rot" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

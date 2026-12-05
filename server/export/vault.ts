@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { asc } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { habitLogs, habits, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
+import { APP_TZ } from '../lib/dates.js';
 import { describeRule } from '../lib/recurrence.js';
 import { extractWikilinks } from '../lib/links.js';
 import { getSetting, setSetting } from '../lib/settings.js';
@@ -53,6 +54,9 @@ const safe = (s: string) =>
   s.replace(/[\\/:*?"<>|#^[\]]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 100) || 'Untitled';
 
 const day = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+/** The calendar day something happened, in the app's time zone. */
+const localDay = (d: Date | null) =>
+  d ? new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '';
 
 function frontmatter(obj: Record<string, unknown>) {
   const lines = Object.entries(obj)
@@ -170,7 +174,13 @@ export async function renderVault(): Promise<Map<string, string>> {
 
   for (const n of allNotes) {
     if (n.kind === 'daily') {
-      files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}\n${fixLinks(n.body)}`);
+      // Added automatically: the day's meetings and the tasks finished that day.
+      const meetings = allNotes.filter((m) => m.kind === 'meeting' && m.date === n.date);
+      const finished = allTasks.filter((t) => t.status === 'done' && localDay(t.completedAt) === n.date);
+      let extra = '';
+      if (meetings.length) extra += `\n## Meetings\n\n${meetings.map((m) => `- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ''}${link(m.id)}`).join('\n')}\n`;
+      if (finished.length) extra += `\n## Done\n\n${finished.map((t) => taskLine(t)).join('\n')}\n`;
+      files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}\n${fixLinks(n.body).replace(/\s+$/, '')}\n${extra}`);
       continue;
     }
     if (n.kind === 'meeting') {

@@ -1,18 +1,69 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
-import { MarkdownView } from '../components/Markdown';
-import { useIsMobile } from '../ui';
+import { MarkdownEditor } from '../components/LiveEditor';
+import { type TodayModule, todayLayout, useSettings } from '../settings';
+import { useIsMobile, useMedia } from '../ui';
 
 export function TodayPage() {
   const d = today();
   const { data } = useApi<TodayData>('/api/today', ['today', d]);
+  const { data: settings } = useSettings();
   const mobile = useIsMobile();
+  const wide = useMedia('(min-width: 1024px)');
   const [showDone, setShowDone] = useState(false);
   const date = parseDate(d);
+  const shown = todayLayout(settings?.todayModules)
+    .filter((m) => m.on)
+    .map((m) => m.id);
+  // On a wide screen the schedule has its own column; otherwise it takes its place in the order.
+  const side = wide && shown.includes('schedule');
+  const main = side ? shown.filter((id) => id !== 'schedule') : shown;
+
+  const render = (id: TodayModule) => {
+    if (!data) return null;
+    switch (id) {
+      case 'schedule':
+        return mobile ? <UpNext meetings={data.meetings} /> : <Schedule meetings={data.meetings} date={d} />;
+      case 'tasks':
+        return (
+          <section className="section panel">
+            <h2 className="h2">
+              Today <span className="count">{data.items.length}</span>
+            </h2>
+            <ItemList items={data.items} showDate={false} />
+            {!data.items.length && <p className="empty">Nothing on today yet.</p>}
+            <AddTask defaults={{ dueDate: d }} placeholder="Add to today" />
+          </section>
+        );
+      case 'waiting':
+        return data.waiting.length ? (
+          <section className="section panel">
+            <h2 className="h2">
+              Waiting <span className="count">{data.waiting.length}</span>
+            </h2>
+            <ItemList items={data.waiting} />
+          </section>
+        ) : null;
+      case 'done':
+        return data.done.length ? (
+          <section className="section panel">
+            <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
+              Done today <span className="count">{data.done.length}</span>
+              <Icon name="chevron" size={14} className={showDone ? 'rot' : ''} />
+            </button>
+            {showDone && <ItemList items={data.done} showDate={false} />}
+          </section>
+        ) : null;
+      case 'daily':
+        return <DailyNote key={d} body={data.daily.body} date={d} />;
+      case 'habits':
+        return <Habits habits={data.habits} date={d} />;
+    }
+  };
 
   return (
     <div className="page">
@@ -28,43 +79,32 @@ export function TodayPage() {
         }
       />
 
-      <div className="today-grid">
+      <div className={`today-grid${side ? '' : ' solo'}`}>
         <div className="today-main">
-          <section className="section panel">
-            <h2 className="h2">
-              Today <span className="count">{data?.items.length ?? ''}</span>
-            </h2>
-            {data && <ItemList items={data.items} showDate={false} />}
-            {data && !data.items.length && <p className="empty">Nothing on today yet.</p>}
-            <AddTask defaults={{ dueDate: d }} placeholder="Add to today" />
-          </section>
-
-          {!!data?.waiting.length && (
-            <section className="section panel">
-              <h2 className="h2">
-                Waiting <span className="count">{data.waiting.length}</span>
-              </h2>
-              <ItemList items={data.waiting} />
-            </section>
-          )}
-
-          {!!data?.done.length && (
-            <section className="section panel">
-              <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
-                Done today <span className="count">{data.done.length}</span>
-                <Icon name="chevron" size={14} className={showDone ? 'rot' : ''} />
-              </button>
-              {showDone && <ItemList items={data.done} showDate={false} />}
-            </section>
-          )}
-
-          {data && <Habits habits={data.habits} date={d} />}
-          {data && <Jot body={data.daily.body} date={d} />}
+          {main.map((id) => (
+            <Fragment key={id}>{render(id)}</Fragment>
+          ))}
         </div>
-
-        <aside className="today-side">{data && (mobile ? <UpNext meetings={data.meetings} /> : <Schedule meetings={data.meetings} date={d} />)}</aside>
+        {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
     </div>
+  );
+}
+
+/** Today's daily note, edited right here. */
+function DailyNote({ body, date }: { body: string; date: string }) {
+  const act = useAct();
+  return (
+    <section className="section panel">
+      <h2 className="h2" style={{ marginBottom: 10 }}>
+        Daily note
+        <span className="grow" />
+        <Link to={`/daily/${date}`} className="btn ghost sm">
+          Open
+        </Link>
+      </h2>
+      <MarkdownEditor value={body} onSave={(b) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b } })} placeholder="Write about the day" minHeight={110} />
+    </section>
   );
 }
 
@@ -107,50 +147,6 @@ function Habits({ habits, date }: { habits: Habit[]; date: string }) {
             </div>
           );
         })}
-      </div>
-    </section>
-  );
-}
-
-function Jot({ body, date }: { body: string; date: string }) {
-  const act = useAct();
-  const nav = useNavigate();
-  const [v, setV] = useState('');
-  const lines = body
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l.startsWith('- '))
-    .map((l) => l.slice(2));
-  return (
-    <section className="section panel">
-      <h2 className="h2" style={{ marginBottom: 10 }}>
-        Jot
-        <span className="grow" />
-        <button className="btn ghost sm" onClick={() => nav(`/daily/${date}`)}>
-          Daily note
-        </button>
-      </h2>
-      <div className="jot">
-        {!!lines.length && (
-          <ul>
-            {lines.map((l, i) => (
-              <li key={i}>
-                <MarkdownView body={l} inline />
-              </li>
-            ))}
-          </ul>
-        )}
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!v.trim()) return;
-            const text = v;
-            setV('');
-            await act({ path: `/api/daily/${date}/jot`, body: { text } });
-          }}
-        >
-          <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Anything on your mind" aria-label="New jot" style={{ width: '100%' }} />
-        </form>
       </div>
     </section>
   );

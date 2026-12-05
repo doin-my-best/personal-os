@@ -59,6 +59,18 @@ export function useDismiss(open: boolean, close: () => void, ref?: React.RefObje
   }, [open, close, ref]);
 }
 
+export function useMedia(q: string) {
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setM(mq.matches);
+    on();
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [q]);
+  return m;
+}
+
 export function useIsMobile() {
   const q = '(max-width: 819px)';
   const [m, setM] = useState(() => window.matchMedia(q).matches);

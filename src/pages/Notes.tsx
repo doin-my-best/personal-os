@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
+import { AREAS, AREA_LABEL, type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { MarkdownEditor, resolveTarget } from '../components/Markdown';
+import { MarkdownEditor } from '../components/LiveEditor';
+import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
 type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; area: Area | null; updatedAt: string; snippet: string };
@@ -403,8 +404,29 @@ export function DailyPage() {
         back={{ to: '/notes?kind=daily', label: 'Daily' }}
         eyebrow={parseDate(date).toLocaleDateString(undefined, { weekday: 'long' })}
         title={parseDate(date).toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+        actions={
+          <>
+            {date !== today() && (
+              <Link to={`/daily/${today()}`} className="btn ghost sm">
+                Today
+              </Link>
+            )}
+            <Link to={`/daily/${addDays(date, -1)}`} className="icon-btn" aria-label="Previous day">
+              <Icon name="chevronLeft" size={18} />
+            </Link>
+            <Link to={`/daily/${addDays(date, 1)}`} className="icon-btn" aria-label="Next day">
+              <Icon name="chevronRight" size={18} />
+            </Link>
+          </>
+        }
       />
-      <MarkdownEditor value={data.body} onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })} placeholder="Write about the day" minHeight={300} />
+      <MarkdownEditor
+        key={date}
+        value={data.body}
+        onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })}
+        placeholder="Write about the day"
+        minHeight={300}
+      />
     </div>
   );
 }

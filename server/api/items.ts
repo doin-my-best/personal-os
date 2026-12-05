@@ -7,6 +7,7 @@ import { db } from '../db/client.js';
 import { AREAS, STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { NUMBER_RE, nextTaskNumber, peekNextNumber, setNextNumber } from '../lib/numbering.js';
+import { dailyTemplate } from '../lib/daily.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
 
 export const items = new Hono();
@@ -118,7 +119,7 @@ items.get('/today', async (c) => {
       taskId: m.taskId,
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name })),
     })),
-    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: '' },
+    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
     habits: habitRows.map((h) => ({
       ...h,
       today: logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0,

@@ -4,7 +4,7 @@ import { friendlyDate, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
-import { MarkdownEditor } from '../components/Markdown';
+import { MarkdownEditor } from '../components/LiveEditor';
 import type { ListItemT } from './Hobbies';
 import { useUI } from '../ui';
 

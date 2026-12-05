@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct } from '../api';
+import { AREAS, AREA_LABEL, type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct, useApi } from '../api';
 import { useDismiss, useUI } from '../ui';
 import { Icon, type IconName } from './Icon';
 
@@ -20,7 +20,7 @@ function nextHour() {
 }
 
 /**
- * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (today's daily note).
+ * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (a line under a heading of today's note).
  * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
  */
 export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; setKind: (k: CaptureKind) => void; onDone: () => void }>(
@@ -36,6 +36,30 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
     const [busy, setBusy] = useState(false);
     const meta = KINDS.find((k) => k.kind === kind)!;
     const t = today();
+    // Jots go under a heading of today's note; the last one you picked is remembered.
+    const daily = useApi<{ body: string }>(kind === 'jot' ? `/api/daily/${t}` : null, ['daily-headings', t]);
+    const headings = useMemo(
+      () =>
+        (daily.data?.body ?? '')
+          .split('\n')
+          .map((l) => /^#{1,6}\s+(.+?)\s*#*\s*$/.exec(l)?.[1])
+          .filter((h): h is string => !!h),
+      [daily.data],
+    );
+    const [heading, setHeading] = useState(() => {
+      try {
+        return localStorage.getItem('pos-jot-heading') ?? '';
+      } catch {
+        return '';
+      }
+    });
+    const under = heading === '' || headings.includes(heading) ? heading || headings[0] || '' : headings[0] || '';
+    const pickHeading = (h: string) => {
+      setHeading(h);
+      try {
+        localStorage.setItem('pos-jot-heading', h);
+      } catch {}
+    };
 
     const submit = async () => {
       if (!text.trim() || busy) return;
@@ -48,14 +72,16 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
               ? { kind, text, ...(area ? { area } : {}), ...(when ? { dueDate: when } : {}) }
               : kind === 'meeting'
                 ? { kind, text, meetingDate: date, startTime: start || null, endTime: end || null }
-                : { kind, text },
+                : kind === 'jot'
+                  ? { kind, text, heading: under || null }
+                  : { kind, text },
         });
         setText('');
         setArea(null);
         setWhen(null);
         onDone();
         if (r.kind === 'list') ui.toast(`Added to ${r.list}`);
-        else if (r.kind === 'jot') ui.toast('Added to today’s note');
+        else if (r.kind === 'jot') ui.toast(under ? `Added under ${under}` : 'Added to today’s note');
         else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
         else {
           const task = r.task as { number: string | null; dueDate: string | null; area: Area | null };
@@ -127,6 +153,15 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
               </span>
             </div>
           </>
+        )}
+        {kind === 'jot' && headings.length > 0 && (
+          <div className="chip-row" aria-label="Under heading">
+            {headings.map((h) => (
+              <button key={h} type="button" className={`pill${under === h ? ' on' : ''}`} onPointerDown={(e) => e.preventDefault()} onClick={() => pickHeading(h)}>
+                {h}
+              </button>
+            ))}
+          </div>
         )}
         {kind === 'meeting' && (
           <div className="meeting-fields">

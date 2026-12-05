@@ -1607,6 +1607,171 @@ button.chip.num {
 
 /* ---------- markdown editing ---------- */
 
+/* The chevron icon points right: .rot turns it down (expanded), .up turns it up. */
+.rot {
+  transform: rotate(90deg);
+}
+.up {
+  transform: rotate(-90deg);
+}
+.today-grid.solo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.today-grid.solo .today-main {
+  max-width: 760px;
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--line-2);
+  transition: background 0.15s ease;
+}
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease;
+}
+.switch.on {
+  background: var(--accent);
+}
+.switch.on span {
+  transform: translateX(16px);
+}
+.module-row {
+  gap: 12px;
+}
+.editor-box {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px 14px 4px;
+}
+
+/* Live-formatting editor (CodeMirror) */
+.live-editor {
+  position: relative;
+}
+.live-editor .cm-editor {
+  font-size: 15px;
+  color: var(--text);
+  background: transparent;
+}
+.live-editor .cm-editor.cm-focused {
+  outline: none;
+}
+.live-editor .cm-scroller {
+  font-family: inherit;
+  line-height: 1.65;
+  overflow: visible;
+}
+.live-editor .cm-content {
+  min-height: var(--editor-min, 160px);
+  padding: 0 0 8px;
+  caret-color: var(--accent);
+}
+.live-editor .cm-line {
+  padding: 0;
+}
+.live-editor .cm-placeholder {
+  color: var(--text-3);
+}
+.live-editor .cm-lp-h {
+  line-height: 1.3;
+  padding-top: 0.55em;
+  padding-bottom: 0.1em;
+}
+.live-editor .cm-lp-h1 {
+  font-size: 22px;
+}
+.live-editor .cm-lp-h2 {
+  font-size: 18px;
+}
+.live-editor .cm-lp-h3 {
+  font-size: 16px;
+}
+.live-editor .cm-line:first-child.cm-lp-h {
+  padding-top: 0;
+}
+.live-editor .cm-lp-bullet {
+  display: inline-block;
+  width: 0.9em;
+  color: var(--text-3);
+}
+.live-editor .cm-lp-check {
+  width: 15px;
+  height: 15px;
+  margin: 0 7px 0 1px;
+  vertical-align: -2px;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.live-editor .cm-lp-done {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.live-editor .cm-lp-quote {
+  border-left: 3px solid var(--line-2);
+  padding-left: 12px;
+  color: var(--text-2);
+}
+.live-editor .cm-lp-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  background: var(--surface-2);
+  padding: 0 10px;
+}
+.live-editor .cm-lp-rule {
+  display: inline-block;
+  width: 100%;
+  height: 1px;
+  vertical-align: middle;
+  background: var(--line-2);
+}
+.live-editor .cm-lp-link {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+}
+.live-editor .cm-lp-wiki {
+  color: var(--accent-ink);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 0 3px;
+}
+.live-editor [data-href] {
+  cursor: pointer;
+}
+.live-editor .md-toolbar:not(.docked) {
+  position: sticky;
+  top: auto;
+  bottom: 12px;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 6px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.md-toolbar.docked {
+  position: fixed;
+  top: auto;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  border-radius: 0;
+  border-width: 1px 0 0;
+  background: var(--surface);
+  padding: 4px 8px;
+}
 .md-edit {
   display: flex;
   flex-direction: column;

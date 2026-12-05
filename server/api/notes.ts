@@ -5,6 +5,7 @@ import { db } from '../db/client.js';
 import { AREAS, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { isDate } from '../lib/dates.js';
 import { saveLinks } from '../lib/links.js';
+import { dailyTemplate, insertUnderHeading } from '../lib/daily.js';
 
 export const notesApi = new Hono();
 
@@ -170,7 +171,8 @@ async function dailyFor(date: string) {
 notesApi.get('/daily/:date', async (c) => {
   const date = dateStr.parse(c.req.param('date'));
   const n = await dailyFor(date);
-  return c.json(n ?? { id: null, kind: 'daily', date, body: '' });
+  // A day without a note yet shows the template; nothing is saved until you write.
+  return c.json(n ?? { id: null, kind: 'daily', date, body: await dailyTemplate() });
 });
 
 notesApi.put('/daily/:date', async (c) => {
@@ -184,10 +186,10 @@ notesApi.put('/daily/:date', async (c) => {
   return c.json(row);
 });
 
-export async function appendJot(date: string, text: string) {
-  const line = `- ${text.trim()}`;
+/** Adds "- text" to a day's note, under the given heading when there is one. */
+export async function appendJot(date: string, text: string, heading?: string | null) {
   const existing = await dailyFor(date);
-  const body = existing?.body ? `${existing.body.replace(/\s+$/, '')}\n${line}\n` : `${line}\n`;
+  const body = insertUnderHeading(existing?.body ?? (await dailyTemplate()), heading, `- ${text.trim()}`);
   const [row] = existing
     ? await db.update(notes).set({ body, updatedAt: new Date() }).where(eq(notes.id, existing.id)).returning()
     : await db.insert(notes).values({ kind: 'daily', date, title: date, body }).returning();
@@ -197,8 +199,8 @@ export async function appendJot(date: string, text: string) {
 
 notesApi.post('/daily/:date/jot', async (c) => {
   const date = dateStr.parse(c.req.param('date'));
-  const { text } = z.object({ text: z.string().trim().min(1).max(2000) }).parse(await c.req.json());
-  return c.json(await appendJot(date, text), 201);
+  const { text, heading } = z.object({ text: z.string().trim().min(1).max(2000), heading: z.string().max(200).nullish() }).parse(await c.req.json());
+  return c.json(await appendJot(date, text, heading), 201);
 });
 
 /* ---------- People ---------- */

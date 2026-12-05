@@ -9,6 +9,8 @@ export type Settings = {
   headerFont: HeaderFont;
   areaIcons: Partial<Record<Area, string>>;
   listIcons: Record<string, string>;
+  dailyTemplate: string;
+  todayModules: { id: string; on: boolean }[];
   captureToken: string;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
@@ -47,6 +49,25 @@ const LIST_ICON_DEFAULT: Record<string, IconName> = {
 };
 
 const valid = (n: string | undefined): n is IconName => !!n && (ICON_CHOICES as string[]).includes(n);
+
+/** Sections of the Today screen, in their default order. */
+export const TODAY_MODULES = {
+  schedule: 'Schedule',
+  tasks: 'Today’s tasks',
+  waiting: 'Waiting',
+  done: 'Done today',
+  daily: 'Daily note',
+  habits: 'Habits',
+} as const;
+export type TodayModule = keyof typeof TODAY_MODULES;
+export type TodaySlot = { id: TodayModule; on: boolean };
+
+/** The saved order and switches, plus any module added since (shown, at the end). */
+export function todayLayout(saved?: { id: string; on: boolean }[]): TodaySlot[] {
+  const known = (saved ?? []).filter((m): m is TodaySlot => m.id in TODAY_MODULES);
+  const seen = new Set(known.map((m) => m.id));
+  return [...known, ...(Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id)).map((id) => ({ id, on: true }))];
+}
 
 export function useSettings() {
   return useApi<Settings>('/api/settings');
