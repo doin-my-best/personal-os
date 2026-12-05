@@ -25,8 +25,6 @@ try {
   const theme = localStorage.getItem('pos-theme');
   if (accent) document.documentElement.style.setProperty('--accent', accent);
   if (theme) document.documentElement.dataset.theme = theme;
-  const palette = localStorage.getItem('pos-palette');
-  if (palette) document.documentElement.dataset.palette = palette;
   applyFont((localStorage.getItem('pos-font') as HeaderFont) || 'quicksand');
 } catch {}
 

@@ -5,9 +5,10 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { FONTS, type HeaderFont, type Settings, useIcons } from '../settings';
-import { THEMES, THEME_IDS, accentFor, themeOf } from '../themes';
 import { useUI } from '../ui';
 import type { ListT } from './Hobbies';
+
+export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
 export function SettingsPage() {
   const { data } = useApi<Settings>('/api/settings');
@@ -20,11 +21,6 @@ export function SettingsPage() {
   const [syncing, setSyncing] = useState(false);
   if (!data) return null;
   const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
-  const palette = themeOf(data.palette);
-  const theme = THEMES[palette];
-  const accent = accentFor(data);
-  // Calm keeps the original accent setting; other themes keep their own.
-  const setAccent = (c: string) => set(palette === 'calm' ? { accent: c } : { accents: { ...data.accents, [palette]: c } });
   const endpoint = `${location.origin}/api/capture`;
 
   return (
@@ -32,70 +28,31 @@ export function SettingsPage() {
       <PageHeader title="Settings" />
 
       <section className="section" style={{ gap: 12 }}>
-        <h2 className="h2">Theme</h2>
-        <div className="theme-cards" role="radiogroup" aria-label="Theme">
-          {THEME_IDS.map((id) => {
-            const th = THEMES[id];
-            const acc = accentFor({ ...data, palette: id });
-            return (
-              <button
-                key={id}
-                role="radio"
-                aria-checked={palette === id}
-                className={`theme-card${palette === id ? ' on' : ''}`}
-                onClick={() => set({ palette: id })}
-              >
-                <span
-                  className="theme-preview"
-                  style={
-                    {
-                      background: th.preview.bg,
-                      border: `1px solid ${th.preview.line}`,
-                      '--dot': th.preview.dot || acc,
-                      '--rs': th.corners.rs,
-                      '--rr': th.corners.rr,
-                    } as React.CSSProperties
-                  }
-                >
-                  <b style={{ color: acc }}>Today</b>
-                  <i style={{ background: `linear-gradient(to right, ${acc} 70%, ${th.preview.line} 70%)` }} />
-                  <span style={{ display: 'flex', gap: 6 }}>
-                    {th.swatches.slice(0, 4).map((c) => (
-                      <span key={c} style={{ width: 10, height: 10, background: c, borderRadius: `calc(50% * ${th.corners.rr})` }} />
-                    ))}
-                  </span>
-                </span>
-                <span className="small">{th.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <h2 className="h2">Look</h2>
         <div className="swatches" role="radiogroup" aria-label="Accent color">
-          {theme.swatches.map((c) => (
+          {ACCENTS.map((c) => (
             <button
               key={c}
               role="radio"
-              aria-checked={accent.toLowerCase() === c.toLowerCase()}
+              aria-checked={data.accent.toLowerCase() === c.toLowerCase()}
               aria-label={c}
-              className={`swatch${accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`}
+              className={`swatch${data.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`}
               style={{ background: c }}
-              onClick={() => setAccent(c)}
+              onClick={() => set({ accent: c })}
             />
           ))}
           <label className="swatch" style={{ background: 'conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66)', position: 'relative' }}>
             <span className="sr-only">Custom color</span>
-            <input type="color" value={accent} onChange={(e) => setAccent(e.target.value)} style={{ position: 'absolute', inset: 0, opacity: 0 }} />
+            <input type="color" value={data.accent} onChange={(e) => set({ accent: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0 }} />
           </label>
         </div>
-        {!theme.darkOnly && (
-          <div className="seg" role="group" aria-label="Light or dark">
-            {(['system', 'light', 'dark'] as const).map((t) => (
-              <button key={t} className={data.theme === t ? 'on' : ''} onClick={() => set({ theme: t })}>
-                {t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="seg" role="group" aria-label="Theme">
+          {(['system', 'light', 'dark'] as const).map((t) => (
+            <button key={t} className={data.theme === t ? 'on' : ''} onClick={() => set({ theme: t })}>
+              {t === 'system' ? 'Match device' : t === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="section" style={{ gap: 10 }}>

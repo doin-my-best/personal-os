@@ -10,6 +10,7 @@ const { app } = await import('../server/index.js');
 const { renderVault } = await import('../server/export/vault.js');
 const { parseCapture } = await import('../server/lib/capture.js');
 const { nextOccurrence } = await import('../server/lib/recurrence.js');
+const { todayIn } = await import('../server/lib/dates.js');
 
 const D = '2026-12-04';
 
@@ -91,7 +92,8 @@ test('finishing a repeating task rolls it forward', async () => {
   assert.equal(r.data.rolledTo, '2026-12-11');
   const up = await call('GET', `/api/upcoming?date=${D}`);
   assert.ok(up.data.some((i: any) => i.title === 'Water plants' && i.dueDate === '2026-12-11'));
-  const today = await call('GET', `/api/today?date=${D}`);
+  // "Done" is by when it was actually finished, so look at the real today, not the test's fixed date.
+  const today = await call('GET', `/api/today?date=${todayIn()}`);
   assert.ok(today.data.done.some((i: any) => i.title === 'Water plants'));
   assert.equal(nextOccurrence('weekdays', '2026-12-04', '2026-12-04'), '2026-12-07');
   assert.equal(nextOccurrence('monthly', '2026-01-31', '2026-01-31'), '2026-02-28');
@@ -190,17 +192,4 @@ test('header font and icons are saved in settings', async () => {
   assert.equal(s.data.areaIcons.work, 'hardhat');
   const bad = await call('PATCH', '/api/settings', { headerFont: 'comic' });
   assert.equal(bad.status, 400);
-});
-
-test('themes keep their own accent', async () => {
-  const before = await call('GET', '/api/settings');
-  assert.equal(before.data.palette, 'calm');
-  await call('PATCH', '/api/settings', { palette: 'cyberpunk', accents: { cyberpunk: '#5EF6FF' } });
-  const s = await call('GET', '/api/settings');
-  assert.equal(s.data.palette, 'cyberpunk');
-  assert.equal(s.data.accents.cyberpunk, '#5EF6FF');
-  assert.equal(s.data.accent, before.data.accent);
-  assert.equal((await call('PATCH', '/api/settings', { palette: 'vaporwave' })).status, 400);
-  assert.equal((await call('PATCH', '/api/settings', { accents: { calm: 'red' } })).status, 400);
-  await call('PATCH', '/api/settings', { palette: 'calm' });
 });

@@ -5,7 +5,6 @@ import { type Item, type TaskItem, api, today, useApi } from './api';
 import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
-import { THEMES, accentFor, themeOf } from './themes';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
@@ -36,28 +35,19 @@ function useTheme() {
       } catch {}
     }
   }, [data?.headerFont]);
-  const palette = themeOf(data?.palette);
-  const accent = data ? accentFor(data) : null;
   useEffect(() => {
     const root = document.documentElement;
-    if (data) {
-      root.dataset.palette = palette;
+    if (data?.accent) {
+      root.style.setProperty('--accent', data.accent);
       try {
-        localStorage.setItem('pos-palette', palette);
-      } catch {}
-    }
-    if (accent) {
-      root.style.setProperty('--accent', accent);
-      try {
-        localStorage.setItem('pos-accent', accent);
+        localStorage.setItem('pos-accent', data.accent);
       } catch {}
     }
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
-      const mode = THEMES[palette].darkOnly || data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
+      const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
       root.dataset.theme = mode;
-      const bg = getComputedStyle(root).getPropertyValue('--bg').trim();
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || (mode === 'dark' ? '#131314' : '#FBFAF8'));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#131314' : '#FBFAF8');
       try {
         localStorage.setItem('pos-theme', mode);
       } catch {}
@@ -65,7 +55,7 @@ function useTheme() {
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [data, palette, accent]);
+  }, [data?.accent, data?.theme]);
 }
 
 const NAV: { to: string; label: string; icon: IconName; count?: 'inbox' | 'review' }[] = [
