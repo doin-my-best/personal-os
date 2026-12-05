@@ -42,7 +42,6 @@ export function SettingsPage() {
     <div className={wide ? 'page settings-split' : 'page narrow'}>
       {wide && (
         <aside className="settings-menu">
-          <PageHeader title="Settings" />
           <SettingsMenu current={current} />
         </aside>
       )}

@@ -1741,9 +1741,11 @@ button.chip.num {
   align-items: start;
   max-width: 1080px;
 }
+/* Sits level with the page's first section, under its header. */
 .settings-menu {
   position: sticky;
   top: 24px;
+  margin-top: 118px;
   display: flex;
   flex-direction: column;
   gap: 28px;
