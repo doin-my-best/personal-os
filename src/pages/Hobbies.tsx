@@ -177,7 +177,7 @@ function NewList({ section, onCreated }: { section: string; onCreated?: (id: str
 }
 
 /** A checklist card (Groceries on the Home page). */
-export function ListCard({ list }: { list: ListT }) {
+export function ListCard({ list, hideTitle }: { list: ListT; hideTitle?: boolean }) {
   const act = useAct();
   const icons = useIcons();
   const [v, setV] = useState('');
@@ -186,7 +186,12 @@ export function ListCard({ list }: { list: ListT }) {
   return (
     <section className="list-card section">
       <h2 className="h2">
-        <Icon name={icons.list(list)} size={15} /> {list.name} <span className="count">{open.length || ''}</span>
+        {!hideTitle && (
+          <>
+            <Icon name={icons.list(list)} size={15} /> {list.name}
+          </>
+        )}
+        {hideTitle ? 'To get' : ''} <span className="count">{open.length || ''}</span>
         <span className="grow" />
         {done.length > 0 && (
           <button className="btn ghost sm" onClick={() => act({ path: `/api/lists/${list.id}/clear-done` })}>

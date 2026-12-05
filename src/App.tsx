@@ -10,7 +10,7 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { AreaPage, InboxPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
+import { AreaPage, InboxPage, ListPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
 import { TodayPage } from './pages/Today';
 import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
@@ -164,6 +164,7 @@ function Shell() {
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
             <Route path="/numbers" element={<NumbersPage />} />
+            <Route path="/lists/:id" element={<ListPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/new" element={<NewNotePage />} />
             <Route path="/notes/:id" element={<NotePage />} />
@@ -180,7 +181,7 @@ function Shell() {
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/numbers', '/inbox', '/review'].some(isActive)} />
+          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/numbers', '/lists', '/inbox', '/review'].some(isActive)} />
           <button className="tab-add" aria-label="Add a task, note, meeting, or jot" onClick={() => openCapture('task')}>
             <Icon name="plus" size={22} stroke={2} />
           </button>

@@ -103,9 +103,11 @@ export function ReviewPage() {
 export function TasksPage() {
   const { data: areas } = useApi<{ area: Area; open: number }[]>('/api/areas');
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
-  const { data: nums } = useApi<{ next: string; items: TaskItem[] }>('/api/numbers');
+  const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
   const ui = useUI();
   const icons = useIcons();
+  const groceries = homeLists?.find((l) => l.name.toLowerCase() === 'groceries') ?? homeLists?.[0];
+  const toBuy = groceries?.items.filter((i) => !i.done).length ?? 0;
 
   const groups = new Map<string, Item[]>();
   for (const i of upcoming ?? []) groups.set(i.dueDate!, [...(groups.get(i.dueDate!) ?? []), i]);
@@ -119,21 +121,27 @@ export function TasksPage() {
         </button>
       </header>
       <div className="grid-cards tight">
-        {AREAS.map((a) => {
+        {AREAS.flatMap((a) => {
           const n = areas?.find((x) => x.area === a)?.open;
-          return (
+          const card = (
             <Link key={a} to={`/tasks/${a}`} className="area-card">
               <Icon name={icons.area(a)} size={22} className="area-icon" />
               <span className="area-name">{AREA_LABEL[a]}</span>
               <span className="small muted">{n === undefined ? ' ' : `${n} open`}</span>
             </Link>
           );
+          // Groceries sits second, right after Work.
+          return a === 'work' && groceries
+            ? [
+                card,
+                <Link key="groceries" to={`/lists/${groceries.id}`} className="area-card">
+                  <Icon name={icons.list(groceries)} size={22} className="area-icon" />
+                  <span className="area-name">{groceries.name}</span>
+                  <span className="small muted">{toBuy ? `${toBuy} to get` : 'All set'}</span>
+                </Link>,
+              ]
+            : [card];
         })}
-        <Link to="/numbers" className="area-card">
-          <Icon name="hash" size={22} className="area-icon" />
-          <span className="area-name">A-numbers</span>
-          <span className="small muted">{nums ? `Next ${nums.next}` : ' '}</span>
-        </Link>
       </div>
       <section className="section">
         <h2 className="h2">Upcoming</h2>
@@ -156,7 +164,6 @@ export function TasksPage() {
 export function AreaPage() {
   const area = useParams().area as Area;
   const { data } = useApi<{ tasks: TaskItem[]; done: TaskItem[] }>(`/api/areas/${area}`);
-  const { data: homeLists } = useApi<ListT[]>(area === 'home' ? '/api/lists?section=home' : null);
   const [showDone, setShowDone] = useState(false);
   const icons = useIcons();
   if (!AREAS.includes(area)) return null;
@@ -169,9 +176,16 @@ export function AreaPage() {
         <Link to="/tasks" className="eyebrow back">
           <Icon name="back" size={14} /> Tasks
         </Link>
-        <h1 className="title with-icon">
-          <Icon name={icons.area(area)} size={28} stroke={1.5} /> {AREA_LABEL[area]}
-        </h1>
+        <div className="page-head">
+          <h1 className="title with-icon">
+            <Icon name={icons.area(area)} size={28} stroke={1.5} /> {AREA_LABEL[area]}
+          </h1>
+          {area === 'work' && (
+            <Link to="/numbers" className="btn ghost sm">
+              <Icon name="hash" size={14} /> A-numbers
+            </Link>
+          )}
+        </div>
       </header>
       <section className="section">
         <h2 className="h2">
@@ -196,9 +210,6 @@ export function AreaPage() {
           <ItemList items={someday} showArea={false} />
         </section>
       )}
-      {(homeLists ?? []).map((l) => (
-        <ListCard key={l.id} list={l} />
-      ))}
       {!!data?.done.length && (
         <section className="section">
           <button className="h2" onClick={() => setShowDone((s) => !s)} aria-expanded={showDone}>
@@ -207,6 +218,30 @@ export function AreaPage() {
           {showDone && <ItemList items={data.done} showArea={false} />}
         </section>
       )}
+    </div>
+  );
+}
+
+/* ---------- A checklist on its own page (Groceries) ---------- */
+
+export function ListPage() {
+  const { id } = useParams();
+  const { data } = useApi<ListT[]>('/api/lists');
+  const icons = useIcons();
+  const list = data?.find((l) => l.id === id);
+  if (data && !list) return <p className="empty">That list is gone.</p>;
+  if (!list) return null;
+  return (
+    <div className="page narrow">
+      <header>
+        <Link to="/tasks" className="eyebrow back">
+          <Icon name="back" size={14} /> Tasks
+        </Link>
+        <h1 className="title with-icon">
+          <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}
+        </h1>
+      </header>
+      <ListCard list={list} hideTitle />
     </div>
   );
 }
