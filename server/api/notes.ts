@@ -2,8 +2,9 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { AREAS, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
+import { listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { isDate } from '../lib/dates.js';
+import { requireArea } from '../lib/areas.js';
 import { relabelMentions, saveLinks } from '../lib/links.js';
 import { dailyTemplate, insertUnderHeading } from '../lib/daily.js';
 
@@ -37,7 +38,7 @@ const NoteInput = z.object({
   startTime: time.nullable().optional(),
   endTime: time.nullable().optional(),
   taskId: z.string().uuid().nullable().optional(),
-  area: z.enum(AREAS).nullable().optional(),
+  area: z.string().trim().min(1).max(60).nullable().optional(),
   personIds: z.array(z.string().uuid()).optional(),
 });
 
@@ -65,7 +66,7 @@ notesApi.get('/notes', async (c) => {
       ),
     );
   if (area === 'none') conds.push(sql`${notes.area} is null`);
-  else if (area && (AREAS as readonly string[]).includes(area)) conds.push(eq(notes.area, area as (typeof AREAS)[number]));
+  else if (area) conds.push(eq(notes.area, area));
   if (day && isDate(day)) conds.push(eq(notes.date, day));
   else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
   const dated = kind === 'meeting' || kind === 'daily';
@@ -118,6 +119,7 @@ notesApi.get('/notes/calendar', async (c) => {
 
 notesApi.post('/notes', async (c) => {
   const { personIds, ...input } = NoteInput.parse(await c.req.json());
+  if (input.area) await requireArea(input.area);
   const [row] = await db.insert(notes).values({ kind: input.kind ?? 'note', ...input }).returning();
   await setPeople(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
@@ -145,6 +147,7 @@ notesApi.get('/notes/:id', async (c) => {
 notesApi.patch('/notes/:id', async (c) => {
   const id = c.req.param('id');
   const { personIds, ...input } = NoteInput.partial().parse(await c.req.json());
+  if (input.area) await requireArea(input.area);
   const [row] = await db
     .update(notes)
     .set({ ...input, updatedAt: new Date() })

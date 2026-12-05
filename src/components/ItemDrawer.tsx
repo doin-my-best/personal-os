@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  AREAS,
-  AREA_LABEL,
   type Status,
   type TaskDetailData,
   type TaskItem,
@@ -16,6 +14,7 @@ import {
   useRemove,
   useApi,
 } from '../api';
+import { useAreas } from '../areas';
 import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
@@ -114,6 +113,7 @@ export function NumberEditor({ task, compact }: { task: Pick<TaskItem, 'id' | 'n
 export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initial?: TaskItem; onClose?: () => void; asPage?: boolean }) {
   const act = useAct();
   const remove = useRemove();
+  const areas = useAreas();
   const ui = useUI();
   const nav = useNavigate();
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
@@ -170,10 +170,17 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       {!isSub && (
         <div className="field">
           <span className="label">Area</span>
-          <div className="seg" role="group" aria-label="Area">
-            {AREAS.map((a) => (
-              <button key={a} type="button" className={t.area === a ? 'on' : ''} onClick={() => save({ area: a })}>
-                {AREA_LABEL[a]}
+          <div className="chip-row wrap" role="group" aria-label="Area">
+            {areas.areas.map((a) => (
+              <button
+                key={a.id}
+                type="button"
+                className={`pill area-pill${t.area === a.id ? ' on' : ''}`}
+                style={{ '--area': a.color } as CSSProperties}
+                aria-pressed={t.area === a.id}
+                onClick={() => save({ area: t.area === a.id ? null : a.id })}
+              >
+                <Icon name={areas.icon(a.id)} size={14} /> {a.name}
               </button>
             ))}
           </div>
@@ -195,7 +202,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
               .map((x) => (
                 <option key={x.id} value={x.id}>
                   {taskLabel(x)}
-                  {!x.number && x.area ? ` (${AREA_LABEL[x.area]})` : ''}
+                  {!x.number && x.area ? ` (${areas.name(x.area)})` : ''}
                 </option>
               ))}
           </select>
@@ -298,7 +305,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     <button className="chip" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
       <Icon name="corner" size={11} stroke={2} /> Part of {t.parentNumber ?? t.parentTitle}
     </button>
-  ) : t.number || t.area === 'work' ? (
+  ) : t.number || areas.numbered(t.area) ? (
     <NumberEditor task={t} />
   ) : null;
 
@@ -306,7 +313,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     return (
       <div className="detail">
         <PageHeader
-          back={t.area ? { to: `/tasks/${t.area}`, label: AREA_LABEL[t.area] } : { to: '/tasks', label: 'Tasks' }}
+          back={t.area ? { to: `/tasks/${t.area}`, label: areas.name(t.area) } : { to: '/tasks', label: 'Tasks' }}
           title={
             <input
               className="title-input"

@@ -2411,3 +2411,157 @@ button.chip.num {
 .chip-row.scroll .pill {
   flex: none;
 }
+
+/* ---------- areas ---------- */
+
+/* An area's own color, softened in the dark theme so it reads on dark surfaces. */
+[style*='--area'] {
+  --area-fg: var(--area);
+  --area-soft: color-mix(in srgb, var(--area) 12%, var(--surface));
+}
+:root[data-theme='dark'] [style*='--area'] {
+  --area-fg: color-mix(in srgb, var(--area) 62%, white);
+  --area-soft: color-mix(in srgb, var(--area) 22%, var(--surface));
+}
+.area-card[style*='--area'] .area-icon,
+.area-card[style*='--area'] .area-name {
+  color: var(--area-fg);
+}
+.area-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--area-fg);
+}
+.pill.area-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pill.area-pill svg {
+  color: var(--area-fg);
+}
+.pill.area-pill.on {
+  background: var(--area-soft);
+  border-color: var(--area-fg);
+  color: var(--text);
+}
+.chip-row.wrap {
+  flex-wrap: wrap;
+}
+.area-page .area-title-icon,
+.area-page .title {
+  color: var(--area-fg);
+}
+.area-page .h2 {
+  color: var(--area-fg);
+}
+.area-switch {
+  align-self: flex-start;
+}
+.area-switch .count {
+  color: var(--text-3);
+  margin-left: 4px;
+}
+.area-split {
+  display: grid;
+  gap: 32px;
+  align-items: start;
+}
+.area-tasks,
+.area-notes {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  min-width: 0;
+}
+.area-tasks {
+  gap: 24px;
+}
+button.add-row {
+  width: 100%;
+  text-align: left;
+  min-height: 46px;
+}
+.wide-only {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .area-switch,
+  .phone-only {
+    display: none;
+  }
+  .wide-only {
+    display: inline-flex;
+  }
+  .area-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 40px;
+  }
+}
+@media (max-width: 999px) {
+  .area-split[data-tab='tasks'] .area-notes,
+  .area-split[data-tab='notes'] .area-tasks {
+    display: none;
+  }
+}
+.icon-grid {
+  max-height: min(340px, 60vh);
+  overflow-y: auto;
+}
+.area-setting {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.area-setting-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.area-setting-icon .icon-choice.current {
+  color: var(--area-fg);
+}
+.area-name-input {
+  flex: 1;
+  min-width: 0;
+}
+.area-setting-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-left: 2px;
+}
+.swatches.small {
+  gap: 6px;
+}
+.swatches.small .swatch {
+  width: 22px;
+  height: 22px;
+}
+@media (pointer: coarse) {
+  .swatches.small .swatch {
+    width: 26px;
+    height: 26px;
+  }
+}
+.area-numbered {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.area-counts {
+  margin-left: auto;
+}
+.area-remove {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--area-soft);
+}

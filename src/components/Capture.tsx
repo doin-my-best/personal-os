@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct, useApi } from '../api';
+import { type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct, useApi } from '../api';
+import { useAreas } from '../areas';
 import { sectionsOf } from '../lib/outline';
 import { useDismiss, useUI } from '../ui';
 import { Icon, type IconName } from './Icon';
@@ -31,6 +32,7 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
     const nav = useNavigate();
     const [text, setText] = useState('');
     const [area, setArea] = useState<Area | null>(null);
+    const areas = useAreas();
     const [when, setWhen] = useState<string | null>(null);
     const [date, setDate] = useState(today());
     const [{ start, end }, setTimes] = useState(nextHour);
@@ -79,7 +81,7 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
         else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
         else {
           const task = r.task as { number: string | null; dueDate: string | null; area: Area | null };
-          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? AREA_LABEL[task.area] : 'Inbox';
+          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Inbox';
           ui.toast(task.number ? `${task.number} added to ${where}` : `Added to ${where}`);
         }
       } catch (e) {
@@ -125,9 +127,16 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
         {kind === 'task' && (
           <>
             <div className="chip-row" aria-label="Area">
-              {AREAS.map((a) => (
-                <button key={a} type="button" className={`pill${area === a ? ' on' : ''}`} onPointerDown={(e) => e.preventDefault()} onClick={() => setArea(area === a ? null : a)}>
-                  {AREA_LABEL[a]}
+              {areas.areas.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  className={`pill area-pill${area === a.id ? ' on' : ''}`}
+                  style={{ '--area': a.color } as CSSProperties}
+                  onPointerDown={(e) => e.preventDefault()}
+                  onClick={() => setArea(area === a.id ? null : a.id)}
+                >
+                  <Icon name={areas.icon(a.id)} size={14} /> {a.name}
                 </button>
               ))}
             </div>
@@ -143,7 +152,7 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
                 </button>
               ))}
               <span className="small faint" style={{ marginLeft: 'auto' }}>
-                {area === 'work' ? 'Gets the next A-number' : ''}
+                {areas.numbered(area) ? 'Gets the next A-number' : ''}
               </span>
             </div>
           </>

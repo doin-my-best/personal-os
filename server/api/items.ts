@@ -4,17 +4,18 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { AREAS, STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
+import { STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { NUMBER_RE, nextTaskNumber, peekNextNumber, setNextNumber } from '../lib/numbering.js';
 import { relabelMentions } from '../lib/links.js';
+import { isNumbered, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
 
 export const items = new Hono();
 
 const dateStr = z.string().refine(isDate, 'Use YYYY-MM-DD');
-const area = z.enum(AREAS);
+const area = z.string().trim().min(1).max(60);
 const status = z.enum(STATUSES);
 const rule = z.string().refine(isValidRule, 'Unknown repeat rule');
 const number = z
@@ -176,17 +177,8 @@ items.get('/upcoming', async (c) => {
 
 /* ---------- Areas ---------- */
 
-items.get('/areas', async (c) => {
-  const rows = await db
-    .select({ area: tasks.area, n: sql<number>`count(*)::int` })
-    .from(tasks)
-    .where(and(topLevel, inArray(tasks.status, ['open', 'waiting'])))
-    .groupBy(tasks.area);
-  return c.json(AREAS.map((a) => ({ area: a, open: rows.find((r) => r.area === a)?.n ?? 0 })));
-});
-
 items.get('/areas/:area', async (c) => {
-  const a = area.parse(c.req.param('area'));
+  const a = (await requireArea(c.req.param('area'))).id;
   const open = await selectTasks()
     .where(and(eq(tasks.area, a), topLevel, inArray(tasks.status, ['open', 'waiting', 'someday'])))
     .orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
@@ -237,11 +229,12 @@ async function checkParent(parentId: string, selfId?: string) {
 
 export async function createTask(input: z.infer<typeof TaskInput>, today: string) {
   const values: typeof tasks.$inferInsert = { ...input, completedAt: input.status === 'done' ? new Date() : null };
+  if (input.area && !input.parentId) await requireArea(input.area);
   if (input.parentId) {
     await checkParent(input.parentId);
     values.area = null;
     values.number = null;
-  } else if (input.area === 'work') {
+  } else if (await isNumbered(input.area)) {
     if (input.number) await checkNumber(input.number);
     values.number = input.number ?? (await nextTaskNumber(db, today));
   } else {
@@ -295,6 +288,7 @@ items.patch('/tasks/:id', async (c) => {
   const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
 
   if (input.number !== undefined && input.number !== null) await checkNumber(input.number, id);
+  if (input.area) await requireArea(input.area);
 
   if (input.parentId) {
     await checkParent(input.parentId, id);
@@ -308,7 +302,7 @@ items.patch('/tasks/:id', async (c) => {
   const isTop = input.parentId === undefined ? !cur.parentId : !input.parentId;
   const nextArea = set.area !== undefined ? set.area : cur.area;
   const nextNumber = set.number !== undefined ? set.number : cur.number;
-  if (isTop && nextArea === 'work' && !nextNumber && input.number !== null) set.number = await nextTaskNumber(db, today);
+  if (isTop && (await isNumbered(nextArea)) && !nextNumber && input.number !== null) set.number = await nextTaskNumber(db, today);
 
   if (input.status && input.status !== cur.status) {
     if (input.status === 'done' && cur.recurrence) {

@@ -15,6 +15,8 @@ import { notesApi } from './api/notes.js';
 import { calendarApi } from './api/calendar.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
 import { numberWorkTasks } from './lib/numbering.js';
+import { adoptOldAreaIcons } from './lib/areas.js';
+import { areasApi } from './api/areas.js';
 import { getSetting, setSetting } from './lib/settings.js';
 
 async function seed() {
@@ -66,6 +68,7 @@ app.use('/api/*', requireAuth);
 app.route('/api', items);
 app.route('/api', notesApi);
 app.route('/api', calendarApi);
+app.route('/api', areasApi);
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
@@ -102,6 +105,7 @@ server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 
 await seed();
+await adoptOldAreaIcons();
 await numberWorkTasks(db);
 
 if (process.env.NO_LISTEN !== '1') {

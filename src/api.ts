@@ -2,9 +2,11 @@ import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/re
 import { useCallback } from 'react';
 import { useUI } from './ui';
 
-export const AREAS = ['work', 'home', 'family', 'health', 'personal'] as const;
-export type Area = (typeof AREAS)[number];
-export const AREA_LABEL: Record<Area, string> = { work: 'Work', home: 'Home', family: 'Family', health: 'Health', personal: 'Personal' };
+/** An area's id (a slug like "work"). Areas are rows the user manages; see useAreas. */
+export type Area = string;
+/** An area as GET /api/areas returns it, with its open top-level task and note counts. */
+export type AreaInfo = { id: string; name: string; icon: string; color: string; sort: number; numbered: boolean; open: number; notes: number };
+export const AREA_CAP = 10;
 export type Status = 'open' | 'waiting' | 'someday' | 'done' | 'dropped';
 
 export type TaskItem = {
