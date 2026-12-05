@@ -55,14 +55,14 @@ Settings → iPhone shortcut shows an address and key. In the Shortcuts app, mak
 ## Develop
 
 ```sh
-npm install
+npm install --include=dev
 npm run dev        # API on :8787, app on :5173 (embedded database in .data/)
 npm test           # API and markdown-copy tests
 npm run typecheck
 npm run build      # builds dist/ (the app) and build/server.mjs (the whole server in one file)
 ```
 
-**The deployment runs prebuilt files.** `dist/` and `build/server.mjs` are committed, and publishing just runs `node build/server.mjs`, so Replit never installs packages (its package firewall can block installs). After any change, run `npm run build` and commit both folders.
+**The deployment runs prebuilt files.** `dist/` and `build/server.mjs` are committed, and publishing just runs `node build/server.mjs`, so nothing needs installing on Replit. Every package is listed as a build-time dependency and `.npmrc` sets `omit=dev`, so the plain `npm install` Replit runs while publishing downloads nothing (its package firewall can block installs). After any change, run `npm run build` and commit both folders.
 
 Schema changes: edit `server/db/schema.ts`, then `npm run db:generate`. Migrations run on start.
 
