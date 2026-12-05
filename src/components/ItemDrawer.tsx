@@ -13,6 +13,7 @@ import {
   taskLabel,
   today,
   useAct,
+  useRemove,
   useApi,
 } from '../api';
 import { useDismiss, useUI } from '../ui';
@@ -112,6 +113,7 @@ export function NumberEditor({ task, compact }: { task: Pick<TaskItem, 'id' | 'n
 
 export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initial?: TaskItem; onClose?: () => void; asPage?: boolean }) {
   const act = useAct();
+  const remove = useRemove();
   const ui = useUI();
   const nav = useNavigate();
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
@@ -280,9 +282,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           className="btn ghost danger"
           onClick={async () => {
             if (!confirm(subs.length ? `Delete this task and its ${subs.length} sub-tasks?` : 'Delete this task?')) return;
-            await act({ path: `/api/tasks/${t.id}`, method: 'DELETE' });
             if (onClose) onClose();
             else nav(-1);
+            remove(`/api/tasks/${t.id}`, t.id).catch(() => ui.toast("Couldn't delete that task. Try again."));
           }}
         >
           <Icon name="trash" size={16} /> Delete

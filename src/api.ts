@@ -1,4 +1,5 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 export const AREAS = ['work', 'home', 'family', 'health', 'personal'] as const;
 export type Area = (typeof AREAS)[number];
@@ -64,6 +65,15 @@ export type TodayData = {
 
 export class AuthError extends Error {}
 
+/** A request the server turned down, such as a 404 for something that was just deleted. */
+export class HttpError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 /* ---------- dates ---------- */
 
 export function localDate(d = new Date()): string {
@@ -123,7 +133,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   });
   if (res.status === 401) throw new AuthError('Not signed in');
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error ?? `Request failed (${res.status})`);
+  if (!res.ok) throw new HttpError(data?.error ?? `Request failed (${res.status})`, res.status);
   return data as T;
 }
 
@@ -132,7 +142,8 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 15_000,
       refetchOnWindowFocus: true,
-      retry: (n, e) => !(e instanceof AuthError) && n < 2,
+      // Retry network hiccups, but not answers like "not found" that won't change on a retry.
+      retry: (n, e) => !(e instanceof AuthError) && !(e instanceof HttpError && e.status < 500) && n < 2,
     },
   },
 });
@@ -149,6 +160,37 @@ export function useAct() {
     onSettled: () => qc.invalidateQueries(),
   });
   return m.mutateAsync;
+}
+
+/** Drop an item from every cached list so it disappears at once, before the server confirms. */
+function forgetItem(qc: QueryClient, id: string) {
+  const prune = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.filter((x) => !(x && typeof x === 'object' && (x as { id?: unknown }).id === id)).map(prune);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, prune(x)]));
+    return v;
+  };
+  for (const q of qc.getQueryCache().getAll()) {
+    if (q.state.data !== undefined) qc.setQueryData(q.queryKey, prune(q.state.data));
+  }
+}
+
+/**
+ * Deletes something by id. It leaves every list on screen right away; if the server
+ * refuses, the refresh afterward brings it back and the returned promise rejects.
+ */
+export function useRemove() {
+  const qc = useQueryClient();
+  return useCallback(
+    async (path: string, id: string) => {
+      forgetItem(qc, id);
+      try {
+        await api(path, { method: 'DELETE' });
+      } finally {
+        void qc.invalidateQueries();
+      }
+    },
+    [qc],
+  );
 }
 
 export const patchItem = (item: Pick<Item, 'id'>, body: Record<string, unknown>) => ({

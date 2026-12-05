@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { friendlyDate, useAct, useApi } from '../api';
+import { friendlyDate, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
 import { MarkdownEditor } from '../components/Markdown';
 import type { ListItemT } from './Hobbies';
+import { useUI } from '../ui';
 
 type Person = { id: string; name: string; kind: 'work' | 'personal'; body: string };
 
@@ -89,6 +90,8 @@ export function PersonPage() {
   const { id } = useParams();
   const { data } = useApi<PersonDetail>(`/api/people/${id}`);
   const act = useAct();
+  const remove = useRemove();
+  const ui = useUI();
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [gift, setGift] = useState('');
@@ -149,7 +152,7 @@ export function PersonPage() {
                   <span className="row-title" style={{ flex: 1 }}>
                     {i.title}
                   </span>
-                  <button className="icon-btn" aria-label={`Delete ${i.title}`} onClick={() => act({ path: `/api/list-items/${i.id}`, method: 'DELETE' })}>
+                  <button className="icon-btn" aria-label={`Delete ${i.title}`} onClick={() => remove(`/api/list-items/${i.id}`, i.id).catch(() => ui.toast("Couldn't delete that. Try again."))}>
                     <Icon name="x" size={14} />
                   </button>
                 </div>
@@ -212,8 +215,8 @@ export function PersonPage() {
           className="btn ghost danger sm"
           onClick={async () => {
             if (!confirm(`Remove ${p.name}?`)) return;
-            await act({ path: `/api/people/${p.id}`, method: 'DELETE' });
             nav('/people');
+            remove(`/api/people/${p.id}`, p.id).catch(() => ui.toast(`Couldn't remove ${p.name}. Try again.`));
           }}
         >
           <Icon name="trash" size={14} /> Remove

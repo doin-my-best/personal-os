@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAct, useApi } from '../api';
+import { useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
@@ -51,6 +51,7 @@ export function HobbiesPage() {
 
 function SimpleList({ list }: { list: ListT }) {
   const act = useAct();
+  const remove = useRemove();
   const ui = useUI();
   const [v, setV] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
@@ -108,10 +109,11 @@ function SimpleList({ list }: { list: ListT }) {
               <button
                 className="icon-btn"
                 aria-label={`Remove ${i.title}`}
-                onClick={async () => {
-                  await act({ path: `/api/list-items/${i.id}`, method: 'DELETE' });
-                  ui.toast(`Removed ${i.title}`);
-                }}
+                onClick={() =>
+                  remove(`/api/list-items/${i.id}`, i.id)
+                    .then(() => ui.toast(`Removed ${i.title}`))
+                    .catch(() => ui.toast("Couldn't remove that. Try again."))
+                }
               >
                 <Icon name="x" size={14} />
               </button>
@@ -133,7 +135,7 @@ function SimpleList({ list }: { list: ListT }) {
           className="btn ghost sm danger"
           onClick={async () => {
             if (!confirm(`Delete the ${list.name} list and everything on it?`)) return;
-            await act({ path: `/api/lists/${list.id}`, method: 'DELETE' });
+            remove(`/api/lists/${list.id}`, list.id).catch(() => ui.toast("Couldn't delete that list. Try again."));
           }}
         >
           Delete list
@@ -177,6 +179,8 @@ function NewList({ section, onCreated }: { section: string; onCreated?: (id: str
 /** A checklist card (Groceries on the Home page). */
 export function ListCard({ list, hideTitle }: { list: ListT; hideTitle?: boolean }) {
   const act = useAct();
+  const remove = useRemove();
+  const ui = useUI();
   const icons = useIcons();
   const [v, setV] = useState('');
   const open = list.items.filter((i) => !i.done).sort(byTitle);
@@ -208,7 +212,11 @@ export function ListCard({ list, hideTitle }: { list: ListT; hideTitle?: boolean
                 label={i.done ? `Uncheck ${i.title}` : `Check off ${i.title}`}
               />
               <span className="row-title">{i.title}</span>
-              <button className="icon-btn" aria-label={`Delete ${i.title}`} onClick={() => act({ path: `/api/list-items/${i.id}`, method: 'DELETE' })}>
+              <button
+                className="icon-btn"
+                aria-label={`Delete ${i.title}`}
+                onClick={() => remove(`/api/list-items/${i.id}`, i.id).catch(() => ui.toast("Couldn't delete that. Try again."))}
+              >
                 <Icon name="x" size={14} />
               </button>
             </div>

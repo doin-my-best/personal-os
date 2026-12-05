@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
+import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -212,6 +212,7 @@ export function NotePage() {
   const { data } = useApi<NoteDetail>(`/api/notes/${id}`);
   const picker = useApi<TaskRef[]>('/api/tasks', ['task-picker']);
   const act = useAct();
+  const remove = useRemove();
   const nav = useNavigate();
   const ui = useUI();
   const [title, setTitle] = useState('');
@@ -309,9 +310,10 @@ export function NotePage() {
           className="btn ghost danger sm"
           onClick={async () => {
             if (!confirm('Delete this note?')) return;
-            await act({ path: `/api/notes/${n.id}`, method: 'DELETE' });
-            ui.toast('Deleted');
             nav(`/notes?kind=${n.kind}`);
+            remove(`/api/notes/${n.id}`, n.id)
+              .then(() => ui.toast('Deleted'))
+              .catch(() => ui.toast("Couldn't delete that note. Try again."));
           }}
         >
           <Icon name="trash" size={14} /> Delete
