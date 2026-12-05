@@ -40,29 +40,79 @@ const NoteInput = z.object({
   personIds: z.array(z.string().uuid()).optional(),
 });
 
+/**
+ * List notes. kind: note | meeting | daily. Filters: q (title, body, or a linked task's A-number), area (or "none"),
+ * month (YYYY-MM) or day (YYYY-MM-DD) for meetings and dailies. sort: recent | title. Paged with limit and offset.
+ */
 notesApi.get('/notes', async (c) => {
   const kind = c.req.query('kind');
   const q = c.req.query('q')?.trim();
+  const area = c.req.query('area');
+  const month = c.req.query('month');
+  const day = c.req.query('day');
+  const sort = c.req.query('sort') === 'title' ? 'title' : 'recent';
+  const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 40));
+  const offset = Math.max(0, Number(c.req.query('offset')) || 0);
   const conds = [];
   if (kind) conds.push(eq(notes.kind, kind));
-  if (q) conds.push(or(ilike(notes.title, `%${q}%`), ilike(notes.body, `%${q}%`)));
+  if (q)
+    conds.push(
+      or(
+        ilike(notes.title, `%${q}%`),
+        ilike(notes.body, `%${q}%`),
+        sql`${notes.taskId} in (select id from tasks where number ilike ${`%${q}%`} or title ilike ${`%${q}%`})`,
+      ),
+    );
+  if (area === 'none') conds.push(sql`${notes.area} is null`);
+  else if (area && (AREAS as readonly string[]).includes(area)) conds.push(eq(notes.area, area as (typeof AREAS)[number]));
+  if (day && isDate(day)) conds.push(eq(notes.date, day));
+  else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
+  const dated = kind === 'meeting' || kind === 'daily';
+  const order =
+    sort === 'title'
+      ? [asc(sql`lower(${notes.title})`)]
+      : dated
+        ? [desc(notes.date), desc(notes.startTime)]
+        : [desc(notes.updatedAt)];
   const rows = await db
     .select()
     .from(notes)
     .where(conds.length ? and(...conds) : undefined)
-    .orderBy(kind === 'meeting' || kind === 'daily' ? desc(notes.date) : desc(notes.updatedAt))
-    .limit(300);
-  return c.json(
-    rows.map((n) => ({
+    .orderBy(...order)
+    .limit(limit + 1)
+    .offset(offset);
+  return c.json({
+    items: rows.slice(0, limit).map((n) => ({
       id: n.id,
       kind: n.kind,
       title: n.title,
       date: n.date,
       startTime: n.startTime,
+      area: n.area,
       updatedAt: n.updatedAt,
       snippet: snippet(n.body),
     })),
-  );
+    hasMore: rows.length > limit,
+  });
+});
+
+/** Which days in a month have meetings and a daily note: { "2026-12-04": { meetings: 3, daily: true } }. */
+notesApi.get('/notes/calendar', async (c) => {
+  const month = c.req.query('month') ?? '';
+  if (!/^\d{4}-\d{2}$/.test(month)) return c.json({});
+  const rows = await db
+    .select({ date: notes.date, kind: notes.kind, n: sql<number>`count(*)::int` })
+    .from(notes)
+    .where(and(inArray(notes.kind, ['meeting', 'daily']), sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`))
+    .groupBy(notes.date, notes.kind);
+  const out: Record<string, { meetings: number; daily: boolean }> = {};
+  for (const r of rows) {
+    if (!r.date) continue;
+    out[r.date] ??= { meetings: 0, daily: false };
+    if (r.kind === 'meeting') out[r.date].meetings = r.n;
+    else out[r.date].daily = true;
+  }
+  return c.json(out);
 });
 
 notesApi.post('/notes', async (c) => {

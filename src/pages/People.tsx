@@ -138,7 +138,7 @@ export function PersonPage() {
           <ul className="rows">
             {data.gifts.items.map((i) => (
               <li key={i.id}>
-                <div className={`row${i.done ? ' is-done' : ''}`} style={{ minHeight: 40, padding: '7px 2px' }}>
+                <div className={`row list-row${i.done ? ' is-done' : ''}`}>
                   <Check
                     on={i.done}
                     square

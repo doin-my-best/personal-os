@@ -4,6 +4,7 @@ import { AREAS, AREA_LABEL, type Area, type Item, type TaskItem, addDays, friend
 import { NumberEditor, TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
 import { AddTask, Check, ItemList, TitleText } from '../components/Items';
+import { useIcons } from '../settings';
 import { useUI } from '../ui';
 import { ListCard, type ListT } from './Hobbies';
 
@@ -104,6 +105,7 @@ export function TasksPage() {
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
   const { data: nums } = useApi<{ next: string; items: TaskItem[] }>('/api/numbers');
   const ui = useUI();
+  const icons = useIcons();
 
   const groups = new Map<string, Item[]>();
   for (const i of upcoming ?? []) groups.set(i.dueDate!, [...(groups.get(i.dueDate!) ?? []), i]);
@@ -121,12 +123,14 @@ export function TasksPage() {
           const n = areas?.find((x) => x.area === a)?.open;
           return (
             <Link key={a} to={`/tasks/${a}`} className="area-card">
+              <Icon name={icons.area(a)} size={22} className="area-icon" />
               <span className="area-name">{AREA_LABEL[a]}</span>
               <span className="small muted">{n === undefined ? ' ' : `${n} open`}</span>
             </Link>
           );
         })}
         <Link to="/numbers" className="area-card">
+          <Icon name="hash" size={22} className="area-icon" />
           <span className="area-name">A-numbers</span>
           <span className="small muted">{nums ? `Next ${nums.next}` : ' '}</span>
         </Link>
@@ -154,6 +158,7 @@ export function AreaPage() {
   const { data } = useApi<{ tasks: TaskItem[]; done: TaskItem[] }>(`/api/areas/${area}`);
   const { data: homeLists } = useApi<ListT[]>(area === 'home' ? '/api/lists?section=home' : null);
   const [showDone, setShowDone] = useState(false);
+  const icons = useIcons();
   if (!AREAS.includes(area)) return null;
   const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
   const waiting = (data?.tasks ?? []).filter((t) => t.status === 'waiting');
@@ -164,7 +169,9 @@ export function AreaPage() {
         <Link to="/tasks" className="eyebrow back">
           <Icon name="back" size={14} /> Tasks
         </Link>
-        <h1 className="title">{AREA_LABEL[area]}</h1>
+        <h1 className="title with-icon">
+          <Icon name={icons.area(area)} size={28} stroke={1.5} /> {AREA_LABEL[area]}
+        </h1>
       </header>
       <section className="section">
         <h2 className="h2">

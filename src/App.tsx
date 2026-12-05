@@ -12,6 +12,7 @@ import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
 import { AreaPage, InboxPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
 import { TodayPage } from './pages/Today';
+import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 
 type AuthState = { registered: boolean; authed: boolean };
@@ -24,7 +25,15 @@ export function App() {
 }
 
 function useTheme() {
-  const { data } = useApi<{ accent: string; theme: 'system' | 'light' | 'dark' }>('/api/settings');
+  const { data } = useSettings();
+  useEffect(() => {
+    if (data?.headerFont) {
+      applyFont(data.headerFont);
+      try {
+        localStorage.setItem('pos-font', data.headerFont);
+      } catch {}
+    }
+  }, [data?.headerFont]);
   useEffect(() => {
     const root = document.documentElement;
     if (data?.accent) {

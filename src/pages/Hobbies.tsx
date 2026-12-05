@@ -1,29 +1,151 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { Check } from '../components/Items';
+import { useIcons } from '../settings';
+import { useUI } from '../ui';
 
 export type ListItemT = { id: string; title: string; done: boolean; listId: string };
 export type ListT = { id: string; name: string; section: string; items: ListItemT[] };
 
+const byTitle = (a: ListItemT, b: ListItemT) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+
+function remembered(): string | null {
+  try {
+    return localStorage.getItem('pos-hobby-list');
+  } catch {
+    return null;
+  }
+}
+
+/** One list at a time, A to Z. Tap an item to rename it. */
 export function HobbiesPage() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
+  const icons = useIcons();
+  const [sel, setSel] = useState<string | null>(remembered);
+  const list = data?.find((l) => l.id === sel) ?? data?.[0];
+  useEffect(() => {
+    if (!list) return;
+    try {
+      localStorage.setItem('pos-hobby-list', list.id);
+    } catch {}
+  }, [list?.id]);
+
   return (
-    <div className="page">
+    <div className="page narrow">
       <header className="page-head">
         <h1 className="title">Hobbies</h1>
-        <NewList section="hobbies" />
+        <NewList section="hobbies" onCreated={setSel} />
       </header>
-      <div className="grid-cards">
+      <div className="list-tabs" role="tablist" aria-label="Lists">
         {(data ?? []).map((l) => (
-          <ListCard key={l.id} list={l} card />
+          <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`list-tab${l.id === list?.id ? ' on' : ''}`} onClick={() => setSel(l.id)}>
+            <Icon name={icons.list(l)} size={16} />
+            {l.name}
+            <span className="n">{l.items.length || ''}</span>
+          </button>
         ))}
       </div>
+      {list && <SimpleList key={list.id} list={list} />}
     </div>
   );
 }
 
-function NewList({ section }: { section: string }) {
+function SimpleList({ list }: { list: ListT }) {
+  const act = useAct();
+  const ui = useUI();
+  const [v, setV] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const items = useMemo(() => [...list.items].sort(byTitle), [list.items]);
+
+  const rename = async (id: string) => {
+    const title = draft.trim();
+    setEditing(null);
+    if (title) await act({ path: `/api/list-items/${id}`, method: 'PATCH', body: { title } });
+  };
+
+  return (
+    <section className="card simple-list">
+      <form
+        className="add-row"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const title = v.trim();
+          if (!title) return;
+          setV('');
+          await act({ path: `/api/lists/${list.id}/items`, body: { title } });
+        }}
+      >
+        <Icon name="plus" size={18} />
+        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Add to ${list.name}`} aria-label={`Add to ${list.name}`} />
+      </form>
+      {!items.length && <p className="empty">Nothing here yet.</p>}
+      <ul className="rows">
+        {items.map((i) => (
+          <li key={i.id}>
+            <div className="row list-row">
+              {editing === i.id ? (
+                <form
+                  style={{ flex: 1 }}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void rename(i.id);
+                  }}
+                >
+                  <input className="input bare" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={() => rename(i.id)} aria-label="Rename" />
+                </form>
+              ) : (
+                <button
+                  className="row-title"
+                  style={{ textAlign: 'left' }}
+                  onClick={() => {
+                    setDraft(i.title);
+                    setEditing(i.id);
+                  }}
+                >
+                  {i.title}
+                </button>
+              )}
+              <button
+                className="icon-btn"
+                aria-label={`Remove ${i.title}`}
+                onClick={async () => {
+                  await act({ path: `/api/list-items/${i.id}`, method: 'DELETE' });
+                  ui.toast(`Removed ${i.title}`);
+                }}
+              >
+                <Icon name="x" size={14} />
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="field-row" style={{ justifyContent: 'flex-end', paddingTop: 8 }}>
+        <button
+          className="btn ghost sm"
+          onClick={async () => {
+            const name = prompt('Rename list', list.name)?.trim();
+            if (name && name !== list.name) await act({ path: `/api/lists/${list.id}`, method: 'PATCH', body: { name } });
+          }}
+        >
+          Rename list
+        </button>
+        <button
+          className="btn ghost sm danger"
+          onClick={async () => {
+            if (!confirm(`Delete the ${list.name} list and everything on it?`)) return;
+            await act({ path: `/api/lists/${list.id}`, method: 'DELETE' });
+          }}
+        >
+          Delete list
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function NewList({ section, onCreated }: { section: string; onCreated?: (id: string) => void }) {
   const act = useAct();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -38,7 +160,10 @@ function NewList({ section }: { section: string }) {
       className="field-row"
       onSubmit={async (e) => {
         e.preventDefault();
-        if (name.trim()) await act({ path: '/api/lists', body: { name: name.trim(), section } });
+        if (name.trim()) {
+          const l = await act({ path: '/api/lists', body: { name: name.trim(), section } });
+          onCreated?.(l.id);
+        }
         setName('');
         setOpen(false);
       }}
@@ -51,36 +176,35 @@ function NewList({ section }: { section: string }) {
   );
 }
 
-export function ListCard({ list, card }: { list: ListT; card?: boolean }) {
+/** A checklist card (Groceries on the Home page). */
+export function ListCard({ list }: { list: ListT }) {
   const act = useAct();
+  const icons = useIcons();
   const [v, setV] = useState('');
-  const [showDone, setShowDone] = useState(false);
-  const open = list.items.filter((i) => !i.done);
+  const open = list.items.filter((i) => !i.done).sort(byTitle);
   const done = list.items.filter((i) => i.done);
   return (
-    <section className={`list-card${card ? ' card' : ' section'}`}>
+    <section className="list-card section">
       <h2 className="h2">
-        {list.name} <span className="count">{open.length || ''}</span>
+        <Icon name={icons.list(list)} size={15} /> {list.name} <span className="count">{open.length || ''}</span>
         <span className="grow" />
-        {list.name === 'Groceries' && done.length > 0 && (
+        {done.length > 0 && (
           <button className="btn ghost sm" onClick={() => act({ path: `/api/lists/${list.id}/clear-done` })}>
             Clear checked
           </button>
         )}
       </h2>
       <ul className="rows">
-        {[...open, ...(showDone ? done : [])].map((i) => (
+        {[...open, ...done].map((i) => (
           <li key={i.id}>
-            <div className={`row${i.done ? ' is-done' : ''}`} style={{ minHeight: 40, padding: '7px 2px' }}>
+            <div className={`row list-row${i.done ? ' is-done' : ''}`}>
               <Check
                 on={i.done}
                 square
                 onClick={() => act({ path: `/api/list-items/${i.id}`, method: 'PATCH', body: { done: !i.done } })}
                 label={i.done ? `Uncheck ${i.title}` : `Check off ${i.title}`}
               />
-              <span className="row-title" style={{ flex: 1 }}>
-                {i.title}
-              </span>
+              <span className="row-title">{i.title}</span>
               <button className="icon-btn" aria-label={`Delete ${i.title}`} onClick={() => act({ path: `/api/list-items/${i.id}`, method: 'DELETE' })}>
                 <Icon name="x" size={14} />
               </button>
@@ -101,11 +225,6 @@ export function ListCard({ list, card }: { list: ListT; card?: boolean }) {
         <Icon name="plus" size={18} />
         <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Add to ${list.name}`} aria-label={`Add to ${list.name}`} />
       </form>
-      {done.length > 0 && list.name !== 'Groceries' && (
-        <button className="small faint" style={{ alignSelf: 'flex-start', padding: '4px 2px' }} onClick={() => setShowDone((s) => !s)}>
-          {showDone ? 'Hide finished' : `${done.length} finished`}
-        </button>
-      )}
     </section>
   );
 }

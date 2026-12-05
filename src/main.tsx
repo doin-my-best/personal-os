@@ -5,12 +5,18 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
 import { AuthError, queryClient } from './api';
+import { type HeaderFont, applyFont } from './settings';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
-import '@fontsource/jost/latin-300.css';
-import '@fontsource/jost/latin-400.css';
-import '@fontsource/jost/latin-500.css';
+import '@fontsource/quicksand/latin-300.css';
+import '@fontsource/quicksand/latin-500.css';
+import '@fontsource/montserrat/latin-300.css';
+import '@fontsource/montserrat/latin-400.css';
+import '@fontsource/nunito-sans/latin-300.css';
+import '@fontsource/nunito-sans/latin-500.css';
+import '@fontsource/manrope/latin-300.css';
+import '@fontsource/manrope/latin-500.css';
 import './styles.css';
 
 // Paint the saved look before data arrives, so there's no flash on open.
@@ -19,6 +25,7 @@ try {
   const theme = localStorage.getItem('pos-theme');
   if (accent) document.documentElement.style.setProperty('--accent', accent);
   if (theme) document.documentElement.dataset.theme = theme;
+  applyFont((localStorage.getItem('pos-font') as HeaderFont) || 'quicksand');
 } catch {}
 
 queryClient.getQueryCache().subscribe((e) => {

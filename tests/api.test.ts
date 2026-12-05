@@ -161,3 +161,33 @@ test('habits log by day', async () => {
   const again = await call('GET', `/api/today?date=${D}`);
   assert.equal(again.data.habits.find((h: any) => h.name === 'Water').today, 3);
 });
+
+test('notes filter by area, sort A to Z, page, and mark the calendar', async () => {
+  await call('POST', '/api/notes', { kind: 'note', title: 'Zebra plan', area: 'work' });
+  await call('POST', '/api/notes', { kind: 'note', title: 'Apple ideas', area: 'work' });
+  await call('POST', '/api/notes', { kind: 'note', title: 'Garden', area: 'home' });
+  await call('POST', '/api/notes', { kind: 'meeting', title: 'Standup', date: '2026-12-09', startTime: '08:30' });
+  await call('PUT', '/api/daily/2026-12-09', { body: '- hello' });
+  const work = await call('GET', '/api/notes?kind=note&area=work&sort=title');
+  assert.deepEqual(
+    work.data.items.map((n: any) => n.title),
+    ['Apple ideas', 'Zebra plan'],
+  );
+  const paged = await call('GET', '/api/notes?kind=note&limit=1');
+  assert.equal(paged.data.items.length, 1);
+  assert.equal(paged.data.hasMore, true);
+  const cal = await call('GET', '/api/notes/calendar?month=2026-12');
+  assert.equal(cal.data['2026-12-09'].meetings, 1);
+  assert.equal(cal.data['2026-12-09'].daily, true);
+  const day = await call('GET', '/api/notes?kind=meeting&day=2026-12-09');
+  assert.deepEqual(day.data.items.map((n: any) => n.title), ['Standup']);
+});
+
+test('header font and icons are saved in settings', async () => {
+  await call('PATCH', '/api/settings', { headerFont: 'montserrat', areaIcons: { work: 'hardhat' } });
+  const s = await call('GET', '/api/settings');
+  assert.equal(s.data.headerFont, 'montserrat');
+  assert.equal(s.data.areaIcons.work, 'hardhat');
+  const bad = await call('PATCH', '/api/settings', { headerFont: 'comic' });
+  assert.equal(bad.status, 400);
+});

@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
+import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
+import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { MarkdownEditor, resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
-type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; snippet: string };
+type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; area: Area | null; updatedAt: string; snippet: string };
+type NotePage = { items: NoteRow[]; hasMore: boolean };
+
+const PAGE = 40;
 
 export function NotesPage() {
   const [params, setParams] = useSearchParams();
   const kind = params.get('kind') ?? 'note';
-  const [q, setQ] = useState('');
-  const path = `/api/notes?kind=${kind}${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`;
-  const { data } = useApi<NoteRow[]>(path);
   const ui = useUI();
   return (
     <div className="page narrow">
@@ -27,44 +28,144 @@ export function NotesPage() {
           </button>
         </div>
       </header>
-      <div className="field-row" style={{ justifyContent: 'space-between' }}>
-        <div className="seg" role="tablist">
-          {[
-            ['note', 'Notes'],
-            ['meeting', 'Meetings'],
-            ['daily', 'Daily'],
-          ].map(([k, l]) => (
-            <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams({ kind: k })}>
-              {l}
-            </button>
-          ))}
-        </div>
-        <input className="input" style={{ maxWidth: 260 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" aria-label="Search notes" />
-      </div>
-      {data && !data.length && <p className="empty">{q ? 'No matches.' : 'Nothing here yet.'}</p>}
-      <ul className="rows">
-        {(data ?? []).map((n) => (
-          <li key={n.id}>
-            <Link to={n.kind === 'daily' ? `/daily/${n.date}` : `/notes/${n.id}`} className="row" style={{ alignItems: 'flex-start', padding: '12px 2px' }}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 500 }}>{n.kind === 'daily' ? parseDate(n.date!).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : n.title || 'Untitled'}</div>
-                {n.snippet && (
-                  <div className="small muted" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {n.snippet}
-                  </div>
-                )}
-              </div>
-              {n.kind === 'meeting' && n.date && (
-                <span className="small muted" style={{ whiteSpace: 'nowrap' }}>
-                  {friendlyDate(n.date)}
-                  {n.startTime ? ` · ${formatTimeFull(n.startTime)}` : ''}
-                </span>
-              )}
-            </Link>
-          </li>
+      <div className="seg" role="tablist" style={{ alignSelf: 'flex-start' }}>
+        {[
+          ['note', 'Notes'],
+          ['meeting', 'Meetings'],
+          ['daily', 'Daily'],
+        ].map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams({ kind: k })}>
+            {l}
+          </button>
         ))}
-      </ul>
+      </div>
+      {kind === 'note' ? <NoteList /> : <DatedList kind={kind as 'meeting' | 'daily'} />}
     </div>
+  );
+}
+
+function monthLabel(d: string) {
+  const [y, m] = d.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+}
+
+function NoteRowLink({ n }: { n: NoteRow }) {
+  return (
+    <Link to={n.kind === 'daily' ? `/daily/${n.date}` : `/notes/${n.id}`} className="row note-row">
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontWeight: 500 }}>
+          {n.kind === 'daily' ? parseDate(n.date!).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : n.title || 'Untitled'}
+        </div>
+        {n.snippet && <div className="small muted one-line">{n.snippet}</div>}
+      </div>
+      <span className="small muted" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
+        {n.kind === 'meeting' && n.date ? `${friendlyDate(n.date)}${n.startTime ? ` · ${formatTimeFull(n.startTime)}` : ''}` : ''}
+        {n.kind === 'note' && n.area ? AREA_LABEL[n.area] : ''}
+      </span>
+    </Link>
+  );
+}
+
+/** Notes: search, area filter, recent or A to Z, grouped by month, 40 at a time. */
+function NoteList() {
+  const [q, setQ] = useState('');
+  const [area, setArea] = useState<Area | 'none' | ''>('');
+  const [sort, setSort] = useState<'recent' | 'title'>('recent');
+  const [count, setCount] = useState(PAGE);
+  useEffect(() => setCount(PAGE), [q, area, sort]);
+  const qs = new URLSearchParams({ kind: 'note', sort, limit: String(count) });
+  if (q.trim()) qs.set('q', q.trim());
+  if (area) qs.set('area', area);
+  const { data, isFetching } = useApi<NotePage>(`/api/notes?${qs}`);
+  const groups = new Map<string, NoteRow[]>();
+  for (const n of data?.items ?? []) {
+    const key = sort === 'title' ? '' : monthLabel(n.updatedAt.slice(0, 10));
+    groups.set(key, [...(groups.get(key) ?? []), n]);
+  }
+  return (
+    <>
+      <div className="field-row">
+        <input className="input" style={{ flex: '1 1 200px' }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes, or find notes linked to an A-number" />
+        <div className="seg" role="group" aria-label="Sort">
+          <button className={sort === 'recent' ? 'on' : ''} onClick={() => setSort('recent')}>
+            Recent
+          </button>
+          <button className={sort === 'title' ? 'on' : ''} onClick={() => setSort('title')}>
+            A to Z
+          </button>
+        </div>
+      </div>
+      <div className="chip-row scroll" aria-label="Area">
+        {([['', 'All'], ...AREAS.map((a) => [a, AREA_LABEL[a]]), ['none', 'No area']] as [Area | 'none' | '', string][]).map(([k, l]) => (
+          <button key={k || 'all'} className={`pill${area === k ? ' on' : ''}`} onClick={() => setArea(k)}>
+            {l}
+          </button>
+        ))}
+      </div>
+      {data && !data.items.length && <p className="empty">{q || area ? 'No matches.' : 'Nothing here yet.'}</p>}
+      {[...groups.entries()].map(([label, list]) => (
+        <section key={label || 'all'} className="section">
+          {label && <h2 className="h2">{label}</h2>}
+          <ul className="rows">
+            {list.map((n) => (
+              <li key={n.id}>
+                <NoteRowLink n={n} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {data?.hasMore && (
+        <button className="btn" style={{ alignSelf: 'center' }} disabled={isFetching} onClick={() => setCount((c) => c + PAGE)}>
+          Show more
+        </button>
+      )}
+    </>
+  );
+}
+
+/** Meetings and daily notes: a month calendar (dots mark meetings and daily notes) over that month's list. */
+function DatedList({ kind }: { kind: 'meeting' | 'daily' }) {
+  const nav = useNavigate();
+  const [ym, setYm] = useState(monthOf(today()));
+  const [day, setDay] = useState<string | null>(null);
+  const { data: marks } = useApi<DayMarks>(`/api/notes/calendar?month=${ym}`);
+  const qs = new URLSearchParams({ kind, limit: '200' });
+  if (day) qs.set('day', day);
+  else qs.set('month', ym);
+  const { data } = useApi<NotePage>(`/api/notes?${qs}`);
+  useEffect(() => setDay(null), [ym]);
+  const dayLabel = day ? parseDate(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }) : '';
+
+  return (
+    <>
+      <MonthCalendar ym={ym} setYm={setYm} selected={day} onSelect={setDay} marks={marks ?? {}} />
+      <section className="section">
+        <h2 className="h2">
+          {day ? dayLabel : monthLabel(`${ym}-01`)}
+          <span className="count">{data?.items.length || ''}</span>
+          <span className="grow" />
+          {kind === 'meeting' && (
+            <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&date=${day ?? today()}`)}>
+              <Icon name="plus" size={14} /> Meeting
+            </button>
+          )}
+          {kind === 'daily' && (
+            <button className="btn ghost sm" onClick={() => nav(`/daily/${day ?? today()}`)}>
+              <Icon name="edit" size={14} /> {day && !marks?.[day]?.daily ? 'Write' : 'Open'} {day ? 'this day' : 'today'}
+            </button>
+          )}
+        </h2>
+        {data && !data.items.length && <p className="empty">{day ? `No ${kind === 'meeting' ? 'meetings' : 'daily note'} this day.` : `No ${kind === 'meeting' ? 'meetings' : 'daily notes'} this month.`}</p>}
+        <ul className="rows">
+          {(data?.items ?? []).map((n) => (
+            <li key={n.id}>
+              <NoteRowLink n={n} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
   );
 }
 
@@ -96,7 +197,7 @@ export function NewNotePage() {
 }
 
 type NoteDetail = {
-  note: { id: string; kind: string; title: string; body: string; date: string | null; startTime: string | null; endTime: string | null; taskId: string | null };
+  note: { id: string; kind: string; title: string; body: string; date: string | null; startTime: string | null; endTime: string | null; taskId: string | null; area: Area | null };
   people: { id: string; name: string }[];
   task: { id: string; number: string | null; title: string } | null;
   backlinks: { id: string; kind: string; title: string; date: string | null }[];
@@ -154,6 +255,14 @@ export function NotePage() {
             {(picker.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
                 {taskLabel(p)}
+              </option>
+            ))}
+          </select>
+          <select className="select" style={{ width: 'auto' }} value={n.area ?? ''} onChange={(e) => save({ area: e.target.value || null })} aria-label="Area">
+            <option value="">No area</option>
+            {AREAS.map((a) => (
+              <option key={a} value={a}>
+                {AREA_LABEL[a]}
               </option>
             ))}
           </select>

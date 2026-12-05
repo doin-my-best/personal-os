@@ -1,27 +1,25 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useState } from 'react';
-import { type Habit, api, useAct, useApi } from '../api';
+import { AREAS, AREA_LABEL, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
+import { IconPicker } from '../components/IconPicker';
+import { FONTS, type HeaderFont, type Settings, useIcons } from '../settings';
 import { useUI } from '../ui';
+import type { ListT } from './Hobbies';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
-type SettingsT = {
-  accent: string;
-  theme: 'system' | 'light' | 'dark';
-  captureToken: string;
-  vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
-};
-
 export function SettingsPage() {
-  const { data } = useApi<SettingsT>('/api/settings');
+  const { data } = useApi<Settings>('/api/settings');
   const { data: habits } = useApi<Habit[]>('/api/habits');
+  const { data: lists } = useApi<ListT[]>('/api/lists');
+  const icons = useIcons();
   const act = useAct();
   const ui = useUI();
   const [newHabit, setNewHabit] = useState('');
   const [syncing, setSyncing] = useState(false);
   if (!data) return null;
-  const set = (body: Partial<SettingsT>) => act({ path: '/api/settings', method: 'PATCH', body });
+  const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
   const endpoint = `${location.origin}/api/capture`;
 
   return (
@@ -56,6 +54,49 @@ export function SettingsPage() {
             </button>
           ))}
         </div>
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Header font</h2>
+        <div className="font-cards" role="radiogroup" aria-label="Header font">
+          {(Object.keys(FONTS) as HeaderFont[]).map((k) => (
+            <button
+              key={k}
+              role="radio"
+              aria-checked={data.headerFont === k}
+              className={`font-card${data.headerFont === k ? ' on' : ''}`}
+              onClick={() => set({ headerFont: k })}
+            >
+              <span className="font-sample" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].title }}>
+                Today
+              </span>
+              <span className="font-sample-sm" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].small }}>
+                Waiting · Habits
+              </span>
+              <span className="small muted">{FONTS[k].label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <h2 className="h2">Icons</h2>
+        <ul className="rows">
+          {AREAS.map((a) => (
+            <li key={a} className="row">
+              <IconPicker value={icons.area(a)} label={AREA_LABEL[a]} onPick={(n) => set({ areaIcons: { ...data.areaIcons, [a]: n } })} />
+              <span className="row-title">{AREA_LABEL[a]}</span>
+              <span className="small faint">Tasks</span>
+            </li>
+          ))}
+          {(lists ?? []).map((l) => (
+            <li key={l.id} className="row">
+              <IconPicker value={icons.list(l)} label={l.name} onPick={(n) => set({ listIcons: { ...data.listIcons, [l.id]: n } })} />
+              <span className="row-title">{l.name}</span>
+              <span className="small faint">{l.section === 'home' ? 'Home list' : 'Hobbies'}</span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className="section">

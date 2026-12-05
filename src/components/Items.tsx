@@ -65,7 +65,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   };
 
   return (
-    <div className={`row${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}`}>
+    <div className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}`}>
       <Check on={done || completing} waiting={item.status === 'waiting'} onClick={toggle} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">

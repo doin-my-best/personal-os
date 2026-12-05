@@ -223,10 +223,15 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 
 /* ---------- Settings and markdown mirror ---------- */
 
+export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope'] as const;
+
 misc.get('/settings', requireAuth, async (c) => {
   return c.json({
     accent: await getSetting('accent', '#1F6F68'),
     theme: await getSetting('theme', 'system'),
+    headerFont: await getSetting('headerFont', 'quicksand'),
+    areaIcons: await getSetting<Record<string, string>>('areaIcons', {}),
+    listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus(),
   });
@@ -237,6 +242,9 @@ misc.patch('/settings', requireAuth, async (c) => {
     .object({
       accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       theme: z.enum(['system', 'light', 'dark']).optional(),
+      headerFont: z.enum(HEADER_FONTS).optional(),
+      areaIcons: z.partialRecord(z.enum(AREAS), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
+      listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     })
     .parse(await c.req.json());
   for (const [k, v] of Object.entries(input)) await setSetting(k, v);
