@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { AREAS, AREA_LABEL, type Area, type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
 import { NumberEditor, TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { AddTask, Check, ItemList, TitleText } from '../components/Items';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
@@ -16,6 +17,7 @@ export function InboxPage() {
     <div className="page narrow">
       <header className="page-head">
         <h1 className="title">Inbox</h1>
+        <DayLine />
       </header>
       <section className="section">
         {data && <ItemList items={data} empty="Inbox zero." />}
@@ -41,6 +43,7 @@ export function ReviewPage() {
       <header className="page-head">
         <h1 className="title">Review</h1>
         {!!data?.length && <span className="muted">{data.length} to sort</span>}
+        <DayLine />
       </header>
       {data && !data.length && <p className="empty">All clear. Nothing is past its date.</p>}
       <ul className="rows">
@@ -119,6 +122,7 @@ export function TasksPage() {
         <button className="btn" onClick={() => ui.openCapture('task')}>
           <Icon name="plus" size={16} /> New task
         </button>
+        <DayLine />
       </header>
       <div className="grid-cards tight">
         {AREAS.flatMap((a) => {
@@ -185,6 +189,7 @@ export function AreaPage() {
               <Icon name="hash" size={14} /> A-numbers
             </Link>
           )}
+          <DayLine />
         </div>
       </header>
       <section className="section">
@@ -240,6 +245,7 @@ export function ListPage() {
         <h1 className="title with-icon">
           <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}
         </h1>
+        <DayLine />
       </header>
       <ListCard list={list} hideTitle />
     </div>
@@ -278,6 +284,7 @@ export function NumbersPage() {
           <Icon name="back" size={14} /> Tasks
         </Link>
         <h1 className="title">A-numbers</h1>
+        <DayLine />
       </header>
 
       <div className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 }}>

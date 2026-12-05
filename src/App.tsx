@@ -4,6 +4,7 @@ import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, usePa
 import { type Item, type TaskItem, api, today, useApi } from './api';
 import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
+import { DayLine } from './components/DayLine';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
@@ -230,7 +231,10 @@ function MorePage({ counts }: { counts?: { inbox: number; review: number } }) {
   ];
   return (
     <div className="page narrow">
-      <h1 className="title">More</h1>
+      <header className="page-head">
+        <h1 className="title">More</h1>
+        <DayLine />
+      </header>
       <ul className="rows">
         {items.map((i) => (
           <li key={i.to}>

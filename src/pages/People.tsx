@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { friendlyDate, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { Check } from '../components/Items';
 import { MarkdownEditor } from '../components/Markdown';
 import type { ListItemT } from './Hobbies';
@@ -23,6 +24,7 @@ export function PeoplePage() {
     <div className="page narrow">
       <header className="page-head">
         <h1 className="title">People</h1>
+        <DayLine />
       </header>
       <form
         className="field-row"
@@ -100,7 +102,7 @@ export function PersonPage() {
 
   return (
     <div className="page narrow">
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <header className="stack-head">
         <Link to="/people" className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <Icon name="back" size={14} /> People
         </Link>
@@ -112,6 +114,7 @@ export function PersonPage() {
           onBlur={() => name.trim() && name !== p.name && save({ name: name.trim() })}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
+        <DayLine />
         <div className="field-row">
           <div className="seg" role="group" aria-label="Kind">
             {(['work', 'personal'] as const).map((k) => (

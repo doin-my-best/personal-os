@@ -2,6 +2,7 @@ import { startRegistration } from '@simplewebauthn/browser';
 import { useState } from 'react';
 import { AREAS, AREA_LABEL, type Habit, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { IconPicker } from '../components/IconPicker';
 import { FONTS, type HeaderFont, type Settings, useIcons } from '../settings';
 import { useUI } from '../ui';
@@ -26,6 +27,7 @@ export function SettingsPage() {
     <div className="page narrow">
       <header className="page-head">
         <h1 className="title">Settings</h1>
+        <DayLine />
       </header>
 
       <section className="section" style={{ gap: 12 }}>

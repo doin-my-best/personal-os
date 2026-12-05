@@ -17,6 +17,7 @@ import {
 } from '../api';
 import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
+import { DayLine } from './DayLine';
 import { AddTask, ItemList } from './Items';
 import { MarkdownEditor } from './Markdown';
 
@@ -181,6 +182,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLTextAreaElement).blur()}
       />
+      {asPage && <DayLine />}
 
       <div className="field">
         <span className="label">When</span>

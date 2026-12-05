@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { Check } from '../components/Items';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
@@ -36,6 +37,7 @@ export function HobbiesPage() {
       <header className="page-head">
         <h1 className="title">Hobbies</h1>
         <NewList section="hobbies" onCreated={setSel} />
+        <DayLine />
       </header>
       <div className="list-tabs" role="tablist" aria-label="Lists">
         {(data ?? []).map((l) => (

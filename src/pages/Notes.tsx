@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AREAS, AREA_LABEL, type Area, type TaskRef, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { MarkdownEditor, resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 
@@ -27,6 +28,7 @@ export function NotesPage() {
             <Icon name="plus" size={16} /> Note
           </button>
         </div>
+        <DayLine />
       </header>
       <div className="seg" role="tablist" style={{ alignSelf: 'flex-start' }}>
         {[
@@ -220,7 +222,7 @@ export function NotePage() {
 
   return (
     <div className="page narrow">
-      <header style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <header className="stack-head">
         <Link to={`/notes?kind=${n.kind}`} className="eyebrow" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
           <Icon name="back" size={14} /> {meeting ? 'Meetings' : 'Notes'}
         </Link>
@@ -234,6 +236,7 @@ export function NotePage() {
           onBlur={() => title !== n.title && save({ title: title.trim() })}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
+        <DayLine />
         {meeting && (
           <div className="field-row">
             <input className="input" type="date" style={{ width: 'auto' }} value={n.date ?? ''} onChange={(e) => save({ date: e.target.value || null })} aria-label="Date" />
@@ -397,6 +400,7 @@ export function DailyPage() {
           <Icon name="back" size={14} /> Daily
         </Link>
         <h1 className="title">{parseDate(date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</h1>
+        <DayLine />
       </header>
       <MarkdownEditor value={data.body} onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })} placeholder="Write about the day" minHeight={300} />
     </div>

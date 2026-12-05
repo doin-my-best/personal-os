@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Habit, type Meeting, type TodayData, formatTime, formatTimeFull, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
+import { DayLine } from '../components/DayLine';
 import { AddTask, ItemList } from '../components/Items';
 import { MarkdownView } from '../components/Markdown';
 import { useIsMobile } from '../ui';
@@ -25,6 +26,7 @@ export function TodayPage() {
             Review <span>{data.counts.review}</span>
           </Link>
         )}
+        <DayLine />
       </header>
 
       <div className="today-grid">

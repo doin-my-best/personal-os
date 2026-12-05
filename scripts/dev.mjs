@@ -2,7 +2,9 @@
 import { spawn } from 'node:child_process';
 
 const run = (name, cmd, args) => {
-  const p = spawn(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32' });
+  // .npmrc omits build-time packages, which makes npm run scripts with NODE_ENV=production; dev needs development.
+  const env = { ...process.env, NODE_ENV: 'development' };
+  const p = spawn(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32', env });
   p.on('exit', (code) => {
     console.log(`[${name}] exited with ${code}`);
     process.exit(code ?? 0);
@@ -10,5 +12,7 @@ const run = (name, cmd, args) => {
   return p;
 };
 
-const procs = [run('api', 'npx', ['tsx', 'watch', 'server/index.ts']), run('web', 'npx', ['vite'])];
+// Local binaries rather than npx, since npx would also switch NODE_ENV to production.
+const bin = (name) => `node_modules/.bin/${name}`;
+const procs = [run('api', bin('tsx'), ['watch', 'server/index.ts']), run('web', bin('vite'), [])];
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => procs.forEach((p) => p.kill(sig)));
