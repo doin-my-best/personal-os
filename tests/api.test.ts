@@ -312,3 +312,36 @@ test('calendars: links are checked, kept private, and feed the day', async () =>
     globalThis.fetch = real;
   }
 });
+
+test('calendars: a rate-limited Google link is kept and retried, and the last copy covers later limits', async () => {
+  const ics = 'BEGIN:VCALENDAR\nVERSION:2.0\nBEGIN:VEVENT\nUID:b@test\nSUMMARY:Board prep\nDTSTART:20261208T150000Z\nDTEND:20261208T160000Z\nEND:VEVENT\nEND:VCALENDAR\n';
+  const real = globalThis.fetch;
+  let calls = 0;
+  let limited = true;
+  globalThis.fetch = (async () => {
+    calls++;
+    return limited ? new Response('slow down', { status: 429, headers: { 'Retry-After': '0' } }) : new Response(ics, { status: 200 });
+  }) as typeof fetch;
+  try {
+    const url = 'https://calendar.google.com/calendar/ical/x%40gmail.com/private-feedface/basic.ics';
+    const made = await call('POST', '/api/calendars', { name: 'Personal', url, color: '#1F6F68' });
+    assert.equal(made.status, 201);
+    assert.equal(made.data.pending, true);
+    assert.equal(calls, 3, 'tried three times before giving up for now');
+    // While resting, Today reports it without asking Google again.
+    const resting = (await call('GET', '/api/events?date=2026-12-08')).data;
+    assert.equal(calls, 3);
+    assert.equal(resting.errors[0].calendar, 'Personal');
+    // Not a Google link: a 429 at connect time is still an error.
+    assert.equal((await call('POST', '/api/calendars', { name: 'Other', url: 'https://example.com/cal.ics', color: '#1F6F68' })).status, 400);
+    await call('DELETE', `/api/calendars/${made.data.id}`);
+    // Re-adding clears the rest; once Google allows it, events load.
+    limited = false;
+    const again = await call('POST', '/api/calendars', { name: 'Personal', url, color: '#1F6F68' });
+    assert.equal(again.data.pending, false);
+    assert.deepEqual((await call('GET', '/api/events?date=2026-12-08')).data.events.map((e: any) => e.title), ['Board prep']);
+    await call('DELETE', `/api/calendars/${again.data.id}`);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

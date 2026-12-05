@@ -70653,20 +70653,55 @@ function eventsOnDay(ics, calendarId, date6, tz = APP_TZ) {
   return out.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
 }
 var FRESH_MS = 10 * 6e4;
+var BACKOFF_MS = 5 * 6e4;
 var cache = /* @__PURE__ */ new Map();
+var resting = /* @__PURE__ */ new Map();
+var RateLimited = class extends Error {
+};
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function download(url2) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url2, {
+      signal: AbortSignal.timeout(15e3),
+      headers: { Accept: "text/calendar, */*", "User-Agent": "Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)" }
+    });
+    if ((res.status === 429 || res.status === 503) && attempt < 2) {
+      const wait = Math.min(5, Number(res.headers.get("retry-after")) || 0) * 1e3 || 1500 * (attempt + 1);
+      await sleep(wait);
+      continue;
+    }
+    if (res.status === 429 || res.status === 503) throw new RateLimited("Google is limiting requests right now; it will retry shortly");
+    if (!res.ok) throw new Error(res.status === 404 ? "The calendar link no longer works" : `The calendar returned an error (${res.status})`);
+    const text2 = await res.text();
+    if (text2.length > 15e6) throw new Error("That calendar is too large");
+    if (!text2.includes("BEGIN:VCALENDAR")) throw new Error("That link isn\u2019t an iCal calendar");
+    return text2;
+  }
+}
 async function fetchIcs(url2, force = false) {
   const hit = cache.get(url2);
   if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
-  const res = await fetch(url2, { signal: AbortSignal.timeout(15e3), headers: { Accept: "text/calendar" } });
-  if (!res.ok) throw new Error(res.status === 404 ? "The calendar link no longer works" : `The calendar returned an error (${res.status})`);
-  const text2 = await res.text();
-  if (text2.length > 15e6) throw new Error("That calendar is too large");
-  if (!text2.includes("BEGIN:VCALENDAR")) throw new Error("That link isn\u2019t an iCal calendar");
-  cache.set(url2, { at: Date.now(), text: text2 });
-  return text2;
+  const restUntil = resting.get(url2) ?? 0;
+  if (Date.now() < restUntil) {
+    if (hit) return hit.text;
+    throw new RateLimited("Google is limiting requests right now; it will retry shortly");
+  }
+  try {
+    const text2 = await download(url2);
+    cache.set(url2, { at: Date.now(), text: text2 });
+    resting.delete(url2);
+    return text2;
+  } catch (e) {
+    if (e instanceof RateLimited) {
+      resting.set(url2, Date.now() + BACKOFF_MS);
+      if (hit) return hit.text;
+    }
+    throw e;
+  }
 }
 function forget(url2) {
   cache.delete(url2);
+  resting.delete(url2);
 }
 
 // server/api/calendar.ts
@@ -70685,15 +70720,17 @@ calendarApi.get("/calendars", async (c) => {
 });
 calendarApi.post("/calendars", async (c) => {
   const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
+  let pending = false;
   try {
     eventsOnDay(await fetchIcs(body.url, true), "check", clientDate(void 0));
   } catch (e) {
-    return c.json({ error: `Couldn\u2019t read that calendar: ${e.message}` }, 400);
+    if (e instanceof RateLimited && /^https:\/\/calendar\.google\.com\/calendar\/ical\//.test(body.url)) pending = true;
+    else return c.json({ error: `Couldn\u2019t read that calendar: ${e.message}` }, 400);
   }
   const list = await getCalendars();
   const cal = { id: randomUUID(), ...body };
   await saveCalendars([...list, cal]);
-  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url) }, 201);
+  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url), pending }, 201);
 });
 calendarApi.patch("/calendars/:id", async (c) => {
   const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60).optional(), color: color.optional() }).parse(await c.req.json());

@@ -461,6 +461,7 @@ function CalendarsSection() {
   const [color, setColor] = useState(CAL_COLORS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [note, setNote] = useState('');
   const nextColor = (c: string) => CAL_COLORS[(CAL_COLORS.indexOf(c) + 1) % CAL_COLORS.length];
 
   return (
@@ -497,6 +498,7 @@ function CalendarsSection() {
           ))}
         </ul>
       )}
+      {note && <p className="small muted">{note}</p>}
       {adding ? (
         <form
           className="cal-form"
@@ -506,7 +508,8 @@ function CalendarsSection() {
             setBusy(true);
             setError('');
             try {
-              await act({ path: '/api/calendars', body: { name: name.trim(), url: url.trim(), color } });
+              const r = await act({ path: '/api/calendars', body: { name: name.trim(), url: url.trim(), color } });
+              setNote(r.pending ? `${name.trim()} is connected. Google is busy right now, so its events will show up in a few minutes.` : '');
               setName('');
               setUrl('');
               setColor(nextColor(color));

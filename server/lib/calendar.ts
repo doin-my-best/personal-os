@@ -98,20 +98,60 @@ export function eventsOnDay(ics: string, calendarId: string, date: string, tz = 
 /* ---------- Fetching, with a short cache ---------- */
 
 const FRESH_MS = 10 * 60_000;
+/** After Google says "too many requests", leave that calendar alone this long. */
+const BACKOFF_MS = 5 * 60_000;
 const cache = new Map<string, { at: number; text: string }>();
+const resting = new Map<string, number>();
 
+/** Google rate-limits busy cloud servers (HTTP 429). Callers can tell this apart from a bad link. */
+export class RateLimited extends Error {}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function download(url: string): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      signal: AbortSignal.timeout(15_000),
+      headers: { Accept: 'text/calendar, */*', 'User-Agent': 'Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)' },
+    });
+    if ((res.status === 429 || res.status === 503) && attempt < 2) {
+      const wait = Math.min(5, Number(res.headers.get('retry-after')) || 0) * 1000 || 1500 * (attempt + 1);
+      await sleep(wait);
+      continue;
+    }
+    if (res.status === 429 || res.status === 503) throw new RateLimited('Google is limiting requests right now; it will retry shortly');
+    if (!res.ok) throw new Error(res.status === 404 ? 'The calendar link no longer works' : `The calendar returned an error (${res.status})`);
+    const text = await res.text();
+    if (text.length > 15_000_000) throw new Error('That calendar is too large');
+    if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link isn’t an iCal calendar');
+    return text;
+  }
+}
+
+/** The calendar's text: fresh if possible, otherwise the last good copy while Google is rate-limiting. */
 export async function fetchIcs(url: string, force = false): Promise<string> {
   const hit = cache.get(url);
   if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15_000), headers: { Accept: 'text/calendar' } });
-  if (!res.ok) throw new Error(res.status === 404 ? 'The calendar link no longer works' : `The calendar returned an error (${res.status})`);
-  const text = await res.text();
-  if (text.length > 15_000_000) throw new Error('That calendar is too large');
-  if (!text.includes('BEGIN:VCALENDAR')) throw new Error('That link isn’t an iCal calendar');
-  cache.set(url, { at: Date.now(), text });
-  return text;
+  const restUntil = resting.get(url) ?? 0;
+  if (Date.now() < restUntil) {
+    if (hit) return hit.text;
+    throw new RateLimited('Google is limiting requests right now; it will retry shortly');
+  }
+  try {
+    const text = await download(url);
+    cache.set(url, { at: Date.now(), text });
+    resting.delete(url);
+    return text;
+  } catch (e) {
+    if (e instanceof RateLimited) {
+      resting.set(url, Date.now() + BACKOFF_MS);
+      if (hit) return hit.text;
+    }
+    throw e;
+  }
 }
 
 export function forget(url: string) {
   cache.delete(url);
+  resting.delete(url);
 }

@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { notes } from '../db/schema.js';
-import { type CalEvent, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
+import { type CalEvent, RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
 import { APP_TZ, clientDate, isDate } from '../lib/dates.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 
@@ -37,15 +37,18 @@ calendarApi.get('/calendars', async (c) => {
 calendarApi.post('/calendars', async (c) => {
   const body = z.object({ name: z.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
   // Read it once now so a bad link fails here, not silently on Today.
+  let pending = false;
   try {
     eventsOnDay(await fetchIcs(body.url, true), 'check', clientDate(undefined));
   } catch (e) {
-    return c.json({ error: `Couldn’t read that calendar: ${(e as Error).message}` }, 400);
+    // Rate-limited isn't a bad link: keep it and let Today load it once Google allows.
+    if (e instanceof RateLimited && /^https:\/\/calendar\.google\.com\/calendar\/ical\//.test(body.url)) pending = true;
+    else return c.json({ error: `Couldn’t read that calendar: ${(e as Error).message}` }, 400);
   }
   const list = await getCalendars();
   const cal = { id: randomUUID(), ...body };
   await saveCalendars([...list, cal]);
-  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url) }, 201);
+  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url), pending }, 201);
 });
 
 calendarApi.patch('/calendars/:id', async (c) => {
