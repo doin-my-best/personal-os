@@ -1,3 +1,3 @@
-ALTER TABLE "people" ADD COLUMN "birthday" text;--> statement-breakpoint
-ALTER TABLE "people" ADD COLUMN "title" text;--> statement-breakpoint
-ALTER TABLE "people" ADD COLUMN "company" text;
+ALTER TABLE "people" ADD COLUMN IF NOT EXISTS "birthday" text;--> statement-breakpoint
+ALTER TABLE "people" ADD COLUMN IF NOT EXISTS "title" text;--> statement-breakpoint
+ALTER TABLE "people" ADD COLUMN IF NOT EXISTS "company" text;
