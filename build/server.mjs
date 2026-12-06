@@ -62505,14 +62505,38 @@ items.get("/upcoming", async (c) => {
 async function actionsIn(area2) {
   const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
   const open2 = await selectTasks().where(and(where, topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
-  const done = await selectTasks().where(and(where, topLevel, eq(tasks.status, "done"))).orderBy(desc(tasks.completedAt)).limit(20);
+  const done = await doneIn(area2, null, 10);
+  const [total] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(where, topLevel, eq(tasks.status, "done")));
   const order2 = (s) => s === "open" ? 0 : s === "waiting" ? 1 : 2;
-  return { area: area2, tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) };
+  return {
+    area: area2,
+    tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem),
+    done,
+    doneTotal: total.n
+  };
+}
+async function doneIn(area2, before, limit) {
+  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
+  const after = before ? or(lt(tasks.completedAt, before.at), and(eq(tasks.completedAt, before.at), lt(tasks.id, before.id))) : void 0;
+  const rows = await selectTasks().where(and(where, topLevel, eq(tasks.status, "done"), after)).orderBy(desc(tasks.completedAt), desc(tasks.id)).limit(limit);
+  return rows.map(taskItem);
 }
 items.get("/areas/:area", async (c) => c.json(await actionsIn((await requireArea(c.req.param("area"))).id)));
 items.get("/actions", async (c) => {
   const q = c.req.query("area") || "all";
   return c.json(await actionsIn(q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id));
+});
+items.get("/actions/:area/done", async (c) => {
+  const q = c.req.param("area");
+  const area2 = q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id;
+  const limit = Math.min(50, Math.max(1, Number(c.req.query("limit")) || 20));
+  const id = c.req.query("before");
+  let before = null;
+  if (id) {
+    const [row] = await db.select({ at: tasks.completedAt }).from(tasks).where(eq(tasks.id, id));
+    if (row?.at) before = { at: row.at, id };
+  }
+  return c.json(await doneIn(area2, before, limit));
 });
 var TaskInput = external_exports.object({
   title: external_exports.string().trim().min(1).max(500),
@@ -62556,6 +62580,15 @@ items.post("/tasks", async (c) => {
 });
 items.get("/tasks", async (c) => {
   const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.title));
+  return c.json(rows);
+});
+items.get("/tasks/parents", async (c) => {
+  const q = c.req.query("area") || "none";
+  const exclude = c.req.query("exclude");
+  const include = c.req.query("include");
+  const inArea = q === "none" ? isNull(tasks.area) : eq(tasks.area, q);
+  const open2 = and(topLevel, inArea, inArray(tasks.status, ["open", "waiting"]), exclude ? ne(tasks.id, exclude) : void 0);
+  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(include ? or(open2, eq(tasks.id, include)) : open2).orderBy(asc(tasks.title));
   return c.json(rows);
 });
 items.get("/tasks/:id", async (c) => {
