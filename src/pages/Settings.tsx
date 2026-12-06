@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
+import { DEFAULT_DAY, DaySpanSection } from '../features/dayspan/DaySpan';
 import { MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
@@ -154,6 +155,8 @@ function SettingsSection({ id }: { id: string }) {
           </button>
         </p>
       </section>
+
+      <DaySpanSection start={data.dayStart ?? DEFAULT_DAY.start} end={data.dayEnd ?? DEFAULT_DAY.end} onSave={(v) => set(v)} />
 
       </>
       )}

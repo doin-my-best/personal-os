@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
@@ -337,6 +338,12 @@ const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 
 const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
 
+/** The span the day line runs across, on the half hour. The day can end as late as midnight (24:00). */
+const DAY_START = '06:00';
+const DAY_END = '24:00';
+const halfHour = z.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, 'Use a time on the hour or half hour');
+const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
 misc.get('/settings', requireAuth, async (c) => {
   return c.json({
     accent: await getSetting('accent', '#1F6F68'),
@@ -344,6 +351,8 @@ misc.get('/settings', requireAuth, async (c) => {
     headerFont: await getSetting('headerFont', 'quicksand'),
     bodyFont: await getSetting('bodyFont', 'inter'),
     introMode: await getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
+    dayStart: await getSetting('dayStart', DAY_START),
+    dayEnd: await getSetting('dayEnd', DAY_END),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
@@ -366,6 +375,8 @@ misc.patch('/settings', requireAuth, async (c) => {
       headerFont: z.enum(HEADER_FONTS).optional(),
       bodyFont: z.enum(BODY_FONTS).optional(),
       introMode: z.enum(['daily', 'always', 'off']).optional(),
+      dayStart: halfHour.optional(),
+      dayEnd: halfHour.optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       dailyTemplate: z.string().max(5000).optional(),
       weatherUnit: z.enum(['F', 'C']).optional(),
@@ -381,6 +392,12 @@ misc.patch('/settings', requireAuth, async (c) => {
         .optional(),
     })
     .parse(await c.req.json());
+  // The day line needs a real span: the day has to end at least 4 hours after it starts.
+  if (input.dayStart || input.dayEnd) {
+    const start = minutesOf(input.dayStart ?? (await getSetting('dayStart', DAY_START)));
+    const end = minutesOf(input.dayEnd ?? (await getSetting('dayEnd', DAY_END)));
+    if (end - start < 240) throw new HTTPException(400, { message: 'Your day needs to end at least 4 hours after it starts.' });
+  }
   for (const [k, v] of Object.entries(input)) await setSetting(k, v);
   return c.json({ ok: true });
 });
