@@ -17,12 +17,17 @@ export function MonthCalendar({
   selected,
   onSelect,
   marks,
+  dotLabel = 'Meeting',
+  legend = true,
 }: {
   ym: string;
   setYm: (ym: string) => void;
   selected: string | null;
   onSelect: (d: string | null) => void;
   marks: DayMarks;
+  /** What the first dot stands for. */
+  dotLabel?: string;
+  legend?: boolean;
 }) {
   const [y, m] = ym.split('-').map(Number);
   const lead = new Date(y, m - 1, 1).getDay();
@@ -66,7 +71,7 @@ export function MonthCalendar({
               className={`cal-day${d === t ? ' today' : ''}${d === selected ? ' sel' : ''}`}
               onClick={() => onSelect(d === selected ? null : d)}
               aria-pressed={d === selected}
-              aria-label={`${new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${marks[d]?.meetings ? `, ${marks[d].meetings} meeting${marks[d].meetings > 1 ? 's' : ''}` : ''}${marks[d]?.daily ? ', daily note' : ''}`}
+              aria-label={`${new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${marks[d]?.meetings ? `, ${marks[d].meetings} ${dotLabel.toLowerCase()}${marks[d].meetings > 1 ? 's' : ''}` : ''}${marks[d]?.daily ? ', daily note' : ''}`}
             >
               <span className="num">{Number(d.slice(8))}</span>
               <span className="cal-dots" aria-hidden="true">
@@ -79,14 +84,16 @@ export function MonthCalendar({
           ),
         )}
       </div>
-      <div className="cal-legend">
-        <span>
-          <i className="dot-meeting" /> Meeting
-        </span>
-        <span>
-          <i className="dot-daily" /> Daily note
-        </span>
-      </div>
+      {legend && (
+        <div className="cal-legend">
+          <span>
+            <i className="dot-meeting" /> {dotLabel}
+          </span>
+          <span>
+            <i className="dot-daily" /> Daily note
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { BASE, api } from '../api';
 marked.setOptions({ gfm: true, breaks: true });
 
 function withWikilinks(md: string) {
-  return md.replace(/\[\[(task|note|person):([0-9a-f-]{36})\|([^\]]+)\]\]/gi, (_m, type: string, id: string, label: string) =>
+  return md.replace(/\[\[(task|note|person|event):([0-9a-f-]{36})\|([^\]]+)\]\]/gi, (_m, type: string, id: string, label: string) =>
     `<a class="wikilink mention" href="${BASE}/go/${type}:${id}">@${label.replace(/</g, '&lt;')}</a>`,
   ).replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => {
     const t = target.trim();
@@ -81,5 +81,6 @@ export async function resolveTarget(text: string): Promise<string | null> {
   if (!t) return null;
   if (t.type === 'task') return `/t/${t.id}`;
   if (t.type === 'person') return `/people/${t.id}`;
+  if (t.type === 'event') return `/e/${t.id}`;
   return `/notes/${t.id}`;
 }

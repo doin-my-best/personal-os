@@ -116,6 +116,45 @@ export const meetingPeople = pgTable(
   (t) => [primaryKey({ columns: [t.noteId, t.personId] })],
 );
 
+/**
+ * Your own calendar. A timed event has start and end clock times ("13:30"); an all-day one has neither.
+ * endDate is set only when an event spans more than one day. recurrence uses the same rules as
+ * repeating actions, plus yearly. The event's notes live in its own body, as an outline.
+ */
+export const events = pgTable(
+  'events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    title: text('title').notNull(),
+    date: date('date', { mode: 'string' }).notNull(),
+    endDate: date('end_date', { mode: 'string' }),
+    startTime: text('start_time'),
+    endTime: text('end_time'),
+    location: text('location'),
+    area: text('area').references(() => areas.id, { onDelete: 'set null' }),
+    recurrence: text('recurrence'),
+    /** Last date a repeating event can occur on, inclusive. */
+    until: date('until', { mode: 'string' }),
+    body: text('body').notNull().default(''),
+    ...stamps,
+  },
+  (t) => [index('events_date').on(t.date)],
+);
+export type EventRow = typeof events.$inferSelect;
+
+export const eventPeople = pgTable(
+  'event_people',
+  {
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    personId: uuid('person_id')
+      .notNull()
+      .references(() => people.id, { onDelete: 'cascade' }),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.personId] })],
+);
+
 /** [[wikilinks]] found in a note's body, resolved to tasks, people, or notes. */
 export const links = pgTable(
   'links',

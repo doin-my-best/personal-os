@@ -4,8 +4,9 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { notes } from '../db/schema.js';
-import { type CalEvent, RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
-import { APP_TZ, clientDate, isDate } from '../lib/dates.js';
+import { RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
+import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
+import { type Occurrence, byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 
 /** A connected calendar. The link is a secret: it never goes back to the browser in full. */
@@ -69,23 +70,43 @@ calendarApi.delete('/calendars/:id', async (c) => {
   return c.json({ ok: true });
 });
 
-/** One day's events from every connected calendar. A calendar that fails is reported, not fatal. */
+/** Longest range one request can ask for, in days. */
+const MAX_RANGE = 62;
+
+/**
+ * Your own events and every connected calendar's, for one day (?date=) or a range (?from=&to=,
+ * inclusive). A connected calendar that fails is reported, not fatal.
+ */
 calendarApi.get('/events', async (c) => {
-  const date = clientDate(c.req.query('date'));
+  const from = c.req.query('from') ? clientDate(c.req.query('from')) : clientDate(c.req.query('date'));
+  let to = c.req.query('to') ? clientDate(c.req.query('to')) : from;
+  if (to < from) return c.json({ error: 'The range ends before it starts' }, 400);
+  if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
+  const days: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+
   const list = await getCalendars();
-  const events: (CalEvent & { color: string; calendar: string })[] = [];
+  const seen = new Set<string>();
+  const out: Occurrence[] = (await ownOccurrences(from, to)).filter((o) => days.some((d) => touchesDay(o, d)));
   const errors: { calendar: string; error: string }[] = [];
   await Promise.all(
     list.map(async (cal) => {
       try {
-        for (const e of eventsOnDay(await fetchIcs(cal.url), cal.id, date)) events.push({ ...e, color: cal.color, calendar: cal.name });
+        const ics = await fetchIcs(cal.url);
+        for (const d of days) {
+          for (const e of eventsOnDay(ics, cal.id, d)) {
+            if (seen.has(`${cal.id}:${e.id}`)) continue;
+            seen.add(`${cal.id}:${e.id}`);
+            out.push({ ...e, source: 'calendar', eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
+          }
+        }
       } catch (e) {
         errors.push({ calendar: cal.name, error: (e as Error).message });
       }
     }),
   );
-  events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
-  return c.json({ connected: list.length, events, errors });
+  out.sort(byStart);
+  return c.json({ connected: list.length, events: out, errors });
 });
 
 /** Open the meeting note for a calendar event, making one the first time. */

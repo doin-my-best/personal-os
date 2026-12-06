@@ -13,6 +13,7 @@ import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
 import { calendarApi } from './api/calendar.js';
+import { eventsApi } from './api/events.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
 import { numberWorkTasks } from './lib/numbering.js';
 import { adoptOldAreaIcons } from './lib/areas.js';
@@ -68,6 +69,7 @@ app.use('/api/*', requireAuth);
 app.route('/api', items);
 app.route('/api', notesApi);
 app.route('/api', calendarApi);
+app.route('/api', eventsApi);
 app.route('/api', areasApi);
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 

@@ -3,7 +3,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
-import { habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
+import { events, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
 import { parseCapture } from '../lib/capture.js';
 import { listAreas, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
@@ -169,6 +169,7 @@ misc.get('/search', requireAuth, async (c) => {
 const MENTION_TYPES = {
   task: ['task', 'tasks'],
   person: ['person', 'people'],
+  event: ['event', 'events'],
   meeting: ['meeting', 'meetings'],
   note: ['note', 'notes'],
   daily: ['daily', 'day'],
@@ -188,7 +189,7 @@ misc.get('/mentions', requireAuth, async (c) => {
   const like = `%${q}%`;
   const want = (t: MentionType) => !only || only === t;
   const noteKinds = (['meeting', 'note', 'daily'] as const).filter((k) => want(k));
-  const [t, n, ppl] = await Promise.all([
+  const [t, n, ppl, ev] = await Promise.all([
     want('task')
       ? db
           .select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status })
@@ -213,11 +214,20 @@ misc.get('/mentions', requireAuth, async (c) => {
           .orderBy(desc(people.updatedAt))
           .limit(8)
       : [],
+    want('event')
+      ? db
+          .select({ id: events.id, title: events.title, date: events.date })
+          .from(events)
+          .where(q ? ilike(events.title, like) : sql`true`)
+          .orderBy(desc(events.updatedAt))
+          .limit(8)
+      : [],
   ]);
   const lower = q.toLowerCase();
   const groups = [
     t.map((x) => ({ type: 'task', kind: 'task', id: x.id, label: x.number ? `${x.number} ${x.title}` : x.title, sub: x.status === 'done' ? 'done' : (x.area ?? 'inbox') })),
     ppl.map((x) => ({ type: 'person', kind: 'person', id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || 'person' })),
+    ev.map((x) => ({ type: 'event', kind: 'event', id: x.id, label: x.title, sub: `event · ${x.date}` })),
     n.map((x) => ({ type: 'note', kind: x.kind, id: x.id, label: x.title || x.date || 'Untitled', sub: x.kind === 'note' ? 'note' : `${x.kind}${x.date ? ` · ${x.date}` : ''}` })),
   ];
   // Names that start with what you typed first; then take turns across types so no one type crowds the list.

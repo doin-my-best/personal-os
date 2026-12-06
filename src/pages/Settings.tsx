@@ -20,7 +20,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, header font' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Task lists and note types, up to 10' },
-  { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Connected calendars' },
+  { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'List icons and habits' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
@@ -552,7 +552,10 @@ function CalendarsSection() {
 
   return (
     <section className="section" style={{ gap: 10 }}>
-      <h2 className="h2">Calendars</h2>
+      <h2 className="h2">Connected calendars</h2>
+      <p className="small muted">
+        Optional. Your own events live in the app’s calendar. Connect a Google or iCloud calendar to see its events alongside them. Connected calendars are read-only.
+      </p>
       {!!cals?.length && (
         <ul className="rows">
           {cals.map((c) => (

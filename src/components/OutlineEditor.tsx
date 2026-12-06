@@ -143,7 +143,7 @@ class ArrowWidget extends WidgetType {
 }
 
 /** Mentions show as a chip with the object's icon; the cursor treats one as a single character. */
-const MENTION_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', note: 'notes' };
+const MENTION_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', note: 'notes', event: 'calendar' };
 
 class MentionWidget extends WidgetType {
   type: string;
@@ -203,7 +203,7 @@ function inline(out: Range<Decoration>[], text: string, from: number, active: bo
     mark('cm-ol-code', a + 1, b - 1);
     hide(b - 1, b);
   });
-  each(/\[\[(task|note|person):([0-9a-f-]{36})\|([^\]\n]+)\]\]/gi, (m) => {
+  each(/\[\[(task|note|person|event):([0-9a-f-]{36})\|([^\]\n]+)\]\]/gi, (m) => {
     const a = m.index;
     const b = a + m[0].length;
     taken.push([a, b]);
@@ -637,8 +637,8 @@ async function linkSuggestions(ctx: CompletionContext): Promise<CompletionResult
 
 /* ---------- @ mentions ---------- */
 
-type MentionHit = { type: 'task' | 'note' | 'person'; kind: string; id: string; label: string; sub: string };
-const KIND_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', meeting: 'calendar', daily: 'today', note: 'notes' };
+type MentionHit = { type: 'task' | 'note' | 'person' | 'event'; kind: string; id: string; label: string; sub: string };
+const KIND_ICON: Record<string, IconName> = { task: 'tasks', person: 'people', event: 'calendar', meeting: 'calendar', daily: 'today', note: 'notes' };
 
 /** "@" offers what you touched recently; typing narrows it; a type word ("@person", "@meeting") filters. */
 async function mentionSuggestions(ctx: CompletionContext): Promise<CompletionResult | null> {

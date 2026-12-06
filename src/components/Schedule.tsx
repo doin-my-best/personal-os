@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { type Meeting, api, parseDate, today, useAct } from '../api';
 import { Icon } from './Icon';
 
-/* The day's schedule: meeting notes plus events from connected calendars, as one list of slots. */
+/* The day's schedule: your own events, events from connected calendars, and older meeting notes, as one list of slots. */
 
 export type CalEvent = {
   id: string;
@@ -16,6 +16,12 @@ export type CalEvent = {
   end: string;
   allDay: boolean;
   location: string | null;
+  /** own: your calendar (open it at /e/:eventId); calendar: read from a connected calendar. */
+  source?: 'own' | 'calendar';
+  eventId?: string | null;
+  area?: string | null;
+  recurrence?: string | null;
+  people?: { id: string; name: string }[];
 };
 export type DayEvents = { connected: number; events: CalEvent[]; errors: { calendar: string; error: string }[] };
 
@@ -71,14 +77,15 @@ function slotsFor(meetings: Meeting[], events: CalEvent[], date: string): Slot[]
   });
   for (const e of events) {
     const start = e.allDay ? null : minutes(e.start);
-    const twin = slots.find((s) => s.noteId && s.title.trim().toLowerCase() === e.title.trim().toLowerCase() && s.start === start);
+    const twin = e.source !== 'own' && slots.find((s) => s.noteId && s.title.trim().toLowerCase() === e.title.trim().toLowerCase() && s.start === start);
     if (twin) {
       twin.color = e.color;
       twin.location = e.location;
       twin.event = e;
       continue;
     }
-    slots.push({ key: e.id, title: e.title, start, end: e.allDay ? null : minutes(e.end), color: e.color, location: e.location, people: [], noteId: null, event: e });
+    // A multi-day event runs from midnight on its later days and to midnight on its earlier ones.
+    slots.push({ key: e.id, title: e.title, start, end: e.allDay ? null : Math.max(minutes(e.end), (start ?? 0) + 15), color: e.color, location: e.location, people: (e.people ?? []).map((p) => p.name), noteId: null, event: e });
   }
   return slots.sort((a, b) => (a.start ?? -1) - (b.start ?? -1));
 }
@@ -90,6 +97,7 @@ function useOpenSlot() {
   return async (s: Slot) => {
     if (s.noteId) return nav(`/notes/${s.noteId}`);
     const e = s.event!;
+    if (e.source === 'own' && e.eventId) return nav(`/e/${e.eventId}`);
     const r = await act({ path: '/api/events/note', body: { title: e.title, start: e.start, end: e.end, allDay: e.allDay } });
     nav(`/notes/${r.id}`);
   };
@@ -157,8 +165,8 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
       <h2 className="h2" style={{ marginBottom: 14 }}>
         Schedule
         <span className="grow" />
-        <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&date=${date}`)}>
-          <Icon name="plus" size={14} /> Meeting
+        <button className="btn ghost sm" onClick={() => nav(`/e/new?date=${date}`)}>
+          <Icon name="plus" size={14} /> Event
         </button>
       </h2>
       <Problems data={data} />
@@ -248,7 +256,7 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
           </span>
           <span className="up-next-title">{next.title}</span>
           {(next.location || next.people.length > 0) && <span className="small muted">{next.people.length ? next.people.join(', ') : next.location}</span>}
-          <span className="small up-next-link">{next.noteId ? 'Open meeting note' : 'Start meeting note'}</span>
+          <span className="small up-next-link">{next.event?.source === 'own' ? 'Open event' : next.noteId ? 'Open meeting note' : 'Start meeting note'}</span>
         </button>
       ) : (
         <p className="small muted" style={{ padding: '4px 2px' }}>

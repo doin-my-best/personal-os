@@ -14,6 +14,7 @@ import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
 import { AreaPage, InboxPage, ListPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
 import { TodayPage } from './pages/Today';
+import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 
@@ -175,6 +176,8 @@ function Shell() {
             <Route path="/people" element={<PeoplePage />} />
             <Route path="/people/:id" element={<PersonPage />} />
             <Route path="/hobbies" element={<HobbiesPage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/e/:id" element={<EventPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage counts={counts} />} />

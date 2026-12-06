@@ -1,6 +1,6 @@
 import { and, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { DB } from '../db/client.js';
-import { links, notes, people, tasks } from '../db/schema.js';
+import { events, links, notes, people, tasks } from '../db/schema.js';
 
 export function extractWikilinks(body: string): string[] {
   const out = new Set<string>();
@@ -8,10 +8,10 @@ export function extractWikilinks(body: string): string[] {
   return [...out].filter(Boolean);
 }
 
-export type LinkTarget = { type: 'task' | 'person' | 'note'; id: string; label: string };
+export type LinkTarget = { type: 'task' | 'person' | 'note' | 'event'; id: string; label: string };
 
 /** Mentions point at an object by type and id: [[task:<uuid>|Label]]. Renames never break them. */
-export const MENTION = /^(task|note|person):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+export const MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 
 /**
  * Resolve "[[task:<id>]]" (a mention), "[[A260001]]", "[[A260001 Q1 planning]]", "[[Q1 planning]]",
@@ -28,6 +28,10 @@ export async function resolveLink(db: DB, text: string): Promise<LinkTarget | nu
     if (type === 'person') {
       const [p] = await db.select().from(people).where(eq(people.id, id)).limit(1);
       return p ? { type, id, label: p.name } : null;
+    }
+    if (type === 'event') {
+      const [e] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+      return e ? { type, id, label: e.title } : null;
     }
     const [n] = await db.select().from(notes).where(eq(notes.id, id)).limit(1);
     return n ? { type, id, label: n.title || n.date || 'Note' } : null;
@@ -66,7 +70,7 @@ export async function relabelMentions(db: DB, type: LinkTarget['type'], id: stri
   const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
   const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, '').replace(/\$/g, '$$$$')}]]`;
   const like = `%${type}:${id}%`;
-  for (const table of [notes, tasks, people]) {
+  for (const table of [notes, tasks, people, events]) {
     await db
       .update(table)
       .set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` })

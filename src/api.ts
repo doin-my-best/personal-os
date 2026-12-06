@@ -55,12 +55,53 @@ export type Meeting = {
   people: { id: string; name: string }[];
 };
 
+/** One occurrence on the calendar: your own event or one from a connected calendar. */
+export type Occurrence = {
+  id: string;
+  source: 'own' | 'calendar';
+  eventId: string | null;
+  calendarId: string;
+  calendar: string;
+  color: string;
+  title: string;
+  /** ISO instants for timed events; YYYY-MM-DD (end exclusive) for all-day ones. */
+  start: string;
+  end: string;
+  allDay: boolean;
+  location: string | null;
+  area: string | null;
+  recurrence: string | null;
+  people: { id: string; name: string }[];
+};
+
+export type EventRow = {
+  id: string;
+  title: string;
+  date: string;
+  endDate: string | null;
+  startTime: string | null;
+  endTime: string | null;
+  location: string | null;
+  area: string | null;
+  recurrence: string | null;
+  until: string | null;
+  body: string;
+  repeat?: string;
+};
+export type EventDetail = {
+  event: EventRow;
+  people: { id: string; name: string }[];
+  backlinks: { id: string; kind: string; title: string; date: string | null }[];
+};
+
 export type TodayData = {
   date: string;
   items: Item[];
   waiting: Item[];
   done: Item[];
   meetings: Meeting[];
+  /** Your own events today. Connected calendars come from /api/events. */
+  events?: Occurrence[];
   daily: { id: string | null; body: string };
   habits: Habit[];
   counts: { inbox: number; review: number };

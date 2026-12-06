@@ -8,6 +8,7 @@ import { STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { NUMBER_RE, nextTaskNumber, peekNextNumber, setNextNumber } from '../lib/numbering.js';
 import { relabelMentions } from '../lib/links.js';
+import { byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { isNumbered, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
@@ -133,6 +134,8 @@ items.get('/today', async (c) => {
       taskId: m.taskId,
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name })),
     })),
+    // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
+    events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
     habits: habitRows.map((h) => ({
       ...h,

@@ -334,7 +334,7 @@ export function NotePage() {
   );
 }
 
-function PeoplePicker({ selected, onChange }: { selected: { id: string; name: string }[]; onChange: (ids: string[]) => void }) {
+export function PeoplePicker({ selected, onChange }: { selected: { id: string; name: string }[]; onChange: (ids: string[]) => void }) {
   const { data: all } = useApi<{ id: string; name: string; kind: string }[]>('/api/people');
   const act = useAct();
   const [q, setQ] = useState('');

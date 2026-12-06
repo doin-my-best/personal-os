@@ -29,6 +29,13 @@
       "when": 1796506788464,
       "tag": "0003_user_areas",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796517850023,
+      "tag": "0004_events",
+      "breakpoints": true
     }
   ]
 }

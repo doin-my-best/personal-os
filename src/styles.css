@@ -2564,6 +2564,8 @@ button.add-row {
   padding: 10px;
   border-radius: 10px;
   background: var(--area-soft);
+}
+
 /* ---------- Swipe actions (touch) and drag to reorder ---------- */
 .swipe {
   position: relative;
