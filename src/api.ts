@@ -292,6 +292,16 @@ function predict(qc: QueryClient, v: Change) {
   if (method === 'PUT' && (m = v.path.match(/^\/api\/habits\/([^/?]+)\/log$/)) && typeof body.value === 'number') {
     return patchCached(qc, m[1], { today: body.value }, (o) => 'target' in o && 'today' in o);
   }
+  if (method === 'PUT' && v.path === '/api/areas/order' && Array.isArray(body.ids)) {
+    // Dragged into a new order: show it at once.
+    const before = qc.getQueryData<{ id: string }[]>(['/api/areas']);
+    if (before) {
+      const ids = body.ids as string[];
+      const at = (id: string) => (ids.indexOf(id) < 0 ? ids.length : ids.indexOf(id));
+      qc.setQueryData(['/api/areas'], [...before].sort((a, b) => at(a.id) - at(b.id)));
+      return [[['/api/areas'], before]] as [readonly unknown[], unknown][];
+    }
+  }
   if ((method === 'PATCH' || method === 'PUT') && v.path === '/api/settings') {
     const before = qc.getQueryData(['/api/settings']);
     if (before && typeof before === 'object') {
