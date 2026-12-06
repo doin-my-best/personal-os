@@ -68,17 +68,20 @@ const byManual = (a: Row, b: Row) => {
 
 const completedOn = (d: string) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
 const topLevel = isNull(tasks.parentId);
+/** Open actions whose day has passed. They leave Today and wait in Catch up. */
+const carriedOver = (d: string) => and(eq(tasks.status, 'open'), lt(tasks.dueDate, d));
 
 async function counts(d: string) {
   const [inbox] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(tasks)
     .where(and(eq(tasks.status, 'open'), isNull(tasks.area), topLevel));
-  const [review] = await db
+  const [carried] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(tasks)
-    .where(and(eq(tasks.status, 'open'), lt(tasks.dueDate, d)));
-  return { inbox: inbox.n, review: review.n };
+    .where(carriedOver(d));
+  // `review` is the old name for the same count, kept for older clients.
+  return { inbox: inbox.n, catchup: carried.n, review: carried.n };
 }
 
 /* ---------- Today ---------- */
@@ -166,6 +169,66 @@ items.post('/review/move', async (c) => {
 items.post('/review/restore', async (c) => {
   const { moved } = z.object({ moved: z.array(z.object({ id: z.string().uuid(), dueDate: z.string().nullable() })).max(2000) }).parse(await c.req.json());
   for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
+});
+
+/* ---------- Catch up ---------- */
+
+items.get('/catchup', async (c) => {
+  const d = clientDate(c.req.query('date'));
+  const rows = await selectTasks().where(carriedOver(d)).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  return c.json(rows.map(taskItem));
+});
+
+/**
+ * Sort one carried-over action: back to today, later (a date, or someday with no date), or never
+ * (dropped). Returns what it was so the client can undo with PATCH.
+ */
+items.post('/catchup/:id{[0-9a-fA-F-]{36}}', async (c) => {
+  const d = clientDate(c.req.query('date'));
+  const body = z
+    .discriminatedUnion('to', [
+      z.object({ to: z.literal('today') }),
+      z.object({ to: z.literal('never') }),
+      z.object({ to: z.literal('later'), date: z.union([dateStr, z.literal('someday')]) }),
+    ])
+    .parse(await c.req.json());
+  const [was] = await db
+    .select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate })
+    .from(tasks)
+    .where(eq(tasks.id, c.req.param('id')));
+  if (!was) throw new HTTPException(404, { message: 'Not found' });
+  const set =
+    body.to === 'today'
+      ? { dueDate: d, status: 'open' as const }
+      : body.to === 'never'
+        ? { status: 'dropped' as const }
+        : body.date === 'someday'
+          ? { status: 'someday' as const, dueDate: null }
+          : { status: 'open' as const, dueDate: body.date };
+  if (body.to === 'later' && body.date !== 'someday' && body.date < d) throw new HTTPException(400, { message: 'Pick today or later' });
+  await db.update(tasks).set({ ...set, updatedAt: new Date() }).where(eq(tasks.id, was.id));
+  return c.json({ was });
+});
+
+/** Everything carried over, back to today at once. Returns old dates for Undo via /catchup/restore. */
+items.post('/catchup/all', async (c) => {
+  const d = clientDate(c.req.query('date'));
+  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(carriedOver(d));
+  if (rows.length) await db.update(tasks).set({ dueDate: d, updatedAt: new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+
+/** Undo for one card or a bulk move: put each action back exactly as it was. */
+items.post('/catchup/restore', async (c) => {
+  const { moved } = z
+    .object({ moved: z.array(z.object({ id: z.string().uuid(), dueDate: z.string().nullable(), status: status.optional() })).max(2000) })
+    .parse(await c.req.json());
+  for (const m of moved)
+    await db
+      .update(tasks)
+      .set({ dueDate: m.dueDate, ...(m.status ? { status: m.status } : {}), updatedAt: new Date() })
+      .where(eq(tasks.id, m.id));
   return c.json({ ok: true });
 });
 
