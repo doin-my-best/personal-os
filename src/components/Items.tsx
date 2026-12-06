@@ -1,8 +1,10 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { type Item, addDays, friendlyDate, patchItem, today, useAct } from '../api';
-import { useUI } from '../ui';
 import { useAreas } from '../areas';
+import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
+import { useUI } from '../ui';
 import { AreaChips, matchAreaTag } from './AreaPick';
 import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
@@ -58,6 +60,10 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   const ui = useUI();
   const [completing, setCompleting] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const areas = useAreas();
+  const finishArea = completing ? (picked ?? areaOf(qc, item)) : null;
   const done = item.status === 'done';
   const needsArea = !!requireArea && !item.area && !item.parentId;
   const late = item.dueDate && item.dueDate < today() && !done;
@@ -72,8 +78,12 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       return;
     }
     setPicking(false);
+    setPicked(area ?? null);
     setCompleting(true);
-    await new Promise((r) => setTimeout(r, 320));
+    buzz();
+    announceDone();
+    // Let the check fill, pop, and the row tuck away before it leaves the list.
+    await new Promise((r) => setTimeout(r, finishDelay()));
     try {
       const r = await act(patchItem(item, area ? { status: 'done', area } : { status: 'done' }));
       // Undo puts it back as it was: the same status, or (for a repeating task) the same date.
@@ -98,7 +108,10 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
 
   return (
     <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
-    <div className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}>
+    <div
+      className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}
+      style={completing && finishArea ? ({ '--area-c': areas.color(finishArea) } as CSSProperties) : undefined}
+    >
       {handle}
       <Check on={done || completing} waiting={item.status === 'waiting'} onClick={() => void toggle()} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>

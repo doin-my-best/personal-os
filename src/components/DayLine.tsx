@@ -193,6 +193,13 @@ export function DayLine() {
   const now = useNow();
   const at = dayProgress(now);
   const pct = `${(at * 100).toFixed(2)}%`;
+  // Each finish pulses the now-dot once; a new key restarts the animation.
+  const [pulse, setPulse] = useState(0);
+  useEffect(() => {
+    const on = () => setPulse((n) => n + 1);
+    window.addEventListener('dmb:done', on);
+    return () => window.removeEventListener('dmb:done', on);
+  }, []);
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   return (
@@ -200,7 +207,7 @@ export function DayLine() {
       <div className="day-track">
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
         <Comet nowAt={at} />
-        <div className="day-dot" style={{ left: pct }} aria-hidden="true" />
+        <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
       </div>
       <time className="day-time" dateTime={`${hh}:${mm}`}>
         {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
