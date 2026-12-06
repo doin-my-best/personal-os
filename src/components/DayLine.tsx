@@ -117,7 +117,16 @@ function Comet({ nowAt }: { nowAt: number }) {
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true">
         <defs>
           {trails.map(([k], i) => (
-            <linearGradient key={k || 'none'} id={`comet-g${i}`} x1="1" x2="0" y1="0" y2="0">
+            // In user space: a straight trail has a zero-height box, which would leave a bounding-box gradient unpainted.
+            <linearGradient
+              key={k || 'none'}
+              id={`comet-g${i}`}
+              gradientUnits="userSpaceOnUse"
+              x1={W - 4}
+              x2={W - 4 - Math.min(max, 26 + trails[i][1].length * 24)}
+              y1={MID}
+              y2={MID}
+            >
               <stop offset="0" stopColor={color(k)} stopOpacity="0.95" />
               <stop offset="1" stopColor={color(k)} stopOpacity="0" />
             </linearGradient>
