@@ -308,7 +308,11 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 
 export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope', 'inter', 'dmsans', 'figtree', 'outfit'] as const;
 /** Sections of the Today screen, in their default order. */
-export const TODAY_MODULES = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
+/** Today's built-in sections, shown by default. */
+const TODAY_CORE = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
+/** Optional widgets people can add to Today; off until switched on. */
+const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'] as const;
+export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
 
 misc.get('/settings', requireAuth, async (c) => {
   return c.json({
@@ -319,7 +323,7 @@ misc.get('/settings', requireAuth, async (c) => {
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
     weatherLocation: await getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
-    todayModules: await getSetting<{ id: string; on: boolean }[]>('todayModules', TODAY_MODULES.map((id) => ({ id, on: true }))),
+    todayModules: await getSetting<{ id: string; on: boolean }[]>('todayModules', TODAY_CORE.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus(),
   });

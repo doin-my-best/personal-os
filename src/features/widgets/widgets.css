@@ -1,0 +1,105 @@
+/* ---------- Today widgets ---------- */
+
+.widget .nowrap {
+  white-space: nowrap;
+}
+.widget .accent {
+  color: var(--accent);
+  font-weight: 500;
+}
+.widget-row {
+  gap: 10px;
+  min-height: 44px;
+}
+.widget-sub {
+  display: block;
+}
+.widget-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--text-2);
+}
+.widget-line svg {
+  margin-top: 2px;
+  flex: none;
+}
+.widget-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+/* This week, in miniature */
+.week-mini {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.week-num {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.week-num b {
+  font-family: var(--display);
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 400;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.week-top {
+  color: var(--text-2);
+}
+.week-bars {
+  display: flex;
+  gap: 6px;
+  height: 64px;
+}
+.week-bar {
+  width: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+.week-bar i {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 35%, var(--surface));
+}
+.week-bar.today i {
+  background: var(--accent);
+}
+.week-bar.later i {
+  background: var(--line);
+}
+.week-bar em {
+  font-style: normal;
+  font-size: 10px;
+  color: var(--text-3);
+  line-height: 1;
+}
+
+/* Catch up */
+.section.panel.widget-catchup {
+  display: flex;
+  flex-direction: row;
+  text-align: left;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.widget-big {
+  font-size: 32px;
+  line-height: 1;
+  color: var(--accent);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}

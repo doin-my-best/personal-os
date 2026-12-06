@@ -56,15 +56,23 @@ export const TODAY_MODULES = {
   done: 'Done today',
   daily: 'Daily note',
   habits: 'Habits',
+  notes: 'Recent notes',
+  recap: 'This week',
+  people: 'Birthdays and people',
+  hobbies: 'Hobbies',
+  catchup: 'Catch up',
+  upcoming: 'Coming up',
 } as const;
 export type TodayModule = keyof typeof TODAY_MODULES;
+/** Optional widgets from around the app. They start switched off. */
+export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'];
 export type TodaySlot = { id: TodayModule; on: boolean };
 
-/** The saved order and switches, plus any module added since (shown, at the end). */
+/** The saved order and switches, plus any module added since at the end: built-in sections on, widgets off. */
 export function todayLayout(saved?: { id: string; on: boolean }[]): TodaySlot[] {
   const known = (saved ?? []).filter((m): m is TodaySlot => m.id in TODAY_MODULES);
   const seen = new Set(known.map((m) => m.id));
-  return [...known, ...(Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id)).map((id) => ({ id, on: true }))];
+  return [...known, ...(Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id)).map((id) => ({ id, on: !TODAY_WIDGETS.includes(id) }))];
 }
 
 export function useSettings() {

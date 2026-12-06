@@ -12,6 +12,7 @@ import { type Settings, type TodayModule, todayLayout, useSettings } from '../se
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
+import { TodayWidget } from '../features/widgets/Widgets';
 
 export function TodayPage() {
   const d = today();
@@ -67,6 +68,8 @@ export function TodayPage() {
         return <DailyNote key={d} body={data.daily.body} date={d} />;
       case 'habits':
         return <Habits habits={data.habits} date={d} />;
+      default:
+        return <TodayWidget id={id} data={data} />;
     }
   };
 

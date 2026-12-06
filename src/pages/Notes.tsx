@@ -18,7 +18,9 @@ const PAGE = 40;
 
 export function NotesPage() {
   const [params, setParams] = useSearchParams();
-  const kind = params.get('kind') ?? 'note';
+  // Meetings became Events; old links with ?kind=meeting land on the Events tab.
+  const raw = params.get('kind') ?? 'note';
+  const kind = raw === 'meeting' ? 'events' : raw;
   const ui = useUI();
   return (
     <div className="page narrow">
@@ -35,7 +37,7 @@ export function NotesPage() {
       <div className="seg" role="tablist" style={{ alignSelf: 'flex-start' }}>
         {[
           ['note', 'Notes'],
-          ['meeting', 'Meetings'],
+          ['events', 'Events'],
           ['daily', 'Daily'],
         ].map(([k, l]) => (
           <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams(k === 'note' ? {} : { kind: k })}>
@@ -43,7 +45,7 @@ export function NotesPage() {
           </button>
         ))}
       </div>
-      {kind === 'note' ? <NoteList /> : <DatedList kind={kind as 'meeting' | 'daily'} />}
+      {kind === 'note' ? <NoteList /> : kind === 'events' ? <EventNotes /> : <DatedList kind="daily" />}
     </div>
   );
 }
@@ -122,7 +124,56 @@ function NoteList() {
   );
 }
 
-/** Meetings and daily notes: a month calendar (dots mark meetings and daily notes) over that month's list. */
+type EventWithNotes = { id: string; title: string; date: string; startTime: string | null; area: Area | null; recurrence: string | null };
+
+/** Notes from your events, newest first and grouped by month, then any older meeting notes so nothing gets lost. */
+function EventNotes() {
+  const { data: evs } = useApi<EventWithNotes[]>('/api/events/with-notes');
+  const { data: old } = useApi<NotePage>('/api/notes?kind=meeting&limit=200');
+  type Entry = { key: string; date: string; el: React.ReactNode };
+  const entries: Entry[] = [
+    ...(evs ?? []).map((e) => ({
+      key: `e:${e.id}`,
+      date: e.date,
+      el: (
+        <Link to={`/e/${e.id}`} className="row note-row">
+          <Icon name="calendar" size={16} className="faint" />
+          <div style={{ flex: 1, minWidth: 0, fontWeight: 500 }} className="one-line">
+            {e.title}
+          </div>
+          <span className="small muted" style={{ whiteSpace: 'nowrap', textAlign: 'right', display: 'inline-flex', gap: 8, alignItems: 'center' }}>
+            {e.area && <AreaTag id={e.area} static />}
+            {friendlyDate(e.date)}
+            {e.startTime ? ` · ${formatTimeFull(e.startTime)}` : ''}
+          </span>
+        </Link>
+      ),
+    })),
+    ...(old?.items ?? []).map((n) => ({ key: `n:${n.id}`, date: n.date ?? n.updatedAt.slice(0, 10), el: <NoteRowLink n={n} /> })),
+  ].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  const months = new Map<string, Entry[]>();
+  for (const e of entries) months.set(e.date.slice(0, 7), [...(months.get(e.date.slice(0, 7)) ?? []), e]);
+  if (!evs || !old) return null;
+  if (!entries.length) return <p className="empty">Notes from your events will show up here.</p>;
+  return (
+    <>
+      {[...months.entries()].map(([m, list]) => (
+        <section key={m} className="section">
+          <h2 className="h2">
+            {monthLabel(`${m}-01`)} <span className="count">{list.length}</span>
+          </h2>
+          <ul className="rows">
+            {list.map((e) => (
+              <li key={e.key}>{e.el}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Daily notes: a month calendar (dots mark days with notes) over that month's list. */
 function DatedList({ kind }: { kind: 'meeting' | 'daily' }) {
   const nav = useNavigate();
   const [ym, setYm] = useState(monthOf(today()));
@@ -223,7 +274,7 @@ export function NotePage() {
     <div className="page narrow">
       <div className="head-group">
         <PageHeader
-          back={{ to: `/notes?kind=${n.kind}`, label: meeting ? 'Meetings' : 'Notes' }}
+          back={{ to: meeting ? '/notes?kind=events' : `/notes?kind=${n.kind}`, label: meeting ? 'Events' : 'Notes' }}
           title={
             <input
               className="title-input"
