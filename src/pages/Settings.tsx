@@ -19,13 +19,14 @@ import { HabitsSection } from '../features/habits/HabitSettings';
 import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
+import { TimelinePicker } from '../features/timeline/TimelinePicker';
 import { clearCache } from '../lib/cache';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
-  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, and fonts' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, fonts, and the timeline' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
@@ -134,6 +135,8 @@ function SettingsSection({ id }: { id: string }) {
         <h2 className="h2">Fonts</h2>
         <FontPicker heading={data.headerFont} body={data.bodyFont ?? 'inter'} onSave={(v) => set(v)} />
       </section>
+
+      <TimelinePicker value={data.timelineStyle ?? 'comet'} motion={data.timelineMotion ?? 'on'} onSave={(v) => set(v)} />
 
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Opening animation</h2>

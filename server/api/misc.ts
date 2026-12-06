@@ -346,13 +346,15 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
       getSetting('headerFont', 'quicksand'),
       getSetting('bodyFont', 'inter'),
       getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
+      getSetting('timelineStyle', 'comet'),
+      getSetting<'on' | 'off'>('timelineMotion', 'on'),
       getSetting('dayStart', DAY_START),
       getSetting('dayEnd', DAY_END),
       getSetting<Record<string, string>>('listIcons', {}),
@@ -373,6 +375,8 @@ misc.get('/settings', requireAuth, async (c) => {
     headerFont,
     bodyFont,
     introMode,
+    timelineStyle,
+    timelineMotion,
     dayStart,
     dayEnd,
     listIcons,
@@ -394,6 +398,10 @@ misc.patch('/settings', requireAuth, async (c) => {
       headerFont: z.enum(HEADER_FONTS).optional(),
       bodyFont: z.enum(BODY_FONTS).optional(),
       introMode: z.enum(['daily', 'always', 'off']).optional(),
+      // The day line's look as today's plan gets done ('none' for a plain line). Ids are checked in the app,
+      // so a new style doesn't need a server change.
+      timelineStyle: z.string().regex(/^[a-z]{2,24}$/).optional(),
+      timelineMotion: z.enum(['on', 'off']).optional(),
       dayStart: halfHour.optional(),
       dayEnd: halfHour.optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),

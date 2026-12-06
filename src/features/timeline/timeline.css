@@ -1,0 +1,285 @@
+/* ---------- Timeline styles: what the day line shows as today's plan gets done ---------- */
+
+/* The box a style draws in: right edge on the now-dot, the line through its middle. It never takes taps. */
+.tl-box {
+  position: absolute;
+  top: 50%;
+  height: 64px;
+  margin-top: -32px;
+  pointer-events: none;
+  z-index: 1;
+}
+.tl-box > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+/* Animation off (Settings) or reduced motion: every style holds still. */
+.tl-box.still *,
+.tl-box.still *::before,
+.tl-box.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.day-track .day-dot {
+  z-index: 2;
+}
+
+/* A tap target around the dot for "what got done today". */
+.tl-hit {
+  position: absolute;
+  top: 50%;
+  width: 40px;
+  height: 30px;
+  margin: -15px 0 0 -20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 3;
+  -webkit-tap-highlight-color: transparent;
+}
+.tl-hit:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+
+/* Shared motions. */
+.tl-sway {
+  animation: tl-sway 3.2s ease-in-out infinite;
+}
+.tl-twinkle {
+  animation: tl-twinkle 2.4s ease-in-out infinite;
+}
+.tl-orbit {
+  animation: tl-orbit 14s linear infinite;
+}
+.tl-fireflies.full .tl-orbit {
+  animation-duration: 28s;
+}
+.tl-drift {
+  animation: tl-drift 4s linear infinite;
+}
+.tl-pop {
+  animation: tl-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes tl-sway {
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes tl-twinkle {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes tl-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes tl-drift {
+  to {
+    transform: translateX(-12px);
+  }
+}
+@keyframes tl-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* Comet: under the tail the line fades from its color to the plain track, ending a few px before the dot. */
+.day-track.has-tail .day-fill,
+.tl-tile-track.has-tail .tl-tile-fill {
+  background: linear-gradient(to left, var(--line-2) 0, var(--line-2) 4px, var(--accent-text) var(--tail, 0px));
+}
+.tl-comet-trail {
+  animation: tl-fade-in 0.6s ease-out;
+}
+.tl-comet.flow .tl-comet-trail,
+.tl-comet.sparkle .tl-comet-trail,
+.tl-comet.glow .tl-comet-trail {
+  stroke-dasharray: 12 5;
+  animation: tl-flow 1.2s linear infinite;
+}
+.tl-comet-spark {
+  opacity: 0;
+  animation: tl-spark 1.6s ease-in-out infinite;
+}
+.day-track:has(.tl-comet.glow) .day-dot,
+.tl-tile-track:has(.tl-comet.glow) .tl-tile-dot {
+  box-shadow:
+    0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent),
+    0 0 12px 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.tl-box.still .tl-comet-spark {
+  opacity: 0.7;
+}
+@keyframes tl-flow {
+  to {
+    stroke-dashoffset: -17;
+  }
+}
+@keyframes tl-spark {
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes tl-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tl-box *,
+  .tl-box *::before,
+  .tl-box *::after {
+    animation: none !important;
+  }
+  .tl-comet-spark {
+    opacity: 0.7;
+  }
+}
+
+/* ---------- What got done today (tap the dot) ---------- */
+.done-tip {
+  position: absolute;
+  top: 18px;
+  left: -6px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+  max-width: 240px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.done-tip.left {
+  left: auto;
+  right: -6px;
+}
+.done-tip-h {
+  font-size: 12px;
+  color: var(--text-3);
+  margin-bottom: 2px;
+}
+.done-tip-t i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+.done-tip > span {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+.done-tip-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.done-tip-c {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Settings → Appearance → Timeline ---------- */
+.tl-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tl-preview input[type='range'] {
+  flex: 1;
+  accent-color: var(--accent);
+}
+.tl-preview output {
+  min-width: 40px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: right;
+}
+.tl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 820px) {
+  .tl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.tl-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+  overflow: hidden;
+}
+.tl-tile[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.tl-tile-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.tl-tile-stage {
+  position: relative;
+  height: 56px;
+  display: flex;
+  align-items: center;
+}
+.tl-tile-track {
+  position: relative;
+  flex: 1;
+  height: 2px;
+  background: var(--line-2);
+}
+.tl-tile-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-text);
+}
+.tl-tile-dot {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--accent-text);
+  box-shadow: 0 0 0 3px var(--surface);
+  z-index: 2;
+}
+.tl-tile .tl-box {
+  /* Tiles are small: keep each style inside its tile. */
+  overflow: visible;
+}
+.tl-motion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}

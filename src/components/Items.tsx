@@ -81,7 +81,11 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     setPicked(area ?? null);
     setCompleting(true);
     buzz();
-    announceDone();
+    announceDone({
+      area: area ?? areaOf(qc, item),
+      planned: item.dueDate === today() || !!item.recurrence,
+      step: !!item.parentId,
+    });
     // The save goes out now; only the lists' refresh waits, so the check can fill, pop, and the row tuck away
     // before the finished task leaves the list.
     const wait = finishDelay();
