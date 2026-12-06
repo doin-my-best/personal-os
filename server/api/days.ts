@@ -34,7 +34,26 @@ async function doneOn(date: string) {
 daysApi.get('/days/:date/done', async (c) => c.json(await doneOn(dateParam(c.req.param('date')))));
 
 /** Closed days, newest first. */
-daysApi.get('/days', async (c) => c.json(await db.select().from(days).orderBy(desc(days.date)).limit(400)));
+daysApi.get('/days', async (c) => {
+  const rows = await db.select().from(days).orderBy(desc(days.date)).limit(400);
+  if (!rows.length) return c.json([]);
+  // When things got done on each listed day, for its ribbon: minutes after local midnight, with the area.
+  const parent = alias(tasks, 'parent');
+  const local = sql`(${tasks.completedAt} at time zone ${APP_TZ})`;
+  const marks = await db
+    .select({
+      date: sql<string>`to_char(${local}::date, 'YYYY-MM-DD')`,
+      m: sql<number>`(extract(hour from ${local}) * 60 + extract(minute from ${local}))::int`,
+      area: sql<string | null>`coalesce(${tasks.area}, ${parent.area})`,
+    })
+    .from(tasks)
+    .leftJoin(parent, eq(tasks.parentId, parent.id))
+    .where(and(eq(tasks.status, 'done'), sql`${local}::date in (${sql.join(rows.map((r) => sql`${r.date}::date`), sql`, `)})`))
+    .orderBy(tasks.completedAt);
+  const by = new Map<string, { m: number; area: string | null }[]>();
+  for (const k of marks) by.set(k.date, [...(by.get(k.date) ?? []), { m: Number(k.m), area: k.area }]);
+  return c.json(rows.map((r) => ({ ...r, marks: by.get(r.date) ?? [] })));
+});
 
 /** Whether a date has been closed. */
 daysApi.get('/days/:date', async (c) => {

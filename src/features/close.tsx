@@ -8,8 +8,9 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import './close.css';
 import { useUI } from '../ui';
+import { DayRibbon, type Mark, marksFrom } from './ribbon';
 
-export type DayRow = { date: string; closedAt: string; wentWell: string; doneCount: number };
+export type DayRow = { date: string; closedAt: string; wentWell: string; doneCount: number; marks: Mark[] };
 
 const EVENING = 17;
 const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -148,6 +149,7 @@ function CloseSheet({ date, onClose }: { date: string; onClose: () => void }) {
         <section className="close-part">
           <h3>What you did{nDone ? ` · ${nDone}` : ''}</h3>
           {!nDone && !events.length && <p className="close-empty">A quiet day. That counts too.</p>}
+          {nDone > 0 && <DayRibbon marks={marksFrom(done ?? [])} />}
           {order.map((k) => (
             <div key={k || 'none'} className="close-area" style={k ? { ['--area-c' as string]: areas.color(k) } : undefined}>
               <div className="close-area-name">
@@ -237,6 +239,7 @@ export function DaysPage() {
           <li key={r.date}>
             <span className="d">{parseDate(r.date).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span>
             <span className="n">{r.doneCount === 1 ? '1 done' : `${r.doneCount} done`}</span>
+            {r.marks.length > 0 && <DayRibbon marks={r.marks} size="sm" />}
             {r.wentWell && <span className="w">{r.wentWell}</span>}
           </li>
         ))}

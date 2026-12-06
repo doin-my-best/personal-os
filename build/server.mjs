@@ -71166,7 +71166,20 @@ async function doneOn(date6) {
   }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`)).orderBy(tasks.completedAt);
 }
 daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
-daysApi.get("/days", async (c) => c.json(await db.select().from(days).orderBy(desc(days.date)).limit(400)));
+daysApi.get("/days", async (c) => {
+  const rows = await db.select().from(days).orderBy(desc(days.date)).limit(400);
+  if (!rows.length) return c.json([]);
+  const parent2 = alias(tasks, "parent");
+  const local = sql`(${tasks.completedAt} at time zone ${APP_TZ})`;
+  const marks = await db.select({
+    date: sql`to_char(${local}::date, 'YYYY-MM-DD')`,
+    m: sql`(extract(hour from ${local}) * 60 + extract(minute from ${local}))::int`,
+    area: sql`coalesce(${tasks.area}, ${parent2.area})`
+  }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(and(eq(tasks.status, "done"), sql`${local}::date in (${sql.join(rows.map((r) => sql`${r.date}::date`), sql`, `)})`)).orderBy(tasks.completedAt);
+  const by = /* @__PURE__ */ new Map();
+  for (const k of marks) by.set(k.date, [...by.get(k.date) ?? [], { m: Number(k.m), area: k.area }]);
+  return c.json(rows.map((r) => ({ ...r, marks: by.get(r.date) ?? [] })));
+});
 daysApi.get("/days/:date", async (c) => {
   const date6 = dateParam(c.req.param("date"));
   const [row] = await db.select().from(days).where(eq(days.date, date6));

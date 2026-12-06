@@ -76,6 +76,8 @@ test('That’ll do moves only the chosen actions, records the day, and can be re
   await call('POST', `/api/days/${D}/close`, { wentWell: 'Even better' });
   await call('POST', `/api/days/${addDays(D, -1)}/close`, {});
   const list = (await call('GET', '/api/days')).data;
+  assert.ok(Array.isArray(list[0].marks));
+  assert.equal(typeof (list.find((r: any) => r.date === D)?.marks[0]?.m), 'number');
   assert.deepEqual(
     list.map((r: any) => r.date),
     [D, addDays(D, -1)],

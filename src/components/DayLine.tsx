@@ -41,38 +41,24 @@ function useNow() {
 
 export type DoneDot = { id: string; title: string; area: string | null; completedAt: string };
 
-/** Dots closer together than this (as a share of the line) merge into one. About 8px on a laptop line. */
-const MERGE = 0.012;
-/** Dots this close to the now-dot step back so they never cover it. */
-const CLEAR = 0.014;
+/** At most this many beads; older ones fold into a count. */
+const MAX_BEADS = 24;
 
-type Cluster = { at: number; items: DoneDot[] };
+export const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
-/** Group nearby finishes so a busy hour reads as one fuller dot instead of a smudge. */
-export function clusterDots(dots: DoneDot[], nowAt: number): Cluster[] {
-  const out: Cluster[] = [];
-  for (const d of dots) {
-    const at = dayProgress(new Date(d.completedAt));
-    const last = out[out.length - 1];
-    if (last && at - last.at < MERGE) last.items.push(d);
-    else out.push({ at, items: [d] });
-  }
-  for (const c of out) if (nowAt - c.at < CLEAR && c.at <= nowAt) c.at = Math.max(0, nowAt - CLEAR);
-  return out;
-}
-
-const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-/** One dot per action finished today, in its area's color, at the time it was finished. */
-function DoneDots({ nowAt }: { nowAt: number }) {
+/**
+ * One bead per action finished today, in its area's color, collected right behind the now-dot like an
+ * abacus: the newest sits next to the dot. Tapping them lists what got done.
+ */
+function Beads({ nowAt }: { nowAt: number }) {
   const d = today();
   const { data } = useQuery<DoneDot[]>({ queryKey: ['done-dots', d], queryFn: () => api(`/api/days/${d}/done`), staleTime: 30_000 });
   const areas = useAreas();
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    if (open === null) return;
-    const close = () => setOpen(null);
-    const t = window.setTimeout(close, 4000);
+    if (!open) return;
+    const close = () => setOpen(false);
+    const t = window.setTimeout(close, 5000);
     window.addEventListener('scroll', close, { passive: true });
     return () => {
       clearTimeout(t);
@@ -80,43 +66,44 @@ function DoneDots({ nowAt }: { nowAt: number }) {
     };
   }, [open]);
   if (!data?.length) return null;
-  const clusters = clusterDots(data, nowAt);
+  const shown = data.slice(-MAX_BEADS);
+  const more = data.length - shown.length;
+  const label = `${data.length} done today`;
   return (
-    <div className="done-dots">
-      {clusters.map((c, i) => {
-        const latest = c.items[c.items.length - 1];
-        const label = c.items.map((x) => `${x.title}, ${clock(x.completedAt)}`).join('\n');
-        const pct = `${(c.at * 100).toFixed(2)}%`;
-        return (
-          <button
-            key={latest.id}
-            type="button"
-            className={`done-dot${c.items.length > 1 ? ' many' : ''}`}
-            style={{ left: pct, ['--dot' as string]: latest.area ? areas.color(latest.area) : 'var(--text-3)' }}
-            title={label}
-            aria-label={c.items.length > 1 ? `${c.items.length} done: ${label.replace(/\n/g, '; ')}` : `Done: ${label}`}
-            onClick={() => setOpen(open === i ? null : i)}
-            onBlur={() => setOpen(null)}
-          >
-            <span className="done-dot-mark" />
-            {open === i && (
-              <span className={`done-tip${c.at > 0.6 ? ' left' : ''}`} role="status">
-                {c.items.map((x) => (
-                  <span key={x.id}>
-                    <span className="done-tip-t">{x.title}</span>
-                    <span className="done-tip-c">{clock(x.completedAt)}</span>
-                  </span>
-                ))}
+    <button
+      type="button"
+      className="beads"
+      style={{ right: `calc(${((1 - nowAt) * 100).toFixed(2)}% + 9px)`, ['--fit' as string]: `${(nowAt * 100).toFixed(2)}%` }}
+      aria-label={`${label}: ${data.map((x) => x.title).join('; ')}`}
+      aria-expanded={open}
+      onClick={() => setOpen((o) => !o)}
+      onBlur={() => setOpen(false)}
+    >
+      <span className="beads-row" aria-hidden="true">
+        {more > 0 && <span className="beads-more">+{more}</span>}
+        {shown.map((x) => (
+          <span key={x.id} className="bead" style={{ ['--dot' as string]: x.area ? areas.color(x.area) : 'var(--text-3)' }} title={`${x.title}, ${clock(x.completedAt)}`} />
+        ))}
+      </span>
+      {open && (
+        <span className={`done-tip${nowAt > 0.5 ? ' left' : ''}`} role="status">
+          <span className="done-tip-h">{label}</span>
+          {[...data].reverse().map((x) => (
+            <span key={x.id}>
+              <span className="done-tip-t">
+                <i style={{ background: x.area ? areas.color(x.area) : 'var(--text-3)' }} />
+                {x.title}
               </span>
-            )}
-          </button>
-        );
-      })}
-    </div>
+              <span className="done-tip-c">{clock(x.completedAt)}</span>
+            </span>
+          ))}
+        </span>
+      )}
+    </button>
   );
 }
 
-/** The hairline under every page title that fills with the accent color as the day goes, and with dots as things get done. */
+/** The hairline under every page title that fills with the accent color as the day goes, with beads collecting behind the dot as things get done. */
 export function DayLine() {
   const now = useNow();
   const at = dayProgress(now);
@@ -127,7 +114,7 @@ export function DayLine() {
     <div className="day-line">
       <div className="day-track">
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
-        <DoneDots nowAt={at} />
+        <Beads nowAt={at} />
         <div className="day-dot" style={{ left: pct }} aria-hidden="true" />
       </div>
       <time className="day-time" dateTime={`${hh}:${mm}`}>
