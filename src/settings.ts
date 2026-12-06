@@ -29,6 +29,8 @@ export type Settings = {
   weatherLocation: Place | null;
   todayModules: { id: string; on: boolean; size?: ModuleSize | '4x' }[];
   captureToken: string;
+  /** The intro tour has been seen or skipped, so it won't open on its own again. */
+  onboardingSeen?: boolean;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
 

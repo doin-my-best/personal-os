@@ -43,3 +43,10 @@ test('the day line span rejects odd times and days shorter than 4 hours', async 
   assert.equal(s.dayStart, '06:00');
   assert.equal(s.dayEnd, '24:00');
 });
+
+test('the intro tour is unseen at first, saves as seen, and only takes true or false', async () => {
+  assert.equal((await call('GET', '/api/settings')).data.onboardingSeen, false);
+  assert.equal((await call('PATCH', '/api/settings', { onboardingSeen: 'yes' })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { onboardingSeen: true })).status, 200);
+  assert.equal((await call('GET', '/api/settings')).data.onboardingSeen, true);
+});
