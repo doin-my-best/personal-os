@@ -6,19 +6,20 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
-import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
+import { type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
 import { AreasSection } from './SettingsAreas';
 import { RecapSettingsSection } from '../features/recap';
+import { FontPicker } from './FontPicker';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
-  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, header font' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, and fonts' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
@@ -124,26 +125,8 @@ function SettingsSection({ id }: { id: string }) {
       </section>
 
       <section className="section" style={{ gap: 10 }}>
-        <h2 className="h2">Header font</h2>
-        <div className="font-cards" role="radiogroup" aria-label="Header font">
-          {(Object.keys(FONTS) as HeaderFont[]).map((k) => (
-            <button
-              key={k}
-              role="radio"
-              aria-checked={data.headerFont === k}
-              className={`font-card${data.headerFont === k ? ' on' : ''}`}
-              onClick={() => set({ headerFont: k })}
-            >
-              <span className="font-sample" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].title }}>
-                Today
-              </span>
-              <span className="font-sample-sm" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].small }}>
-                Waiting · Habits
-              </span>
-              <span className="small muted">{FONTS[k].label}</span>
-            </button>
-          ))}
-        </div>
+        <h2 className="h2">Fonts</h2>
+        <FontPicker heading={data.headerFont} body={data.bodyFont ?? 'inter'} onSave={(v) => set(v)} />
       </section>
 
       </>

@@ -1,0 +1,166 @@
+/* ---------- Settings → Appearance: fonts ---------- */
+
+.fontpick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.fp-preview {
+  padding: 18px 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.fp-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.fp-title {
+  margin-top: 4px;
+  font-size: 32px;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fp-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 16px;
+  height: 12px;
+}
+.fp-line::before {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: var(--line-2);
+}
+.fp-fill {
+  position: absolute;
+  left: 0;
+  top: 5px;
+  height: 2px;
+  width: 52%;
+  background: var(--accent);
+}
+.fp-dot {
+  position: absolute;
+  left: calc(52% - 5px);
+  top: 1px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.fp-time {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--text-3);
+}
+.fp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.fp-body p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.fp-h2 {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.fp-task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fp-check {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+}
+
+.fp-label {
+  margin: 8px 0 0;
+  font-family: var(--display);
+  font-weight: var(--display-small-weight, 500);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.fp-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 2px;
+  padding: 3px 2px 6px;
+  margin: 0 -2px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.fp-row::-webkit-scrollbar {
+  display: none;
+}
+.fp-tile {
+  flex: none;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  width: 108px;
+  height: 96px;
+  padding: 12px 12px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  color: var(--text);
+}
+.fp-tile.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+.fp-aa {
+  font-size: 30px;
+  line-height: 1;
+}
+.fp-aa.heading {
+  color: var(--accent-text);
+}
+.fp-name {
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.fp-tile.on .fp-name {
+  color: var(--text);
+}
+@media (min-width: 1024px) {
+  .fp-row {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}

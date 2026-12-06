@@ -307,6 +307,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
 /* ---------- Settings and markdown mirror ---------- */
 
 export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope', 'inter', 'dmsans', 'figtree', 'outfit'] as const;
+export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif'] as const;
 /** Sections of the Today screen, in their default order. */
 /** Today's built-in sections, shown by default. */
 const TODAY_CORE = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
@@ -319,6 +320,7 @@ misc.get('/settings', requireAuth, async (c) => {
     accent: await getSetting('accent', '#1F6F68'),
     theme: await getSetting('theme', 'system'),
     headerFont: await getSetting('headerFont', 'quicksand'),
+    bodyFont: await getSetting('bodyFont', 'inter'),
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
@@ -335,6 +337,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       accent: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
       theme: z.enum(['system', 'light', 'dark']).optional(),
       headerFont: z.enum(HEADER_FONTS).optional(),
+      bodyFont: z.enum(BODY_FONTS).optional(),
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       dailyTemplate: z.string().max(5000).optional(),
       weatherUnit: z.enum(['F', 'C']).optional(),

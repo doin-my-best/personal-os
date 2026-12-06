@@ -4,10 +4,13 @@ import type { Place } from './lib/weather';
 
 export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope' | 'inter' | 'dmsans' | 'figtree' | 'outfit';
 
+export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif';
+
 export type Settings = {
   accent: string;
   theme: 'system' | 'light' | 'dark';
   headerFont: HeaderFont;
+  bodyFont: BodyFont;
   listIcons: Record<string, string>;
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
@@ -35,6 +38,21 @@ export function applyFont(font: HeaderFont) {
   root.setProperty('--display', `${f.family}, 'Avenir Next', 'Segoe UI', system-ui, sans-serif`);
   root.setProperty('--display-title-weight', String(f.title));
   root.setProperty('--display-small-weight', String(f.small));
+}
+
+/** Body fonts: everything you read and type, notes included. */
+export const BODY_FONTS: Record<BodyFont, { label: string; family: string }> = {
+  inter: { label: 'Inter', family: "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif" },
+  dmsans: { label: 'DM Sans', family: "'DM Sans', -apple-system, system-ui, sans-serif" },
+  figtree: { label: 'Figtree', family: "'Figtree', -apple-system, system-ui, sans-serif" },
+  outfit: { label: 'Outfit', family: "'Outfit', -apple-system, system-ui, sans-serif" },
+  system: { label: 'System', family: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif" },
+  serif: { label: 'Source Serif', family: "'Source Serif 4', 'Iowan Old Style', Georgia, serif" },
+};
+
+export function applyBodyFont(font: BodyFont) {
+  const f = BODY_FONTS[font] ?? BODY_FONTS.inter;
+  document.documentElement.style.setProperty('--body', f.family);
 }
 
 const LIST_ICON_DEFAULT: Record<string, IconName> = {

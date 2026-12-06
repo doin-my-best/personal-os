@@ -193,6 +193,14 @@ test('header font is saved in settings', async () => {
   assert.equal(bad.status, 400);
 });
 
+test('body font defaults to Inter and is saved in settings', async () => {
+  assert.equal((await call('GET', '/api/settings')).data.bodyFont, 'inter');
+  await call('PATCH', '/api/settings', { bodyFont: 'serif' });
+  assert.equal((await call('GET', '/api/settings')).data.bodyFont, 'serif');
+  assert.equal((await call('PATCH', '/api/settings', { bodyFont: 'papyrus' })).status, 400);
+  await call('PATCH', '/api/settings', { bodyFont: 'inter' });
+});
+
 test('daily notes start from the template, and jots land under a section', async () => {
   const { insertUnderHeading } = await import('../server/lib/daily.js');
   const tpl = '- **Professional**\n- **Personal**\n';
