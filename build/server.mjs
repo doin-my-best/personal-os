@@ -62404,22 +62404,32 @@ function streakOf(met, days2, today, from) {
   return { current, best: Math.max(best, current), atRisk };
 }
 var HISTORY_DAYS = 400;
-async function habitViews(d, { includeArchived = false } = {}) {
+var MAX_HISTORY = HISTORY_DAYS;
+async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
   const rows = await db.select().from(habits).where(includeArchived ? void 0 : eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
   if (!rows.length) return [];
   const from = shift(d, -HISTORY_DAYS);
   const logs = await db.select().from(habitLogs).where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
   const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
+  const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
+  const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
+  const byHabit = /* @__PURE__ */ new Map();
+  for (const l of logs) {
+    const m = byHabit.get(l.habitId) ?? /* @__PURE__ */ new Map();
+    m.set(l.date, l.value);
+    byHabit.set(l.habitId, m);
+  }
   return rows.map((h) => {
-    const mine = logs.filter((l) => l.habitId === h.id);
-    const value = (date6) => mine.find((l) => l.date === date6)?.value ?? 0;
-    const met = new Set(mine.filter((l) => l.value >= h.target).map((l) => l.date));
+    const mine = byHabit.get(h.id) ?? /* @__PURE__ */ new Map();
+    const value = (date6) => mine.get(date6) ?? 0;
+    const met = new Set([...mine].filter(([, v]) => v >= h.target).map(([date6]) => date6));
     return {
       ...h,
       today: value(d),
       scheduledToday: scheduledOn(h.days, d),
       week: week.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })),
-      streak: streakOf(met, h.days, d, from)
+      streak: streakOf(met, h.days, d, from),
+      ...span ? { history: back.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })) } : {}
     };
   });
 }
@@ -63309,7 +63319,10 @@ var HabitInput = external_exports.object({
   sort: external_exports.number().int().optional(),
   archived: external_exports.boolean().optional()
 });
-misc.get("/habits", requireAuth, async (c) => c.json(await habitViews(clientDate(c.req.query("date")), { includeArchived: true })));
+misc.get("/habits", requireAuth, async (c) => {
+  const history = Math.min(MAX_HISTORY, Math.max(0, Number(c.req.query("history")) || 0));
+  return c.json(await habitViews(clientDate(c.req.query("date")), { includeArchived: true, history }));
+});
 misc.post("/habits/reorder", requireAuth, async (c) => {
   const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
   await db.transaction(async (tx) => {
@@ -63458,7 +63471,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
 });
 var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope", "inter", "dmsans", "figtree", "outfit"];
 var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif"];
-var TODAY_CORE = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
+var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
 var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
 misc.get("/settings", requireAuth, async (c) => {
@@ -63470,8 +63483,12 @@ misc.get("/settings", requireAuth, async (c) => {
     listIcons: await getSetting("listIcons", {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting("weatherUnit", "F"),
+    windUnit: await getSetting("windUnit", "mph"),
     weatherLocation: await getSetting("weatherLocation", null),
-    todayModules: await getSetting("todayModules", TODAY_CORE.map((id) => ({ id, on: true }))),
+    todayModules: await getSetting(
+      "todayModules",
+      TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
+    ),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus()
   });
@@ -63485,8 +63502,9 @@ misc.patch("/settings", requireAuth, async (c) => {
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     dailyTemplate: external_exports.string().max(5e3).optional(),
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
+    windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
-    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
+    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
   }).parse(await c.req.json());
   for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
   return c.json({ ok: true });
