@@ -38,3 +38,14 @@ test('daily note sections come from headings or bold top-level bullets', () => {
   assert.deepEqual(sectionsOf('## Professional\n- a\n## Personal\n'), ['Professional', 'Personal']);
   assert.deepEqual(sectionsOf('- **Professional**\n\t- a\n- plain\n- **Personal**\n'), ['Professional', 'Personal']);
 });
+
+test('trailing empty bullets are not saved; empty ones in the middle are', () => {
+  assert.equal(toMarkdown('a\n'), '- a\n');
+  assert.equal(toMarkdown('a\n\n\t'), '- a\n');
+  assert.equal(toMarkdown('\n'), '');
+  assert.equal(toMarkdown('\t\n'), '');
+  assert.equal(toMarkdown('a\n\nb'), '- a\n-\n- b\n');
+  assert.equal(fromMarkdown(toMarkdown('a\n\nb\n')), 'a\n\nb');
+  // Two empty bullets (a fresh note after Enter) save as an empty note and come back as one bullet.
+  assert.equal(fromMarkdown(toMarkdown('\n')), '');
+});

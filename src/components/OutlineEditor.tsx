@@ -487,7 +487,14 @@ function backspace(view: EditorView) {
     return true;
   }
   if (sel.head !== textStart) return false;
-  if (line.number === 1) return depth > 0 ? outdent(view) : true;
+  if (line.number === 1) {
+    if (depth > 0) return outdent(view);
+    // An empty first bullet with more below: remove it, so stray empty bullets can always be cleared.
+    if (!line.text && state.doc.lines > 1 && !hasChildren(state, 1)) {
+      view.dispatch({ changes: { from: 0, to: line.to + 1 }, selection: { anchor: 0 }, userEvent: 'delete' });
+    }
+    return true;
+  }
   const prev = state.doc.line(line.number - 1);
   // Never merge into a collapsed branch's hidden lines: open it instead.
   for (const [from, to] of foldStarts(state)) {
@@ -790,6 +797,7 @@ export function NoteEditor({
           editorTheme,
           EditorState.tabSize.of(4),
           EditorView.lineWrapping,
+          EditorView.scrollMargins.of(() => ({ bottom: dockedRoom() })),
           placeholderText(placeholder),
           pasteFilter,
           copyFilter,
@@ -810,6 +818,14 @@ export function NoteEditor({
             }
           }),
           EditorView.domEventHandlers({
+            // iOS often sends no Backspace key event for the soft keyboard, and at the start of an empty
+            // line it may delete nothing at all. Handle that delete ourselves so outline rules apply.
+            beforeinput: (e, view) => {
+              if (e.inputType !== 'deleteContentBackward' || !view.state.selection.main.empty) return false;
+              if (!backspace(view)) return false;
+              e.preventDefault();
+              return true;
+            },
             mousedown: (e) => {
               const el = (e.target as HTMLElement).closest('[data-href]') as HTMLElement | null;
               if (!el || e.button !== 0) return false;
@@ -865,14 +881,32 @@ export function NoteEditor({
   );
 }
 
-/** Outline and formatting buttons: under the text on desktop, just above the keyboard on a phone. */
-function Toolbar({ onTool }: { onTool: (t: Tool) => void }) {
-  const mobile = useIsMobile();
-  const [lift, setLift] = useState(0);
+/** iPhone and iPad, including iPads that report themselves as a Mac. */
+const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+/**
+ * Room iOS's own input bar takes above the keyboard. On iOS 26 it floats inside the visible area
+ * (the pill with up, down, and done), and a page can't hide it, so the toolbar sits above it.
+ */
+const IOS_ACCESSORY = 52;
+/** The docked toolbar's height, for keeping the caret clear of it. */
+const DOCK_HEIGHT = 48;
+
+/** How much space the docked toolbar takes at the bottom right now (0 when it isn't showing). */
+let docked = 0;
+const dockedRoom = () => docked;
+
+/** Where the keyboard starts, measured from the bottom of the layout viewport, or 0 when it's closed. */
+function useKeyboard() {
+  const [kb, setKb] = useState({ open: false, bottom: 0 });
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv || !mobile) return;
-    const on = () => setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    if (!vv) return;
+    const on = () => {
+      const bottom = Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
+      // A soft keyboard takes well over 120px; smaller changes are browser bars coming and going.
+      setKb({ open: window.innerHeight - vv.height > 120, bottom });
+    };
     on();
     vv.addEventListener('resize', on);
     vv.addEventListener('scroll', on);
@@ -880,9 +914,35 @@ function Toolbar({ onTool }: { onTool: (t: Tool) => void }) {
       vv.removeEventListener('resize', on);
       vv.removeEventListener('scroll', on);
     };
-  }, [mobile]);
+  }, []);
+  return kb;
+}
+
+/**
+ * Outline and formatting buttons: under the text on desktop; on a phone, a scrollable row pinned just
+ * above the keyboard (and above iOS's own input bar), shown only while the keyboard is up.
+ */
+function Toolbar({ onTool }: { onTool: (t: Tool) => void }) {
+  const mobile = useIsMobile();
+  const kb = useKeyboard();
+  const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+  const dock = mobile && touch;
+  const show = !dock || kb.open;
+  const lift = kb.bottom + (isIOS() ? IOS_ACCESSORY : 0);
+  useEffect(() => {
+    docked = dock && show ? lift + DOCK_HEIGHT : 0;
+    return () => {
+      docked = 0;
+    };
+  }, [dock, show, lift]);
+  if (!show) return null;
   return (
-    <div className={`md-toolbar${mobile ? ' docked' : ''}`} style={mobile ? { bottom: lift } : undefined} role="toolbar" aria-label="Outline">
+    <div
+      className={`md-toolbar${dock ? ' docked' : ''}`}
+      style={dock ? ({ '--kb-lift': `${lift}px` } as React.CSSProperties) : undefined}
+      role="toolbar"
+      aria-label="Outline"
+    >
       {TOOLS.map((t) => (
         <button
           key={t.label}

@@ -56,11 +56,15 @@ export function fromMarkdown(md: string): string {
     .join('\n');
 }
 
-/** Outline text → markdown nested list (tabs for depth). An empty outline is an empty note. */
+/**
+ * Outline text → markdown nested list (tabs for depth). An empty outline is an empty note. Empty
+ * bullets left at the very end are dropped, so a stray Enter never saves a phantom bullet.
+ */
 export function toMarkdown(outline: string): string {
   if (!outline.trim()) return '';
-  return `${outline
-    .split('\n')
+  const lines = outline.split('\n');
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  return `${lines
     .map((l) => {
       const d = depthOf(l);
       return `${TAB.repeat(d)}- ${l.slice(d)}`.replace(/[ \t]+$/, '');
