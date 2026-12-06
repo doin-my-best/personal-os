@@ -1,0 +1,348 @@
+/* ---------- Weekly recap ---------- */
+
+.recap-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.recap-line:hover {
+  color: var(--text);
+}
+.ph-aside .catchup-line + .recap-line {
+  margin-left: 14px;
+}
+/* On a phone, beside the catch-up line, the recap link keeps just its sparkle. */
+@media (max-width: 819px) {
+  .ph-aside:has(.catchup-line) .recap-line .lbl {
+    display: none;
+  }
+}
+
+.recap-when {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.recap-when label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 150px;
+}
+.recap-now {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* The page covers everything, like a story. */
+.recap {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: #0d0d0e;
+}
+.rc-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--rc-bg);
+  color: #fff;
+  transition: background-color 0.45s ease;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  cursor: pointer;
+}
+@media (min-width: 700px) {
+  .rc-card {
+    height: min(88vh, 860px);
+    width: auto;
+    aspect-ratio: 9 / 16;
+    border-radius: 22px;
+  }
+}
+
+.rc-progress {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.rc-progress span {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+  position: relative;
+}
+.rc-progress span.past {
+  background: rgba(255, 255, 255, 0.95);
+}
+.rc-progress span.now::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.95);
+  transform-origin: left;
+  animation: rc-fill 0.6s ease-out both;
+}
+@keyframes rc-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rc-close {
+  position: absolute;
+  top: calc(max(14px, env(safe-area-inset-top)) + 12px);
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+.rc-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.rc-body {
+  position: absolute;
+  inset: 0;
+  padding: 96px 28px 72px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  animation: rc-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes rc-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.rc-body > * {
+  margin: 0;
+}
+.rc-eyebrow {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.rc-huge {
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: clamp(40px, 11vw, 64px);
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+}
+.rc-to {
+  opacity: 0.7;
+}
+.rc-big {
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: clamp(32px, 9vw, 46px);
+  line-height: 1.08;
+}
+.rc-big b {
+  font-weight: var(--display-small-weight);
+}
+.rc-number {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  font-size: clamp(96px, 30vw, 150px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  animation: rc-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both 0.1s;
+}
+.rc-number.sm {
+  font-size: clamp(56px, 17vw, 84px);
+}
+@keyframes rc-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.rc-line {
+  font-size: 20px;
+  line-height: 1.35;
+}
+.rc-note {
+  margin-top: 14px !important;
+  font-size: 16px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.rc-bars {
+  list-style: none;
+  padding: 0;
+  margin-top: 18px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.rc-bar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.rc-bar-n {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+.rc-bar {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.88);
+  transform-origin: left;
+  animation: rc-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both 0.15s;
+}
+.rc-bars li + li .rc-bar {
+  background: rgba(255, 255, 255, 0.5);
+}
+@keyframes rc-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.rc-week {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 140px;
+  margin-top: 22px !important;
+}
+.rc-week span {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.rc-week i {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.38);
+  transform-origin: bottom;
+  animation: rc-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both 0.1s;
+}
+.rc-week span.on i {
+  background: #fff;
+}
+.rc-week b {
+  font-weight: 500;
+  font-size: 13px;
+  opacity: 0.85;
+}
+@keyframes rc-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.rc-habits {
+  list-style: none;
+  padding: 0;
+  margin-top: 18px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 17px;
+}
+.rc-habits li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rc-dots {
+  display: flex;
+  gap: 5px;
+}
+.rc-dots i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.28);
+}
+.rc-dots i.on {
+  background: #fff;
+}
+
+.rc-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.rc-pair .rc-line {
+  margin: 4px 0 0;
+  font-size: 17px;
+  opacity: 0.9;
+}
+
+.rc-cta {
+  align-self: flex-start;
+  margin-top: 26px !important;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1c1c1e;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.rc-hint {
+  position: absolute;
+  bottom: max(22px, env(safe-area-inset-bottom));
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-card,
+  .rc-body,
+  .rc-number,
+  .rc-bar,
+  .rc-week i,
+  .rc-progress span.now::after {
+    animation: none;
+    transition: none;
+  }
+}

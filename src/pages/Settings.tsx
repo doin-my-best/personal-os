@@ -12,6 +12,7 @@ import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
 import { AreasSection } from './SettingsAreas';
+import { RecapSettingsSection } from '../features/recap';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
 
@@ -20,6 +21,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, header font' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for actions and notes, up to 10' },
+  { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'List icons and habits' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
@@ -162,6 +164,8 @@ function SettingsSection({ id }: { id: string }) {
       )}
 
       {show('calendars') && <CalendarsSection />}
+
+      {show('recap') && <RecapSettingsSection />}
 
       {show('today') && (
       <>

@@ -19,6 +19,7 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
+import { RecapPage } from './features/recap';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -191,6 +192,7 @@ function Shell() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage />} />
+            <Route path="/recap" element={<RecapPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
@@ -238,6 +240,7 @@ function MorePage() {
     { to: '/notes', label: 'Notes', icon: 'notes' },
     { to: '/people', label: 'People', icon: 'people' },
     { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
+    { to: '/recap', label: 'Weekly recap', icon: 'sparkle' },
     { to: '/settings', label: 'Settings', icon: 'settings' },
   ];
   return (
