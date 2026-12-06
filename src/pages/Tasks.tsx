@@ -1,99 +1,15 @@
 import { type CSSProperties, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, addDays, friendlyDate, nextWeekday, patchItem, today, useAct, useApi } from '../api';
+import { type TaskItem, useApi } from '../api';
 import { TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { AddTask, Check, ItemList, TitleText } from '../components/Items';
+import { AddTask, ItemList } from '../components/Items';
 import { useAreas } from '../areas';
-import { AreaTag } from '../components/AreaTag';
 import { AreaChips, useAreaParam } from '../components/AreaFilter';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
 import { ListCard, type ListT } from './Hobbies';
-
-/* ---------- Review ---------- */
-
-export function ReviewPage() {
-  const { data } = useApi<Item[]>('/api/review', ['review', today()]);
-  const act = useAct();
-  const ui = useUI();
-  const t = today();
-  const moveAll = async (to: string, label: string) => {
-    const r = await act({ path: '/api/review/move', body: { to } });
-    ui.toast(`Moved ${r.moved.length} to ${label}`, { label: 'Undo', run: () => void act({ path: '/api/review/restore', body: { moved: r.moved } }) });
-  };
-  const move = async (item: Item, body: Record<string, unknown>, msg?: string) => {
-    await act(patchItem(item, body));
-    if (msg) ui.toast(msg);
-  };
-  return (
-    <div className="page narrow">
-      <PageHeader title="Review" aside={!!data?.length && <span className="eyebrow">{data.length} to sort</span>} />
-      {data && !data.length && <p className="empty">All clear. Nothing is past its date.</p>}
-      {!!data?.length && data.length > 1 && (
-        <div className="field-row">
-          <button className="btn" onClick={() => moveAll(t, 'today')}>
-            Move all to today
-          </button>
-          <button className="btn ghost" onClick={() => moveAll(nextWeekday(t, 1), 'Monday')}>
-            Move all to Monday
-          </button>
-        </div>
-      )}
-      <ul className="rows">
-        {(data ?? []).map((item) => (
-          <li key={item.id} style={{ padding: '12px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-              <Check onClick={() => move(item, { status: 'done' }, 'Done')} label={`Complete ${item.title}`} />
-              <button style={{ minWidth: 0, textAlign: 'left' }} onClick={() => ui.openItem(item)}>
-                <div>
-                  <TitleText text={item.title} />
-                </div>
-                <div className="subline" style={{ marginTop: 2 }}>
-                  <span className="when late">Was {friendlyDate(item.dueDate)}</span>
-                  {item.parentId && (
-                    <span className="chip">
-                      <Icon name="corner" size={11} stroke={2} />
-                      {item.parentTitle}
-                    </span>
-                  )}
-                  {item.area && !item.parentId && <AreaTag id={item.area} />}
-                </div>
-              </button>
-            </div>
-            <div className="field-row" style={{ paddingLeft: 32 }}>
-              <button className="btn sm" onClick={() => move(item, { dueDate: t })}>
-                Today
-              </button>
-              <button className="btn sm" onClick={() => move(item, { dueDate: addDays(t, 1) })}>
-                Tomorrow
-              </button>
-              <button className="btn sm" onClick={() => move(item, { dueDate: nextWeekday(t, 1) })}>
-                Next week
-              </button>
-              <label className="btn sm" style={{ position: 'relative' }}>
-                Pick a date
-                <input
-                  type="date"
-                  aria-label="Pick a date"
-                  style={{ position: 'absolute', inset: 0, opacity: 0 }}
-                  onChange={(e) => e.target.value && move(item, { dueDate: e.target.value })}
-                />
-              </label>
-              <button className="btn sm ghost" onClick={() => move(item, { status: 'someday', dueDate: null }, 'Moved to Someday')}>
-                Someday
-              </button>
-              <button className="btn sm ghost" onClick={() => move(item, { dueDate: null }, 'Date removed')}>
-                No date
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
 
 /* ---------- Actions: everything to do, filtered by area ---------- */
 

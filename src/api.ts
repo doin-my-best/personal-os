@@ -63,7 +63,7 @@ export type TodayData = {
   meetings: Meeting[];
   daily: { id: string | null; body: string };
   habits: Habit[];
-  counts: { inbox: number; review: number };
+  counts: { inbox: number; review: number; catchup?: number };
 };
 
 export class AuthError extends Error {}
