@@ -32,7 +32,7 @@ export type TaskRef = { id: string; number: string | null; title: string; area: 
 export type NoteRef = { id: string; kind: string; title: string; date: string | null; startTime: string | null };
 export type TaskDetailData = { task: TaskItem; subtasks: TaskItem[]; notes: NoteRef[] };
 
-export const taskLabel = (t: { number: string | null; title: string }) => (t.number ? `${t.number} ${t.title}` : t.title);
+export const taskLabel = (t: { title: string }) => t.title;
 
 export type Habit = {
   id: string;

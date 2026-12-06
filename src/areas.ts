@@ -18,7 +18,6 @@ export function useAreas() {
       return validIcon(n) ? n : 'folder';
     },
     color: (id: string | null | undefined) => (id ? byId.get(id)?.color : undefined) ?? 'var(--muted)',
-    numbered: (id: string | null | undefined) => !!(id && byId.get(id)?.numbered),
   };
 }
 

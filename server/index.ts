@@ -14,7 +14,6 @@ import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
 import { calendarApi } from './api/calendar.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
-import { numberWorkTasks } from './lib/numbering.js';
 import { adoptOldAreaIcons } from './lib/areas.js';
 import { areasApi } from './api/areas.js';
 import { getSetting, setSetting } from './lib/settings.js';
@@ -106,7 +105,6 @@ server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`
 
 await seed();
 await adoptOldAreaIcons();
-await numberWorkTasks(db);
 
 if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));

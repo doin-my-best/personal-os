@@ -63,53 +63,6 @@ export function DateButtons({ value, onChange, allowClear = true }: { value: str
   );
 }
 
-/** Edit an A-number in place. */
-export function NumberEditor({ task, compact }: { task: Pick<TaskItem, 'id' | 'number'>; compact?: boolean }) {
-  const act = useAct();
-  const ui = useUI();
-  const [editing, setEditing] = useState(false);
-  const [v, setV] = useState(task.number ?? '');
-  useEffect(() => setV(task.number ?? ''), [task.number]);
-  if (!editing)
-    return (
-      <button className={`chip num${compact ? '' : ' lg'}`} onClick={() => setEditing(true)} aria-label={task.number ? `Edit number ${task.number}` : 'Add a number'}>
-        {task.number ?? 'Add number'}
-        <Icon name="edit" size={11} stroke={2} />
-      </button>
-    );
-  const save = async (value: string | null) => {
-    try {
-      await act({ path: `/api/tasks/${task.id}`, method: 'PATCH', body: { number: value } });
-      setEditing(false);
-    } catch (e) {
-      ui.toast((e as Error).message);
-    }
-  };
-  return (
-    <form
-      className="field-row"
-      style={{ flexWrap: 'nowrap' }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save(v.trim() || null);
-      }}
-    >
-      <input className="input" style={{ width: 120, padding: '4px 8px', minHeight: 30, fontVariantNumeric: 'tabular-nums' }} autoFocus value={v} onChange={(e) => setV(e.target.value)} placeholder="A260001" aria-label="A-number" />
-      <button className="btn sm primary" type="submit">
-        Save
-      </button>
-      {task.number && (
-        <button type="button" className="btn sm ghost" onClick={() => save(null)}>
-          Remove
-        </button>
-      )}
-      <button type="button" className="btn sm ghost" onClick={() => setEditing(false)}>
-        Cancel
-      </button>
-    </form>
-  );
-}
-
 export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initial?: TaskItem; onClose?: () => void; asPage?: boolean }) {
   const act = useAct();
   const remove = useRemove();
@@ -136,7 +89,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   if (!t) return null;
   const isSub = !!t.parentId;
   const subs = data?.subtasks ?? [];
-  const canNest = !isSub && !t.number && subs.length === 0;
+  const canNest = !isSub && subs.length === 0;
 
   const save = async (body: Partial<TaskItem>) => {
     setLocal((x) => ({ ...x, ...body }));
@@ -202,7 +155,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
               .map((x) => (
                 <option key={x.id} value={x.id}>
                   {taskLabel(x)}
-                  {!x.number && x.area ? ` (${areas.name(x.area)})` : ''}
+                  {x.area ? ` (${areas.name(x.area)})` : ''}
                 </option>
               ))}
           </select>
@@ -241,10 +194,10 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       {!isSub && (
         <div className="field">
           <span className="label">
-            Sub-tasks {subs.length > 0 && <span className="faint">{subs.filter((s) => s.status === 'done').length}/{subs.length}</span>}
+            Steps {subs.length > 0 && <span className="faint">{subs.filter((s) => s.status === 'done').length}/{subs.length}</span>}
           </span>
           <ItemList items={subs} showParent={false} showArea={false} reorderable />
-          <AddTask defaults={{ parentId: t.id }} placeholder="Add a sub-task" />
+          <AddTask defaults={{ parentId: t.id }} placeholder="Add a step" />
         </div>
       )}
 
@@ -290,7 +243,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           onClick={async () => {
             if (onClose) onClose();
             else nav(-1);
-            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} sub-task${subs.length === 1 ? '' : 's'}` : 'Task deleted').catch(() =>
+            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} step${subs.length === 1 ? '' : 's'}` : 'Action deleted').catch(() =>
               ui.toast("Couldn't delete that task. Try again."),
             );
           }}
@@ -303,17 +256,15 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
 
   const chip = isSub ? (
     <button className="chip" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
-      <Icon name="corner" size={11} stroke={2} /> Part of {t.parentNumber ?? t.parentTitle}
+      <Icon name="corner" size={11} stroke={2} /> Part of {t.parentTitle}
     </button>
-  ) : t.number || areas.numbered(t.area) ? (
-    <NumberEditor task={t} />
   ) : null;
 
   if (asPage) {
     return (
       <div className="detail">
         <PageHeader
-          back={t.area ? { to: `/tasks/${t.area}`, label: areas.name(t.area) } : { to: '/tasks', label: 'Tasks' }}
+          back={t.area ? { to: `/actions?area=${t.area}`, label: areas.name(t.area) } : { to: '/actions', label: 'Actions' }}
           title={
             <input
               className="title-input"
@@ -366,7 +317,7 @@ export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => v
   useDismiss(true, onClose);
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="drawer" role="dialog" aria-label="Task">
+      <div className="drawer" role="dialog" aria-label="Action">
         <TaskDetail key={task.id} id={task.id} initial={task} onClose={onClose} />
       </div>
     </div>

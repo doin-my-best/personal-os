@@ -86,7 +86,6 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       <Check on={done || completing} waiting={item.status === 'waiting'} onClick={toggle} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
-          {item.number && <span className="chip num">{item.number}</span>}
           <TitleText text={item.title} />
           {item.flagged && (
             <span className="chip flag" aria-label="Priority">
@@ -98,12 +97,12 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
           {showParent && item.parentId && (
             <span className="chip">
               <Icon name="corner" size={11} stroke={2} />
-              {item.parentNumber ?? item.parentTitle}
+              {item.parentTitle}
             </span>
           )}
           {showArea && !item.parentId && item.area && <AreaTag id={item.area} />}
           {item.subTotal > 0 && (
-            <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} sub-tasks done`}>
+            <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done`}>
               <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}
             </span>
           )}
@@ -150,7 +149,7 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
 }
 
 /** Inline "add a task" line. */
-export function AddTask({ defaults, placeholder = 'Add a task' }: { defaults: Record<string, unknown>; placeholder?: string }) {
+export function AddTask({ defaults, placeholder = 'Add an action' }: { defaults: Record<string, unknown>; placeholder?: string }) {
   const act = useAct();
   const ui = useUI();
   const [v, setV] = useState('');

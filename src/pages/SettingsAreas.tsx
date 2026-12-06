@@ -5,7 +5,7 @@ import { Icon } from '../components/Icon';
 import { IconPicker } from '../components/IconPicker';
 import { useUI } from '../ui';
 
-/** Settings → Areas: each area is a task list and a note type. Add, rename, recolor, reorder, number, or remove. */
+/** Settings → Areas: areas are colored labels for actions and notes. Add, rename, recolor, reorder, or remove. */
 export function AreasSection() {
   const { areas } = useAreas();
   const act = useAct();
@@ -38,7 +38,7 @@ export function AreasSection() {
   return (
     <>
       <section className="section">
-        <p className="small muted">Each area is a task list and a kind of note. Tag a quick capture with #name to file it.</p>
+        <p className="small muted">Areas are colored labels for your actions and notes. Filter by them on Actions and Notes, or tag a quick capture with #name.</p>
         <ul className="rows area-settings">
           {areas.map((a, i) => (
             <AreaRow key={a.id} a={a} first={i === 0} last={i === areas.length - 1} others={areas.filter((x) => x.id !== a.id)} onPatch={(b) => patch(a.id, b)} onMove={(by) => move(i, by)} onRemove={(to) => run({ path: `/api/areas/${a.id}${to ? `?moveTo=${encodeURIComponent(to)}` : ''}`, method: 'DELETE' }).then((r) => r && ui.toast(`${a.name} removed`))} />
@@ -124,12 +124,6 @@ function AreaRow({
             <button key={c} type="button" role="radio" aria-checked={a.color.toUpperCase() === c} aria-label={c} className={`swatch${a.color.toUpperCase() === c ? ' on' : ''}`} style={{ background: c }} onClick={() => onPatch({ color: c })} />
           ))}
         </div>
-        <label className="area-numbered">
-          <button type="button" role="switch" aria-checked={a.numbered} aria-label={`A-numbers for ${a.name}`} className={`switch${a.numbered ? ' on' : ''}`} onClick={() => onPatch({ numbered: !a.numbered })}>
-            <span />
-          </button>
-          <span className="small">A-numbers</span>
-        </label>
         <span className="small faint area-counts">
           {a.open} open · {a.notes} note{a.notes === 1 ? '' : 's'}
         </span>
@@ -141,7 +135,7 @@ function AreaRow({
       </div>
       {removing && (
         <div className="area-remove">
-          <span className="small">{hasStuff ? `Move ${a.name}’s tasks and notes to` : `Remove ${a.name}? It has no open tasks or notes. Anything finished in it moves to`}</span>
+          <span className="small">{hasStuff ? `Move ${a.name}’s actions and notes to` : `Remove ${a.name}? It has no open actions or notes. Anything finished in it moves to`}</span>
           <select className="select" style={{ width: 'auto' }} value={moveTo} onChange={(e) => setMoveTo(e.target.value)} aria-label="Move them to">
             {others.map((o) => (
               <option key={o.id} value={o.id}>

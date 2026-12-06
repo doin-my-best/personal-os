@@ -621,11 +621,10 @@ async function linkSuggestions(ctx: CompletionContext): Promise<CompletionResult
     options: hits
       .filter((h) => h.type !== 'listItem')
       .map((h) => {
-        // Numbered tasks link by A-number; everything else by name.
-        const target = h.type === 'task' && /^A\d{6}\s/.test(h.title) ? h.title.split(' ')[0] : h.title;
+        const target = h.title;
         return {
           label: h.title,
-          detail: h.type === 'task' ? 'task' : h.sub ? `${h.type} · ${h.sub}` : h.type,
+          detail: h.type === 'task' ? 'action' : h.sub ? `${h.type} · ${h.sub}` : h.type,
           apply: (view: EditorView, _c: unknown, from: number, to: number) => {
             const close = view.state.sliceDoc(to, to + 2) === ']]' ? 2 : 0;
             view.dispatch({ changes: { from, to: to + close, insert: `${target}]]` }, selection: { anchor: from + target.length + 2 } });
@@ -695,7 +694,7 @@ const TOOLS: Tool[] = [
   { label: 'To-do', icon: 'checklist', run: markerCommand('todo') },
   { label: 'Mark done', icon: 'check', run: markerCommand('done') },
   { label: 'Bold', text: 'B', run: wrapCommand('**') },
-  { label: 'Link to a task, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
+  { label: 'Link to an action, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
 ];
 
 /**

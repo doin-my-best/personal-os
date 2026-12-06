@@ -9,7 +9,7 @@ import { Icon, type IconName } from './Icon';
 export type CaptureKind = 'task' | 'note' | 'meeting' | 'jot';
 
 const KINDS: { kind: CaptureKind; label: string; icon: IconName; placeholder: string; submit: string }[] = [
-  { kind: 'task', label: 'Task', icon: 'tasks', placeholder: 'What needs doing?', submit: 'Add task' },
+  { kind: 'task', label: 'Action', icon: 'tasks', placeholder: 'What needs doing?', submit: 'Add action' },
   { kind: 'note', label: 'Note', icon: 'notes', placeholder: 'Note title', submit: 'Create note' },
   { kind: 'meeting', label: 'Meeting', icon: 'calendar', placeholder: 'Meeting name', submit: 'Create meeting' },
   { kind: 'jot', label: 'Jot', icon: 'edit', placeholder: 'Jot something down', submit: 'Add jot' },
@@ -80,9 +80,9 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
         else if (r.kind === 'jot') ui.toast(under ? `Added under ${under}` : 'Added to today’s note');
         else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
         else {
-          const task = r.task as { number: string | null; dueDate: string | null; area: Area | null };
-          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Inbox';
-          ui.toast(task.number ? `${task.number} added to ${where}` : `Added to ${where}`);
+          const task = r.task as { dueDate: string | null; area: Area | null };
+          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Actions';
+          ui.toast(`Added to ${where}`);
         }
       } catch (e) {
         ui.toast((e as Error).message);
@@ -151,9 +151,6 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
                   {label}
                 </button>
               ))}
-              <span className="small faint" style={{ marginLeft: 'auto' }}>
-                {areas.numbered(area) ? 'Gets the next A-number' : ''}
-              </span>
             </div>
           </>
         )}
@@ -238,10 +235,8 @@ type Result = { type: string; id: string; title: string; sub?: string; listId?: 
 
 const JUMPS: { label: string; to: string; icon: IconName }[] = [
   { label: 'Today', to: '/', icon: 'today' },
-  { label: 'Inbox', to: '/inbox', icon: 'inbox' },
-  { label: 'Review', to: '/review', icon: 'review' },
-  { label: 'Tasks', to: '/tasks', icon: 'tasks' },
-  { label: 'A-numbers', to: '/numbers', icon: 'hash' },
+  { label: 'Actions', to: '/actions', icon: 'tasks' },
+  { label: 'Calendar', to: '/calendar', icon: 'calendar' },
   { label: 'Notes', to: '/notes', icon: 'notes' },
   { label: 'People', to: '/people', icon: 'people' },
   { label: 'Hobbies', to: '/hobbies', icon: 'hobbies' },
@@ -293,7 +288,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         },
       }))
     : [
-        { key: 'new-task', label: 'New task', icon: 'tasks', run: () => newThing('task') },
+        { key: 'new-task', label: 'New action', icon: 'tasks', run: () => newThing('task') },
         { key: 'new-note', label: 'New note', icon: 'notes', run: () => newThing('note') },
         { key: 'new-meeting', label: 'New meeting', icon: 'calendar', run: () => newThing('meeting') },
         ...JUMPS.map((j) => ({ key: j.to, label: j.label, icon: j.icon, run: () => go(j.to) })),

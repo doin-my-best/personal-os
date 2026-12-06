@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api, today, useApi } from './api';
+import { type Item, type TaskItem, api } from './api';
 import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
@@ -12,7 +12,9 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { AreaPage, InboxPage, ListPage, NumbersPage, ReviewPage, TaskPage, TasksPage } from './pages/Tasks';
+import { ActionsPage, ListPage, TaskPage } from './pages/Tasks';
+import { CatchUpPage } from './features/catchup';
+import { PlusButton } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
@@ -59,11 +61,10 @@ function useTheme() {
   }, [data?.accent, data?.theme]);
 }
 
-const NAV: { to: string; label: string; icon: IconName; count?: 'inbox' | 'review' }[] = [
+const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
-  { to: '/inbox', label: 'Inbox', icon: 'inbox', count: 'inbox' },
-  { to: '/review', label: 'Review', icon: 'review', count: 'review' },
-  { to: '/tasks', label: 'Tasks', icon: 'tasks' },
+  { to: '/actions', label: 'Actions', icon: 'tasks' },
+  { to: '/calendar', label: 'Calendar', icon: 'calendar' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
   { to: '/people', label: 'People', icon: 'people' },
   { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
@@ -79,7 +80,6 @@ function Shell() {
   const [kind, setKind] = useState<CaptureKind>('task');
   const mobile = useIsMobile();
   const sheetInput = useRef<HTMLInputElement>(null);
-  const { data: counts } = useApi<{ inbox: number; review: number }>('/api/counts', ['counts', today()]);
 
   const openItem = useCallback((i: Item) => setItem(i), []);
   const openCapture = useCallback(
@@ -134,16 +134,12 @@ function Shell() {
             <span style={{ flex: 1 }}>New</span>
             <kbd>N</kbd>
           </button>
-          {NAV.map((n) => {
-            const c = n.count ? counts?.[n.count] : 0;
-            return (
-              <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
-                <Icon name={n.icon} />
-                <span className="label">{n.label}</span>
-                {!!c && <span className={`badge${n.count === 'review' ? ' hot' : ''}`}>{c}</span>}
-              </NavLink>
-            );
-          })}
+          {NAV.map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
+              <Icon name={n.icon} />
+              <span className="label">{n.label}</span>
+            </NavLink>
+          ))}
           <div className="spacer" />
           <button className="search-btn" onClick={() => setPalette(true)}>
             <Icon name="search" size={16} />
@@ -159,13 +155,16 @@ function Shell() {
         <main className="main">
           <Routes>
             <Route path="/" element={<TodayPage />} />
-            <Route path="/inbox" element={<InboxPage />} />
-            <Route path="/review" element={<ReviewPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/tasks/:area" element={<AreaPage />} />
+            <Route path="/actions" element={<ActionsPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
+            <Route path="/catch-up" element={<CatchUpPage />} />
+            <Route path="/calendar" element={<CalendarPlaceholder />} />
+            <Route path="/tasks" element={<Navigate to="/actions" replace />} />
+            <Route path="/tasks/:area" element={<OldAreaLink />} />
+            <Route path="/inbox" element={<Navigate to="/actions?area=none" replace />} />
+            <Route path="/review" element={<Navigate to="/catch-up" replace />} />
+            <Route path="/numbers" element={<Navigate to="/actions" replace />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
-            <Route path="/numbers" element={<NumbersPage />} />
             <Route path="/lists/:id" element={<ListPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/new" element={<NewNotePage />} />
@@ -177,25 +176,17 @@ function Shell() {
             <Route path="/hobbies" element={<HobbiesPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
-            <Route path="/more" element={<MorePage counts={counts} />} />
+            <Route path="/more" element={<MorePage />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/numbers', '/lists', '/inbox', '/review'].some(isActive)} />
-          <button className="tab-add" aria-label="Add a task, note, meeting, or jot" onClick={() => openCapture('task')}>
-            <Icon name="plus" size={22} stroke={2} />
-          </button>
-          <Tab to="/notes" icon="notes" label="Notes" active={isActive('/notes') || isActive('/daily')} />
-          <Tab
-            to="/more"
-            icon="more"
-            label="More"
-            active={['/more', '/people', '/hobbies', '/settings'].some(isActive)}
-            dot={!!counts?.inbox || !!counts?.review}
-          />
+          <Tab to="/actions" icon="tasks" label="Actions" active={['/actions', '/t/', '/lists', '/catch-up'].some(isActive)} />
+          <PlusButton onOpen={() => openCapture('task')} />
+          <Tab to="/calendar" icon="calendar" label="Calendar" active={isActive('/calendar')} />
+          <Tab to="/more" icon="more" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings'].some(isActive)} />
         </nav>
       </div>
 
@@ -207,26 +198,37 @@ function Shell() {
   );
 }
 
+function OldAreaLink() {
+  const { area } = useParams();
+  return <Navigate to={`/actions?area=${encodeURIComponent(area!)}`} replace />;
+}
+
+/** Calendar page placeholder; the Events work replaces it. */
+function CalendarPlaceholder() {
+  return (
+    <div className="page narrow">
+      <PageHeader title="Calendar" />
+    </div>
+  );
+}
+
 function OldProjectLink() {
   const { id } = useParams();
   return <Navigate to={`/t/${id}`} replace />;
 }
 
-function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; label: string; active: boolean; dot?: boolean }) {
+function Tab({ to, icon, label, active }: { to: string; icon: IconName; label: string; active: boolean }) {
   return (
     <Link to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
       <Icon name={icon} size={24} />
       {label}
-      {dot && <span className="dot" aria-label="Items waiting" />}
     </Link>
   );
 }
 
-function MorePage({ counts }: { counts?: { inbox: number; review: number } }) {
+function MorePage() {
   const items: { to: string; label: string; icon: IconName; n?: number }[] = [
-    { to: '/inbox', label: 'Inbox', icon: 'inbox', n: counts?.inbox },
-    { to: '/review', label: 'Review', icon: 'review', n: counts?.review },
-    { to: '/numbers', label: 'A-numbers', icon: 'hash' },
+    { to: '/notes', label: 'Notes', icon: 'notes' },
     { to: '/people', label: 'People', icon: 'people' },
     { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
     { to: '/settings', label: 'Settings', icon: 'settings' },

@@ -10,6 +10,8 @@ import { Schedule, UpNext } from '../components/Schedule';
 import { conditions, fetchWeather } from '../lib/weather';
 import { type Settings, type TodayModule, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
+import { CatchUpLine } from '../features/catchup';
+import { ThatllDo } from '../features/close';
 
 export function TodayPage() {
   const d = today();
@@ -79,11 +81,8 @@ export function TodayPage() {
         }
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
         aside={
-          !!data?.counts.review && (
-            <Link to="/review" className="tag-link">
-              Review <span className="tag-count">{data.counts.review}</span>
-            </Link>
-          )
+          /* catch-up line mounts here */
+          <CatchUpLine />
         }
       />
 
@@ -92,6 +91,7 @@ export function TodayPage() {
           {main.map((id) => (
             <Fragment key={id}>{render(id)}</Fragment>
           ))}
+          <ThatllDo />
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
