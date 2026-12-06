@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { notes } from '../db/schema.js';
+import { notes, people } from '../db/schema.js';
 import { RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { type Occurrence, byStart, ownOccurrences, touchesDay } from '../lib/events.js';
@@ -70,6 +70,52 @@ calendarApi.delete('/calendars/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+/** A person's birthday as a read-only, all-day calendar item. */
+export type BirthdayItem = Omit<Occurrence, 'source'> & { source: 'birthday'; personId: string; age: number | null };
+
+/**
+ * Birthdays from People that fall between two dates (inclusive). Stored as YYYY-MM-DD, or --MM-DD
+ * when the year isn't known. Feb 29 shows on Feb 28 in other years.
+ */
+export async function birthdaysBetween(from: string, to: string): Promise<BirthdayItem[]> {
+  const rows = await db.select({ id: people.id, name: people.name, birthday: people.birthday }).from(people).where(isNotNull(people.birthday));
+  const out: BirthdayItem[] = [];
+  const years = new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4))]);
+  for (const r of rows) {
+    const b = r.birthday!;
+    const m = b.slice(-5, -3);
+    const d = b.slice(-2);
+    const born = b.startsWith('--') ? null : Number(b.slice(0, 4));
+    for (const y of years) {
+      const leap = new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29;
+      const day = m === '02' && d === '29' && !leap ? '28' : d;
+      const date = `${y}-${m}-${day}`;
+      if (date < from || date > to) continue;
+      const age = born && y > born ? y - born : null;
+      const first = r.name.split(/\s+/)[0];
+      out.push({
+        id: `birthday:${r.id}:${date}`,
+        source: 'birthday',
+        personId: r.id,
+        age,
+        eventId: null,
+        calendarId: 'birthdays',
+        calendar: 'Birthdays',
+        color: '',
+        title: age ? `${first} turns ${age}` : `${first}’s birthday`,
+        start: date,
+        end: addDays(date, 1),
+        allDay: true,
+        location: null,
+        area: null,
+        recurrence: null,
+        people: [{ id: r.id, name: r.name }],
+      });
+    }
+  }
+  return out;
+}
+
 /** Longest range one request can ask for, in days. */
 const MAX_RANGE = 62;
 
@@ -106,7 +152,9 @@ calendarApi.get('/events', async (c) => {
     }),
   );
   out.sort(byStart);
-  return c.json({ connected: list.length, events: out, errors });
+  // Birthdays only when asked (the Calendar page asks; Today's schedule doesn't), first among the all-day items.
+  const birthdays = c.req.query('birthdays') === '1' ? await birthdaysBetween(from, to) : [];
+  return c.json({ connected: list.length, events: [...birthdays, ...out].sort((a, b) => byStart(a as Occurrence, b as Occurrence)), errors });
 });
 
 /** Open the meeting note for a calendar event, making one the first time. */
