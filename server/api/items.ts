@@ -255,12 +255,31 @@ async function actionsIn(area: string | null | 'all') {
   const open = await selectTasks()
     .where(and(where, topLevel, inArray(tasks.status, ['open', 'waiting', 'someday'])))
     .orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
-  const done = await selectTasks()
-    .where(and(where, topLevel, eq(tasks.status, 'done')))
-    .orderBy(desc(tasks.completedAt))
-    .limit(20);
+  const done = await doneIn(area, null, 10);
+  const [total] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(tasks)
+    .where(and(where, topLevel, eq(tasks.status, 'done')));
   const order = (s: string) => (s === 'open' ? 0 : s === 'waiting' ? 1 : 2);
-  return { area, tasks: open.sort((x, y) => order(x.status) - order(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) };
+  return {
+    area,
+    tasks: open.sort((x, y) => order(x.status) - order(y.status) || byManual(x, y)).map(taskItem),
+    done,
+    doneTotal: total.n,
+  };
+}
+
+/** Done tasks in an area, newest first, a page at a time: `before` is the last one already shown. */
+async function doneIn(area: string | null | 'all', before: { at: Date; id: string } | null, limit: number) {
+  const where = area === 'all' ? undefined : area === null ? isNull(tasks.area) : eq(tasks.area, area);
+  const after = before
+    ? or(lt(tasks.completedAt, before.at), and(eq(tasks.completedAt, before.at), lt(tasks.id, before.id)))
+    : undefined;
+  const rows = await selectTasks()
+    .where(and(where, topLevel, eq(tasks.status, 'done'), after))
+    .orderBy(desc(tasks.completedAt), desc(tasks.id))
+    .limit(limit);
+  return rows.map(taskItem);
 }
 
 items.get('/areas/:area', async (c) => c.json(await actionsIn((await requireArea(c.req.param('area'))).id)));
@@ -268,6 +287,20 @@ items.get('/areas/:area', async (c) => c.json(await actionsIn((await requireArea
 items.get('/actions', async (c) => {
   const q = c.req.query('area') || 'all';
   return c.json(await actionsIn(q === 'all' ? 'all' : q === 'none' ? null : (await requireArea(q)).id));
+});
+
+/** More of an area's done tasks: `?before=<id of the last one shown>&limit=20`. */
+items.get('/actions/:area/done', async (c) => {
+  const q = c.req.param('area');
+  const area = q === 'all' ? 'all' : q === 'none' ? null : (await requireArea(q)).id;
+  const limit = Math.min(50, Math.max(1, Number(c.req.query('limit')) || 20));
+  const id = c.req.query('before');
+  let before: { at: Date; id: string } | null = null;
+  if (id) {
+    const [row] = await db.select({ at: tasks.completedAt }).from(tasks).where(eq(tasks.id, id));
+    if (row?.at) before = { at: row.at, id };
+  }
+  return c.json(await doneIn(area, before, limit));
 });
 
 /* ---------- Tasks ---------- */
@@ -323,6 +356,24 @@ items.get('/tasks', async (c) => {
     .select({ id: tasks.id, title: tasks.title, area: tasks.area })
     .from(tasks)
     .where(and(topLevel, inArray(tasks.status, ['open', 'waiting', 'someday'])))
+    .orderBy(asc(tasks.title));
+  return c.json(rows);
+});
+
+/**
+ * Tasks a task can be part of: open or waiting top-level tasks in one area (`none` for no area),
+ * minus the task itself. `include` keeps the current parent in the list even if it's done.
+ */
+items.get('/tasks/parents', async (c) => {
+  const q = c.req.query('area') || 'none';
+  const exclude = c.req.query('exclude');
+  const include = c.req.query('include');
+  const inArea = q === 'none' ? isNull(tasks.area) : eq(tasks.area, q);
+  const open = and(topLevel, inArea, inArray(tasks.status, ['open', 'waiting']), exclude ? ne(tasks.id, exclude) : undefined);
+  const rows = await db
+    .select({ id: tasks.id, title: tasks.title, area: tasks.area })
+    .from(tasks)
+    .where(include ? or(open, eq(tasks.id, include)) : open)
     .orderBy(asc(tasks.title));
   return c.json(rows);
 });

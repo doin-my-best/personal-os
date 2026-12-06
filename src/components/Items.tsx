@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { type Item, addDays, friendlyDate, patchItem, today, useAct } from '../api';
 import { useAreas } from '../areas';
@@ -196,21 +196,29 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
   const [area, setArea] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const [nudge, setNudge] = useState(false);
+  // The latest text, read by blur and chip taps so a commit never sees a stale value or adds twice.
+  const text = useRef('');
+  text.current = v;
   const tagged = requireArea ? matchAreaTag(v, areas.areas) : { title: v.trim(), area: null };
   const chosen = tagged.area ?? area;
 
-  const add = async () => {
-    const title = (requireArea ? tagged.title : v).trim();
+  /** Adds what's typed. On Today an area is needed first: without one, nothing is lost and the chips ask for it. */
+  const add = async (pick?: string) => {
+    const raw = text.current;
+    const t = requireArea ? matchAreaTag(raw, areas.areas) : { title: raw.trim(), area: null };
+    const title = t.title.trim();
     if (!title) return;
-    if (requireArea && !chosen) {
+    const where = pick ?? t.area ?? area;
+    if (requireArea && !where) {
       setNudge(true);
       return;
     }
+    text.current = '';
     setV('');
     setArea(null);
     setNudge(false);
     try {
-      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: chosen } : {}) } });
+      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: where } : {}) } });
     } catch (err) {
       ui.toast((err as Error).message);
     }
@@ -234,7 +242,19 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
             setNudge(false);
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            setFocused(false);
+            // Leaving the row keeps what you typed: it's added, never left half-done.
+            void add();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              text.current = '';
+              setV('');
+              setNudge(false);
+              e.currentTarget.blur();
+            }
+          }}
           placeholder={placeholder}
           aria-label={placeholder}
         />
@@ -246,7 +266,17 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
       </form>
       {open && (
         <div className={`add-areas${nudge ? ' nudge' : ''}`}>
-          <AreaChips value={chosen} onPick={(id) => { setArea(id); setNudge(false); }} label="Area for the new task" />
+          {nudge && !focused && <p className="add-hint">Pick an area to add this.</p>}
+          <AreaChips
+            value={chosen}
+            onPick={(id) => {
+              setNudge(false);
+              // With something typed, a tap on an area adds it right away.
+              if (text.current.trim()) void add(id);
+              else setArea(id);
+            }}
+            label="Area for the new task"
+          />
         </div>
       )}
     </div>
