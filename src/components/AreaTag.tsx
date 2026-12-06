@@ -4,16 +4,16 @@ import { useAreas } from '../areas';
 import { Icon } from './Icon';
 
 /**
- * An area's icon and name in its color, for action and note rows. Tapping it shows everything in that
- * area: actions by default, or notes with `on="notes"`. It sits inside rows that are links or buttons
+ * An area's icon and name in its color, for task and note rows. Tapping it shows everything in that
+ * area: tasks by default, or notes with `on="notes"`. It sits inside rows that are links or buttons
  * themselves, so it acts as a link without being a nested <a>.
  */
-export function AreaTag({ id, iconOnly = false, on = 'actions', static: still = false }: { id: string; iconOnly?: boolean; on?: 'actions' | 'notes'; static?: boolean }) {
+export function AreaTag({ id, iconOnly = false, on = 'tasks', static: still = false }: { id: string; iconOnly?: boolean; on?: 'tasks' | 'notes'; static?: boolean }) {
   const areas = useAreas();
   const nav = useNavigate();
   const a = areas.get(id);
   if (!a) return null;
-  const to = on === 'notes' ? `/notes?area=${encodeURIComponent(id)}` : `/actions/${encodeURIComponent(id)}`;
+  const to = on === 'notes' ? `/notes?area=${encodeURIComponent(id)}` : `/tasks/${encodeURIComponent(id)}`;
   const go = (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();

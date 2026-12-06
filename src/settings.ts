@@ -51,7 +51,7 @@ const valid = (n: string | undefined): n is IconName => !!n && (ICON_CHOICES as 
 /** Sections of the Today screen, in their default order. */
 export const TODAY_MODULES = {
   schedule: 'Schedule',
-  tasks: 'Today’s actions',
+  tasks: 'Today’s tasks',
   waiting: 'Waiting',
   done: 'Done today',
   daily: 'Daily note',

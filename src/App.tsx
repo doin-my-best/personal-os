@@ -12,7 +12,7 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { ActionsPage, AreaActionsPage, ListPage, TaskPage } from './pages/Tasks';
+import { AreaTasksPage, ListPage, TaskPage, TasksPage } from './pages/Tasks';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
@@ -65,7 +65,7 @@ function useTheme() {
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Today', icon: 'today' },
-  { to: '/actions', label: 'Actions', icon: 'tasks' },
+  { to: '/tasks', label: 'Tasks', icon: 'tasks' },
   { to: '/calendar', label: 'Calendar', icon: 'calendar' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
   { to: '/people', label: 'People', icon: 'people' },
@@ -95,7 +95,7 @@ function Shell() {
     },
     [mobile],
   );
-  // The + rings and New menu pick what and where; an action then opens the capture form in that area.
+  // The + rings and New menu pick what and where; a task then opens the capture form in that area.
   const choose = useChoose(
     useCallback(
       (area: string | null) => {
@@ -168,15 +168,15 @@ function Shell() {
         <main className="main">
           <Routes>
             <Route path="/" element={<TodayPage />} />
-            <Route path="/actions" element={<ActionsPage />} />
-            <Route path="/actions/:area" element={<AreaActionsPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/:area" element={<AreaTasksPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />
-            <Route path="/tasks" element={<Navigate to="/actions" replace />} />
-            <Route path="/tasks/:area" element={<OldAreaLink />} />
-            <Route path="/inbox" element={<Navigate to="/actions/none" replace />} />
+            <Route path="/actions" element={<OldActionsLink />} />
+            <Route path="/actions/:area" element={<OldAreaLink />} />
+            <Route path="/inbox" element={<Navigate to="/tasks/none" replace />} />
             <Route path="/review" element={<Navigate to="/catch-up" replace />} />
-            <Route path="/numbers" element={<Navigate to="/actions" replace />} />
+            <Route path="/numbers" element={<Navigate to="/tasks" replace />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
             <Route path="/lists/:id" element={<ListPage />} />
             <Route path="/notes" element={<NotesPage />} />
@@ -200,10 +200,10 @@ function Shell() {
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/actions" icon="tasks" label="Actions" active={['/actions', '/t/', '/lists', '/catch-up'].some(isActive)} />
+          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/lists', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
-          <Tab to="/more" icon="more" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings'].some(isActive)} />
+          <Tab to="/more" icon="moreCircle" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings'].some(isActive)} />
         </nav>
       </div>
 
@@ -216,9 +216,15 @@ function Shell() {
   );
 }
 
+/** Links from when tasks were called actions: /actions/work and /actions?area=work. */
 function OldAreaLink() {
   const { area } = useParams();
-  return <Navigate to={`/actions/${encodeURIComponent(area!)}`} replace />;
+  return <Navigate to={`/tasks/${encodeURIComponent(area!)}`} replace />;
+}
+
+function OldActionsLink() {
+  const area = new URLSearchParams(useLocation().search).get('area');
+  return <Navigate to={area ? `/tasks/${encodeURIComponent(area)}` : '/tasks'} replace />;
 }
 
 function OldProjectLink() {

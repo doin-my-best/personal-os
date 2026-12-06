@@ -26,9 +26,6 @@ export function NotesPage() {
         title="Notes"
         actions={
           <>
-            <button className="btn" onClick={() => ui.openCapture('meeting')}>
-              <Icon name="calendar" size={16} /> Meeting
-            </button>
             <button className="btn primary" onClick={() => ui.openCapture('note')}>
               <Icon name="plus" size={16} /> Note
             </button>
@@ -254,9 +251,9 @@ export function NotePage() {
             style={{ width: 'auto', maxWidth: '100%' }}
             value={n.taskId ?? ''}
             onChange={(e) => save({ taskId: e.target.value || null })}
-            aria-label="Linked action"
+            aria-label="Linked task"
           >
-            <option value="">No linked action</option>
+            <option value="">No linked task</option>
             {data.task && !(picker.data ?? []).some((p) => p.id === data.task!.id) && <option value={data.task.id}>{taskLabel(data.task)}</option>}
             {(picker.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
@@ -274,7 +271,7 @@ export function NotePage() {
           </select>
           {data.task && (
             <Link to={`/t/${data.task.id}`} className="btn ghost sm">
-              Open action <Icon name="chevron" size={14} />
+              Open task <Icon name="chevron" size={14} />
             </Link>
           )}
         </div>

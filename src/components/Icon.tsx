@@ -15,6 +15,8 @@ const PATHS = {
   search: 'M21 21l-4.3-4.3M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
   plus: 'M12 5v14M5 12h14',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
+  /** More, as a circle with three dots, so it sits with the other round and square tab icons. */
+  moreCircle: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM7.5 12a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0ZM11.5 12a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0ZM15.5 12a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0Z',
   check: 'M20 6 9 17l-5-5',
   flag: 'M4 22V4M4 4h13l-2 4 2 4H4',
   folder: 'M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z',

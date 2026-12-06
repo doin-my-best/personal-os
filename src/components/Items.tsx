@@ -51,7 +51,7 @@ type RowProps = {
   showParent?: boolean;
   showArea?: boolean;
   handle?: ReactNode;
-  /** Ask for an area before an action without one can be completed (Today). Steps take their action's area. */
+  /** Ask for an area before a task without one can be completed (Today). Steps take their task's area. */
   requireArea?: boolean;
 };
 
@@ -185,10 +185,10 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
 }
 
 /**
- * Inline "add an action" line. With `requireArea`, the action needs an area before it's added: pick one
+ * Inline "add a task" line. With `requireArea`, the task needs an area before it's added: pick one
  * from the chips under the input, or type a #tag.
  */
-export function AddTask({ defaults, placeholder = 'Add an action', requireArea }: { defaults: Record<string, unknown>; placeholder?: string; requireArea?: boolean }) {
+export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: { defaults: Record<string, unknown>; placeholder?: string; requireArea?: boolean }) {
   const act = useAct();
   const ui = useUI();
   const areas = useAreas();
@@ -246,7 +246,7 @@ export function AddTask({ defaults, placeholder = 'Add an action', requireArea }
       </form>
       {open && (
         <div className={`add-areas${nudge ? ' nudge' : ''}`}>
-          <AreaChips value={chosen} onPick={(id) => { setArea(id); setNudge(false); }} label="Area for the new action" />
+          <AreaChips value={chosen} onPick={(id) => { setArea(id); setNudge(false); }} label="Area for the new task" />
         </div>
       )}
     </div>
