@@ -11,6 +11,7 @@ import { conditions, fetchWeather } from '../lib/weather';
 import { type Settings, type TodayModule, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
+import { RecapLine } from '../features/recap';
 import { ThatllDo } from '../features/close';
 
 export function TodayPage() {
@@ -82,7 +83,10 @@ export function TodayPage() {
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
         aside={
           /* catch-up line mounts here */
-          <CatchUpLine />
+          <>
+            <CatchUpLine />
+            <RecapLine />
+          </>
         }
       />
 
