@@ -346,7 +346,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -368,6 +368,7 @@ misc.get('/settings', requireAuth, async (c) => {
       ),
       getCaptureToken(),
       vaultStatus(),
+      getSetting('onboardingSeen', false),
     ]);
   return c.json({
     accent,
@@ -387,6 +388,7 @@ misc.get('/settings', requireAuth, async (c) => {
     todayModules,
     captureToken,
     vault,
+    onboardingSeen,
   });
 });
 
@@ -417,6 +419,8 @@ misc.patch('/settings', requireAuth, async (c) => {
         .max(TODAY_MODULES.length)
         .refine((a) => new Set(a.map((m) => m.id)).size === a.length, 'Each module once')
         .optional(),
+      // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
+      onboardingSeen: z.boolean().optional(),
     })
     .parse(await c.req.json());
   // The day line needs a real span: the day has to end at least 4 hours after it starts.

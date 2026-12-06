@@ -17,6 +17,10 @@ const SESSION_KEY = 'dmb-intro-played';
 /** Ask for a replay from anywhere, e.g. Settings' "Play it now". */
 export const playIntro = () => window.dispatchEvent(new Event('dmb:intro'));
 
+let playing = false;
+/** True while the opening animation is on screen, so nothing else opens over it. */
+export const introPlaying = () => playing;
+
 /** Timeline, in ms. */
 const SHOW = 150; // fade in
 const RUN0 = 300; // the dot sets off
@@ -114,6 +118,12 @@ export function Intro() {
       localStorage.setItem(MODE_KEY, settings.introMode ?? 'daily');
     } catch {}
   }, [settings]);
+
+  // Let others know when it's on screen and when it's done (the intro tour waits for it).
+  useEffect(() => {
+    playing = run_ > 0;
+    if (!run_) window.dispatchEvent(new Event('dmb:intro-done'));
+  }, [run_]);
 
   // "Play it now" from Settings.
   useEffect(() => {

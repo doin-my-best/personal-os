@@ -19,6 +19,7 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
+import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
@@ -317,6 +318,9 @@ function MorePage() {
               <Icon name={m.icon} size={22} />
             </Link>
           ))}
+          <button type="button" className="more-mini" onClick={playOnboarding} aria-label="Intro tour" title="Intro tour">
+            <Icon name="book" size={22} />
+          </button>
         </div>
       </div>
     </div>

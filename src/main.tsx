@@ -39,6 +39,7 @@ import './features/features.css';
 import './features/events.css';
 import './press.css';
 import { Intro } from './features/intro/Intro';
+import { Onboarding } from './features/onboarding/Onboarding';
 
 // No pinch zoom: iOS ignores user-scalable=no, so stop its gesture events and two-finger moves directly.
 // A stray pinch was knocking the layout sideways.
@@ -104,6 +105,7 @@ createRoot(document.getElementById('root')!).render(
         <App />
       </BrowserRouter>
       <Intro />
+      <Onboarding />
     </QueryClientProvider>
   </StrictMode>,
 );
