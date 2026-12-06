@@ -4,8 +4,6 @@ import { z } from 'zod';
 import { db } from '../db/client.js';
 import { areas, notes, tasks } from '../db/schema.js';
 import { AREA_CAP, listAreas, requireArea, slugFor } from '../lib/areas.js';
-import { nextTaskNumber } from '../lib/numbering.js';
-import { clientDate } from '../lib/dates.js';
 
 export const areasApi = new Hono();
 
@@ -38,36 +36,27 @@ areasApi.get('/areas', async (c) => {
 });
 
 areasApi.post('/areas', async (c) => {
-  const body = z.object({ name, icon: icon.optional(), color: color.optional(), numbered: z.boolean().optional() }).parse(await c.req.json());
+  const body = z.object({ name, icon: icon.optional(), color: color.optional() }).parse(await c.req.json());
   const list = await listAreas();
   if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now` }, 400);
   if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   const id = slugFor(body.name, new Set(list.map((a) => a.id)));
   const [row] = await db
     .insert(areas)
-    .values({ id, name: body.name, icon: body.icon ?? 'folder', color: body.color ?? '#6B7280', numbered: body.numbered ?? false, sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 })
+    .values({ id, name: body.name, icon: body.icon ?? 'folder', color: body.color ?? '#6B7280', sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 })
     .returning();
   return c.json(row, 201);
 });
 
-/** Rename, recolor, new icon, or A-numbers on/off. The id never changes. */
+/** Rename, recolor, or a new icon. The id never changes. */
 areasApi.patch('/areas/:id', async (c) => {
-  const body = z.object({ name: name.optional(), icon: icon.optional(), color: color.optional(), numbered: z.boolean().optional() }).parse(await c.req.json());
+  const body = z.object({ name: name.optional(), icon: icon.optional(), color: color.optional() }).parse(await c.req.json());
   const cur = await requireArea(c.req.param('id'));
   if (body.name) {
     const clash = (await listAreas()).find((a) => a.id !== cur.id && same(a.name, body.name!));
     if (clash) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   }
   const [row] = await db.update(areas).set({ ...body, updatedAt: new Date() }).where(eq(areas.id, cur.id)).returning();
-  // Turning A-numbers on numbers the area's open top-level tasks that don't have one yet.
-  if (body.numbered && !cur.numbered) {
-    const today = clientDate(c.req.query('date'));
-    const unnumbered = await db
-      .select({ id: tasks.id })
-      .from(tasks)
-      .where(and(eq(tasks.area, cur.id), isNull(tasks.parentId), isNull(tasks.number), inArray(tasks.status, ['open', 'waiting', 'someday'])));
-    for (const t of unnumbered) await db.update(tasks).set({ number: await nextTaskNumber(db, today) }).where(eq(tasks.id, t.id));
-  }
   return c.json(row);
 });
 

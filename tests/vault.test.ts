@@ -77,10 +77,10 @@ const call = async (method: string, path: string, body?: unknown) => {
 const files = () => [...trees.get(commits.get(head!)!.tree)!.keys()].sort();
 
 test('first sync starts an empty repo and writes the vault', async () => {
-  await call('POST', '/api/tasks?date=2026-12-04', { title: 'Q1 planning', area: 'work' });
+  await call('POST', '/api/tasks?date=2026-12-04', { title: 'Q1 planning', area: 'work', body: 'Goals for the quarter' });
   const r = await syncVault({ force: true });
   assert.equal(r.ok, true, r.error);
-  assert.ok(files().includes('Tasks/Work/A260001 Q1 planning.md'));
+  assert.ok(files().includes('Tasks/Work/Q1 planning.md'));
   assert.ok(files().includes('Lists/Watch.md'));
 });
 
@@ -99,18 +99,18 @@ test('no changes means no new commit; your own files are left alone', async () =
   commits.set(c, { tree: tid, parent: head });
   head = c;
 
-  await call('POST', '/api/tasks?date=2026-12-04', { title: 'Renamed later', area: 'work' });
+  await call('POST', '/api/tasks?date=2026-12-04', { title: 'Renamed later', area: 'work', body: 'Some notes' });
   const r2 = await syncVault({ force: true });
   assert.equal(r2.ok, true);
   assert.ok(files().includes('My scratch.md'));
-  assert.ok(files().includes('Tasks/Work/A260002 Renamed later.md'));
+  assert.ok(files().includes('Tasks/Work/Renamed later.md'));
 });
 
 test('renaming a project replaces the old file', async () => {
-  const nums = await call('GET', '/api/numbers');
-  const p = nums.items.find((x: any) => x.number === 'A260002');
+  const work = await call('GET', '/api/actions?area=work');
+  const p = work.tasks.find((x: any) => x.title === 'Renamed later');
   await call('PATCH', `/api/tasks/${p.id}`, { title: 'Holiday card' });
   await syncVault({ force: true });
-  assert.ok(files().includes('Tasks/Work/A260002 Holiday card.md'));
-  assert.ok(!files().includes('Tasks/Work/A260002 Renamed later.md'));
+  assert.ok(files().includes('Tasks/Work/Holiday card.md'));
+  assert.ok(!files().includes('Tasks/Work/Renamed later.md'));
 });

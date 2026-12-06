@@ -1,9 +1,10 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { AreaTag } from '../components/AreaTag';
+import { AreaChips, useAreaParam } from '../components/AreaFilter';
 import { useAreas } from '../areas';
 import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/OutlineEditor';
@@ -40,7 +41,7 @@ export function NotesPage() {
           ['meeting', 'Meetings'],
           ['daily', 'Daily'],
         ].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams({ kind: k })}>
+          <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams(k === 'note' ? {} : { kind: k })}>
             {l}
           </button>
         ))}
@@ -66,7 +67,7 @@ export function NoteRowLink({ n, showArea = true }: { n: NoteRow; showArea?: boo
       </div>
       <span className="small muted" style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
         {n.kind === 'meeting' && n.date ? `${friendlyDate(n.date)}${n.startTime ? ` · ${formatTimeFull(n.startTime)}` : ''}` : ''}
-        {showArea && n.kind === 'note' && n.area ? <AreaTag id={n.area} /> : ''}
+        {showArea && n.kind === 'note' && n.area ? <AreaTag id={n.area} on="notes" /> : ''}
       </span>
     </Link>
   );
@@ -75,8 +76,7 @@ export function NoteRowLink({ n, showArea = true }: { n: NoteRow; showArea?: boo
 /** Notes: search, area filter, recent or A to Z, grouped by month, 40 at a time. */
 function NoteList() {
   const [q, setQ] = useState('');
-  const [area, setArea] = useState<Area | 'none' | ''>('');
-  const areas = useAreas();
+  const [area, setArea] = useAreaParam();
   const [sort, setSort] = useState<'recent' | 'title'>('recent');
   const [count, setCount] = useState(PAGE);
   useEffect(() => setCount(PAGE), [q, area, sort]);
@@ -91,8 +91,9 @@ function NoteList() {
   }
   return (
     <>
+      <AreaChips value={area} onChange={setArea} />
       <div className="field-row">
-        <input className="input" style={{ flex: '1 1 200px' }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes, or find notes linked to an A-number" />
+        <input className="input" style={{ flex: '1 1 200px' }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search notes" aria-label="Search notes" />
         <div className="seg" role="group" aria-label="Sort">
           <button className={sort === 'recent' ? 'on' : ''} onClick={() => setSort('recent')}>
             Recent
@@ -101,19 +102,6 @@ function NoteList() {
             A to Z
           </button>
         </div>
-      </div>
-      <div className="chip-row scroll" aria-label="Area">
-        <button className={`pill${area === '' ? ' on' : ''}`} onClick={() => setArea('')}>
-          All
-        </button>
-        {areas.areas.map((a) => (
-          <button key={a.id} className={`pill area-pill${area === a.id ? ' on' : ''}`} style={{ '--area': a.color } as CSSProperties} onClick={() => setArea(a.id)}>
-            <Icon name={areas.icon(a.id)} size={14} /> {a.name}
-          </button>
-        ))}
-        <button className={`pill${area === 'none' ? ' on' : ''}`} onClick={() => setArea('none')}>
-          No area
-        </button>
       </div>
       {data && !data.items.length && <p className="empty">{q || area ? 'No matches.' : 'Nothing here yet.'}</p>}
       {[...groups.entries()].map(([label, list]) => (
@@ -266,9 +254,9 @@ export function NotePage() {
             style={{ width: 'auto', maxWidth: '100%' }}
             value={n.taskId ?? ''}
             onChange={(e) => save({ taskId: e.target.value || null })}
-            aria-label="Linked task"
+            aria-label="Linked action"
           >
-            <option value="">No linked task</option>
+            <option value="">No linked action</option>
             {data.task && !(picker.data ?? []).some((p) => p.id === data.task!.id) && <option value={data.task.id}>{taskLabel(data.task)}</option>}
             {(picker.data ?? []).map((p) => (
               <option key={p.id} value={p.id}>
@@ -286,7 +274,7 @@ export function NotePage() {
           </select>
           {data.task && (
             <Link to={`/t/${data.task.id}`} className="btn ghost sm">
-              Open task <Icon name="chevron" size={14} />
+              Open action <Icon name="chevron" size={14} />
             </Link>
           )}
         </div>

@@ -25,6 +25,7 @@ import '@fontsource/figtree/latin-500.css';
 import '@fontsource/outfit/latin-300.css';
 import '@fontsource/outfit/latin-500.css';
 import './styles.css';
+import './features/features.css';
 import './features/events.css';
 
 // Paint the saved look before data arrives, so there's no flash on open.

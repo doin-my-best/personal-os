@@ -167,7 +167,7 @@ misc.get('/search', requireAuth, async (c) => {
  * Empty query: what you touched most recently. A leading type word filters ("person rob", "meeting").
  */
 const MENTION_TYPES = {
-  task: ['task', 'tasks'],
+  task: ['action', 'actions', 'task', 'tasks'],
   person: ['person', 'people'],
   event: ['event', 'events'],
   meeting: ['meeting', 'meetings'],
@@ -225,7 +225,7 @@ misc.get('/mentions', requireAuth, async (c) => {
   ]);
   const lower = q.toLowerCase();
   const groups = [
-    t.map((x) => ({ type: 'task', kind: 'task', id: x.id, label: x.number ? `${x.number} ${x.title}` : x.title, sub: x.status === 'done' ? 'done' : (x.area ?? 'inbox') })),
+    t.map((x) => ({ type: 'task', kind: 'task', id: x.id, label: x.title, sub: x.status === 'done' ? 'done' : (x.area ?? 'no area') })),
     ppl.map((x) => ({ type: 'person', kind: 'person', id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || 'person' })),
     ev.map((x) => ({ type: 'event', kind: 'event', id: x.id, label: x.title, sub: `event · ${x.date}` })),
     n.map((x) => ({ type: 'note', kind: x.kind, id: x.id, label: x.title || x.date || 'Untitled', sub: x.kind === 'note' ? 'note' : `${x.kind}${x.date ? ` · ${x.date}` : ''}` })),

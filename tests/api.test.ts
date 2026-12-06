@@ -24,42 +24,36 @@ async function call(method: string, path: string, body?: unknown) {
   return { status: res.status, data: data as any };
 }
 
-test('top-level work tasks get A-numbers by year; sub-tasks and other areas never do', async () => {
+test('actions never get A-numbers; steps take the area of the action they belong to and do not nest', async () => {
   const a = await call('POST', `/api/tasks?date=${D}`, { title: 'Q1 planning', area: 'work' });
-  const b = await call('POST', `/api/tasks?date=${D}`, { title: 'Holiday card', area: 'work' });
   const h = await call('POST', `/api/tasks?date=${D}`, { title: 'Basement cleanup', area: 'home' });
-  const n = await call('POST', `/api/tasks?date=2027-01-02`, { title: 'New year task', area: 'work' });
   const sub = await call('POST', `/api/tasks?date=${D}`, { title: 'Draft outline', parentId: a.data.id });
-  assert.equal(a.data.number, 'A260001');
-  assert.equal(b.data.number, 'A260002');
-  assert.equal(h.data.number, null);
-  assert.equal(n.data.number, 'A270001');
+  assert.equal(a.data.number, null);
   assert.equal(sub.data.number, null);
   const subItem = await call('GET', `/api/tasks/${sub.data.id}`);
   assert.equal(subItem.data.task.area, 'work');
-  assert.equal(subItem.data.task.parentNumber, 'A260001');
-  // moving a home task to work gives it the next number
+  assert.equal(subItem.data.task.parentTitle, 'Q1 planning');
+  // moving an action between areas never numbers it
   const moved = await call('PATCH', `/api/tasks/${h.data.id}?date=${D}`, { area: 'work' });
-  assert.equal(moved.data.number, 'A260003');
-  // sub-tasks can't nest
+  assert.equal(moved.data.number, null);
+  await call('PATCH', `/api/tasks/${h.data.id}?date=${D}`, { area: 'home' });
   const nested = await call('POST', `/api/tasks?date=${D}`, { title: 'Too deep', parentId: sub.data.id });
   assert.equal(nested.status, 400);
+  assert.equal((await call('GET', '/api/numbers')).status, 404);
 });
 
-test('A-numbers can be edited, cleared, and the next one set', async () => {
-  const list = await call('GET', `/api/numbers?date=${D}`);
-  assert.equal(list.data.next, 'A260004');
-  const t = list.data.items.find((i: any) => i.number === 'A260002');
-  const dup = await call('PATCH', `/api/tasks/${t.id}`, { number: 'A260001' });
-  assert.equal(dup.status, 400);
-  const bad = await call('PATCH', `/api/tasks/${t.id}`, { number: 'B12' });
-  assert.equal(bad.status, 400);
-  const ok = await call('PATCH', `/api/tasks/${t.id}`, { number: 'a260050' });
-  assert.equal(ok.data.number, 'A260050');
-  const set = await call('PUT', '/api/numbers/next', { next: 'A260100' });
-  assert.equal(set.data.next, 'A260100');
-  const c = await call('POST', `/api/tasks?date=${D}`, { title: 'After reset', area: 'work' });
-  assert.equal(c.data.number, 'A260100');
+test('actions filter by area, by no area, or show everything', async () => {
+  await call('POST', `/api/tasks?date=${D}`, { title: 'Filter work', area: 'work' });
+  await call('POST', `/api/tasks?date=${D}`, { title: 'Filter loose' });
+  const titles = async (q: string) => (await call('GET', `/api/actions${q}`)).data.tasks.map((t: any) => t.title);
+  const work = await titles('?area=work');
+  assert.ok(work.includes('Filter work') && !work.includes('Filter loose'));
+  const none = await titles('?area=none');
+  assert.ok(none.includes('Filter loose') && !none.includes('Filter work'));
+  const all = await titles('');
+  assert.ok(all.includes('Filter loose') && all.includes('Filter work'));
+  assert.ok(!all.includes('Draft outline'), 'steps stay inside their action');
+  assert.equal((await call('GET', '/api/actions?area=nope')).status, 400);
 });
 
 test('Today, Review, and Inbox', async () => {
@@ -71,7 +65,7 @@ test('Today, Review, and Inbox', async () => {
   const titles = today.data.items.map((i: any) => i.title);
   assert.ok(titles.includes('Proposal kit') && titles.includes('Send recap'));
   const recap = today.data.items.find((i: any) => i.title === 'Send recap');
-  assert.equal(recap.parentNumber, p.data.number);
+  assert.equal(recap.parentTitle, 'Proposal kit');
   assert.equal(recap.area, 'work');
   const kit = today.data.items.find((i: any) => i.title === 'Proposal kit');
   assert.equal(kit.subOpen, 1);
@@ -124,7 +118,8 @@ test('quick capture routes to lists, notes, and tasks', async () => {
   const nt = await call('POST', '/api/capture', { text: 'Ideas', kind: 'note', date: D });
   assert.equal(nt.data.note.kind, 'note');
   const wt = await call('POST', '/api/capture', { text: 'Bid review', kind: 'task', area: 'work', dueDate: D, date: D });
-  assert.match(wt.data.task.number, /^A26\d{4}$/);
+  assert.equal(wt.data.task.area, 'work');
+  assert.equal(wt.data.task.number, null);
   const j = await call('POST', '/api/capture', { text: 'Ask about API token scope', date: D, kind: 'jot' });
   assert.equal(j.data.kind, 'jot');
   const daily = await call('GET', `/api/daily/${D}`);
@@ -140,10 +135,10 @@ test('notes link to projects and people; vault renders', async () => {
     startTime: '10:00',
     endTime: '11:00',
     personIds: [person.data.id],
-    body: 'Talked about [[A260001]] with [[Pat Example]].',
+    body: 'Talked about [[Q1 planning]] with [[Pat Example]].',
   });
-  const nums = await call('GET', '/api/numbers');
-  const q1 = nums.data.items.find((p: any) => p.number === 'A260001');
+  const work = await call('GET', '/api/actions?area=work');
+  const q1 = work.data.tasks.find((p: any) => p.title === 'Q1 planning');
   const detail = await call('GET', `/api/tasks/${q1.id}`);
   assert.ok(detail.data.notes.some((n: any) => n.id === note.data.id));
   const pd = await call('GET', `/api/people/${person.data.id}`);
@@ -151,13 +146,13 @@ test('notes link to projects and people; vault renders', async () => {
   await call('POST', `/api/people/${person.data.id}/gifts`, { title: 'Guitar strap' });
   const files = await renderVault();
   const paths = [...files.keys()];
-  assert.ok(paths.includes('Tasks/Work/A260001 Q1 planning.md'));
+  assert.ok(paths.includes('Tasks/Work/Q1 planning.md'));
   assert.ok(paths.includes('Tasks/Work.md'));
-  assert.match(files.get('Tasks/Work/A260001 Q1 planning.md')!, /Draft outline/);
+  assert.match(files.get('Tasks/Work/Q1 planning.md')!, /Draft outline/);
   assert.ok(paths.includes('Meetings/2026-12-04 Strategy session.md'));
   assert.ok(paths.includes('People/Pat Example.md'));
   assert.ok(paths.includes('Lists/Watch.md'));
-  assert.match(files.get('Meetings/2026-12-04 Strategy session.md')!, /\[\[A260001 Q1 planning\|A260001\]\]/);
+  assert.match(files.get('Meetings/2026-12-04 Strategy session.md')!, /\[\[Q1 planning/);
   assert.match(files.get('People/Pat Example.md')!, /Guitar strap/);
 });
 
@@ -412,8 +407,6 @@ test('areas: seeded, created with unique slugs, renamed in place, reordered, and
     list.data.map((a: any) => a.id),
     ['work', 'home', 'family', 'health', 'personal'],
   );
-  assert.equal(list.data[0].numbered, true);
-  assert.equal(list.data[1].numbered, false);
   assert.equal(typeof list.data[0].open, 'number');
 
   const made = await call('POST', '/api/areas', { name: 'Side Projects!', icon: 'rocket', color: '#2B8AC2' });
@@ -470,25 +463,6 @@ test('areas: removing one moves its tasks and notes first', async () => {
   const t2 = await call('POST', `/api/tasks?date=${D}`, { title: 'Mulch', area: 'garden' });
   assert.equal((await call('DELETE', '/api/areas/garden')).status, 200);
   assert.equal((await call('GET', `/api/tasks/${t2.data.id}`)).data.task.area, null);
-});
-
-test('areas: A-numbers follow the per-area switch', async () => {
-  await call('POST', '/api/areas', { name: 'Clients' });
-  const before = await call('POST', `/api/tasks?date=${D}`, { title: 'Onboard Acme', area: 'clients' });
-  assert.equal(before.data.number, null);
-  await call('PATCH', `/api/areas/clients?date=${D}`, { numbered: true });
-  // Turning it on numbers what's already there; new tasks get one too.
-  assert.match((await call('GET', `/api/tasks/${before.data.id}`)).data.task.number, /^A26\d{4}$/);
-  const after = await call('POST', `/api/tasks?date=${D}`, { title: 'Invoice Acme', area: 'clients' });
-  assert.match(after.data.number, /^A26\d{4}$/);
-  // Moving a task into a numbered area numbers it.
-  const moved = await call('POST', `/api/tasks?date=${D}`, { title: 'Call Acme', area: 'home' });
-  const patched = await call('PATCH', `/api/tasks/${moved.data.id}?date=${D}`, { area: 'clients' });
-  assert.match(patched.data.number, /^A26\d{4}$/);
-  await call('PATCH', '/api/areas/clients', { numbered: false });
-  const off = await call('POST', `/api/tasks?date=${D}`, { title: 'Lunch with Acme', area: 'clients' });
-  assert.equal(off.data.number, null);
-  await call('DELETE', '/api/areas/clients');
 });
 
 test('dragging tasks saves their order, and only those tasks change', async () => {

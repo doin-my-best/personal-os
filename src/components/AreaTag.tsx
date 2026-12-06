@@ -1,14 +1,42 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAreas } from '../areas';
 import { Icon } from './Icon';
 
-/** An area's icon and name in its color, for task and note rows. */
-export function AreaTag({ id, iconOnly = false }: { id: string; iconOnly?: boolean }) {
+/**
+ * An area's icon and name in its color, for action and note rows. Tapping it shows everything in that
+ * area: actions by default, or notes with `on="notes"`. It sits inside rows that are links or buttons
+ * themselves, so it acts as a link without being a nested <a>.
+ */
+export function AreaTag({ id, iconOnly = false, on = 'actions', static: still = false }: { id: string; iconOnly?: boolean; on?: 'actions' | 'notes'; static?: boolean }) {
   const areas = useAreas();
+  const nav = useNavigate();
   const a = areas.get(id);
   if (!a) return null;
+  const to = on === 'notes' ? `/notes?area=${encodeURIComponent(id)}` : `/actions?area=${encodeURIComponent(id)}`;
+  const go = (e: MouseEvent | KeyboardEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    nav(to);
+  };
+  const style = { '--area': a.color } as CSSProperties;
+  if (still)
+    return (
+      <span className="area-tag" style={style} title={a.name}>
+        <Icon name={areas.icon(id)} size={12} stroke={2} />
+        {!iconOnly && a.name}
+      </span>
+    );
   return (
-    <span className="area-tag" style={{ '--area': a.color } as CSSProperties} title={a.name}>
+    <span
+      className="area-tag linked"
+      style={style}
+      title={`Show ${a.name}`}
+      role="link"
+      tabIndex={0}
+      onClick={go}
+      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
+    >
       <Icon name={areas.icon(id)} size={12} stroke={2} />
       {!iconOnly && a.name}
     </span>
