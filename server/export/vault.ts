@@ -33,16 +33,24 @@ export async function vaultStatus() {
 
 let timer: NodeJS.Timeout | null = null;
 
+/** A backup only runs when both a token and a repo are set; a stray token alone (as in CI or tests) arms nothing. */
+const configured = () => {
+  const { token, repo } = config();
+  return !!(token && repo) && process.env.NODE_ENV !== 'test';
+};
+
 export async function markDirty() {
   await setSetting('vaultDirty', true);
-  if (!config().token) return;
+  if (!configured()) return;
   if (timer) clearTimeout(timer);
+  // Unref'd: a pending backup never keeps the process alive on its own.
   timer = setTimeout(() => void syncVault().catch(() => {}), 60_000);
+  timer.unref();
 }
 
 export function startVaultSchedule() {
-  if (!config().token) return;
-  setTimeout(() => void syncVault().catch(() => {}), 10_000);
+  if (!configured()) return;
+  setTimeout(() => void syncVault().catch(() => {}), 10_000).unref();
   setInterval(() => void syncVault().catch(() => {}), 60 * 60_000).unref();
 }
 

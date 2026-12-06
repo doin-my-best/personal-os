@@ -9,7 +9,7 @@
     "start": "NODE_ENV=production node build/server.mjs",
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "test": "NODE_ENV=test tsx --test tests/*.test.ts",
+    "test": "NODE_ENV=test tsx --test --test-force-exit --test-concurrency=4 tests/*.test.ts",
     "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
