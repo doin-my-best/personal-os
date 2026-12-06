@@ -1,0 +1,326 @@
+/* ---------- Today panels: one header line, the title and its action centered together ---------- */
+
+.panel .h2 {
+  min-height: 28px;
+}
+/* Text actions in a panel header ("Recap", "Calendar") sit on the title's line and its right edge. */
+.panel .h2 > .btn.ghost.sm {
+  min-height: 28px;
+  padding: 0 6px;
+  margin: -2px -6px -2px 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  line-height: 1;
+}
+/* Icon actions in a panel header, like opening the daily note full screen. */
+.panel-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px -2px 0;
+  border-radius: 8px;
+  color: var(--text-3);
+  flex: none;
+}
+.panel-act:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.panel-act:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Today: habits ---------- */
+
+.hb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+@media (min-width: 1024px) {
+  .hb-list {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    column-gap: 16px;
+  }
+}
+.hb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+}
+.hb-tap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 4px 8px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hb-mark {
+  flex: none;
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+}
+.hb-mark.pop {
+  animation: hb-pop 0.32s ease-out;
+}
+@keyframes hb-pop {
+  40% {
+    transform: scale(1.2);
+  }
+}
+.hb-circle {
+  fill: transparent;
+  stroke: var(--line-2);
+  stroke-width: 2;
+  transition: fill 0.2s ease, stroke 0.2s ease;
+}
+.hb-tap:hover .hb-circle {
+  stroke: var(--hb);
+}
+.hb-row.met .hb-circle {
+  fill: var(--hb);
+  stroke: var(--hb);
+}
+.hb-tick {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 18;
+  animation: hb-draw 0.28s ease-out both;
+}
+.hb-tick.on-ring {
+  stroke: var(--hb);
+}
+@keyframes hb-draw {
+  from {
+    stroke-dashoffset: 18;
+  }
+}
+.hb-ring-bg {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 3;
+}
+.hb-ring {
+  fill: none;
+  stroke: var(--hb);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s ease;
+}
+.hb-num {
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.hb-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.hb-name {
+  font-size: 15px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hb-row.met .hb-name {
+  color: var(--text-2);
+}
+.hb-streak {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.hb-flame {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+.hb-streak.hot {
+  color: var(--hb);
+  font-weight: 500;
+}
+.hb-streak.quiet {
+  color: var(--text-3);
+}
+.hb-count {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.hb-of {
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.hb-step {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hb-step:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-3);
+}
+.hb-step:disabled {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-mark.pop,
+  .hb-tick {
+    animation: none;
+  }
+}
+
+/* ---------- Settings → Habits ---------- */
+
+.hs-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hs-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 10px 12px;
+}
+.hs-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hs-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--hb, var(--accent));
+  flex: none;
+}
+.hs-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.hs-summary {
+  font-size: 13px;
+  color: var(--text-3);
+  margin: 2px 0 0 16px;
+}
+.hs-summary .hot {
+  color: var(--hb, var(--accent));
+}
+.hs-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.hs-field {
+  display: grid;
+  gap: 6px;
+}
+.hs-field > .label {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.hs-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.hs-days {
+  display: flex;
+  gap: 6px;
+}
+.hs-day {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.hs-day.on {
+  background: var(--hb, var(--accent));
+  border-color: var(--hb, var(--accent));
+  color: #fff;
+}
+.hs-areas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hs-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.hs-area i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--text-3));
+}
+.hs-area.on {
+  border-color: var(--c, var(--text-2));
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--c, var(--text-2));
+}
+.hs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+.hs-inline .input.hs-num {
+  width: 84px;
+  flex: none;
+}
+.hs-inline .input.hs-unit {
+  width: auto;
+  flex: 1 1 140px;
+  max-width: 220px;
+}

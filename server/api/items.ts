@@ -10,6 +10,7 @@ import { relabelMentions } from '../lib/links.js';
 import { byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
+import { habitViews } from '../lib/habits.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
 
 export const items = new Hono();
@@ -112,10 +113,8 @@ items.get('/today', async (c) => {
 
   const [daily] = await db.select().from(notes).where(and(eq(notes.kind, 'daily'), eq(notes.date, d)));
 
-  const habitRows = await db.select().from(habits).where(eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
-  const from = addDays(d, -6);
-  const logs = await db.select().from(habitLogs).where(sql`${habitLogs.date} between ${from}::date and ${d}::date`);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  // Only the habits that apply today, each with its streak.
+  const habitRows = (await habitViews(d)).filter((h) => h.scheduledToday);
 
   return c.json({
     date: d,
@@ -134,11 +133,7 @@ items.get('/today', async (c) => {
     // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
     events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
-    habits: habitRows.map((h) => ({
-      ...h,
-      today: logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0,
-      week: week.map((day) => ({ date: day, value: logs.find((l) => l.habitId === h.id && l.date === day)?.value ?? 0 })),
-    })),
+    habits: habitRows,
     counts: await counts(d),
   });
 });

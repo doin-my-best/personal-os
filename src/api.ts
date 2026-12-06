@@ -37,12 +37,22 @@ export const taskLabel = (t: { title: string }) => t.title;
 export type Habit = {
   id: string;
   name: string;
+  /** check: once a day. count: reach a target, like 8 glasses. */
   kind: 'check' | 'count';
   target: number;
+  /** What a count counts, like "glasses". */
+  unit: string;
+  /** Weekdays it applies to: Sunday = 1 ... Saturday = 64, 127 = every day. */
+  days: number;
+  area: string | null;
+  note: string;
   archived: boolean;
   sort: number;
   today: number;
-  week: { date: string; value: number }[];
+  scheduledToday: boolean;
+  week: { date: string; value: number; scheduled: boolean }[];
+  /** Scheduled days met in a row, the longest run ever, and whether today's keeps it going. */
+  streak: { current: number; best: number; atRisk: boolean };
 };
 
 export type Meeting = {
