@@ -328,7 +328,7 @@ export const HEADER_FONTS = ['quicksand', 'montserrat', 'nunito', 'manrope', 'in
 export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif'] as const;
 /** Sections of the Today screen, in their default order. */
 /** Today's built-in sections, shown by default. */
-const TODAY_CORE = ['schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
+const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 /** Optional widgets people can add to Today; off until switched on. */
 const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
@@ -342,8 +342,12 @@ misc.get('/settings', requireAuth, async (c) => {
     listIcons: await getSetting<Record<string, string>>('listIcons', {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
+    windUnit: await getSetting<'mph' | 'kmh'>('windUnit', 'mph'),
     weatherLocation: await getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
-    todayModules: await getSetting<{ id: string; on: boolean }[]>('todayModules', TODAY_CORE.map((id) => ({ id, on: true }))),
+    todayModules: await getSetting<{ id: string; on: boolean; size?: string }[]>(
+      'todayModules',
+      TODAY_CORE.map((id) => (id === 'weather' ? { id, on: true, size: '1x' } : { id, on: true })),
+    ),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus(),
   });
@@ -359,12 +363,13 @@ misc.patch('/settings', requireAuth, async (c) => {
       listIcons: z.record(z.string().uuid(), z.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
       dailyTemplate: z.string().max(5000).optional(),
       weatherUnit: z.enum(['F', 'C']).optional(),
+      windUnit: z.enum(['mph', 'kmh']).optional(),
       weatherLocation: z
         .object({ name: z.string().trim().min(1).max(120), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
         .nullable()
         .optional(),
       todayModules: z
-        .array(z.object({ id: z.enum(TODAY_MODULES), on: z.boolean() }))
+        .array(z.object({ id: z.enum(TODAY_MODULES), on: z.boolean(), size: z.enum(['1x', '2x', '4x']).optional() }))
         .max(TODAY_MODULES.length)
         .refine((a) => new Set(a.map((m) => m.id)).size === a.length, 'Each module once')
         .optional(),

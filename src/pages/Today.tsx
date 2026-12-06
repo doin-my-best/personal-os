@@ -8,12 +8,13 @@ import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
 import { Schedule, UpNext } from '../components/Schedule';
 import { conditions, fetchWeather } from '../lib/weather';
-import { type Settings, type TodayModule, todayLayout, useSettings } from '../settings';
+import { type Settings, type TodayModule, sizeOf, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
 import { TodayWidget } from '../features/widgets/Widgets';
 import { HabitsPanel } from '../features/habits/HabitsPanel';
+import { WeatherModule } from '../features/weather/Weather';
 
 export function TodayPage() {
   const d = today();
@@ -23,7 +24,8 @@ export function TodayPage() {
   const wide = useMedia('(min-width: 1024px)');
   const [showDone, setShowDone] = useState(false);
   const date = parseDate(d);
-  const shown = todayLayout(settings?.todayModules)
+  const layout = todayLayout(settings?.todayModules);
+  const shown = layout
     .filter((m) => m.on)
     .map((m) => m.id);
   // On a wide screen the schedule has its own column; otherwise it takes its place in the order.
@@ -31,6 +33,7 @@ export function TodayPage() {
   const main = side ? shown.filter((id) => id !== 'schedule') : shown;
 
   const render = (id: TodayModule) => {
+    if (id === 'weather') return settings ? <WeatherModule settings={settings} size={sizeOf(layout, 'weather')} /> : null;
     if (!data) return null;
     switch (id) {
       case 'schedule':

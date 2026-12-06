@@ -14,8 +14,9 @@ export type Settings = {
   listIcons: Record<string, string>;
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
+  windUnit: 'mph' | 'kmh';
   weatherLocation: Place | null;
-  todayModules: { id: string; on: boolean }[];
+  todayModules: { id: string; on: boolean; size?: ModuleSize }[];
   captureToken: string;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
@@ -68,6 +69,7 @@ const valid = (n: string | undefined): n is IconName => !!n && (ICON_CHOICES as 
 
 /** Sections of the Today screen, in their default order. */
 export const TODAY_MODULES = {
+  weather: 'Weather',
   schedule: 'Schedule',
   tasks: 'Today’s tasks',
   waiting: 'Waiting',
@@ -84,14 +86,31 @@ export const TODAY_MODULES = {
 export type TodayModule = keyof typeof TODAY_MODULES;
 /** Optional widgets from around the app. They start switched off. */
 export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'];
-export type TodaySlot = { id: TodayModule; on: boolean };
 
-/** The saved order and switches, plus any module added since at the end: built-in sections on, widgets off. */
-export function todayLayout(saved?: { id: string; on: boolean }[]): TodaySlot[] {
+/** How tall a module is: 1x is a short strip, 2x adds detail, 4x is the full picture. */
+export type ModuleSize = '1x' | '2x' | '4x';
+export const MODULE_SIZES: ModuleSize[] = ['1x', '2x', '4x'];
+/** Modules that come in sizes, and the size each starts at. Others are one size, for now. */
+export const SIZED_MODULES: Partial<Record<TodayModule, ModuleSize>> = { weather: '1x' };
+
+export type TodaySlot = { id: TodayModule; on: boolean; size?: ModuleSize };
+
+/**
+ * The saved order and switches, plus any module added since: built-in sections on (at the end), widgets off.
+ * Weather moved out of the header into its own module, so a saved layout without it gets it at the top, on.
+ */
+export function todayLayout(saved?: { id: string; on: boolean; size?: ModuleSize }[]): TodaySlot[] {
   const known = (saved ?? []).filter((m): m is TodaySlot => m.id in TODAY_MODULES);
   const seen = new Set(known.map((m) => m.id));
-  return [...known, ...(Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id)).map((id) => ({ id, on: !TODAY_WIDGETS.includes(id) }))];
+  const added = (Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id));
+  const fresh = (id: TodayModule): TodaySlot => ({ id, on: !TODAY_WIDGETS.includes(id), ...(SIZED_MODULES[id] ? { size: SIZED_MODULES[id] } : {}) });
+  const first = added.includes('weather') ? [fresh('weather')] : [];
+  const sized = known.map((m) => (SIZED_MODULES[m.id] ? { ...m, size: m.size ?? SIZED_MODULES[m.id] } : m));
+  return [...first, ...sized, ...added.filter((id) => id !== 'weather').map(fresh)];
 }
+
+/** A module's size in a layout (its default if it has sizes and none is saved). */
+export const sizeOf = (layout: TodaySlot[], id: TodayModule): ModuleSize => layout.find((m) => m.id === id)?.size ?? SIZED_MODULES[id] ?? '1x';
 
 export function useSettings() {
   return useApi<Settings>('/api/settings');

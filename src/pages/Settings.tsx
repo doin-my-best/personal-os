@@ -6,10 +6,11 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
-import { type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
+import { MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
+import '../features/weather/weather.css';
 import type { ListT } from './Hobbies';
 import { AreasSection } from './SettingsAreas';
 import { HabitsSection } from '../features/habits/HabitSettings';
@@ -21,7 +22,8 @@ export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, and fonts' },
-  { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, weather, daily note template' },
+  { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
+  { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
@@ -150,26 +152,7 @@ function SettingsSection({ id }: { id: string }) {
 
       {show('recap') && <RecapSettingsSection />}
 
-      {show('today') && (
-      <>
-
-      <section className="section" style={{ gap: 10 }}>
-        <h2 className="h2">Weather</h2>
-        <div className="seg" role="group" aria-label="Temperature unit" style={{ alignSelf: 'flex-start' }}>
-          {(['F', 'C'] as const).map((u) => (
-            <button key={u} className={(data.weatherUnit ?? 'F') === u ? 'on' : ''} onClick={() => set({ weatherUnit: u })}>
-              °{u}
-            </button>
-          ))}
-        </div>
-        <LocationPicker value={data.weatherLocation} onPick={(weatherLocation) => set({ weatherLocation })} />
-        <a className="small faint" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-          Weather data by Open-Meteo.com
-        </a>
-      </section>
-
-      </>
-      )}
+      {show('weather') && <WeatherSection data={data} set={set} />}
 
       {show('areas') && <AreasSection />}
 
@@ -334,7 +317,7 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
     <section className="section">
       <h2 className="h2">Today</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Choose what shows on Today and in what order. Widgets bring in bits from around the app.
+        Choose what shows on Today and in what order. Widgets bring in bits from around the app, and some modules come in sizes: 1x is a short strip, 4x shows everything.
       </p>
       <ul className="rows">
         {layout.map((m, i) => {
@@ -353,6 +336,14 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
               </button>
               <span className={`row-title${m.on ? '' : ' faint'}`}>{label}</span>
               {TODAY_WIDGETS.includes(m.id) && <span className="small faint">Widget</span>}
+              {SIZED_MODULES[m.id] && (
+                <SizePicker
+                  label={label}
+                  value={m.size ?? SIZED_MODULES[m.id]!}
+                  disabled={!m.on}
+                  onPick={(size) => save(layout.map((x) => (x.id === m.id ? { ...x, size } : x)))}
+                />
+              )}
               <button type="button" className="icon-btn" aria-label={`Move ${label} up`} style={{ visibility: i === 0 ? 'hidden' : undefined }} onClick={() => move(i, -1)}>
                 <Icon name="chevron" size={16} className="up" />
               </button>
@@ -370,6 +361,84 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
         })}
       </ul>
     </section>
+  );
+}
+
+/** 1x, 2x, or 4x: how tall a module is on Today. */
+function SizePicker({ label, value, disabled, onPick }: { label: string; value: ModuleSize; disabled?: boolean; onPick: (s: ModuleSize) => unknown }) {
+  return (
+    <span className="size-seg" role="radiogroup" aria-label={`${label} size`}>
+      {MODULE_SIZES.map((sz) => (
+        <button key={sz} type="button" role="radio" aria-checked={value === sz} className={value === sz ? 'on' : ''} disabled={disabled} onClick={() => onPick(sz)}>
+          {sz}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** Weather: where, which units, and how much of it Today shows. */
+function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Settings>) => unknown }) {
+  const layout = todayLayout(data.todayModules);
+  const slot = layout.find((m) => m.id === 'weather')!;
+  const save = (next: Partial<TodaySlot>) => set({ todayModules: layout.map((m) => (m.id === 'weather' ? { ...m, ...next } : m)) });
+  return (
+    <>
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Location</h2>
+        <LocationPicker value={data.weatherLocation} onPick={(weatherLocation) => set({ weatherLocation })} />
+      </section>
+
+      <section className="section" style={{ gap: 12 }}>
+        <h2 className="h2">Units</h2>
+        <div className="unit-rows">
+          <span className="small muted">Temperature</span>
+          <div className="seg" role="group" aria-label="Temperature unit">
+            {(['F', 'C'] as const).map((u) => (
+              <button key={u} className={(data.weatherUnit ?? 'F') === u ? 'on' : ''} onClick={() => set({ weatherUnit: u })}>
+                °{u}
+              </button>
+            ))}
+          </div>
+          <span className="small muted">Wind</span>
+          <div className="seg" role="group" aria-label="Wind speed unit">
+            {(['mph', 'kmh'] as const).map((u) => (
+              <button key={u} className={(data.windUnit ?? 'mph') === u ? 'on' : ''} onClick={() => set({ windUnit: u })}>
+                {u === 'kmh' ? 'km/h' : 'mph'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p className="small faint" style={{ margin: 0 }}>
+          Times follow your device, 12 or 24 hour.
+        </p>
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">On Today</h2>
+        <div className="row module-row" style={{ borderBottom: 0, paddingLeft: 0 }}>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={slot.on}
+            aria-label="Show weather on Today"
+            className={`switch${slot.on ? ' on' : ''}`}
+            onClick={() => save({ on: !slot.on })}
+          >
+            <span />
+          </button>
+          <span className={`row-title${slot.on ? '' : ' faint'}`}>Show weather</span>
+          <SizePicker label="Weather" value={slot.size ?? '1x'} disabled={!slot.on} onPick={(size) => save({ size })} />
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>
+          1x is a short line with now, high, and low. 2x adds the next eight hours. 4x adds five days, sunrise and sunset, wind, and feels like.
+        </p>
+      </section>
+
+      <a className="small faint" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
+        Weather data by Open-Meteo.com
+      </a>
+    </>
   );
 }
 

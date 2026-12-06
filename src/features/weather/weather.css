@@ -1,0 +1,278 @@
+/* ---------- Today: weather module (1x, 2x, 4x) ---------- */
+
+.wx {
+  gap: 0;
+}
+/* 1x is a short strip: trim the panel's padding so it sits around 60px tall. */
+@media (max-width: 819px) {
+  .panel.wx-1x {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+.wx-tap {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wx-tap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 10px;
+}
+
+.wx-now {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+.wx-icon {
+  color: var(--accent-text);
+  flex: none;
+}
+.wx-temp {
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wx-2x .wx-temp,
+.wx-4x .wx-temp {
+  font-size: 36px;
+}
+.wx-what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+.wx-label {
+  font-size: 15px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wx-place {
+  font-size: 12px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wx-hl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.wx-gear {
+  align-self: flex-start;
+  margin-left: 2px;
+}
+.wx-loading {
+  min-height: 44px;
+}
+.wx-empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.wx-empty > span {
+  flex: 1;
+}
+
+/* 2x: the next hours, in a row that scrolls sideways on a phone. */
+.wx-hours {
+  list-style: none;
+  margin: 12px 0 6px;
+  padding: 10px 0 2px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.wx-hours::-webkit-scrollbar {
+  display: none;
+}
+.wx-hours li {
+  flex: 1 0 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+}
+.wx-h-time {
+  font-size: 11px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.wx-h-temp {
+  font-size: 14px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wx-rain {
+  font-size: 10px;
+  min-height: 12px;
+  line-height: 12px;
+  color: #3e7fcb;
+  font-variant-numeric: tabular-nums;
+}
+:root[data-theme='dark'] .wx-rain {
+  color: #8db8ef;
+}
+
+/* 4x: five days, then the details. */
+.wx-days {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 8px 0 0;
+  border-top: 1px solid var(--line);
+}
+.wx-days li {
+  display: grid;
+  grid-template-columns: 52px 44px 34px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-d-name {
+  color: var(--text);
+}
+.wx-d-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--text-2);
+}
+.wx-d-icon .wx-rain {
+  min-height: 0;
+}
+.wx-d-lo {
+  color: var(--text-3);
+  text-align: right;
+}
+.wx-d-hi {
+  color: var(--text);
+}
+.wx-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--line-2);
+}
+.wx-bar > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 3px;
+  background: linear-gradient(to right, #7fb2e5, var(--accent-text) 55%, #e0a35a);
+}
+.wx-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line);
+}
+.wx-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wx-facts dt {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.wx-facts dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.wx-credit {
+  display: block;
+  margin: 10px 0 4px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+@media (max-width: 380px) {
+  .wx-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Settings: the size picker beside a module's switch. */
+.size-seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+.size-seg button {
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  padding: 4px 8px;
+  min-height: 28px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.size-seg button + button {
+  border-left: 1px solid var(--line);
+}
+.size-seg button.on {
+  background: var(--accent-soft, var(--hover));
+  color: var(--accent-text);
+}
+.size-seg button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Settings → Weather: unit rows, label then choice. */
+.unit-rows {
+  display: grid;
+  grid-template-columns: 96px auto;
+  align-items: center;
+  justify-content: start;
+  gap: 10px 12px;
+}

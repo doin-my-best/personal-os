@@ -247,7 +247,20 @@ test('Today modules save in order and reject repeats', async () => {
   assert.equal((await call('PATCH', '/api/settings', { todayModules: order })).status, 200);
   assert.deepEqual((await call('GET', '/api/settings')).data.todayModules, order);
   assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'daily', on: true }, { id: 'daily', on: false }] })).status, 400);
-  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'weather', on: true }] })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'nope', on: true }] })).status, 400);
+});
+
+test('Today modules carry a size, and weather is one of them', async () => {
+  const order = [
+    { id: 'weather', on: true, size: '4x' },
+    { id: 'tasks', on: true },
+  ];
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: order })).status, 200);
+  assert.deepEqual((await call('GET', '/api/settings')).data.todayModules, order);
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'weather', on: true, size: '3x' }] })).status, 400);
+  assert.equal((await call('PATCH', '/api/settings', { windUnit: 'kmh' })).status, 200);
+  assert.equal((await call('GET', '/api/settings')).data.windUnit, 'kmh');
+  assert.equal((await call('PATCH', '/api/settings', { windUnit: 'knots' })).status, 400);
 });
 
 test('people keep a birthday (year optional), title, and company', async () => {

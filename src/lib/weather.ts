@@ -30,6 +30,74 @@ export async function fetchWeather(place: Place, unit: 'F' | 'C'): Promise<Weath
   };
 }
 
+/** Everything the Today weather module shows, from one request. Times are the place's local wall time. */
+export type Forecast = Weather & {
+  feels: number;
+  wind: number;
+  sunrise: string;
+  sunset: string;
+  /** The next hours from now, on the hour. */
+  hours: { time: string; temp: number; code: number; day: boolean; rain: number }[];
+  /** Today and the days after. */
+  days: { date: string; high: number; low: number; code: number; rain: number }[];
+};
+
+export async function fetchForecast(place: Place, unit: 'F' | 'C', wind: 'mph' | 'kmh' = 'mph'): Promise<Forecast> {
+  const q = new URLSearchParams({
+    latitude: place.lat.toFixed(4),
+    longitude: place.lon.toFixed(4),
+    current: 'temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
+    daily: 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset',
+    temperature_unit: unit === 'C' ? 'celsius' : 'fahrenheit',
+    wind_speed_unit: wind === 'kmh' ? 'kmh' : 'mph',
+    timezone: 'auto',
+    forecast_days: '6',
+  });
+  const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+  if (!res.ok) throw new Error(`Weather unavailable (${res.status})`);
+  const j = await res.json();
+  // The current time at the place, as its own wall-clock hour ("2026-12-06T09:00"), to start the hourly strip.
+  const nowHour = String(j.current.time).slice(0, 13);
+  const h = j.hourly;
+  const start = Math.max(0, (h.time as string[]).findIndex((t) => t.slice(0, 13) >= nowHour));
+  const hours = (h.time as string[]).slice(start, start + 8).map((time, i) => ({
+    time,
+    temp: h.temperature_2m[start + i],
+    code: h.weather_code[start + i],
+    day: h.is_day[start + i] === 1,
+    rain: h.precipitation_probability?.[start + i] ?? 0,
+  }));
+  const d = j.daily;
+  const days = (d.time as string[]).map((date, i) => ({
+    date,
+    high: d.temperature_2m_max[i],
+    low: d.temperature_2m_min[i],
+    code: d.weather_code[i],
+    rain: d.precipitation_probability_max?.[i] ?? 0,
+  }));
+  return {
+    temp: j.current.temperature_2m,
+    code: j.current.weather_code,
+    day: j.current.is_day === 1,
+    feels: j.current.apparent_temperature,
+    wind: j.current.wind_speed_10m,
+    high: days[0]?.high ?? j.current.temperature_2m,
+    low: days[0]?.low ?? j.current.temperature_2m,
+    sunrise: d.sunrise?.[0] ?? '',
+    sunset: d.sunset?.[0] ?? '',
+    hours,
+    days,
+  };
+}
+
+/** A place's wall-clock time ("2026-12-06T15:00") as the device would write it ("3 PM", or "3:30 PM"). */
+export function wallClock(iso: string, { minutes = false } = {}) {
+  const [hh, mm] = iso.slice(11, 16).split(':').map(Number);
+  const d = new Date(2000, 0, 1, hh, mm);
+  return d.toLocaleTimeString([], minutes || mm ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' });
+}
+
 /** Towns and postal codes ("North Kingstown" or "02852"). */
 export async function searchPlaces(text: string): Promise<(Place & { detail: string })[]> {
   const q = new URLSearchParams({ name: text.trim(), count: '6', language: 'en', format: 'json' });
