@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { parseQuick } from '../../server/lib/quickadd';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { type EventDetail, type Occurrence, addDays, api, localDate, parseDate, today, useAct, useApi, useRemove } from '../api';
 import { useAreas } from '../areas';
@@ -13,9 +14,16 @@ import { PeoplePicker } from './Notes';
 
 /* Your calendar: your own events first, with connected calendars shown alongside. */
 
-type Range = { connected: number; events: Occurrence[]; errors: { calendar: string; error: string }[] };
+/** Someone's birthday from People: read-only and all day. */
+type Birthday = Omit<Occurrence, 'source'> & { source: 'birthday'; personId: string; age: number | null };
+/** Anything that shows on the calendar. */
+type Item = Occurrence | Birthday;
+
+type Range = { connected: number; events: Item[]; errors: { calendar: string; error: string }[] };
 
 const HOUR_PX = 48;
+
+type Span = Pick<Occurrence, 'allDay' | 'start' | 'end'>;
 
 /** Minutes from local midnight of `day`, clamped to the day. */
 function minutesInto(iso: string, day: string) {
@@ -24,7 +32,7 @@ function minutesInto(iso: string, day: string) {
 }
 
 /** Does an occurrence touch a local day? */
-function onDay(o: Occurrence, day: string) {
+function onDay(o: Span, day: string) {
   if (o.allDay) return o.start <= day && day < o.end;
   const from = parseDate(day).getTime();
   const to = parseDate(addDays(day, 1)).getTime();
@@ -46,26 +54,50 @@ function monthRange(ym: string) {
   return { from: addDays(first, -6), to: addDays(last, 6) };
 }
 
+/** Events, connected calendars, and birthdays between two days (inclusive). */
 export function useRange(from: string, to: string) {
   return useQuery({
     queryKey: ['events-range', from, to],
-    queryFn: () => api<Range>(`/api/events?from=${from}&to=${to}`),
+    queryFn: () => api<Range>(`/api/events?from=${from}&to=${to}&birthdays=1`),
     refetchInterval: 10 * 60_000,
   });
 }
 
-/** Open an occurrence: your own event's page, or a meeting note for a connected calendar's event. */
+/** Open an item: your own event's page, the person for a birthday, or a meeting note for a connected calendar's event. */
 function useOpen() {
   const nav = useNavigate();
   const act = useAct();
-  return async (o: Occurrence) => {
+  return async (o: Item) => {
+    if (o.source === 'birthday') return nav(`/people/${o.personId}`);
     if (o.source === 'own' && o.eventId) return nav(`/e/${o.eventId}`);
     const r = await act({ path: '/api/events/note', body: { title: o.title, start: o.start, end: o.end, allDay: o.allDay } });
     nav(`/notes/${r.id}`);
   };
 }
 
-const tint = (o: Occurrence) => ({ '--ev': o.color }) as React.CSSProperties;
+const colorOf = (o: Item) => (o.source === 'birthday' ? 'var(--accent)' : o.color);
+const tint = (o: Item) => ({ '--ev': colorOf(o) }) as React.CSSProperties;
+
+/** Month-grid marks: a dot per event in its color, and a cake for birthdays. */
+function marksFor(items: Item[], from: string, to: string) {
+  const out: DayMarks = {};
+  for (let d = from; d <= to; d = addDays(d, 1)) {
+    const on = items.filter((o) => onDay(o, d));
+    if (!on.length) continue;
+    const dots = on.filter((o) => o.source !== 'birthday').map(colorOf);
+    out[d] = { meetings: dots.length, daily: false, dots, birthday: on.some((o) => o.source === 'birthday') };
+  }
+  return out;
+}
+
+/** "Today", "Tomorrow", or "Tuesday, Dec 8". */
+function dayLabel(d: string) {
+  const t = today();
+  if (d === t) return 'Today';
+  if (d === addDays(t, 1)) return 'Tomorrow';
+  if (d === addDays(t, -1)) return 'Yesterday';
+  return parseDate(d).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+}
 
 export function CalendarPage() {
   const [params, setParams] = useSearchParams();
@@ -86,21 +118,14 @@ export function CalendarPage() {
   const { data } = useRange(from, to);
   const select = (d: string | null) => setParams(d && d !== t ? { d } : {}, { replace: true });
   const all = data?.events ?? [];
-
-  const marks = useMemo(() => {
-    const out: DayMarks = {};
-    for (let d = from; d <= to; d = addDays(d, 1)) {
-      const n = all.filter((o) => onDay(o, d)).length;
-      if (n) out[d] = { meetings: n, daily: false };
-    }
-    return out;
-  }, [all, from, to]);
+  const marks = useMemo(() => marksFor(all, from, to), [all, from, to]);
 
   const newEvent = (date = selected, start?: string) => nav(`/e/new?date=${date}${start ? `&start=${start}` : ''}`);
 
   return (
     <div className={`page${wide ? ' wide' : ''}`}>
       <PageHeader title="Calendar" />
+      <QuickAdd />
       {!!data?.errors.length && <p className="small faint">Couldn’t refresh {data.errors.map((e) => e.calendar).join(', ')}.</p>}
       {wide ? (
         <div className="calendar-split">
@@ -115,36 +140,325 @@ export function CalendarPage() {
           <Week start={weekStart(selected)} events={all} selected={selected} onSelect={select} onNew={newEvent} />
         </div>
       ) : (
-        <>
-          <MonthCalendar ym={ym} setYm={setYm} selected={selected} onSelect={(d) => select(d ?? t)} marks={marks} legend={false} />
-          <Agenda day={selected} events={all.filter((o) => onDay(o, selected))} onNew={() => newEvent()} />
-        </>
+        <PhoneCalendar ym={ym} setYm={setYm} selected={selected} select={select} marks={marks} onNew={newEvent} />
       )}
     </div>
   );
 }
 
-/** Phone: the selected day's events as a list. */
-function Agenda({ day, events, onNew }: { day: string; events: Occurrence[]; onNew: () => void }) {
-  const open = useOpen();
-  const label = parseDate(day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+/* ---------- Quick add in plain words ---------- */
+
+const shortDay = (d: string) => {
+  const t = today();
+  if (d === t) return 'Today';
+  if (d === addDays(t, 1)) return 'Tomorrow';
+  return parseDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+};
+const hm = (s: string) => {
+  const [h, m] = s.split(':').map(Number);
+  return clock(h * 60 + m);
+};
+
+/** "Lunch with Pat Friday at noon #family", read as you type and added on Enter. */
+function QuickAdd() {
+  const [text, setText] = useState('');
+  const areas = useAreas();
+  const peopleQ = useApi<{ id: string; name: string }[]>('/api/people');
+  const act = useAct();
+  const ui = useUI();
+  const t = today();
+  const q = useMemo(
+    () =>
+      text.trim()
+        ? parseQuick(text, {
+            today: t,
+            areas: areas.areas.map((a) => ({ id: a.id, name: a.name })),
+            people: (peopleQ.data ?? []).map((p) => ({ id: p.id, name: p.name })),
+          })
+        : null,
+    [text, t, areas.areas, peopleQ.data],
+  );
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!q?.title || busy) return;
+    setBusy(true);
+    try {
+      const made = await act({
+        path: '/api/events',
+        body: { title: q.title, date: q.date, startTime: q.startTime, endTime: q.endTime, area: q.area, personIds: q.people.map((p) => p.id) },
+      });
+      setText('');
+      const when = `${q.date === t ? 'today' : q.date === addDays(t, 1) ? 'tomorrow' : parseDate(q.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${q.startTime ? ` at ${hm(q.startTime)}` : ''}`;
+      ui.toast(`Added ${q.title}, ${when}`, { label: 'Undo', run: () => void act({ path: `/api/events/${made.id}`, method: 'DELETE' }) });
+    } catch (e) {
+      ui.toast((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
-    <section className="section">
-      <h2 className="h2">{day === today() ? `Today, ${label.split(', ').slice(1).join(', ')}` : label}</h2>
-      {events.length ? (
+    <div className="quick-add">
+      <label className="quick-field">
+        <Icon name="plus" size={18} className="faint" />
+        <input
+          className="quick-input"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              void submit();
+            }
+            if (e.key === 'Escape') setText('');
+          }}
+          placeholder="Lunch with Pat Friday at noon #family"
+          aria-label="Add an event in plain words"
+          enterKeyHint="done"
+          autoComplete="off"
+        />
+        {q?.title && (
+          <button type="button" className="btn sm" onClick={() => void submit()} disabled={busy}>
+            Add
+          </button>
+        )}
+      </label>
+      {q && (
+        <div className="quick-chips" aria-live="polite">
+          <span className={`quick-chip${q.found.date ? ' on' : ''}`}>
+            <Icon name="calendar" size={13} /> {shortDay(q.date)}
+          </span>
+          <span className={`quick-chip${q.found.time ? ' on' : ''}`}>
+            <Icon name="clock" size={13} /> {q.startTime && q.endTime ? `${hm(q.startTime)} to ${hm(q.endTime)}` : 'All day'}
+          </span>
+          {q.area && (
+            <span className="quick-chip on" style={{ '--ev': areas.color(q.area) } as React.CSSProperties}>
+              <i className="quick-dot" /> {areas.name(q.area)}
+            </span>
+          )}
+          {q.people.map((p) => (
+            <span key={p.id} className="quick-chip on">
+              <Icon name="people" size={13} /> {p.name}
+            </span>
+          ))}
+          {!q.title && <span className="quick-chip warn">Add a name for it</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Phone: month grid, then a continuous agenda ---------- */
+
+/** Days per agenda request. */
+const CHUNK = 14;
+/** How far ahead the agenda will load, in chunks (about a year). */
+const MAX_CHUNKS = 26;
+
+function PhoneCalendar({
+  ym,
+  setYm,
+  selected,
+  select,
+  marks,
+  onNew,
+}: {
+  ym: string;
+  setYm: (ym: string) => void;
+  selected: string;
+  select: (d: string | null) => void;
+  marks: DayMarks;
+  onNew: (date: string) => void;
+}) {
+  const t = today();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
+  const [topDay, setTopDay] = useState(selected);
+  useEffect(() => setTopDay(selected), [selected]);
+
+  // Past the month grid, a one-week strip takes its place, following the day at the top of the agenda.
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const grid = gridRef.current;
+      const feed = feedRef.current;
+      if (!grid || !feed) return;
+      // The strip is always laid out (just hidden), so its bottom is where the grid counts as gone.
+      const stripBottom = stripRef.current?.getBoundingClientRect().bottom ?? 0;
+      setCollapsed(grid.getBoundingClientRect().bottom < stripBottom);
+      const line = stripBottom + 40;
+      let top = selected;
+      for (const h of feed.querySelectorAll<HTMLElement>('[data-day]')) {
+        if (h.getBoundingClientRect().top <= line) top = h.dataset.day!;
+        else break;
+      }
+      setTopDay(top);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    measure();
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [selected]);
+
+  /** Restart the agenda at a day; from the week strip, also bring the agenda's top up under the strip. */
+  const jump = (d: string, scroll: boolean) => {
+    select(d);
+    if (!scroll) return;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const feed = feedRef.current;
+        if (!feed) return;
+        const under = stripRef.current?.getBoundingClientRect().bottom ?? 0;
+        window.scrollTo({ top: feed.getBoundingClientRect().top + window.scrollY - under - 4, behavior: 'smooth' });
+      }),
+    );
+  };
+
+  return (
+    <div className={`cal-phone${collapsed ? ' collapsed' : ''}`}>
+      <div ref={gridRef}>
+        <MonthCalendar ym={ym} setYm={setYm} selected={selected === t ? null : selected} onSelect={(d) => jump(d ?? t, false)} marks={marks} legend={false} />
+      </div>
+      <WeekStrip ref={stripRef} show={collapsed} day={topDay} selected={selected} onPick={(d) => jump(d, true)} />
+      <div ref={feedRef}>
+        <AgendaFeed start={selected} onNew={onNew} />
+      </div>
+    </div>
+  );
+}
+
+/** The week of the day at the top of the agenda, pinned under the header once the month grid scrolls away. */
+function WeekStrip({ show, day, selected, onPick, ref }: { show: boolean; day: string; selected: string; onPick: (d: string) => void; ref: React.Ref<HTMLDivElement> }) {
+  const start = weekStart(day);
+  const end = addDays(start, 6);
+  const { data } = useRange(start, end);
+  const marks = useMemo(() => marksFor(data?.events ?? [], start, end), [data, start, end]);
+  const t = today();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+  return (
+    <div ref={ref} className={`week-strip${show ? ' show' : ''}`} aria-hidden={!show} inert={!show}>
+      <span className="week-strip-month">{parseDate(day).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</span>
+      <div className="week-strip-days">
+        {days.map((d) => {
+          const m = marks[d];
+          return (
+            <button
+              key={d}
+              className={`week-strip-day${d === t ? ' today' : ''}${d === day ? ' top' : ''}${d === selected ? ' sel' : ''}`}
+              onClick={() => onPick(d)}
+              aria-label={parseDate(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
+            >
+              <span className="dow">{parseDate(d).toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+              <span className="num">{parseDate(d).getDate()}</span>
+              <span className="cal-dots" aria-hidden="true">
+                {m?.birthday && <Icon name="cake" size={9} className="cal-cake" />}
+                {m?.dots?.slice(0, 3).map((c, k) => (
+                  <i key={k} className="dot-ev" style={{ background: c }} />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** From a day forward, two weeks at a time, loading more as you scroll. */
+function AgendaFeed({ start, onNew }: { start: string; onNew: (date: string) => void }) {
+  const [chunks, setChunks] = useState(2);
+  const sentinel = useRef<HTMLDivElement>(null);
+  useEffect(() => setChunks(2), [start]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) setChunks((c) => Math.min(MAX_CHUNKS, c + 1));
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [start]);
+  return (
+    <section className="section feed" aria-label="Agenda">
+      {Array.from({ length: chunks }, (_, i) => (
+        <AgendaChunk key={`${start}:${i}`} from={addDays(start, i * CHUNK)} to={addDays(start, i * CHUNK + CHUNK - 1)} start={start} onNew={onNew} />
+      ))}
+      <div ref={sentinel} className="feed-end" aria-hidden="true" />
+      {chunks >= MAX_CHUNKS && <p className="small faint">That’s a year out. Pick a later month above to keep going.</p>}
+    </section>
+  );
+}
+
+/** One stretch of the agenda: only days with something on, plus today and the day you picked. */
+function AgendaChunk({ from, to, start, onNew }: { from: string; to: string; start: string; onNew: (date: string) => void }) {
+  const { data } = useRange(from, to);
+  const t = today();
+  if (!data) return from === start ? <p className="small faint feed-loading">Loading your calendar…</p> : null;
+  const days: string[] = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+  return (
+    <>
+      {days.map((d) => {
+        const items = data.events.filter((o) => onDay(o, d));
+        if (!items.length && d !== t && d !== start) return null;
+        return <AgendaDay key={d} day={d} items={items} onNew={onNew} />;
+      })}
+    </>
+  );
+}
+
+function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (date: string) => void }) {
+  const open = useOpen();
+  const label = dayLabel(day);
+  const date = parseDate(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  return (
+    <div className="feed-day">
+      <h2 className="feed-head" data-day={day}>
+        <span>
+          {label}
+          {(label === 'Today' || label === 'Tomorrow' || label === 'Yesterday') && <span className="feed-date"> · {date}</span>}
+        </span>
+        <button className="icon-btn feed-add" aria-label={`New event, ${label}`} onClick={() => onNew(day)}>
+          <Icon name="plus" size={16} />
+        </button>
+      </h2>
+      {items.length ? (
         <ul className="rows agenda">
-          {events.map((o) => (
+          {items.map((o) => (
             <li key={o.id}>
-              <button className="row agenda-row" style={tint(o)} onClick={() => void open(o)}>
+              <button className={`row agenda-row${o.source === 'birthday' ? ' birthday' : ''}`} style={tint(o)} onClick={() => void open(o)}>
                 <span className="agenda-bar" aria-hidden="true" />
                 <span className="agenda-time">
-                  {o.allDay ? 'All day' : clock(minutesInto(o.start, day))}
-                  {!o.allDay && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
+                  {o.source === 'birthday' ? (
+                    <Icon name="cake" size={16} />
+                  ) : o.allDay ? (
+                    'All day'
+                  ) : (
+                    <>
+                      {clock(minutesInto(o.start, day))}
+                      <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>
+                    </>
+                  )}
                 </span>
                 <span className="agenda-main">
                   <span className="agenda-title">{o.title}</span>
-                  {(o.location || o.people.length > 0 || o.source === 'calendar') && (
-                    <span className="small muted">{[o.people.map((p) => p.name).join(', '), o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}</span>
+                  {o.source === 'birthday' ? (
+                    <span className="small muted">Birthday</span>
+                  ) : (
+                    (o.location || o.people.length > 0 || o.source === 'calendar') && (
+                      <span className="small muted">{[o.people.map((p) => p.name).join(', '), o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}</span>
+                    )
                   )}
                 </span>
                 {o.recurrence && <Icon name="repeat" size={14} className="faint" />}
@@ -153,13 +467,9 @@ function Agenda({ day, events, onNew }: { day: string; events: Occurrence[]; onN
           ))}
         </ul>
       ) : (
-        <p className="empty">Nothing planned. A wide open day.</p>
+        <p className="empty feed-empty">Nothing planned. A wide open day.</p>
       )}
-      <button className="add-row" onClick={onNew}>
-        <Icon name="plus" size={18} />
-        <span className="muted">New event</span>
-      </button>
-    </section>
+    </div>
   );
 }
 
@@ -198,7 +508,7 @@ function Week({
   onNew,
 }: {
   start: string;
-  events: Occurrence[];
+  events: Item[];
   selected: string;
   onSelect: (d: string) => void;
   onNew: (date: string, start?: string) => void;
@@ -250,7 +560,8 @@ function Week({
           {perDay.map((p) => (
             <div key={p.d} className="week-allday-cell">
               {p.allDay.map((o) => (
-                <button key={o.id} className="event-chip cal" style={tint(o)} onClick={() => void open(o)} title={o.title}>
+                <button key={o.id} className={`event-chip cal${o.source === 'birthday' ? ' birthday' : ''}`} style={tint(o)} onClick={() => void open(o)} title={o.title}>
+                  {o.source === 'birthday' && <Icon name="cake" size={12} />}
                   {o.title}
                 </button>
               ))}
