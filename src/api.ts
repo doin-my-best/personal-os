@@ -53,6 +53,8 @@ export type Habit = {
   week: { date: string; value: number; scheduled: boolean }[];
   /** Scheduled days met in a row, the longest run ever, and whether today's keeps it going. */
   streak: { current: number; best: number; atRisk: boolean };
+  /** Only from /api/habits?history=N: the last N days, oldest first. */
+  history?: { date: string; value: number; scheduled: boolean }[];
 };
 
 export type Meeting = {

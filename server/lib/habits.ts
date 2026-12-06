@@ -60,15 +60,25 @@ export function streakOf(met: Set<string>, days: number, today: string, from: st
 /** How far back streaks look. */
 const HISTORY_DAYS = 400;
 
+export type HabitDay = { date: string; value: number; scheduled: boolean };
+
 export type HabitView = typeof habits.$inferSelect & {
   today: number;
   scheduledToday: boolean;
-  week: { date: string; value: number; scheduled: boolean }[];
+  week: HabitDay[];
   streak: Streak;
+  /** Only when asked for: the last `history` days, oldest first, ending on the date asked about. */
+  history?: HabitDay[];
 };
 
-/** Every habit (or only unarchived ones), with what's logged on `d`, the week ending on `d`, and streaks. */
-export async function habitViews(d: string, { includeArchived = false } = {}): Promise<HabitView[]> {
+/** The most history the Habits page can ask for. */
+export const MAX_HISTORY = HISTORY_DAYS;
+
+/**
+ * Every habit (or only unarchived ones), with what's logged on `d`, the week ending on `d`, and streaks.
+ * With `history`, each habit also carries that many days of values, read from the same single query.
+ */
+export async function habitViews(d: string, { includeArchived = false, history = 0 } = {}): Promise<HabitView[]> {
   const rows = await db
     .select()
     .from(habits)
@@ -81,16 +91,25 @@ export async function habitViews(d: string, { includeArchived = false } = {}): P
     .from(habitLogs)
     .where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
   const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
+  const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
+  const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
+  const byHabit = new Map<string, Map<string, number>>();
+  for (const l of logs) {
+    const m = byHabit.get(l.habitId) ?? new Map<string, number>();
+    m.set(l.date, l.value);
+    byHabit.set(l.habitId, m);
+  }
   return rows.map((h) => {
-    const mine = logs.filter((l) => l.habitId === h.id);
-    const value = (date: string) => mine.find((l) => l.date === date)?.value ?? 0;
-    const met = new Set(mine.filter((l) => l.value >= h.target).map((l) => l.date));
+    const mine = byHabit.get(h.id) ?? new Map<string, number>();
+    const value = (date: string) => mine.get(date) ?? 0;
+    const met = new Set([...mine].filter(([, v]) => v >= h.target).map(([date]) => date));
     return {
       ...h,
       today: value(d),
       scheduledToday: scheduledOn(h.days, d),
       week: week.map((date) => ({ date, value: value(date), scheduled: scheduledOn(h.days, date) })),
       streak: streakOf(met, h.days, d, from),
+      ...(span ? { history: back.map((date) => ({ date, value: value(date), scheduled: scheduledOn(h.days, date) })) } : {}),
     };
   });
 }

@@ -7,20 +7,20 @@ import { buzz, reducedMotion } from '../finish';
 import './habits.css';
 
 /**
- * Today's habits. A once-a-day habit is a single circle to fill. A count shows "3 of 8 glasses" with a ring
- * that fills toward the goal, a + to add one, and a − to take one back. Each one shows its streak, kindly.
+ * Today's habits, compact: one line each. A once-a-day habit is a single circle to fill; a count is a ring
+ * with the number, a + to add one, and a − to take one back. The streak is a small flame badge on the right.
+ * The expand icon opens the Habits page, where the details, history, and editing live.
  */
 export function HabitsPanel({ habits, date }: { habits: Habit[]; date: string }) {
-  const act = useAct();
+  const log = useHabitLog(date);
   if (!habits.length) return null;
-  const log = (h: Habit, value: number) => act({ path: `/api/habits/${h.id}/log`, method: 'PUT', body: { date, value: Math.max(0, value) } });
   return (
     <section className="section panel">
       <h2 className="h2 panel-head">
         Habits
         <span className="grow" />
-        <Link to="/settings/habits" className="panel-act" aria-label="Edit habits" title="Edit habits">
-          <Icon name="settings" size={16} />
+        <Link to="/habits" className="panel-act" aria-label="Open habits" title="Open habits">
+          <Icon name="expand" size={15} />
         </Link>
       </h2>
       <ul className="hb-list">
@@ -32,7 +32,19 @@ export function HabitsPanel({ habits, date }: { habits: Habit[]; date: string })
   );
 }
 
-function HabitRow({ h, onLog }: { h: Habit; onLog: (value: number) => unknown }) {
+/** Log a habit's value for a date (0 clears it). */
+export function useHabitLog(date: string) {
+  const act = useAct();
+  return (h: Habit, value: number) => act({ path: `/api/habits/${h.id}/log`, method: 'PUT', body: { date, value: Math.max(0, value) } });
+}
+
+export const countLabel = (h: Habit) => `${h.today} of ${h.target}${h.unit ? ` ${h.unit}` : ''}`;
+
+/**
+ * One habit for today. Compact (Today) is a single fixed-height line with a streak badge; roomy (the Habits
+ * page) adds "3 of 8 glasses" and the streak in words under the name.
+ */
+export function HabitRow({ h, onLog, roomy = false }: { h: Habit; onLog: (value: number) => unknown; roomy?: boolean }) {
   const areas = useAreas();
   const [pop, setPop] = useState(0);
   const met = h.today >= h.target;
@@ -42,9 +54,6 @@ function HabitRow({ h, onLog }: { h: Habit; onLog: (value: number) => unknown })
     buzz();
     if (!reducedMotion()) setPop((n) => n + 1);
   };
-
-  const unit = h.unit || '';
-  const countLabel = `${h.today} of ${h.target}${unit ? ` ${unit}` : ''}`;
   const tap = () => {
     if (h.kind === 'check') {
       celebrate(!met);
@@ -54,25 +63,43 @@ function HabitRow({ h, onLog }: { h: Habit; onLog: (value: number) => unknown })
       void onLog(h.today + 1);
     }
   };
+  const { current, best, atRisk } = h.streak;
+  const label =
+    h.kind === 'check'
+      ? `${h.name}: ${met ? 'done today. Tap to undo.' : 'not yet. Tap when done.'}`
+      : `${h.name}: ${countLabel(h)}. Add one.`;
 
   return (
-    <li className={`hb-row${met ? ' met' : ''}`} style={{ '--hb': color } as CSSProperties}>
-      <button
-        type="button"
-        className="hb-tap"
-        onClick={tap}
-        aria-pressed={h.kind === 'check' ? met : undefined}
-        aria-label={h.kind === 'check' ? `${h.name}: ${met ? 'done today. Tap to undo.' : 'not yet. Tap when done.'}` : `${h.name}: ${countLabel}. Add one.`}
-      >
+    <li className={`hb-row${met ? ' met' : ''}${roomy ? ' roomy' : ''}`} style={{ '--hb': color } as CSSProperties}>
+      <button type="button" className="hb-tap" onClick={tap} aria-pressed={h.kind === 'check' ? met : undefined} aria-label={label} title={h.kind === 'count' ? countLabel(h) : undefined}>
         <span key={pop} className={`hb-mark${pop ? ' pop' : ''}`} aria-hidden="true">
           {h.kind === 'check' ? <CheckMark done={met} /> : <Ring value={h.today} target={h.target} />}
         </span>
         <span className="hb-text">
           <span className="hb-name">{h.name}</span>
-          {h.kind === 'count' && <span className="hb-of">{countLabel}</span>}
-          <StreakLine h={h} met={met} />
+          {roomy && (
+            <span className="hb-sub">
+              {h.kind === 'count' && <span>{countLabel(h)}</span>}
+              {current >= 1 && (
+                <span className={met ? 'hot' : ''}>
+                  {current}-day streak{best > current ? ` · best ${best}` : ''}
+                </span>
+              )}
+              {current === 0 && best >= 2 && <span>Best {best} days</span>}
+            </span>
+          )}
         </span>
       </button>
+      {!roomy && current >= 2 && (
+        <span
+          className={`hb-badge${met ? ' hot' : atRisk ? ' risk' : ''}`}
+          title={met ? `${current}-day streak` : atRisk ? `Keep your ${current}-day streak going` : `${current}-day streak`}
+          aria-label={met ? `${current}-day streak` : `${current}-day streak, still to do today`}
+        >
+          <Icon name="flame" size={12} />
+          {current}
+        </span>
+      )}
       {h.kind === 'count' && (
         <span className="hb-count">
           {h.today > 0 && (
@@ -107,32 +134,13 @@ function Ring({ value, target }: { value: number; target: number }) {
     <svg viewBox="0 0 28 28" width="28" height="28">
       <circle cx="14" cy="14" r={r} className="hb-ring-bg" />
       {p > 0 && <circle cx="14" cy="14" r={r} className="hb-ring" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 14 14)" />}
-      {p >= 1 ? <path d="M8.5 14.5l3.5 3.5 7.5-8" className="hb-tick on-ring" /> : <text x="14" y="18" textAnchor="middle" className="hb-num">{value}</text>}
+      {p >= 1 ? (
+        <path d="M8.5 14.5l3.5 3.5 7.5-8" className="hb-tick on-ring" />
+      ) : (
+        <text x="14" y="18" textAnchor="middle" className="hb-num">
+          {value}
+        </text>
+      )}
     </svg>
   );
-}
-
-/** Warm, never scolding: celebrate a run, nudge to keep one going, and otherwise stay quiet. */
-function StreakLine({ h, met }: { h: Habit; met: boolean }) {
-  const { current, best, atRisk } = h.streak;
-  if (met && current >= 2) {
-    return (
-      <span className="hb-streak hot">
-        <Icon name="flame" size={13} className="hb-flame" />
-        {current}-day streak
-      </span>
-    );
-  }
-  if (atRisk && current >= 2) {
-    return (
-      <span className="hb-streak">
-        <Icon name="flame" size={13} className="hb-flame" />
-        Keep your {current}-day streak going
-      </span>
-    );
-  }
-  if (met && current === 1) return <span className="hb-streak">Day one. Nice start.</span>;
-  if (!met && current === 0 && best >= 3) return <span className="hb-streak quiet">Start a new streak today</span>;
-  if (h.note) return <span className="hb-streak quiet">{h.note}</span>;
-  return null;
 }

@@ -87,3 +87,22 @@ test('habits API: new fields, today only shows scheduled habits, streaks come ba
   const again = (await call('GET', `/api/habits?date=${T}`)).data;
   assert.equal(again[0].id, read.id);
 });
+
+test('habits API: ?history=N returns N days per habit, oldest first, ending today', async () => {
+  const h = (await call('POST', '/api/habits', { name: 'History check', kind: 'count', target: 3, days: 127 })).data;
+  await call('PUT', `/api/habits/${h.id}/log`, { date: addDays(T, -2), value: 3 });
+  await call('PUT', `/api/habits/${h.id}/log`, { date: addDays(T, -1), value: 1 });
+  const plain = (await call('GET', `/api/habits?date=${T}`)).data.find((x: any) => x.id === h.id);
+  assert.equal(plain.history, undefined);
+  const list = (await call('GET', `/api/habits?date=${T}&history=14`)).data;
+  const mine = list.find((x: any) => x.id === h.id);
+  assert.equal(mine.history.length, 14);
+  assert.equal(mine.history[13].date, T);
+  assert.equal(mine.history[0].date, addDays(T, -13));
+  assert.deepEqual(mine.history[11], { date: addDays(T, -2), value: 3, scheduled: true });
+  assert.equal(mine.history[12].value, 1);
+  // Capped, never unbounded.
+  const big = (await call('GET', `/api/habits?date=${T}&history=99999`)).data.find((x: any) => x.id === h.id);
+  assert.equal(big.history.length, 400);
+  await call('DELETE', `/api/habits/${h.id}`);
+});

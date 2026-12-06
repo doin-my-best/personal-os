@@ -3,6 +3,8 @@ import { type Habit, today, useAct, useApi, useRemove } from '../../api';
 import { useAreas } from '../../areas';
 import { Icon } from '../../components/Icon';
 import { useUI } from '../../ui';
+import { Link } from 'react-router-dom';
+import { HistoryGrid, monthRate } from './HistoryGrid';
 import './habits.css';
 
 const EVERY_DAY = 127;
@@ -22,9 +24,24 @@ export function daysLabel(days: number) {
     .join(', ');
 }
 
-/** Settings → Habits: what you're building, how often, and how it's going. */
+/** Days of history the Habits page shows: 16 weeks. */
+export const HISTORY = 112;
+
+/** Settings → Habits: everything lives on the Habits page now, so this points there. */
 export function HabitsSection() {
-  const { data } = useApi<Habit[]>(`/api/habits?date=${today()}`, ['habits-settings']);
+  return (
+    <section className="section">
+      <p className="small muted">Your habits, their history, and their settings all live on the Habits page.</p>
+      <Link className="btn" to="/habits">
+        <Icon name="flame" size={16} /> Open Habits
+      </Link>
+    </section>
+  );
+}
+
+/** The Habits page's list of habits: each with its history and streaks, editable in place. Plus add and archived. */
+export function HabitManager() {
+  const { data } = useApi<Habit[]>(`/api/habits?date=${today()}&history=${HISTORY}`, ['habits-settings']);
   const act = useAct();
   const ui = useUI();
   const [name, setName] = useState('');
@@ -59,7 +76,7 @@ export function HabitsSection() {
   return (
     <>
       <section className="section">
-        <p className="small muted">Small things you want to do most days. Today shows the ones scheduled for today, with your streak.</p>
+        <h2 className="h2">Your habits</h2>
         {data && !active.length && <p className="muted">No habits yet. Add one below, like drinking water or a walk.</p>}
         <ul className="hs-list">
           {active.map((h, i) => (
@@ -197,14 +214,34 @@ function HabitItem({
       </div>
       <p className="hs-summary">
         {kindLabel} · {daysLabel(days)}
-        {current >= 2 && (
+        {!h.history && current >= 2 && (
           <>
             {' · '}
             <span className="hot">{current}-day streak</span>
           </>
         )}
-        {best >= 2 && ` · Best ${best}`}
+        {!h.history && best >= 2 && ` · Best ${best}`}
+        {h.note && ` · ${h.note}`}
       </p>
+      {h.history && (
+        <div className="hs-history">
+          <HistoryGrid h={h} />
+          <dl className="hs-stats">
+            <div>
+              <dt>Streak</dt>
+              <dd>{current === 1 ? '1 day' : `${current} days`}</dd>
+            </div>
+            <div>
+              <dt>Best</dt>
+              <dd>{best === 1 ? '1 day' : `${best} days`}</dd>
+            </div>
+            <div>
+              <dt>This month</dt>
+              <dd>{monthRate(h)}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
 
       {open && (
         <div className="hs-body">
