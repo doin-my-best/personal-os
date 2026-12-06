@@ -20,7 +20,7 @@ export type Settings = {
   weatherUnit: 'F' | 'C';
   windUnit: 'mph' | 'kmh';
   weatherLocation: Place | null;
-  todayModules: { id: string; on: boolean; size?: ModuleSize }[];
+  todayModules: { id: string; on: boolean; size?: ModuleSize | '4x' }[];
   captureToken: string;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
@@ -91,9 +91,11 @@ export type TodayModule = keyof typeof TODAY_MODULES;
 /** Optional widgets from around the app. They start switched off. */
 export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'];
 
-/** How tall a module is: 1x is a short strip, 2x adds detail, 4x is the full picture. */
-export type ModuleSize = '1x' | '2x' | '4x';
-export const MODULE_SIZES: ModuleSize[] = ['1x', '2x', '4x'];
+/** How tall a module is: 1x is a short strip, 2x adds detail. (The full picture lives on its own page.) */
+export type ModuleSize = '1x' | '2x';
+export const MODULE_SIZES: ModuleSize[] = ['1x', '2x'];
+/** A size as saved; 4x was retired, so it reads as 2x. */
+const asSize = (s?: string): ModuleSize | undefined => (s === '4x' ? '2x' : s === '1x' || s === '2x' ? s : undefined);
 /** Modules that come in sizes, and the size each starts at. Others are one size, for now. */
 export const SIZED_MODULES: Partial<Record<TodayModule, ModuleSize>> = { weather: '1x' };
 
@@ -103,8 +105,8 @@ export type TodaySlot = { id: TodayModule; on: boolean; size?: ModuleSize };
  * The saved order and switches, plus any module added since: built-in sections on (at the end), widgets off.
  * Weather moved out of the header into its own module, so a saved layout without it gets it at the top, on.
  */
-export function todayLayout(saved?: { id: string; on: boolean; size?: ModuleSize }[]): TodaySlot[] {
-  const known = (saved ?? []).filter((m): m is TodaySlot => m.id in TODAY_MODULES);
+export function todayLayout(saved?: { id: string; on: boolean; size?: string }[]): TodaySlot[] {
+  const known = (saved ?? []).filter((m) => m.id in TODAY_MODULES).map((m) => ({ ...m, size: asSize(m.size) }) as TodaySlot);
   const seen = new Set(known.map((m) => m.id));
   const added = (Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id));
   const fresh = (id: TodayModule): TodaySlot => ({ id, on: !TODAY_WIDGETS.includes(id), ...(SIZED_MODULES[id] ? { size: SIZED_MODULES[id] } : {}) });

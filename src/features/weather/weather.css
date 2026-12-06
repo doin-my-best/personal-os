@@ -385,3 +385,12 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* At 2x the whole card opens the Weather page. */
+.wx-open {
+  cursor: pointer;
+}
+.wx-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

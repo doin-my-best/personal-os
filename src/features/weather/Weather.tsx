@@ -5,7 +5,7 @@ import { type Forecast, conditions, fetchForecast, wallClock } from '../../lib/w
 import type { ModuleSize, Settings } from '../../settings';
 import './weather.css';
 
-/* Today's weather module. 1x is one short line, 2x adds the next hours, 4x adds the week ahead and the details. */
+/* Today's weather module. 1x is one short line, 2x adds the next hours. Tapping it opens the full Weather page. */
 
 export const CREDIT = 'Weather by Open-Meteo.com';
 
@@ -62,19 +62,15 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
         <span>H {Math.round(data.high)}°</span>
         <span>L {Math.round(data.low)}°</span>
       </span>
-      {size !== '1x' && (
-        <Link to="/settings/weather" className="panel-act wx-gear" aria-label="Weather settings" title="Weather settings">
-          <Icon name="settings" size={15} />
-        </Link>
-      )}
     </div>
   );
 
-  // At 1x the whole strip opens Weather settings; bigger sizes have a gear for that.
+  // Either size opens the full Weather page. At 2x the hours strip still scrolls sideways; a tap opens the page.
+  const label = `${c.label}, ${Math.round(data.temp)} degrees in ${place.name}. Open weather`;
   if (size === '1x') {
     return (
       <section className="section panel wx wx-1x">
-        <button type="button" className="wx-tap" onClick={() => nav('/settings/weather')} aria-label={`${c.label}, ${Math.round(data.temp)} degrees in ${place.name}. Weather settings`} title={CREDIT}>
+        <button type="button" className="wx-tap" onClick={() => nav('/weather')} aria-label={label} title={CREDIT}>
           {now}
         </button>
       </section>
@@ -82,10 +78,22 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   }
 
   return (
-    <section className={`section panel wx wx-${size}`} title={CREDIT}>
+    <section
+      className="section panel wx wx-2x wx-open"
+      title={CREDIT}
+      role="link"
+      tabIndex={0}
+      aria-label={label}
+      onClick={() => nav('/weather')}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          nav('/weather');
+        }
+      }}
+    >
       {now}
       <Hours hours={data.hours.slice(0, 8)} />
-      {size === '4x' && <Week data={data} unit={settings.windUnit === 'kmh' ? 'km/h' : 'mph'} />}
     </section>
   );
 }
@@ -135,37 +143,5 @@ export function DayRows({ days, label }: { days: Forecast['days']; label: string
         );
       })}
     </ol>
-  );
-}
-
-/** Five days ahead, then sunrise, sunset, wind, and feels like. */
-function Week({ data, unit }: { data: Forecast; unit: string }) {
-  return (
-    <>
-      <DayRows days={data.days.slice(0, 5)} label="Next five days" />
-      <dl className="wx-facts">
-        <div>
-          <dt>Sunrise</dt>
-          <dd>{data.sunrise ? wallClock(data.sunrise, { minutes: true }) : '–'}</dd>
-        </div>
-        <div>
-          <dt>Sunset</dt>
-          <dd>{data.sunset ? wallClock(data.sunset, { minutes: true }) : '–'}</dd>
-        </div>
-        <div>
-          <dt>Wind</dt>
-          <dd>
-            {Math.round(data.wind)} {unit}
-          </dd>
-        </div>
-        <div>
-          <dt>Feels like</dt>
-          <dd>{Math.round(data.feels)}°</dd>
-        </div>
-      </dl>
-      <a className="wx-credit" href="https://open-meteo.com/" target="_blank" rel="noreferrer">
-        {CREDIT}
-      </a>
-    </>
   );
 }

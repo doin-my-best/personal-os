@@ -1,9 +1,11 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { AREA_CAP, type AreaInfo, useAct } from '../api';
 import { AREA_COLORS, useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { IconPicker } from '../components/IconPicker';
-import { useUI } from '../ui';
+import { SortableList } from '../components/SortableList';
+import { useDismiss, useUI } from '../ui';
+import './settings-areas.css';
 
 /** Settings → Areas: areas are colored labels for tasks and notes. Add, rename, recolor, reorder, or remove. */
 export function AreasSection() {
@@ -21,12 +23,7 @@ export function AreasSection() {
     }
   };
   const patch = (id: string, body: Partial<AreaInfo>) => run({ path: `/api/areas/${id}`, method: 'PATCH', body });
-  const move = (i: number, by: number) => {
-    const ids = areas.map((a) => a.id);
-    const [m] = ids.splice(i, 1);
-    ids.splice(i + by, 0, m);
-    void run({ path: '/api/areas/order', method: 'PUT', body: { ids } });
-  };
+  const reorder = (next: AreaInfo[]) => void run({ path: '/api/areas/order', method: 'PUT', body: { ids: next.map((a) => a.id) } });
   const add = async () => {
     const n = name.trim();
     if (!n || full) return;
@@ -39,11 +36,24 @@ export function AreasSection() {
     <>
       <section className="section">
         <p className="small muted">Areas are colored labels for your tasks and notes. Find them as cards on Tasks and as filters on Notes, or tag a quick capture with #name.</p>
-        <ul className="rows area-settings">
-          {areas.map((a, i) => (
-            <AreaRow key={a.id} a={a} first={i === 0} last={i === areas.length - 1} others={areas.filter((x) => x.id !== a.id)} onPatch={(b) => patch(a.id, b)} onMove={(by) => move(i, by)} onRemove={(to) => run({ path: `/api/areas/${a.id}${to ? `?moveTo=${encodeURIComponent(to)}` : ''}`, method: 'DELETE' }).then((r) => r && ui.toast(`${a.name} removed`))} />
-          ))}
-        </ul>
+        <SortableList
+          items={areas}
+          keyOf={(a) => a.id}
+          labelOf={(a) => a.name}
+          onReorder={reorder}
+          className="rows area-settings"
+          itemClassName="row area-setting"
+          itemStyle={(a) => ({ '--area': a.color }) as CSSProperties}
+          render={(a, grip) => (
+            <AreaRow
+              a={a}
+              grip={grip}
+              others={areas.filter((x) => x.id !== a.id)}
+              onPatch={(b) => patch(a.id, b)}
+              onRemove={(to) => run({ path: `/api/areas/${a.id}${to ? `?moveTo=${encodeURIComponent(to)}` : ''}`, method: 'DELETE' }).then((r) => r && ui.toast(`${a.name} removed`))}
+            />
+          )}
+        />
       </section>
       <section className="section">
         <h2 className="h2">Add an area</h2>
@@ -67,19 +77,15 @@ export function AreasSection() {
 
 function AreaRow({
   a,
-  first,
-  last,
+  grip,
   others,
   onPatch,
-  onMove,
   onRemove,
 }: {
   a: AreaInfo;
-  first: boolean;
-  last: boolean;
+  grip: ReactNode;
   others: AreaInfo[];
   onPatch: (b: Partial<AreaInfo>) => unknown;
-  onMove: (by: number) => void;
   onRemove: (moveTo: string | null) => unknown;
 }) {
   const { icon } = useAreas();
@@ -91,8 +97,9 @@ function AreaRow({
   };
   const hasStuff = a.open + a.notes > 0;
   return (
-    <li className="row area-setting" style={{ '--area': a.color } as CSSProperties}>
+    <>
       <div className="area-setting-top">
+        {grip}
         <span className="area-setting-icon">
           <IconPicker value={icon(a.id)} label={a.name} onPick={(n) => onPatch({ icon: n })} />
         </span>
@@ -111,28 +118,14 @@ function AreaRow({
             }
           }}
         />
-        <button type="button" className="icon-btn" aria-label={`Move ${a.name} up`} style={{ visibility: first ? 'hidden' : undefined }} onClick={() => onMove(-1)}>
-          <Icon name="chevron" size={16} className="up" />
-        </button>
-        <button type="button" className="icon-btn" aria-label={`Move ${a.name} down`} style={{ visibility: last ? 'hidden' : undefined }} onClick={() => onMove(1)}>
-          <Icon name="chevron" size={16} className="rot" />
+        <ColorPicker value={a.color} label={a.name} onPick={(color) => onPatch({ color })} />
+        <button type="button" className="icon-btn area-remove-btn" aria-label={`Remove ${a.name}`} title={`Remove ${a.name}`} aria-expanded={removing} onClick={() => setRemoving((r) => !r)}>
+          <Icon name="trash" size={16} />
         </button>
       </div>
-      <div className="area-setting-bottom">
-        <div className="swatches small" role="radiogroup" aria-label={`Color for ${a.name}`}>
-          {AREA_COLORS.map((c) => (
-            <button key={c} type="button" role="radio" aria-checked={a.color.toUpperCase() === c} aria-label={c} className={`swatch${a.color.toUpperCase() === c ? ' on' : ''}`} style={{ background: c }} onClick={() => onPatch({ color: c })} />
-          ))}
-        </div>
-        <span className="small faint area-counts">
-          {a.open} open · {a.notes} note{a.notes === 1 ? '' : 's'}
-        </span>
-        {!removing && (
-          <button type="button" className="btn ghost sm danger" onClick={() => setRemoving(true)}>
-            <Icon name="trash" size={14} /> Remove
-          </button>
-        )}
-      </div>
+      <span className="small faint area-counts">
+        {a.open} open · {a.notes} note{a.notes === 1 ? '' : 's'}
+      </span>
       {removing && (
         <div className="area-remove">
           <span className="small">{hasStuff ? `Move ${a.name}’s tasks and notes to` : `Remove ${a.name}? It has no open tasks or notes. Anything finished in it moves to`}</span>
@@ -152,6 +145,46 @@ function AreaRow({
           </button>
         </div>
       )}
-    </li>
+    </>
+  );
+}
+
+/** One swatch showing the area's color; tapping it opens the palette. */
+function ColorPicker({ value, label, onPick }: { value: string; label: string; onPick: (c: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useDismiss(open, () => setOpen(false), ref);
+  const current = value.toUpperCase();
+  return (
+    <div className="color-picker" ref={ref}>
+      <button
+        type="button"
+        className="color-current"
+        style={{ background: value }}
+        aria-label={`Change color for ${label}`}
+        aria-expanded={open}
+        title="Color"
+        onClick={() => setOpen((o) => !o)}
+      />
+      {open && (
+        <div className="color-pop swatches" role="radiogroup" aria-label={`Colors for ${label}`}>
+          {AREA_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              role="radio"
+              aria-checked={current === c}
+              aria-label={c}
+              className={`swatch${current === c ? ' on' : ''}`}
+              style={{ background: c }}
+              onClick={() => {
+                onPick(c);
+                setOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

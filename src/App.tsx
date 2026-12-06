@@ -21,6 +21,8 @@ import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast } from './features/weather/Weather';
+import { ExportPage } from './pages/Export';
+import './pages/more-tiles.css';
 import { WeatherPage } from './features/weather/WeatherPage';
 import { conditions } from './lib/weather';
 import { RecapPage, useRecapSettings } from './features/recap';
@@ -212,6 +214,7 @@ function Shell() {
             <Route path="/recap" element={<RecapPage />} />
             <Route path="/breather" element={<BreatherPage />} />
             <Route path="/weather" element={<WeatherPage />} />
+            <Route path="/export" element={<ExportPage />} />
             <Route path="/habits" element={<HabitsPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
@@ -223,7 +226,7 @@ function Shell() {
           <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/lists', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
-          <Tab to="/more" icon="moreCircle" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings', '/weather'].some(isActive)} />
+          <Tab to="/more" icon="moreCircle" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings', '/weather', '/export'].some(isActive)} />
         </nav>
       </div>
 
@@ -291,7 +294,11 @@ function MorePage() {
       note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
     },
     { to: '/breather', label: 'Breather', icon: 'leaf', note: 'Fidgets and tiny puzzles' },
-    { to: '/settings', label: 'Settings', icon: 'settings', note: 'Make it yours' },
+  ];
+  // Small icon-only tiles, a few to one card's space.
+  const minis: { to: string; label: string; icon: IconName }[] = [
+    { to: '/settings', label: 'Settings', icon: 'settings' },
+    { to: '/export', label: 'Export', icon: 'download' },
   ];
   return (
     <div className="page narrow">
@@ -304,6 +311,13 @@ function MorePage() {
             <span className="small muted">{i.note}</span>
           </Link>
         ))}
+        <div className="more-minis">
+          {minis.map((m) => (
+            <Link key={m.to} to={m.to} className="more-mini" aria-label={m.label} title={m.label}>
+              <Icon name={m.icon} size={22} />
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );

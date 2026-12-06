@@ -1,0 +1,55 @@
+/* ---------- Settings → Areas: grip, icon, name, one color button, remove ---------- */
+
+.area-settings .area-setting {
+  padding-left: 0;
+}
+.area-settings .area-setting-top {
+  gap: 6px;
+}
+.area-settings .area-counts {
+  margin-left: 38px;
+}
+
+.color-picker {
+  position: relative;
+  flex: none;
+}
+.color-current {
+  display: block;
+  width: 30px;
+  height: 30px;
+  margin: 0 4px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-2);
+  cursor: pointer;
+}
+.color-current[aria-expanded='true'] {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.color-current:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.color-picker .color-pop {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  grid-template-columns: repeat(5, 32px);
+  gap: 8px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.area-remove-btn {
+  color: var(--text-3);
+}
+.area-remove-btn[aria-expanded='true'],
+.area-remove-btn:hover {
+  color: var(--danger, #c0392b);
+}

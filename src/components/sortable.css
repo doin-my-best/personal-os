@@ -1,0 +1,77 @@
+/* ---------- Drag to reorder (SortableList) ---------- */
+
+.sortable {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sort-item {
+  position: relative;
+  transition: transform 0.18s ease;
+  background: var(--bg);
+}
+/* Rows inside a card take the card's color, so a lifted row doesn't look like a hole. */
+.panel .sort-item,
+.card .sort-item {
+  background: var(--surface);
+}
+.sortable.sorting {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sort-item.lifted {
+  z-index: 5;
+  transition: box-shadow 0.18s ease, scale 0.18s ease;
+  box-shadow: var(--shadow);
+  scale: 1.02;
+  border-radius: 12px;
+}
+.sortable.sorting .sort-item.lifted {
+  transition: none;
+}
+/* Neighbors never show a divider through the lifted row. */
+.rows.sortable > li.lifted,
+.rows.sortable > li.lifted + li {
+  border-top-color: transparent;
+}
+
+.sort-grip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 40px;
+  margin-left: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sort-grip:hover {
+  color: var(--text-2);
+  background: var(--hover);
+}
+.sort-grip:active,
+.sortable.sorting .sort-grip {
+  cursor: grabbing;
+}
+.sort-grip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.sort-grip[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-item,
+  .sort-item.lifted {
+    transition: none;
+  }
+}

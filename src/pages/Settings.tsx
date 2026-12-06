@@ -2,6 +2,7 @@ import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BASE, api, useAct, useApi } from '../api';
+import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
@@ -331,23 +332,24 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
     setLayout(next);
     void onSave(next);
   };
-  const move = (i: number, by: number) => {
-    const next = [...layout];
-    const [m] = next.splice(i, 1);
-    next.splice(i + by, 0, m);
-    save(next);
-  };
   return (
     <section className="section">
       <h2 className="h2">Today</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Choose what shows on Today and in what order. Widgets bring in bits from around the app, and some modules come in sizes: 1x is a short strip, 4x shows everything.
+        Choose what shows on Today and in what order. Widgets bring in bits from around the app, and some modules come in sizes: 1x is a short strip, 2x shows more. Drag the handle to reorder.
       </p>
-      <ul className="rows">
-        {layout.map((m, i) => {
+      <SortableList
+        items={layout}
+        keyOf={(m) => m.id}
+        labelOf={(m) => TODAY_MODULES[m.id]}
+        onReorder={save}
+        className="rows"
+        itemClassName="row module-row"
+        render={(m, grip) => {
           const label = TODAY_MODULES[m.id];
           return (
-            <li key={m.id} className="row module-row">
+            <>
+              {grip}
               <button
                 type="button"
                 role="switch"
@@ -368,27 +370,15 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
                   onPick={(size) => save(layout.map((x) => (x.id === m.id ? { ...x, size } : x)))}
                 />
               )}
-              <button type="button" className="icon-btn" aria-label={`Move ${label} up`} style={{ visibility: i === 0 ? 'hidden' : undefined }} onClick={() => move(i, -1)}>
-                <Icon name="chevron" size={16} className="up" />
-              </button>
-              <button
-                type="button"
-                className="icon-btn"
-                aria-label={`Move ${label} down`}
-                style={{ visibility: i === layout.length - 1 ? 'hidden' : undefined }}
-                onClick={() => move(i, 1)}
-              >
-                <Icon name="chevron" size={16} className="rot" />
-              </button>
-            </li>
+            </>
           );
-        })}
-      </ul>
+        }}
+      />
     </section>
   );
 }
 
-/** 1x, 2x, or 4x: how tall a module is on Today. */
+/** 1x or 2x: how tall a module is on Today. */
 function SizePicker({ label, value, disabled, onPick }: { label: string; value: ModuleSize; disabled?: boolean; onPick: (s: ModuleSize) => unknown }) {
   return (
     <span className="size-seg" role="radiogroup" aria-label={`${label} size`}>
@@ -455,7 +445,7 @@ function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Set
           <SizePicker label="Weather" value={slot.size ?? '1x'} disabled={!slot.on} onPick={(size) => save({ size })} />
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          1x is a short line with now, high, and low. 2x adds the next eight hours. 4x adds five days, sunrise and sunset, wind, and feels like.
+          1x is a short line with now, high, and low. 2x adds the next eight hours. Tap it on Today for the full forecast.
         </p>
       </section>
 
