@@ -63484,12 +63484,14 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
     getSetting("bodyFont", "inter"),
     getSetting("introMode", "daily"),
+    getSetting("timelineStyle", "comet"),
+    getSetting("timelineMotion", "on"),
     getSetting("dayStart", DAY_START),
     getSetting("dayEnd", DAY_END),
     getSetting("listIcons", {}),
@@ -63510,6 +63512,8 @@ misc.get("/settings", requireAuth, async (c) => {
     headerFont,
     bodyFont,
     introMode,
+    timelineStyle,
+    timelineMotion,
     dayStart,
     dayEnd,
     listIcons,
@@ -63529,6 +63533,10 @@ misc.patch("/settings", requireAuth, async (c) => {
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
     bodyFont: external_exports.enum(BODY_FONTS).optional(),
     introMode: external_exports.enum(["daily", "always", "off"]).optional(),
+    // The day line's look as today's plan gets done ('none' for a plain line). Ids are checked in the app,
+    // so a new style doesn't need a server change.
+    timelineStyle: external_exports.string().regex(/^[a-z]{2,24}$/).optional(),
+    timelineMotion: external_exports.enum(["on", "off"]).optional(),
     dayStart: halfHour.optional(),
     dayEnd: halfHour.optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
@@ -71323,6 +71331,23 @@ areasApi.delete("/areas/:id", async (c) => {
 
 // server/api/days.ts
 init_pg_core();
+
+// server/lib/progress.ts
+function progressOf(x) {
+  if (x.planned > 0) return Math.min(1, Math.max(0, x.credit / x.planned));
+  return x.extra > 0 ? 1 - Math.exp(-x.extra / 4) : 0;
+}
+var STEP_WEIGHT = 0.25;
+var UNPLANNED_WEIGHT = 0.5;
+var STEP_CAP = 0.8;
+var MIX_MAX = 4;
+function sharesOf(work) {
+  const sorted = [...work.entries()].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, MIX_MAX);
+  const total = sorted.reduce((s, [, w]) => s + w, 0);
+  return { total, mix: total ? sorted.map(([id, w]) => ({ id, share: w / total })) : [] };
+}
+
+// server/api/days.ts
 var daysApi = new Hono3();
 function dateParam(d) {
   if (!isDate(d)) throw new HTTPException(400, { message: "Use a date like 2026-12-05" });
@@ -71338,6 +71363,53 @@ async function doneOn(date6) {
   }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`)).orderBy(tasks.completedAt);
 }
 daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
+var NO_AREA = "#9C9A92";
+async function progressOn(date6) {
+  const parent3 = alias(tasks, "parent");
+  const completedOn2 = sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`;
+  const [done, open2, stepCounts, areaRows] = await Promise.all([
+    // Finished today: done items, plus repeating ones that rolled forward today.
+    db.select({
+      id: tasks.id,
+      parentId: tasks.parentId,
+      dueDate: tasks.dueDate,
+      recurrence: tasks.recurrence,
+      area: sql`coalesce(${tasks.area}, ${parent3.area})`
+    }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(completedOn2, or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
+    // Still on today's plan.
+    db.select({ id: tasks.id }).from(tasks).where(and(isNull(tasks.parentId), eq(tasks.status, "open"), eq(tasks.dueDate, date6))),
+    // Steps on today's open tasks: how far along each one is.
+    db.select({ parentId: parent3.id, total: sql`count(*)::int`, done: sql`count(*) filter (where ${tasks.status} = 'done')::int` }).from(tasks).innerJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(isNull(parent3.parentId), eq(parent3.status, "open"), eq(parent3.dueDate, date6))).groupBy(parent3.id),
+    db.select({ id: areas.id, color: areas.color }).from(areas)
+  ]);
+  const top = done.filter((r) => !r.parentId);
+  const steps = done.filter((r) => r.parentId);
+  const planned = (r) => r.dueDate === date6 || !!r.recurrence;
+  const plannedDone = top.filter(planned).length;
+  const unplannedDone = top.length - plannedDone;
+  const doneIds = new Set(top.map((r) => r.id));
+  const openIds = new Set(open2.map((r) => r.id));
+  const looseSteps = steps.filter((r) => !doneIds.has(r.parentId) && !openIds.has(r.parentId)).length;
+  const partial2 = stepCounts.reduce((sum, r) => sum + (r.total ? r.done / r.total * STEP_CAP : 0), 0);
+  const parts = {
+    planned: open2.length + plannedDone,
+    credit: plannedDone + partial2 + UNPLANNED_WEIGHT * (unplannedDone + STEP_WEIGHT * looseSteps),
+    extra: unplannedDone + STEP_WEIGHT * looseSteps
+  };
+  const work = /* @__PURE__ */ new Map();
+  for (const r of top) work.set(r.area, (work.get(r.area) ?? 0) + 1);
+  for (const r of steps) if (!doneIds.has(r.parentId)) work.set(r.area, (work.get(r.area) ?? 0) + STEP_WEIGHT);
+  const { total, mix } = sharesOf(work);
+  const colors = new Map(areaRows.map((a) => [a.id, a.color]));
+  return {
+    progress: progressOf(parts),
+    ...parts,
+    done: top.length,
+    work: total,
+    mix: mix.map((m) => ({ id: m.id, color: m.id ? colors.get(m.id) ?? NO_AREA : NO_AREA, share: m.share }))
+  };
+}
+daysApi.get("/days/:date/progress", async (c) => c.json(await progressOn(dateParam(c.req.param("date")))));
 
 // server/api/recap.ts
 init_pg_core();
