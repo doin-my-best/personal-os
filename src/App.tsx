@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api } from './api';
+import { type Item, type TaskItem, api, useApi } from './api';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
@@ -19,7 +19,7 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
-import { RecapPage } from './features/recap';
+import { RecapPage, useRecapSettings } from './features/recap';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -134,6 +134,7 @@ function Shell() {
 
   return (
     <UIProvider onOpenItem={openItem} onOpenCapture={openCapture} onOpenPalette={() => setPalette(true)}>
+      <div className="top-shield" aria-hidden="true" />
       <div className="app">
         <nav className="sidebar" aria-label="Main">
           <div className="brand">
@@ -242,28 +243,39 @@ function Tab({ to, icon, label, active }: { to: string; icon: IconName; label: s
 }
 
 function MorePage() {
-  const items: { to: string; label: string; icon: IconName; n?: number }[] = [
-    { to: '/notes', label: 'Notes', icon: 'notes' },
-    { to: '/people', label: 'People', icon: 'people' },
-    { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
-    { to: '/recap', label: 'Weekly recap', icon: 'sparkle' },
-    { to: '/settings', label: 'Settings', icon: 'settings' },
+  const { data: people } = useApi<{ id: string }[]>('/api/people');
+  const { data: recap } = useRecapSettings();
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const hour = (h: number) => (h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? 'noon' : `${h - 12} PM`);
+  const items: { to: string; label: string; icon: IconName; note: string }[] = [
+    { to: '/notes', label: 'Notes', icon: 'notes', note: 'Outlines, daily notes, and more' },
+    {
+      to: '/people',
+      label: 'People',
+      icon: 'people',
+      note: people ? (people.length === 1 ? '1 person' : `${people.length} people`) : 'Who you know',
+    },
+    { to: '/hobbies', label: 'Hobbies', icon: 'hobbies', note: 'Lists for the fun stuff' },
+    {
+      to: '/recap',
+      label: 'Weekly recap',
+      icon: 'sparkle',
+      note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
+    },
+    { to: '/settings', label: 'Settings', icon: 'settings', note: 'Make it yours' },
   ];
   return (
     <div className="page narrow">
       <PageHeader title="More" />
-      <ul className="rows">
+      <div className="more-grid">
         {items.map((i) => (
-          <li key={i.to}>
-            <Link to={i.to} className="row" style={{ minHeight: 52 }}>
-              <Icon name={i.icon} />
-              <span style={{ flex: 1, fontSize: 16 }}>{i.label}</span>
-              {!!i.n && <span className="badge">{i.n}</span>}
-              <Icon name="chevron" size={16} className="faint" />
-            </Link>
-          </li>
+          <Link key={i.to} to={i.to} className="area-card more-card">
+            <Icon name={i.icon} size={22} className="area-icon" />
+            <span className="area-name">{i.label}</span>
+            <span className="small muted">{i.note}</span>
+          </Link>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }

@@ -28,6 +28,22 @@ import './styles.css';
 import './features/features.css';
 import './features/events.css';
 
+// No pinch zoom: iOS ignores user-scalable=no, so stop its gesture events and two-finger moves directly.
+// A stray pinch was knocking the layout sideways.
+{
+  const stop = (e: Event) => e.preventDefault();
+  document.addEventListener('gesturestart', stop, { passive: false });
+  document.addEventListener('gesturechange', stop, { passive: false });
+  document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
+}
+
+// The top shield on phones only shows its soft edge once the page has scrolled.
+{
+  const mark = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4);
+  window.addEventListener('scroll', mark, { passive: true });
+  mark();
+}
+
 // Paint the saved look before data arrives, so there's no flash on open.
 try {
   const accent = localStorage.getItem('pos-accent');
