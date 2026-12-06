@@ -1,0 +1,81 @@
+/* ---------- Press feedback ----------
+ * Every tap answers the moment a finger lands: controls dip slightly, rows tint. No transition on the way in,
+ * so the response is in the same frame; a short one on the way out keeps it soft.
+ */
+
+button,
+a,
+[role='button'],
+input,
+select,
+label,
+summary {
+  touch-action: manipulation;
+}
+
+.btn,
+.icon-btn,
+.chip,
+.check,
+.hb-step,
+.hb-mark,
+.area-card,
+.seg button,
+.tabbar a,
+.tabbar button,
+.quick-chip,
+.more-card,
+.panel-act {
+  transition: transform 0.12s ease-out, background-color 0.12s ease-out;
+}
+
+.btn:active:not(:disabled),
+.icon-btn:active:not(:disabled),
+.chip:active,
+.seg button:active,
+.quick-chip:active,
+.panel-act:active,
+.tabbar a:active,
+.tabbar button:active {
+  transform: scale(0.94);
+  transition: none;
+}
+
+.check:active,
+.hb-tap:active .hb-mark,
+.hb-step:active {
+  transform: scale(0.86);
+  transition: none;
+}
+
+.area-card:active,
+.more-card:active {
+  transform: scale(0.97);
+  transition: none;
+}
+
+/* Full-width rows tint instead of shrinking. */
+.row-main:active,
+.row:active > .row-main {
+  background-color: var(--hover, rgba(127, 127, 127, 0.08));
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active:not(:disabled),
+  .icon-btn:active:not(:disabled),
+  .chip:active,
+  .seg button:active,
+  .quick-chip:active,
+  .panel-act:active,
+  .tabbar a:active,
+  .tabbar button:active,
+  .check:active,
+  .hb-tap:active .hb-mark,
+  .hb-step:active,
+  .area-card:active,
+  .more-card:active {
+    transform: none;
+    opacity: 0.7;
+  }
+}

@@ -345,25 +345,44 @@ const halfHour = z.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, 'Use a ti
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
 misc.get('/settings', requireAuth, async (c) => {
+  // One round trip's worth of waiting instead of a dozen in a row.
+  const [accent, theme, headerFont, bodyFont, introMode, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] =
+    await Promise.all([
+      getSetting('accent', '#1F6F68'),
+      getSetting('theme', 'system'),
+      getSetting('headerFont', 'quicksand'),
+      getSetting('bodyFont', 'inter'),
+      getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
+      getSetting('dayStart', DAY_START),
+      getSetting('dayEnd', DAY_END),
+      getSetting<Record<string, string>>('listIcons', {}),
+      dailyTemplate(),
+      getSetting<'F' | 'C'>('weatherUnit', 'F'),
+      getSetting<'mph' | 'kmh'>('windUnit', 'mph'),
+      getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
+      getSetting<{ id: string; on: boolean; size?: string }[]>(
+        'todayModules',
+        TODAY_CORE.map((id) => (id === 'weather' ? { id, on: true, size: '1x' } : { id, on: true })),
+      ),
+      getCaptureToken(),
+      vaultStatus(),
+    ]);
   return c.json({
-    accent: await getSetting('accent', '#1F6F68'),
-    theme: await getSetting('theme', 'system'),
-    headerFont: await getSetting('headerFont', 'quicksand'),
-    bodyFont: await getSetting('bodyFont', 'inter'),
-    introMode: await getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
-    dayStart: await getSetting('dayStart', DAY_START),
-    dayEnd: await getSetting('dayEnd', DAY_END),
-    listIcons: await getSetting<Record<string, string>>('listIcons', {}),
-    dailyTemplate: await dailyTemplate(),
-    weatherUnit: await getSetting<'F' | 'C'>('weatherUnit', 'F'),
-    windUnit: await getSetting<'mph' | 'kmh'>('windUnit', 'mph'),
-    weatherLocation: await getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
-    todayModules: await getSetting<{ id: string; on: boolean; size?: string }[]>(
-      'todayModules',
-      TODAY_CORE.map((id) => (id === 'weather' ? { id, on: true, size: '1x' } : { id, on: true })),
-    ),
-    captureToken: await getCaptureToken(),
-    vault: await vaultStatus(),
+    accent,
+    theme,
+    headerFont,
+    bodyFont,
+    introMode,
+    dayStart,
+    dayEnd,
+    listIcons,
+    dailyTemplate: daily,
+    weatherUnit,
+    windUnit,
+    weatherLocation,
+    todayModules,
+    captureToken,
+    vault,
   });
 });
 

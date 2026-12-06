@@ -23,13 +23,12 @@ const config = () => ({
 
 export async function vaultStatus() {
   const { token, repo } = config();
-  return {
-    configured: !!(token && repo),
-    repo: repo ?? null,
-    lastSync: await getSetting<string | null>('vaultLastSync', null),
-    lastError: await getSetting<string | null>('vaultLastError', null),
-    dirty: await getSetting('vaultDirty', false),
-  };
+  const [lastSync, lastError, dirty] = await Promise.all([
+    getSetting<string | null>('vaultLastSync', null),
+    getSetting<string | null>('vaultLastError', null),
+    getSetting('vaultDirty', false),
+  ]);
+  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
 }
 
 let timer: NodeJS.Timeout | null = null;
