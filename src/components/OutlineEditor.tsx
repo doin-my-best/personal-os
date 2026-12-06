@@ -1,7 +1,7 @@
 import { type CompletionContext, type CompletionResult, autocompletion, completionStatus } from '@codemirror/autocomplete';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { codeFolding, foldEffect, foldService, foldedRanges, unfoldEffect } from '@codemirror/language';
-import { EditorState, Prec, type Range, RangeSet, type StateEffect, Transaction } from '@codemirror/state';
+import { EditorState, Prec, type Range, RangeSet, StateEffect, StateField, Transaction } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
@@ -26,7 +26,6 @@ import {
   outdentBranch,
   toMarkdown,
 } from '../lib/outline';
-import { useIsMobile } from '../ui';
 import { Icon, type IconName, iconElement } from './Icon';
 
 /*
@@ -706,6 +705,196 @@ const TOOLS: Tool[] = [
   { label: 'Link to a task, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
 ];
 
+/* ---------- On touch: a line pill and swipe to indent ---------- */
+
+/*
+ * On a phone the outline controls live inside the note itself, so they scroll with the text and never
+ * depend on where the keyboard (or iOS's own input bar) happens to be. A small pill of buttons sits
+ * right under the line you're on, and a sideways swipe on a line indents or outdents it.
+ */
+
+const setFocus = StateEffect.define<boolean>();
+const hasFocusField = StateField.define<boolean>({
+  create: () => false,
+  update(v, tr) {
+    for (const e of tr.effects) if (e.is(setFocus)) v = e.value;
+    return v;
+  },
+});
+
+const buzz = () => {
+  try {
+    navigator.vibrate?.(8);
+  } catch {
+    /* not supported */
+  }
+};
+
+class PillWidget extends WidgetType {
+  constructor(
+    readonly line: number,
+    readonly depth: number,
+  ) {
+    super();
+  }
+  eq(other: PillWidget) {
+    return other.line === this.line && other.depth === this.depth;
+  }
+  toDOM(view: EditorView) {
+    const bar = document.createElement('div');
+    bar.className = 'cm-ol-pill';
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', 'Outline');
+    bar.style.setProperty('--pill-indent', `${Math.min(this.depth * 22 + 18, 120)}px`);
+    for (const t of TOOLS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.title = t.label;
+      b.setAttribute('aria-label', t.label);
+      if (t.icon) {
+        const icon = iconElement(t.icon, 17);
+        if (t.iconClass) icon.classList.add(t.iconClass);
+        b.appendChild(icon);
+      } else {
+        const span = document.createElement('span');
+        span.className = `tool-${t.text}`;
+        span.textContent = t.text ?? '';
+        b.appendChild(span);
+      }
+      // Keep the caret (and the keyboard) where it is while tapping.
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', (e) => {
+        e.preventDefault();
+        t.run(view);
+        view.focus();
+      });
+      bar.appendChild(b);
+    }
+    return bar;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+function pillDecorations(state: EditorState): DecorationSet {
+  if (!state.field(hasFocusField)) return Decoration.none;
+  const line = state.doc.lineAt(state.selection.main.head);
+  // Under the line, or under its collapsed branch when it's folded.
+  let at = line.to;
+  foldedRanges(state).between(line.to, line.to, (from, to) => {
+    if (from === line.to) at = to;
+  });
+  const widget = new PillWidget(line.number, depthOf(line.text));
+  return Decoration.set([Decoration.widget({ widget, block: true, side: 1 }).range(at)]);
+}
+
+const pillField = StateField.define<DecorationSet>({
+  create: (state) => pillDecorations(state),
+  update: (_, tr) => pillDecorations(tr.state),
+  provide: (f) => EditorView.decorations.from(f),
+});
+
+/** How far a line slides before a swipe counts, and how far it can be dragged. */
+const SWIPE = 40;
+const SWIPE_MAX = 64;
+
+/** Swipe a line right to indent it (with its children), left to outdent. Vertical scrolling is left alone. */
+const swipeIndent = ViewPlugin.fromClass(
+  class {
+    start: { x: number; y: number; line: number } | null = null;
+    claimed = false;
+    passed = false;
+    dx = 0;
+    el: HTMLElement | null = null;
+    constructor(readonly view: EditorView) {
+      const c = view.contentDOM;
+      c.addEventListener('touchstart', this.down, { passive: true });
+      c.addEventListener('touchmove', this.move, { passive: false });
+      c.addEventListener('touchend', this.up);
+      c.addEventListener('touchcancel', this.cancel);
+    }
+    down = (e: TouchEvent) => {
+      this.reset();
+      if (e.touches.length !== 1 || (e.target as HTMLElement).closest('.cm-ol-pill')) return;
+      const t = e.touches[0];
+      const pos = this.view.posAtCoords({ x: t.clientX, y: t.clientY });
+      if (pos == null) return;
+      this.start = { x: t.clientX, y: t.clientY, line: this.view.state.doc.lineAt(pos).number };
+    };
+    move = (e: TouchEvent) => {
+      if (!this.start || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - this.start.x;
+      const dy = t.clientY - this.start.y;
+      if (!this.claimed) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy) * 1.5) {
+          this.start = null;
+          return;
+        }
+        this.claimed = true;
+        const line = this.view.state.doc.line(this.start.line);
+        const dom = this.view.domAtPos(line.from).node;
+        this.el = (dom instanceof HTMLElement ? dom : dom.parentElement)?.closest('.cm-line') ?? null;
+      }
+      e.preventDefault();
+      this.dx = Math.max(-SWIPE_MAX, Math.min(SWIPE_MAX, dx));
+      const past = Math.abs(this.dx) >= SWIPE;
+      if (past !== this.passed) {
+        this.passed = past;
+        if (past) buzz();
+      }
+      if (this.el) {
+        this.el.style.transition = 'none';
+        this.el.style.transform = `translateX(${this.dx}px)`;
+        this.el.classList.toggle('swipe-ready', past);
+      }
+    };
+    up = () => {
+      const { start, claimed, dx } = this;
+      this.cancel();
+      if (!start || !claimed || Math.abs(dx) < SWIPE) return;
+      const view = this.view;
+      const line = view.state.doc.line(start.line);
+      const head = view.state.selection.main.head;
+      // Act on the swiped line: put the caret there unless it already is.
+      if (head < line.from || head > line.to) view.dispatch({ selection: { anchor: line.to } });
+      (dx > 0 ? indent : outdent)(view);
+    };
+    cancel = () => {
+      if (this.el) {
+        const el = this.el;
+        el.style.transition = 'transform 0.18s ease';
+        el.style.transform = '';
+        el.classList.remove('swipe-ready');
+        window.setTimeout(() => (el.style.transition = ''), 200);
+      }
+      this.reset();
+    };
+    reset() {
+      this.start = null;
+      this.claimed = false;
+      this.passed = false;
+      this.dx = 0;
+      this.el = null;
+    }
+    destroy() {
+      const c = this.view.contentDOM;
+      c.removeEventListener('touchstart', this.down);
+      c.removeEventListener('touchmove', this.move);
+      c.removeEventListener('touchend', this.up);
+      c.removeEventListener('touchcancel', this.cancel);
+    }
+  },
+);
+
+/** Everything the touch editing needs, for phones and tablets. */
+const touchEditing = [hasFocusField, pillField, EditorView.focusChangeEffect.of((_, focusing) => setFocus.of(focusing)), swipeIndent];
+
+const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
 /**
  * The note editor used everywhere: a Workflowy-style outline. Saves (as markdown) after a short
  * pause and when you leave it. `foldKey` names the note so collapsed branches are remembered.
@@ -738,6 +927,7 @@ export function NoteEditor({
   const timer = useRef<number | undefined>(undefined);
   const foldTimer = useRef<number | undefined>(undefined);
   const [focused, setFocused] = useState(false);
+  const [touch] = useState(isTouch);
 
   useEffect(() => {
     let alive = true;
@@ -797,7 +987,7 @@ export function NoteEditor({
           editorTheme,
           EditorState.tabSize.of(4),
           EditorView.lineWrapping,
-          EditorView.scrollMargins.of(() => ({ bottom: dockedRoom() })),
+          touch ? touchEditing : [],
           placeholderText(placeholder),
           pasteFilter,
           copyFilter,
@@ -874,75 +1064,17 @@ export function NoteEditor({
   }, [value]);
 
   return (
-    <div className={`outline-editor${focused ? ' focused' : ''}`} style={{ '--editor-min': `${minHeight}px` } as React.CSSProperties}>
+    <div className={`outline-editor${focused ? ' focused' : ''}${touch ? ' touch' : ''}`} style={{ '--editor-min': `${minHeight}px` } as React.CSSProperties}>
       <div ref={host} />
-      {focused && <Toolbar onTool={(t) => viewRef.current && (t.run(viewRef.current), viewRef.current.focus())} />}
+      {focused && !touch && <Toolbar onTool={(t) => viewRef.current && (t.run(viewRef.current), viewRef.current.focus())} />}
     </div>
   );
 }
 
-/** iPhone and iPad, including iPads that report themselves as a Mac. */
-const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-/**
- * Room iOS's own input bar takes above the keyboard. On iOS 26 it floats inside the visible area
- * (the pill with up, down, and done), and a page can't hide it, so the toolbar sits above it.
- */
-const IOS_ACCESSORY = 52;
-/** The docked toolbar's height, for keeping the caret clear of it. */
-const DOCK_HEIGHT = 48;
-
-/** How much space the docked toolbar takes at the bottom right now (0 when it isn't showing). */
-let docked = 0;
-const dockedRoom = () => docked;
-
-/** Where the keyboard starts, measured from the bottom of the layout viewport, or 0 when it's closed. */
-function useKeyboard() {
-  const [kb, setKb] = useState({ open: false, bottom: 0 });
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    const on = () => {
-      const bottom = Math.max(0, window.innerHeight - (vv.offsetTop + vv.height));
-      // A soft keyboard takes well over 120px; smaller changes are browser bars coming and going.
-      setKb({ open: window.innerHeight - vv.height > 120, bottom });
-    };
-    on();
-    vv.addEventListener('resize', on);
-    vv.addEventListener('scroll', on);
-    return () => {
-      vv.removeEventListener('resize', on);
-      vv.removeEventListener('scroll', on);
-    };
-  }, []);
-  return kb;
-}
-
-/**
- * Outline and formatting buttons: under the text on desktop; on a phone, a scrollable row pinned just
- * above the keyboard (and above iOS's own input bar), shown only while the keyboard is up.
- */
+/** Outline and formatting buttons under the text, for a mouse or trackpad. Touch uses the line pill instead. */
 function Toolbar({ onTool }: { onTool: (t: Tool) => void }) {
-  const mobile = useIsMobile();
-  const kb = useKeyboard();
-  const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
-  const dock = mobile && touch;
-  const show = !dock || kb.open;
-  const lift = kb.bottom + (isIOS() ? IOS_ACCESSORY : 0);
-  useEffect(() => {
-    docked = dock && show ? lift + DOCK_HEIGHT : 0;
-    return () => {
-      docked = 0;
-    };
-  }, [dock, show, lift]);
-  if (!show) return null;
   return (
-    <div
-      className={`md-toolbar${dock ? ' docked' : ''}`}
-      style={dock ? ({ '--kb-lift': `${lift}px` } as React.CSSProperties) : undefined}
-      role="toolbar"
-      aria-label="Outline"
-    >
+    <div className="md-toolbar" role="toolbar" aria-label="Outline">
       {TOOLS.map((t) => (
         <button
           key={t.label}

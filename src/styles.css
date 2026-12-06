@@ -2038,6 +2038,8 @@ button.chip.num {
 /* Outline editor (CodeMirror): every line a bullet; depth comes from --d */
 .outline-editor {
   position: relative;
+  /* Lets the line pill size itself to the note's width (100cqw) instead of stretching the text. */
+  container-type: inline-size;
 }
 .outline-editor .cm-editor {
   font-size: 15px;
@@ -2180,7 +2182,7 @@ button.chip.num {
 .outline-editor [data-href] {
   cursor: pointer;
 }
-.outline-editor .md-toolbar:not(.docked) {
+.outline-editor .md-toolbar {
   position: sticky;
   top: auto;
   bottom: 12px;
@@ -2190,34 +2192,63 @@ button.chip.num {
   background: var(--surface);
   box-shadow: var(--shadow);
 }
-.md-toolbar.docked {
-  position: fixed;
-  top: auto;
-  /* Just above the keyboard, and above iOS's own input bar (see Toolbar in OutlineEditor.tsx). */
-  bottom: var(--kb-lift, 0px);
-  left: 8px;
-  right: 8px;
-  z-index: 60;
-  height: 44px;
-  align-items: center;
+/* On touch: the outline buttons sit in a pill right under the line you're on, inside the note. */
+.outline-editor .cm-ol-pill {
+  display: flex;
+  gap: 2px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100cqw - var(--pill-indent, 18px));
+  margin-left: var(--pill-indent, 18px);
+  margin-top: 2px;
+  margin-bottom: 6px;
+  padding: 3px;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  border-width: 1px;
   background: var(--surface);
   box-shadow: var(--shadow);
-  padding: 4px 6px;
-  flex-wrap: nowrap;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
+  animation: pill-in 0.14s ease-out;
+  -webkit-user-select: none;
+  user-select: none;
 }
-.md-toolbar.docked::-webkit-scrollbar {
+.outline-editor .cm-ol-pill::-webkit-scrollbar {
   display: none;
 }
-.md-toolbar.docked button {
+.outline-editor .cm-ol-pill button {
   flex: none;
-  width: 40px;
-  height: 34px;
+  width: 38px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+.outline-editor .cm-ol-pill button:active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+@keyframes pill-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+/* A line being swiped: a hint of the accent once it will indent or outdent. */
+.outline-editor .cm-line.swipe-ready {
+  color: var(--accent-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .outline-editor .cm-ol-pill {
+    animation: none;
+  }
 }
 .md-edit {
   display: flex;
