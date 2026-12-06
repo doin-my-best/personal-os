@@ -63364,6 +63364,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   return c.json({ kind: "task", task }, 201);
 });
 var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope", "inter", "dmsans", "figtree", "outfit"];
+var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif"];
 var TODAY_CORE = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
 var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
@@ -63372,6 +63373,7 @@ misc.get("/settings", requireAuth, async (c) => {
     accent: await getSetting("accent", "#1F6F68"),
     theme: await getSetting("theme", "system"),
     headerFont: await getSetting("headerFont", "quicksand"),
+    bodyFont: await getSetting("bodyFont", "inter"),
     listIcons: await getSetting("listIcons", {}),
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting("weatherUnit", "F"),
@@ -63386,6 +63388,7 @@ misc.patch("/settings", requireAuth, async (c) => {
     accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     theme: external_exports.enum(["system", "light", "dark"]).optional(),
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
+    bodyFont: external_exports.enum(BODY_FONTS).optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     dailyTemplate: external_exports.string().max(5e3).optional(),
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
