@@ -19,6 +19,7 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
+import { BreatherPage } from './features/play/Breather';
 import { RecapPage, useRecapSettings } from './features/recap';
 
 type AuthState = { registered: boolean; authed: boolean };
@@ -205,6 +206,7 @@ function Shell() {
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage />} />
             <Route path="/recap" element={<RecapPage />} />
+            <Route path="/breather" element={<BreatherPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
@@ -273,6 +275,7 @@ function MorePage() {
       icon: 'sparkle',
       note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
     },
+    { to: '/breather', label: 'Breather', icon: 'leaf', note: 'Fidgets and tiny puzzles' },
     { to: '/settings', label: 'Settings', icon: 'settings', note: 'Make it yours' },
   ];
   return (
