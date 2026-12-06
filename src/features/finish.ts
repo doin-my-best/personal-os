@@ -1,0 +1,56 @@
+import type { QueryClient } from '@tanstack/react-query';
+import type { Item } from '../api';
+import './finish.css';
+
+/** How long the celebration shows before the row tucks away: the pop, a short hold, then the collapse. */
+const HOLD_MS = 550;
+const COLLAPSE_MS = 260;
+/** With reduced motion there's no pop or collapse, just the filled check for a moment. */
+const STILL_MS = 320;
+
+export const reducedMotion = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Time to wait before the finished row may leave its list. */
+export const finishDelay = () => (reducedMotion() ? STILL_MS : HOLD_MS + COLLAPSE_MS);
+
+/** A short buzz where the browser allows it. iOS Safari has no vibration API, so there it quietly does nothing. */
+export function buzz() {
+  try {
+    navigator.vibrate?.(10);
+  } catch {
+    /* not supported */
+  }
+}
+
+/** Tells the day line something just got done, so the now-dot can pulse. */
+export const announceDone = () => window.dispatchEvent(new CustomEvent('dmb:done'));
+
+/** A step has no area of its own: use its parent's, found in whatever lists are already loaded. */
+export function areaOf(qc: QueryClient, item: Item): string | null {
+  if (item.area || !item.parentId) return item.area;
+  for (const [, data] of qc.getQueriesData<unknown>({})) {
+    const found = findTask(data, item.parentId, 0);
+    if (found) return found;
+  }
+  return null;
+}
+
+function findTask(data: unknown, id: string, depth: number): string | null {
+  if (!data || typeof data !== 'object' || depth > 3) return null;
+  if (Array.isArray(data)) {
+    for (const x of data) {
+      const f = findTask(x, id, depth + 1);
+      if (f) return f;
+    }
+    return null;
+  }
+  const o = data as Record<string, unknown>;
+  if (o.id === id && typeof o.area === 'string') return o.area;
+  for (const v of Object.values(o)) {
+    if (v && typeof v === 'object') {
+      const f = findTask(v, id, depth + 1);
+      if (f) return f;
+    }
+  }
+  return null;
+}

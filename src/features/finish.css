@@ -1,0 +1,103 @@
+/* ---------- The finish moment: fill, pop, ripple, then the row tucks away ---------- */
+
+.row.task.done-anim {
+  opacity: 1;
+  overflow: hidden;
+  animation: finish-tuck 260ms ease-in 550ms forwards;
+}
+.row.done-anim .check.on {
+  background: var(--area-c, var(--accent));
+  border-color: var(--area-c, var(--accent));
+  color: #fff;
+  animation:
+    finish-pop 220ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
+    finish-ripple 520ms ease-out;
+}
+.row.done-anim .check svg path,
+.row.done-anim .check svg polyline {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: finish-draw 240ms ease-out 70ms forwards;
+}
+.row.done-anim .row-title {
+  color: var(--text-3);
+  transition: color 0.3s ease;
+}
+
+@keyframes finish-pop {
+  0% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes finish-ripple {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--area-c, var(--accent)) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px color-mix(in srgb, var(--area-c, var(--accent)) 0%, transparent);
+  }
+}
+@keyframes finish-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes finish-tuck {
+  from {
+    max-height: 120px;
+    opacity: 1;
+  }
+  to {
+    max-height: 0;
+    opacity: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+}
+/* The list line under a tucked row goes with it. */
+.rows > li:has(.row.done-anim),
+.swipe:has(.row.done-anim) {
+  animation: finish-tuck-li 260ms ease-in 550ms forwards;
+}
+@keyframes finish-tuck-li {
+  to {
+    border-color: transparent;
+  }
+}
+
+/* The now-dot on the day line pulses once when something gets done. */
+.day-dot.pulse {
+  animation: finish-dot 400ms ease-out;
+}
+@keyframes finish-dot {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row.done-anim,
+  .row.done-anim .check.on,
+  .rows > li:has(.row.done-anim),
+  .swipe:has(.row.done-anim),
+  .day-dot.pulse {
+    animation: none;
+  }
+  .row.done-anim .check svg path,
+  .row.done-anim .check svg polyline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

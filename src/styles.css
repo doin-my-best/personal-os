@@ -860,9 +860,12 @@ button.chip.num {
   position: absolute;
   inset: -12px;
 }
-.check:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+/* Only real pointers get the hover hint; on touch it would stick to whatever row slides under the finger. */
+@media (hover: hover) {
+  .check:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 .check.on {
   background: var(--accent);
