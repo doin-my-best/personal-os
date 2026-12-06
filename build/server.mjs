@@ -62473,18 +62473,23 @@ async function counts(d) {
 items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("date")))));
 items.get("/today", async (c) => {
   const d = clientDate(c.req.query("date"));
-  const due = (await selectTasks().where(and(eq(tasks.status, "open"), eq(tasks.dueDate, d)))).sort(byManual).map(taskItem);
-  const waiting = (await selectTasks().where(eq(tasks.status, "waiting"))).sort(byManual).map(taskItem);
-  const done = (await selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence))))).map(taskItem);
-  const meetings = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime));
+  const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own2, countsNow] = await Promise.all([
+    selectTasks().where(and(eq(tasks.status, "open"), eq(tasks.dueDate, d))),
+    selectTasks().where(eq(tasks.status, "waiting")),
+    // Done today: finished items, plus repeating ones that rolled forward today.
+    selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
+    db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime)),
+    db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, d))),
+    habitViews(d),
+    ownOccurrences(d, d),
+    counts(d)
+  ]);
   const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
-  const [daily] = await db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, d)));
-  const habitRows = (await habitViews(d)).filter((h) => h.scheduledToday);
   return c.json({
     date: d,
-    items: due,
-    waiting,
-    done,
+    items: dueRows.sort(byManual).map(taskItem),
+    waiting: waitingRows.sort(byManual).map(taskItem),
+    done: doneRows.map(taskItem),
     meetings: meetings.map((m) => ({
       id: m.id,
       title: m.title,
@@ -62495,10 +62500,11 @@ items.get("/today", async (c) => {
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name: name2 }) => ({ id, name: name2 }))
     })),
     // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
-    events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
+    events: own2.filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
-    habits: habitRows,
-    counts: await counts(d)
+    // Only the habits that apply today, each with its streak.
+    habits: habitAll.filter((h) => h.scheduledToday),
+    counts: countsNow
   });
 });
 items.get("/review", async (c) => {
@@ -62769,13 +62775,12 @@ var config2 = () => ({
 });
 async function vaultStatus() {
   const { token, repo } = config2();
-  return {
-    configured: !!(token && repo),
-    repo: repo ?? null,
-    lastSync: await getSetting("vaultLastSync", null),
-    lastError: await getSetting("vaultLastError", null),
-    dirty: await getSetting("vaultDirty", false)
-  };
+  const [lastSync, lastError, dirty] = await Promise.all([
+    getSetting("vaultLastSync", null),
+    getSetting("vaultLastError", null),
+    getSetting("vaultDirty", false)
+  ]);
+  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
 }
 var timer = null;
 async function markDirty() {
@@ -63474,24 +63479,47 @@ var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
 var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
+var DAY_START = "06:00";
+var DAY_END = "24:00";
+var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
+var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  return c.json({
-    accent: await getSetting("accent", "#1F6F68"),
-    theme: await getSetting("theme", "system"),
-    headerFont: await getSetting("headerFont", "quicksand"),
-    bodyFont: await getSetting("bodyFont", "inter"),
-    introMode: await getSetting("introMode", "daily"),
-    listIcons: await getSetting("listIcons", {}),
-    dailyTemplate: await dailyTemplate(),
-    weatherUnit: await getSetting("weatherUnit", "F"),
-    windUnit: await getSetting("windUnit", "mph"),
-    weatherLocation: await getSetting("weatherLocation", null),
-    todayModules: await getSetting(
+  const [accent, theme, headerFont, bodyFont, introMode, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] = await Promise.all([
+    getSetting("accent", "#1F6F68"),
+    getSetting("theme", "system"),
+    getSetting("headerFont", "quicksand"),
+    getSetting("bodyFont", "inter"),
+    getSetting("introMode", "daily"),
+    getSetting("dayStart", DAY_START),
+    getSetting("dayEnd", DAY_END),
+    getSetting("listIcons", {}),
+    dailyTemplate(),
+    getSetting("weatherUnit", "F"),
+    getSetting("windUnit", "mph"),
+    getSetting("weatherLocation", null),
+    getSetting(
       "todayModules",
       TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
     ),
-    captureToken: await getCaptureToken(),
-    vault: await vaultStatus()
+    getCaptureToken(),
+    vaultStatus()
+  ]);
+  return c.json({
+    accent,
+    theme,
+    headerFont,
+    bodyFont,
+    introMode,
+    dayStart,
+    dayEnd,
+    listIcons,
+    dailyTemplate: daily,
+    weatherUnit,
+    windUnit,
+    weatherLocation,
+    todayModules,
+    captureToken,
+    vault
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -63501,6 +63529,8 @@ misc.patch("/settings", requireAuth, async (c) => {
     headerFont: external_exports.enum(HEADER_FONTS).optional(),
     bodyFont: external_exports.enum(BODY_FONTS).optional(),
     introMode: external_exports.enum(["daily", "always", "off"]).optional(),
+    dayStart: halfHour.optional(),
+    dayEnd: halfHour.optional(),
     listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
     dailyTemplate: external_exports.string().max(5e3).optional(),
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
@@ -63508,6 +63538,11 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
     todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
   }).parse(await c.req.json());
+  if (input2.dayStart || input2.dayEnd) {
+    const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
+    const end = minutesOf(input2.dayEnd ?? await getSetting("dayEnd", DAY_END));
+    if (end - start < 240) throw new HTTPException(400, { message: "Your day needs to end at least 4 hours after it starts." });
+  }
   for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
   return c.json({ ok: true });
 });
