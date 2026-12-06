@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type TodayData, parseDate, today, useAct, useApi } from '../api';
@@ -7,8 +6,7 @@ import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
 import { Schedule, UpNext } from '../components/Schedule';
-import { conditions, fetchWeather } from '../lib/weather';
-import { type Settings, type TodayModule, sizeOf, todayLayout, useSettings } from '../settings';
+import { type TodayModule, sizeOf, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
@@ -80,12 +78,6 @@ export function TodayPage() {
   return (
     <div className="page">
       <PageHeader
-        eyebrow={
-          <>
-            {date.toLocaleDateString(undefined, { weekday: 'long' })}
-            {settings && <WeatherNow settings={settings} />}
-          </>
-        }
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
         aside={
           /* catch-up line mounts here */
@@ -105,31 +97,6 @@ export function TodayPage() {
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
     </div>
-  );
-}
-
-/** Conditions icon, current temperature, and today's high and low. Hidden until a location is set. */
-function WeatherNow({ settings }: { settings: Settings }) {
-  const place = settings.weatherLocation;
-  const unit = settings.weatherUnit ?? 'F';
-  const { data } = useQuery({
-    queryKey: ['weather', place?.lat, place?.lon, unit],
-    queryFn: () => fetchWeather(place!, unit),
-    enabled: !!place,
-    staleTime: 15 * 60_000,
-    refetchInterval: 30 * 60_000,
-    retry: 1,
-  });
-  if (!place || !data) return null;
-  const c = conditions(data.code, data.day);
-  return (
-    <span className="weather" title={`${c.label} in ${place.name}. Weather by Open-Meteo.com`}>
-      <Icon name={c.icon} size={15} />
-      <span className="weather-now">{Math.round(data.temp)}°</span>
-      <span className="weather-hl">
-        H {Math.round(data.high)}° · L {Math.round(data.low)}°
-      </span>
-    </span>
   );
 }
 

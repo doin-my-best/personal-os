@@ -36,6 +36,7 @@ import '@fontsource/source-serif-4/latin-600.css';
 import './styles.css';
 import './features/features.css';
 import './features/events.css';
+import { Intro } from './features/intro/Intro';
 
 // No pinch zoom: iOS ignores user-scalable=no, so stop its gesture events and two-finger moves directly.
 // A stray pinch was knocking the layout sideways.
@@ -94,6 +95,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <App />
       </BrowserRouter>
+      <Intro />
     </QueryClientProvider>
   </StrictMode>,
 );
