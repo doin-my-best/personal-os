@@ -146,7 +146,7 @@ misc.get('/search', requireAuth, async (c) => {
       .select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId })
       .from(listItems)
       .innerJoin(lists, eq(listItems.listId, lists.id))
-      .where(and(ilike(listItems.title, like), eq(listItems.done, false)))
+      .where(and(ilike(listItems.title, like), eq(listItems.done, false), inArray(lists.section, ['hobbies', 'home'])))
       .limit(6),
   ]);
   return c.json([
@@ -157,7 +157,7 @@ misc.get('/search', requireAuth, async (c) => {
       sub: x.status === 'done' ? 'done' : x.parentId ? 'sub-task' : (x.area ?? 'inbox'),
     })),
     ...n.map((x) => ({ type: 'note', id: x.id, title: x.title || x.date || 'Untitled', sub: x.kind })),
-    ...ppl.map((x) => ({ type: 'person', id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || x.kind })),
+    ...ppl.map((x) => ({ type: 'person', id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(' · ') || 'Person' })),
     ...li.map((x) => ({ type: 'listItem', id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section })),
   ]);
 });

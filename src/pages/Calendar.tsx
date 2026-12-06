@@ -77,7 +77,8 @@ export function CalendarPage() {
   useEffect(() => {
     if (params.get('new') !== '1') return;
     const area = params.get('area');
-    nav(`/e/new?date=${selected}${area ? `&area=${encodeURIComponent(area)}` : ''}`, { replace: true });
+    const person = params.get('person');
+    nav(`/e/new?date=${selected}${area ? `&area=${encodeURIComponent(area)}` : ''}${person ? `&person=${encodeURIComponent(person)}` : ''}`, { replace: true });
   }, [params, nav, selected]);
   const [ym, setYm] = useState(monthOf(selected));
   useEffect(() => setYm(monthOf(selected)), [selected]);
@@ -337,6 +338,8 @@ function NewEvent() {
   const ui = useUI();
   const areas = useAreas();
   const start0 = params.get('start') ?? nextHour();
+  const personId = params.get('person');
+  const { data: withPerson } = useApi<{ person: { name: string } }>(personId ? `/api/people/${personId}` : null);
   const [f, setF] = useState({
     title: '',
     date: params.get('date') ?? today(),
@@ -359,6 +362,8 @@ function NewEvent() {
           endTime: f.allDay ? null : f.endTime,
           recurrence: f.recurrence || null,
           area: f.area || null,
+          // Started from a person's page: they're on it from the start.
+          ...(params.get('person') ? { personIds: [params.get('person')] } : {}),
         },
       });
       nav(`/e/${row.id}`, { replace: true });
@@ -377,6 +382,7 @@ function NewEvent() {
         }}
       >
         <input className="input event-title" autoFocus value={f.title} onChange={(e) => set({ title: e.target.value })} placeholder="What’s happening" aria-label="Title" />
+        {withPerson && <p className="small muted">With {withPerson.person.name}</p>}
         <div className="field-row">
           <input className="input" type="date" style={{ width: 'auto' }} value={f.date} onChange={(e) => e.target.value && set({ date: e.target.value })} aria-label="Date" />
           {!f.allDay && (

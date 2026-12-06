@@ -1898,6 +1898,27 @@ button.chip.num {
   flex-direction: column;
   gap: 1px;
 }
+.people-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0 12px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-3);
+}
+.people-filter input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: var(--text);
+  outline: none;
+}
 .person-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));

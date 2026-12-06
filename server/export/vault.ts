@@ -199,11 +199,8 @@ export async function renderVault(): Promise<Map<string, string>> {
 
   for (const p of allPeople) {
     const meetings = allNotes.filter((n) => n.kind === 'meeting' && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
-    const gl = allLists.find((l) => l.section === 'gifts' && l.personId === p.id);
-    const gifts = gl ? allItems.filter((i) => i.listId === gl.id) : [];
-    let md = `${frontmatter({ kind: p.kind, title: p.title, company: p.company, birthday: p.birthday })}\n# ${p.name}\n\n`;
+    let md = `${frontmatter({ title: p.title, company: p.company, birthday: p.birthday })}\n# ${p.name}\n\n`;
     if (p.body.trim()) md += `${fixLinks(p.body.trim())}\n\n`;
-    if (gifts.length) md += `## Gift ideas\n\n${gifts.map((g) => `- [${g.done ? 'x' : ' '}] ${g.title}`).join('\n')}\n\n`;
     if (meetings.length) md += `## Meetings\n\n${meetings.map((m) => `- ${link(m.id)}`).join('\n')}\n`;
     files.set(uniquePath(`People/${stem.get(p.id)}.md`, p.id), md);
   }

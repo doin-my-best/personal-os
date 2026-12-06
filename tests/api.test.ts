@@ -127,7 +127,7 @@ test('quick capture routes to lists, notes, and tasks', async () => {
 });
 
 test('notes link to projects and people; vault renders', async () => {
-  const person = await call('POST', '/api/people', { name: 'Pat Example', kind: 'work' });
+  const person = await call('POST', '/api/people', { name: 'Pat Example' });
   const note = await call('POST', '/api/notes', {
     kind: 'meeting',
     title: 'Strategy session',
@@ -143,7 +143,6 @@ test('notes link to projects and people; vault renders', async () => {
   assert.ok(detail.data.notes.some((n: any) => n.id === note.data.id));
   const pd = await call('GET', `/api/people/${person.data.id}`);
   assert.equal(pd.data.meetings.length, 1);
-  await call('POST', `/api/people/${person.data.id}/gifts`, { title: 'Guitar strap' });
   const files = await renderVault();
   const paths = [...files.keys()];
   assert.ok(paths.includes('Tasks/Work/Q1 planning.md'));
@@ -153,7 +152,7 @@ test('notes link to projects and people; vault renders', async () => {
   assert.ok(paths.includes('People/Pat Example.md'));
   assert.ok(paths.includes('Lists/Watch.md'));
   assert.match(files.get('Meetings/2026-12-04 Strategy session.md')!, /\[\[Q1 planning/);
-  assert.match(files.get('People/Pat Example.md')!, /Guitar strap/);
+  assert.doesNotMatch(files.get('People/Pat Example.md')!, /Gift ideas/);
 });
 
 test('habits log by day', async () => {
@@ -244,7 +243,7 @@ test('Today modules save in order and reject repeats', async () => {
 });
 
 test('people keep a birthday (year optional), title, and company', async () => {
-  const p = await call('POST', '/api/people', { name: 'Robin Field', kind: 'work' });
+  const p = await call('POST', '/api/people', { name: 'Robin Field' });
   const put = (body: object) => call('PATCH', `/api/people/${p.data.id}`, body);
   assert.equal((await put({ birthday: '--03-14', title: 'Project manager', company: 'Northwind Builders' })).status, 200);
   let got = (await call('GET', `/api/people/${p.data.id}`)).data.person;
@@ -348,7 +347,7 @@ test('calendars: a rate-limited Google link is kept and retried, and the last co
 
 test('@ mentions: suggestions, links by id, and renames carry through', async () => {
   const t = (await call('POST', '/api/tasks', { title: 'Bid package review', area: 'home' })).data;
-  const p = (await call('POST', '/api/people', { name: 'Robin Mention', kind: 'work' })).data;
+  const p = (await call('POST', '/api/people', { name: 'Robin Mention' })).data;
   const m = (await call('POST', '/api/notes', { kind: 'meeting', title: 'Kickoff with Robin', date: '2026-12-09' })).data;
 
   // Empty @ offers recent things of every type; a type word filters; typing narrows.
@@ -489,4 +488,17 @@ test('sub-tasks keep a dragged order', async () => {
   const s2 = (await call('POST', '/api/tasks', { title: 'second', parentId: p.id })).data;
   await call('POST', '/api/tasks/reorder', { ids: [s2.id, s1.id] });
   assert.deepEqual((await call('GET', `/api/tasks/${p.id}`)).data.subtasks.map((x: any) => x.title), ['second', 'first']);
+});
+
+test('people are one list: no kinds needed, no gift ideas, events together on the person', async () => {
+  const p = (await call('POST', '/api/people', { name: 'Sam Plain', title: 'Neighbor' })).data;
+  assert.equal(p.title, 'Neighbor');
+  const ev = (await call('POST', '/api/events', { title: 'Coffee with Sam', date: D, startTime: '09:00', endTime: '09:30', personIds: [p.id] })).data;
+  const detail = (await call('GET', `/api/people/${p.id}`)).data;
+  assert.equal(detail.gifts, undefined);
+  assert.deepEqual(detail.events.map((e: any) => e.id), [ev.id]);
+  assert.equal((await call('GET', '/api/gifts')).status, 404);
+  assert.equal((await call('POST', `/api/people/${p.id}/gifts`, { title: 'Mug' })).status, 404);
+  const names = (await call('GET', '/api/people')).data.map((x: any) => x.name);
+  assert.deepEqual(names, [...names].sort((a: string, b: string) => a.localeCompare(b)));
 });

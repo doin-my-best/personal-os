@@ -3,15 +3,12 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { friendlyDate, today, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { Check } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
-import type { ListItemT } from './Hobbies';
 import { useUI } from '../ui';
 
 type Person = {
   id: string;
   name: string;
-  kind: 'work' | 'personal';
   body: string;
   /** YYYY-MM-DD, or --MM-DD when the year isn't known. */
   birthday: string | null;
@@ -108,19 +105,20 @@ function BirthdayInput({ value, onChange }: { value: string | null; onChange: (b
   );
 }
 
+/** Past this many people, the list gets a filter box. */
+const FILTER_AT = 12;
+
 export function PeoplePage() {
   const { data } = useApi<Person[]>('/api/people');
-  const { data: gifts } = useApi<{ personId: string }[]>('/api/gifts');
   const act = useAct();
   const nav = useNavigate();
   const [name, setName] = useState('');
-  const [kind, setKind] = useState<'work' | 'personal'>('work');
+  const [q, setQ] = useState('');
   // The + rings and New menu land here with ?new=1, ready to type a name.
   const [params] = useSearchParams();
-  const groups: ['work' | 'personal', string][] = [
-    ['work', 'Work'],
-    ['personal', 'Personal'],
-  ];
+  const all = data ?? [];
+  const needle = q.trim().toLowerCase();
+  const list = needle ? all.filter((p) => [p.name, p.title, p.company].some((x) => x?.toLowerCase().includes(needle))) : all;
   return (
     <div className="page narrow">
       <PageHeader title="People" />
@@ -129,63 +127,55 @@ export function PeoplePage() {
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          const p = await act({ path: '/api/people', body: { name: name.trim(), kind } });
+          const p = await act({ path: '/api/people', body: { name: name.trim() } });
           setName('');
           nav(`/people/${p.id}`);
         }}
       >
-        <input className="input" style={{ flex: '1 1 220px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" aria-label="Name" autoFocus={params.get('new') === '1'} />
-        <div className="seg" role="group" aria-label="Kind">
-          {groups.map(([k, l]) => (
-            <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <input className="input" style={{ flex: '1 1 220px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Add someone" aria-label="Name" autoFocus={params.get('new') === '1'} />
+        {name.trim() && (
+          <button className="btn" type="submit">
+            Add
+          </button>
+        )}
       </form>
-      {groups.map(([k, label]) => {
-        const list = (data ?? []).filter((p) => p.kind === k);
-        if (!list.length) return null;
-        return (
-          <section key={k} className="section">
-            <h2 className="h2">
-              {label} <span className="count">{list.length}</span>
-            </h2>
-            <ul className="rows">
-              {list.map((p) => {
-                const g = (gifts ?? []).filter((x) => x.personId === p.id).length;
-                const role = p.kind === 'work' ? [p.title, p.company].filter(Boolean).join(' · ') : '';
-                const bday = p.birthday ? nextBirthday(p.birthday) : null;
-                const notes = [bday && bday.days <= 14 ? `Birthday ${untilLabel(bday.days)}` : '', g > 0 ? `${g} gift ${g === 1 ? 'idea' : 'ideas'}` : '']
-                  .filter(Boolean)
-                  .join(' · ');
-                return (
-                  <li key={p.id}>
-                    <Link to={`/people/${p.id}`} className="row">
-                      <span className="person-main">
-                        <span className="row-title">{p.name}</span>
-                        {role && <span className="small muted">{role}</span>}
-                      </span>
-                      {notes && <span className="small muted">{notes}</span>}
-                      <Icon name="chevron" size={14} className="faint" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
-      {data && !data.length && <p className="empty">No one yet.</p>}
+      {all.length > FILTER_AT && (
+        <label className="people-filter">
+          <Icon name="search" size={16} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Find someone among ${all.length}`} aria-label="Find someone" />
+        </label>
+      )}
+      {list.length > 0 && (
+        <ul className="rows section">
+          {list.map((p) => {
+            const role = [p.title, p.company].filter(Boolean).join(' · ');
+            const bday = p.birthday ? nextBirthday(p.birthday) : null;
+            return (
+              <li key={p.id}>
+                <Link to={`/people/${p.id}`} className="row">
+                  <span className="person-main">
+                    <span className="row-title">{p.name}</span>
+                    {role && <span className="small muted">{role}</span>}
+                  </span>
+                  {bday && bday.days <= 14 && <span className="small muted">Birthday {untilLabel(bday.days)}</span>}
+                  <Icon name="chevron" size={14} className="faint" />
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {data && !all.length && <p className="empty">The people in your life and work go here. Add someone to start.</p>}
+      {data && all.length > 0 && !list.length && <p className="empty">No one matches that.</p>}
     </div>
   );
 }
 
 type PersonDetail = {
   person: Person;
+  events: { id: string; title: string; date: string; startTime: string | null }[];
   meetings: { id: string; title: string; date: string | null }[];
   backlinks: { id: string; kind: string; title: string; date: string | null }[];
-  gifts: { listId: string | null; items: ListItemT[] };
 };
 
 export function PersonPage() {
@@ -196,7 +186,6 @@ export function PersonPage() {
   const ui = useUI();
   const nav = useNavigate();
   const [name, setName] = useState('');
-  const [gift, setGift] = useState('');
   useEffect(() => setName(data?.person.name ?? ''), [data?.person.name]);
   if (!data) return null;
   const p = data.person;
@@ -219,29 +208,18 @@ export function PersonPage() {
           }
         />
         <div className="field-row">
-          <div className="seg" role="group" aria-label="Kind">
-            {(['work', 'personal'] as const).map((k) => (
-              <button key={k} className={p.kind === k ? 'on' : ''} onClick={() => save({ kind: k })}>
-                {k === 'work' ? 'Work' : 'Personal'}
-              </button>
-            ))}
-          </div>
-          {p.kind === 'work' && (
-            <button className="btn sm" onClick={() => nav(`/notes/new?kind=meeting&personId=${p.id}`)}>
-              <Icon name="calendar" size={14} /> New meeting
-            </button>
-          )}
+          <button className="btn sm" onClick={() => nav(`/calendar?new=1&person=${p.id}`)}>
+            <Icon name="calendar" size={14} /> New event with {p.name.split(' ')[0]}
+          </button>
         </div>
         <div className="person-fields">
-          {p.kind === 'work' && (
-            <>
-              <label className="field">
+          <label className="field">
                 <span className="label">Title</span>
                 <input
                   key={`title-${p.title}`}
                   className="input"
                   defaultValue={p.title ?? ''}
-                  placeholder="Project manager"
+                  placeholder="Optional"
                   onBlur={(e) => e.target.value.trim() !== (p.title ?? '') && save({ title: e.target.value })}
                   onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                 />
@@ -252,13 +230,11 @@ export function PersonPage() {
                   key={`company-${p.company}`}
                   className="input"
                   defaultValue={p.company ?? ''}
-                  placeholder="Company"
+                  placeholder="Optional"
                   onBlur={(e) => e.target.value.trim() !== (p.company ?? '') && save({ company: e.target.value })}
                   onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
                 />
               </label>
-            </>
-          )}
           <div className="field wide">
             <span className="label">Birthday</span>
             <BirthdayInput value={p.birthday} onChange={(birthday) => save({ birthday })} />
@@ -268,51 +244,29 @@ export function PersonPage() {
 
       <NoteEditor key={p.id} value={p.body} onSave={(body) => save({ body })} foldKey={`person:${p.id}`} placeholder="Notes" minHeight={120} />
 
-      {(p.kind === 'personal' || data.gifts.items.length > 0) && (
+      {data.events.length > 0 && (
         <section className="section">
           <h2 className="h2">
-            Gift ideas <span className="count">{data.gifts.items.filter((i) => !i.done).length || ''}</span>
+            Events together <span className="count">{data.events.length}</span>
           </h2>
           <ul className="rows">
-            {data.gifts.items.map((i) => (
-              <li key={i.id}>
-                <div className={`row list-row${i.done ? ' is-done' : ''}`}>
-                  <Check
-                    on={i.done}
-                    square
-                    onClick={() => act({ path: `/api/list-items/${i.id}`, method: 'PATCH', body: { done: !i.done } })}
-                    label={i.done ? `Mark ${i.title} not given` : `Mark ${i.title} given`}
-                  />
-                  <span className="row-title" style={{ flex: 1 }}>
-                    {i.title}
-                  </span>
-                  <button className="icon-btn" aria-label={`Delete ${i.title}`} onClick={() => remove(`/api/list-items/${i.id}`, i.id).catch(() => ui.toast("Couldn't delete that. Try again."))}>
-                    <Icon name="x" size={14} />
-                  </button>
-                </div>
+            {data.events.map((e) => (
+              <li key={e.id}>
+                <Link to={`/e/${e.id}`} className="row">
+                  <Icon name="calendar" size={16} />
+                  <span style={{ flex: 1 }}>{e.title}</span>
+                  <span className="small muted">{friendlyDate(e.date)}</span>
+                </Link>
               </li>
             ))}
           </ul>
-          <form
-            className="add-row"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!gift.trim()) return;
-              const title = gift.trim();
-              setGift('');
-              await act({ path: `/api/people/${p.id}/gifts`, body: { title } });
-            }}
-          >
-            <Icon name="plus" size={18} />
-            <input value={gift} onChange={(e) => setGift(e.target.value)} placeholder="Add a gift idea" aria-label="Add a gift idea" />
-          </form>
         </section>
       )}
 
       {data.meetings.length > 0 && (
         <section className="section">
           <h2 className="h2">
-            Meetings <span className="count">{data.meetings.length}</span>
+            Earlier meeting notes <span className="count">{data.meetings.length}</span>
           </h2>
           <ul className="rows">
             {data.meetings.map((m) => (
