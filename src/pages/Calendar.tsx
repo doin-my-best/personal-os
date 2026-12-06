@@ -36,8 +36,13 @@ function onDay(o: Span, day: string) {
   if (o.allDay) return o.start <= day && day < o.end;
   const from = parseDate(day).getTime();
   const to = parseDate(addDays(day, 1)).getTime();
-  return new Date(o.end).getTime() > from && new Date(o.start).getTime() < to;
+  const start = new Date(o.start).getTime();
+  // A moment has no length, so it counts from its own minute.
+  return Math.max(new Date(o.end).getTime(), start + 1) > from && start < to;
 }
+
+/** A timed event with no end time, like "Leave for work at 6". */
+const isMoment = (o: Span) => !o.allDay && o.start === o.end;
 
 const clock = (min: number) => {
   const h = Math.floor(min / 60) % 24;
@@ -179,6 +184,37 @@ function QuickAdd() {
     [text, t, areas.areas, peopleQ.data],
   );
   const [busy, setBusy] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  // Typing "#" offers your areas, so nobody has to spell one exactly.
+  const [tag, setTag] = useState<{ at: number; query: string } | null>(null);
+  const [pick, setPick] = useState(0);
+  const readTag = (value: string, caret: number | null) => {
+    const before = value.slice(0, caret ?? value.length);
+    const m = before.match(/(?:^|\s)#([\p{L}\p{N}_-]*)$/u);
+    setTag(m ? { at: before.length - m[1].length - 1, query: m[1] } : null);
+    setPick(0);
+  };
+  const squash = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const matches = useMemo(() => {
+    if (!tag) return [];
+    const k = squash(tag.query);
+    const list = areas.areas.filter((a) => squash(a.name).includes(k));
+    return [...list.filter((a) => squash(a.name).startsWith(k)), ...list.filter((a) => !squash(a.name).startsWith(k))];
+  }, [tag, areas.areas]);
+  const choose = (a: { name: string }) => {
+    if (!tag) return;
+    const word = `#${a.name.replace(/\s+/g, '')} `;
+    const end = tag.at + 1 + tag.query.length;
+    const next = `${text.slice(0, tag.at)}${word}${text.slice(end).replace(/^\s+/, '')}`;
+    setText(next);
+    setTag(null);
+    const caret = tag.at + word.length;
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelectionRange(caret, caret);
+    });
+  };
+  const open = tag !== null && matches.length > 0;
 
   const submit = async () => {
     if (!q?.title || busy) return;
@@ -203,10 +239,37 @@ function QuickAdd() {
       <label className="quick-field">
         <Icon name="plus" size={18} className="faint" />
         <input
+          ref={input}
           className="quick-input"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            readTag(e.target.value, e.target.selectionStart);
+          }}
+          onSelect={(e) => readTag(e.currentTarget.value, e.currentTarget.selectionStart)}
+          onBlur={() => setTag(null)}
+          role="combobox"
+          aria-expanded={open}
+          aria-controls="quick-tags"
+          aria-activedescendant={open ? `quick-tag-${pick}` : undefined}
           onKeyDown={(e) => {
+            if (open) {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setPick((i) => (i + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length);
+                return;
+              }
+              if (e.key === 'Enter' || e.key === 'Tab') {
+                e.preventDefault();
+                choose(matches[Math.min(pick, matches.length - 1)]);
+                return;
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setTag(null);
+                return;
+              }
+            }
             if (e.key === 'Enter') {
               e.preventDefault();
               void submit();
@@ -224,7 +287,29 @@ function QuickAdd() {
           </button>
         )}
       </label>
-      {q && (
+      {open && (
+        <ul className="quick-tags" id="quick-tags" role="listbox" aria-label="Areas">
+          {matches.map((a, i) => (
+            <li key={a.id} id={`quick-tag-${i}`} role="option" aria-selected={i === pick}>
+              <button
+                type="button"
+                className={`quick-tag${i === pick ? ' on' : ''}`}
+                style={{ '--ev': areas.color(a.id) } as React.CSSProperties}
+                // Keep the keyboard up: pick on press, before the field loses focus.
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  choose(a);
+                }}
+                onMouseEnter={() => setPick(i)}
+                tabIndex={-1}
+              >
+                <i className="quick-dot" /> {a.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {q && !open && (
         <div className="quick-chips" aria-live="polite">
           <span className={`quick-chip${q.found.date ? ' on' : ''}`}>
             <Icon name="calendar" size={13} /> {shortDay(q.date)}
@@ -437,7 +522,7 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
         <ul className="rows agenda">
           {items.map((o) => (
             <li key={o.id}>
-              <button className={`row agenda-row${o.source === 'birthday' ? ' birthday' : ''}`} style={tint(o)} onClick={() => void open(o)}>
+              <button className={`row agenda-row${o.source === 'birthday' ? ' birthday' : ''}${isMoment(o) ? ' moment' : ''}`} style={tint(o)} onClick={() => void open(o)}>
                 <span className="agenda-bar" aria-hidden="true" />
                 <span className="agenda-time">
                   {o.source === 'birthday' ? (
@@ -447,7 +532,7 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
                   ) : (
                     <>
                       {clock(minutesInto(o.start, day))}
-                      <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>
+                      {!isMoment(o) && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
                     </>
                   )}
                 </span>
@@ -658,6 +743,8 @@ function NewEvent() {
     allDay: false,
     startTime: start0,
     endTime: plusHour(start0),
+    /** A moment, like "Leave for work": a start time and no end. */
+    noEnd: false,
     recurrence: '',
     area: params.get('area') ?? '',
   });
@@ -671,7 +758,7 @@ function NewEvent() {
           title: f.title.trim(),
           date: f.date,
           startTime: f.allDay ? null : f.startTime,
-          endTime: f.allDay ? null : f.endTime,
+          endTime: f.allDay || f.noEnd ? null : f.endTime,
           recurrence: f.recurrence || null,
           area: f.area || null,
           // Started from a person's page: they're on it from the start.
@@ -707,9 +794,18 @@ function NewEvent() {
                 onChange={(e) => e.target.value && set({ startTime: e.target.value, endTime: f.endTime > e.target.value ? f.endTime : plusHour(e.target.value) })}
                 aria-label="Starts"
               />
-              <span className="muted">to</span>
-              <input className="input" type="time" style={{ width: 'auto' }} value={f.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} aria-label="Ends" />
+              {!f.noEnd && (
+                <>
+                  <span className="muted">to</span>
+                  <input className="input" type="time" style={{ width: 'auto' }} value={f.endTime} onChange={(e) => e.target.value && set({ endTime: e.target.value })} aria-label="Ends" />
+                </>
+              )}
             </>
+          )}
+          {!f.allDay && (
+            <label className="check-label">
+              <input type="checkbox" checked={f.noEnd} onChange={(e) => set({ noEnd: e.target.checked })} /> No end time
+            </label>
           )}
           <label className="check-label">
             <input type="checkbox" checked={f.allDay} onChange={(e) => set({ allDay: e.target.checked })} /> All day
@@ -793,16 +889,30 @@ function EditEvent({ id }: { id: string }) {
                 onChange={(x) => x.target.value && save({ startTime: x.target.value })}
                 aria-label="Starts"
               />
-              <span className="muted">to</span>
-              <input
-                className="input"
-                type="time"
-                style={{ width: 'auto' }}
-                value={e.endTime ?? ''}
-                onChange={(x) => save({ endTime: x.target.value || null })}
-                aria-label="Ends"
-              />
+              {e.endTime && (
+                <>
+                  <span className="muted">to</span>
+                  <input
+                    className="input"
+                    type="time"
+                    style={{ width: 'auto' }}
+                    value={e.endTime}
+                    onChange={(x) => save({ endTime: x.target.value || null })}
+                    aria-label="Ends"
+                  />
+                </>
+              )}
             </>
+          )}
+          {!allDay && (
+            <label className="check-label">
+              <input
+                type="checkbox"
+                checked={!e.endTime}
+                onChange={(x) => save({ endTime: x.target.checked ? null : plusHour(e.startTime ?? '09:00') })}
+              />{' '}
+              No end time
+            </label>
           )}
           <label className="check-label">
             <input

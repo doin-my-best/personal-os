@@ -423,3 +423,39 @@
   align-items: center;
   gap: 4px;
 }
+
+/* Typing # in quick add: your areas as tappable chips. */
+.quick-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.quick-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+.quick-tag.on {
+  border-color: var(--ev);
+  background: color-mix(in srgb, var(--ev) 12%, var(--surface));
+}
+
+/* A moment (a start time, no end) gets a dot instead of a bar. */
+.agenda-row.moment .agenda-bar {
+  width: 8px;
+  height: 8px;
+  margin: 0 -2px;
+  align-self: center;
+  border-radius: 50%;
+}

@@ -32,6 +32,9 @@ type Input = z.infer<typeof EventInput>;
 function tidy<T extends Partial<Input>>(input: T, cur?: { date: string; startTime: string | null }): T {
   const out = { ...input };
   if (out.startTime === null) out.endTime = null;
+  // An end equal to the start is a moment with no end time.
+  const start = out.startTime ?? cur?.startTime;
+  if (out.endTime && start && out.endTime === start && !out.endDate) out.endTime = null;
   const date = out.date ?? cur?.date;
   if (out.endDate && date && out.endDate <= date) out.endDate = null;
   if (out.recurrence === null) out.until = null;

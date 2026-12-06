@@ -248,7 +248,7 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
         <button className="up-next" onClick={() => void open(next)}>
           <span className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span className="dot" style={{ background: next.color ?? 'var(--work)' }} />
-            {next.start! <= nowMin ? 'Now' : 'Up next'} · {clock(next.start!)} to {clock(next.end!)}
+            {next.start! <= nowMin ? 'Now' : 'Up next'} · {next.event && !next.event.allDay && next.event.start === next.event.end ? `at ${clock(next.start!)}` : `${clock(next.start!)} to ${clock(next.end!)}`}
           </span>
           <span className="up-next-title">{next.title}</span>
           {(next.location || next.people.length > 0) && <span className="small muted">{next.people.length ? next.people.join(', ') : next.location}</span>}

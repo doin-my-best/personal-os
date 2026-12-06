@@ -93,6 +93,26 @@ test('events: a multi-day event shows on each of its days', async () => {
   assert.ok(!after.data.events.some((e: any) => e.title === 'Conference'));
 });
 
+test('events: a start with no end time is a moment', async () => {
+  // An end equal to the start is saved as no end at all.
+  const same = await call('POST', '/api/events', { title: 'Leave for work', date: '2027-03-01', startTime: '06:00', endTime: '06:00' });
+  assert.equal(same.data.endTime, null);
+  const none = await call('POST', '/api/events', { title: 'Call the vet', date: '2027-03-01', startTime: '09:15' });
+  assert.equal(none.data.endTime, null);
+  const day = await call('GET', '/api/events?date=2027-03-01');
+  for (const title of ['Leave for work', 'Call the vet']) {
+    const o = day.data.events.find((e: any) => e.title === title);
+    assert.ok(o, title);
+    assert.equal(o.start, o.end, `${title} ends where it starts`);
+  }
+  // A midnight moment still lands on its own day.
+  await call('POST', '/api/events', { title: 'New year', date: '2027-03-02', startTime: '00:00' });
+  const next = await call('GET', '/api/events?date=2027-03-02');
+  assert.ok(next.data.events.some((e: any) => e.title === 'New year'));
+  const prev = await call('GET', '/api/events?date=2027-03-01');
+  assert.ok(!prev.data.events.some((e: any) => e.title === 'New year'));
+});
+
 test('events: Today lists the day’s own events', async () => {
   await call('POST', '/api/events', { title: 'Dentist', date: D, startTime: '08:00', endTime: '09:00', area: 'health' });
   const t = await call('GET', `/api/today?date=${D}`);

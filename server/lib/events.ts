@@ -86,8 +86,9 @@ export function occurrence(e: EventRow, start: string, color: string, who: { id:
     en = addDays(endDate, 1);
   } else {
     const a = instant(start, e.startTime!);
-    let b = e.endTime ? instant(endDate, e.endTime) : new Date(a.getTime() + 60 * 60_000);
-    if (b <= a) b = new Date(a.getTime() + 30 * 60_000);
+    // No end time means a moment ("Leave for work at 6"): it ends where it starts.
+    let b = e.endTime && !(e.endTime === e.startTime && endDate === start) ? instant(endDate, e.endTime) : a;
+    if (b < a) b = new Date(a.getTime() + 30 * 60_000);
     s = a.toISOString();
     en = b.toISOString();
   }
@@ -143,7 +144,8 @@ export function touchesDay(o: Pick<Occurrence, 'start' | 'end' | 'allDay'>, date
   if (o.allDay) return o.start <= date && date < o.end;
   const from = instant(date, '00:00', tz).getTime();
   const to = instant(addDays(date, 1), '00:00', tz).getTime();
-  return Date.parse(o.end) > from && Date.parse(o.start) < to;
+  // A moment has no length, so it counts from its own minute.
+  return Math.max(Date.parse(o.end), Date.parse(o.start) + 1) > from && Date.parse(o.start) < to;
 }
 
 export const byStart = (a: Occurrence, b: Occurrence) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start);
