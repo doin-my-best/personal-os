@@ -62783,17 +62783,22 @@ async function vaultStatus() {
   return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
 }
 var timer = null;
+var configured = () => {
+  const { token, repo } = config2();
+  return !!(token && repo) && process.env.NODE_ENV !== "test";
+};
 async function markDirty() {
   await setSetting("vaultDirty", true);
-  if (!config2().token) return;
+  if (!configured()) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void syncVault().catch(() => {
   }), 6e4);
+  timer.unref();
 }
 function startVaultSchedule() {
-  if (!config2().token) return;
+  if (!configured()) return;
   setTimeout(() => void syncVault().catch(() => {
-  }), 1e4);
+  }), 1e4).unref();
   setInterval(() => void syncVault().catch(() => {
   }), 60 * 6e4).unref();
 }
