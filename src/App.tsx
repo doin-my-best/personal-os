@@ -17,7 +17,7 @@ import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
-import { applyFont, useSettings } from './settings';
+import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 import { RecapPage, useRecapSettings } from './features/recap';
 
@@ -40,6 +40,14 @@ function useTheme() {
       } catch {}
     }
   }, [data?.headerFont]);
+  useEffect(() => {
+    if (data?.bodyFont) {
+      applyBodyFont(data.bodyFont);
+      try {
+        localStorage.setItem('pos-body-font', data.bodyFont);
+      } catch {}
+    }
+  }, [data?.bodyFont]);
   useEffect(() => {
     const root = document.documentElement;
     if (data?.accent) {

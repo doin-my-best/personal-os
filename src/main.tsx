@@ -5,7 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
 import { AuthError, queryClient } from './api';
-import { type HeaderFont, applyFont } from './settings';
+import { type BodyFont, type HeaderFont, applyBodyFont, applyFont } from './settings';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -24,6 +24,15 @@ import '@fontsource/figtree/latin-300.css';
 import '@fontsource/figtree/latin-500.css';
 import '@fontsource/outfit/latin-300.css';
 import '@fontsource/outfit/latin-500.css';
+// Body fonts at reading weights. A face only downloads once something on screen uses it.
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/figtree/latin-400.css';
+import '@fontsource/figtree/latin-600.css';
+import '@fontsource/outfit/latin-400.css';
+import '@fontsource/outfit/latin-600.css';
+import '@fontsource/source-serif-4/latin-400.css';
+import '@fontsource/source-serif-4/latin-600.css';
 import './styles.css';
 import './features/features.css';
 import './features/events.css';
@@ -51,6 +60,7 @@ try {
   if (accent) document.documentElement.style.setProperty('--accent', accent);
   if (theme) document.documentElement.dataset.theme = theme;
   applyFont((localStorage.getItem('pos-font') as HeaderFont) || 'quicksand');
+  applyBodyFont((localStorage.getItem('pos-body-font') as BodyFont) || 'inter');
 } catch {}
 
 queryClient.getQueryCache().subscribe((e) => {
