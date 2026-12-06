@@ -62256,8 +62256,8 @@ function occurrence(e, start, color3, who = []) {
     en = addDays(endDate, 1);
   } else {
     const a = instant(start, e.startTime);
-    let b = e.endTime ? instant(endDate, e.endTime) : new Date(a.getTime() + 60 * 6e4);
-    if (b <= a) b = new Date(a.getTime() + 30 * 6e4);
+    let b = e.endTime && !(e.endTime === e.startTime && endDate === start) ? instant(endDate, e.endTime) : a;
+    if (b < a) b = new Date(a.getTime() + 30 * 6e4);
     s = a.toISOString();
     en = b.toISOString();
   }
@@ -62301,7 +62301,7 @@ function touchesDay(o, date6, tz = APP_TZ) {
   if (o.allDay) return o.start <= date6 && date6 < o.end;
   const from = instant(date6, "00:00", tz).getTime();
   const to = instant(addDays(date6, 1), "00:00", tz).getTime();
-  return Date.parse(o.end) > from && Date.parse(o.start) < to;
+  return Math.max(Date.parse(o.end), Date.parse(o.start) + 1) > from && Date.parse(o.start) < to;
 }
 var byStart = (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start);
 
@@ -63489,7 +63489,7 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -63509,7 +63509,8 @@ misc.get("/settings", requireAuth, async (c) => {
       TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
     ),
     getCaptureToken(),
-    vaultStatus()
+    vaultStatus(),
+    getSetting("onboardingSeen", false)
   ]);
   return c.json({
     accent,
@@ -63528,7 +63529,8 @@ misc.get("/settings", requireAuth, async (c) => {
     weatherLocation,
     todayModules,
     captureToken,
-    vault
+    vault,
+    onboardingSeen
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -63549,7 +63551,9 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
     windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
-    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional()
+    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
+    // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
+    onboardingSeen: external_exports.boolean().optional()
   }).parse(await c.req.json());
   if (input2.dayStart || input2.dayEnd) {
     const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
@@ -71214,6 +71218,8 @@ var EventInput = external_exports.object({
 function tidy(input2, cur) {
   const out = { ...input2 };
   if (out.startTime === null) out.endTime = null;
+  const start = out.startTime ?? cur?.startTime;
+  if (out.endTime && start && out.endTime === start && !out.endDate) out.endTime = null;
   const date6 = out.date ?? cur?.date;
   if (out.endDate && date6 && out.endDate <= date6) out.endDate = null;
   if (out.recurrence === null) out.until = null;
