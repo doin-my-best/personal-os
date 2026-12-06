@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+process.env.PGLITE_MEMORY = '1';
+process.env.NO_LISTEN = '1';
+process.env.DEV_AUTH_BYPASS = '1';
+process.env.NODE_ENV = 'test';
+
+const { app } = await import('../server/index.js');
+const { todayIn } = await import('../server/lib/dates.js');
+
+const D = todayIn();
+
+async function call(method: string, path: string, body?: unknown) {
+  const res = await app.request(path, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { status: res.status, data: (await res.json()) as any };
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('done dots list what was finished today, earliest first, with steps taking their action’s area', async () => {
+  const a = (await call('POST', `/api/tasks?date=${D}`, { title: 'Dots first', area: 'work', dueDate: D })).data;
+  const b = (await call('POST', `/api/tasks?date=${D}`, { title: 'Dots second', area: 'home', dueDate: D })).data;
+  const step = (await call('POST', `/api/tasks?date=${D}`, { title: 'Dots step', parentId: a.id })).data;
+  await call('POST', `/api/tasks?date=${D}`, { title: 'Dots still open', area: 'work', dueDate: D });
+  await call('PATCH', `/api/tasks/${step.id}?date=${D}`, { status: 'done' });
+  await sleep(15);
+  await call('PATCH', `/api/tasks/${a.id}?date=${D}`, { status: 'done' });
+  await sleep(15);
+  await call('PATCH', `/api/tasks/${b.id}?date=${D}`, { status: 'done' });
+
+  const dots = (await call('GET', `/api/days/${D}/done`)).data.filter((x: any) => x.title.startsWith('Dots'));
+  assert.deepEqual(
+    dots.map((x: any) => x.title),
+    ['Dots step', 'Dots first', 'Dots second'],
+  );
+  assert.equal(dots[0].area, 'work');
+  assert.equal(dots[2].area, 'home');
+  assert.ok(dots.every((x: any) => typeof x.completedAt === 'string'));
+
+  // Undoing a finish takes its dot away.
+  await call('PATCH', `/api/tasks/${b.id}?date=${D}`, { status: 'open' });
+  const after = (await call('GET', `/api/days/${D}/done`)).data.map((x: any) => x.title);
+  assert.ok(!after.includes('Dots second'));
+  assert.equal((await call('GET', '/api/days/not-a-date/done')).status, 400);
+});

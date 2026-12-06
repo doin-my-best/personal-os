@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { type Item, addDays, friendlyDate, patchItem, today, useAct } from '../api';
 import { useUI } from '../ui';
+import { useAreas } from '../areas';
+import { AreaChips, matchAreaTag } from './AreaPick';
 import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 import { ReorderList, SwipeRow } from './Swipe';
@@ -41,24 +43,39 @@ export function Check({ on, waiting, square, onClick, label }: { on?: boolean; w
   );
 }
 
-type RowProps = { item: Item; showDate?: boolean; showParent?: boolean; showArea?: boolean; handle?: ReactNode };
+type RowProps = {
+  item: Item;
+  showDate?: boolean;
+  showParent?: boolean;
+  showArea?: boolean;
+  handle?: ReactNode;
+  /** Ask for an area before an action without one can be completed (Today). Steps take their action's area. */
+  requireArea?: boolean;
+};
 
-export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle }: RowProps) {
+export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle, requireArea }: RowProps) {
   const act = useAct();
   const ui = useUI();
   const [completing, setCompleting] = useState(false);
+  const [picking, setPicking] = useState(false);
   const done = item.status === 'done';
+  const needsArea = !!requireArea && !item.area && !item.parentId;
   const late = item.dueDate && item.dueDate < today() && !done;
 
-  const toggle = async () => {
+  const toggle = async (area?: string) => {
     if (done) {
       await act(patchItem(item, { status: 'open' }));
       return;
     }
+    if (needsArea && !area) {
+      setPicking((p) => !p);
+      return;
+    }
+    setPicking(false);
     setCompleting(true);
     await new Promise((r) => setTimeout(r, 320));
     try {
-      const r = await act(patchItem(item, { status: 'done' }));
+      const r = await act(patchItem(item, area ? { status: 'done', area } : { status: 'done' }));
       // Undo puts it back as it was: the same status, or (for a repeating task) the same date.
       const undo = { label: 'Undo', run: () => void act(patchItem(item, r.rolledTo ? { dueDate: item.dueDate } : { status: item.status })) };
       ui.toast(r.rolledTo ? `Done. Next one ${friendlyDate(r.rolledTo).toLowerCase()}.` : 'Done', undo);
@@ -83,7 +100,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
     <div className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}>
       {handle}
-      <Check on={done || completing} waiting={item.status === 'waiting'} onClick={toggle} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
+      <Check on={done || completing} waiting={item.status === 'waiting'} onClick={() => void toggle()} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
           <TitleText text={item.title} />
@@ -112,6 +129,12 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
         </span>
       </button>
     </div>
+    {picking && (
+      <div className="area-need">
+        <span className="area-need-hint">Pick an area to finish this</span>
+        <AreaChips label={`Area for ${item.title}`} onPick={(id) => void toggle(id)} />
+      </div>
+    )}
     </SwipeRow>
   );
 }
@@ -148,28 +171,71 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
   );
 }
 
-/** Inline "add a task" line. */
-export function AddTask({ defaults, placeholder = 'Add an action' }: { defaults: Record<string, unknown>; placeholder?: string }) {
+/**
+ * Inline "add an action" line. With `requireArea`, the action needs an area before it's added: pick one
+ * from the chips under the input, or type a #tag.
+ */
+export function AddTask({ defaults, placeholder = 'Add an action', requireArea }: { defaults: Record<string, unknown>; placeholder?: string; requireArea?: boolean }) {
   const act = useAct();
   const ui = useUI();
+  const areas = useAreas();
   const [v, setV] = useState('');
+  const [area, setArea] = useState<string | null>(null);
+  const [focused, setFocused] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const tagged = requireArea ? matchAreaTag(v, areas.areas) : { title: v.trim(), area: null };
+  const chosen = tagged.area ?? area;
+
+  const add = async () => {
+    const title = (requireArea ? tagged.title : v).trim();
+    if (!title) return;
+    if (requireArea && !chosen) {
+      setNudge(true);
+      return;
+    }
+    setV('');
+    setArea(null);
+    setNudge(false);
+    try {
+      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: chosen } : {}) } });
+    } catch (err) {
+      ui.toast((err as Error).message);
+    }
+  };
+
+  const open = requireArea && (focused || !!v.trim());
   return (
-    <form
-      className="add-row"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const title = v.trim();
-        if (!title) return;
-        setV('');
-        try {
-          await act({ path: '/api/tasks', body: { title, ...defaults } });
-        } catch (err) {
-          ui.toast((err as Error).message);
-        }
-      }}
-    >
-      <Icon name="plus" size={18} />
-      <input value={v} onChange={(e) => setV(e.target.value)} placeholder={placeholder} aria-label={placeholder} />
-    </form>
+    <div className={`add-wrap${open ? ' open' : ''}`}>
+      <form
+        className="add-row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <Icon name="plus" size={18} />
+        <input
+          value={v}
+          onChange={(e) => {
+            setV(e.target.value);
+            setNudge(false);
+          }}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          placeholder={placeholder}
+          aria-label={placeholder}
+        />
+        {open && !!v.trim() && (
+          <button type="submit" className={`btn sm add-go${chosen ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
+            {chosen ? 'Add' : 'Pick an area'}
+          </button>
+        )}
+      </form>
+      {open && (
+        <div className={`add-areas${nudge ? ' nudge' : ''}`}>
+          <AreaChips value={chosen} onPick={(id) => { setArea(id); setNudge(false); }} label="Area for the new action" />
+        </div>
+      )}
+    </div>
   );
 }
