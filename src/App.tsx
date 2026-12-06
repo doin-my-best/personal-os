@@ -18,7 +18,7 @@ import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
-import { UIProvider, useIsMobile } from './ui';
+import { UIProvider, useIsMobile, useUI } from './ui';
 import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast } from './features/weather/Weather';
@@ -266,6 +266,7 @@ function Tab({ to, icon, label, active }: { to: string; icon: IconName; label: s
 }
 
 function MorePage() {
+  const ui = useUI();
   const { data: people } = useApi<{ id: string }[]>('/api/people');
   const { data: recap } = useRecapSettings();
   const { data: settings } = useSettings();
@@ -319,7 +320,11 @@ function MorePage() {
             </Link>
           ))}
           <button type="button" className="more-mini" onClick={playOnboarding} aria-label="Intro tour" title="Intro tour">
-            <Icon name="book" size={22} />
+            <Icon name="guide" size={22} />
+          </button>
+          {/* Sending a message comes later; for now it says so. */}
+          <button type="button" className="more-mini" onClick={() => ui.toast('Messaging is coming soon. Thanks for wanting to reach out.')} aria-label="Send a message" title="Send a message">
+            <Icon name="chat" size={22} />
           </button>
         </div>
       </div>
