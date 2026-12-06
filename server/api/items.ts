@@ -91,18 +91,19 @@ items.get('/counts', async (c) => c.json(await counts(clientDate(c.req.query('da
 
 items.get('/today', async (c) => {
   const d = clientDate(c.req.query('date'));
-  const due = (await selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d)))).sort(byManual).map(taskItem);
-  const waiting = (await selectTasks().where(eq(tasks.status, 'waiting'))).sort(byManual).map(taskItem);
-  // Done today: finished items, plus repeating ones that rolled forward today.
-  const done = (
-    await selectTasks().where(and(completedOn(d), or(eq(tasks.status, 'done'), isNotNull(tasks.recurrence))))
-  ).map(taskItem);
-
-  const meetings = await db
-    .select()
-    .from(notes)
-    .where(and(eq(notes.kind, 'meeting'), eq(notes.date, d)))
-    .orderBy(asc(notes.startTime));
+  // Everything Today needs, asked for at once rather than one after another: on a database across a network,
+  // each round trip adds up.
+  const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own, countsNow] = await Promise.all([
+    selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d))),
+    selectTasks().where(eq(tasks.status, 'waiting')),
+    // Done today: finished items, plus repeating ones that rolled forward today.
+    selectTasks().where(and(completedOn(d), or(eq(tasks.status, 'done'), isNotNull(tasks.recurrence)))),
+    db.select().from(notes).where(and(eq(notes.kind, 'meeting'), eq(notes.date, d))).orderBy(asc(notes.startTime)),
+    db.select().from(notes).where(and(eq(notes.kind, 'daily'), eq(notes.date, d))),
+    habitViews(d),
+    ownOccurrences(d, d),
+    counts(d),
+  ]);
   const attendees = meetings.length
     ? await db
         .select({ noteId: meetingPeople.noteId, id: people.id, name: people.name })
@@ -111,16 +112,11 @@ items.get('/today', async (c) => {
         .where(inArray(meetingPeople.noteId, meetings.map((m) => m.id)))
     : [];
 
-  const [daily] = await db.select().from(notes).where(and(eq(notes.kind, 'daily'), eq(notes.date, d)));
-
-  // Only the habits that apply today, each with its streak.
-  const habitRows = (await habitViews(d)).filter((h) => h.scheduledToday);
-
   return c.json({
     date: d,
-    items: due,
-    waiting,
-    done,
+    items: dueRows.sort(byManual).map(taskItem),
+    waiting: waitingRows.sort(byManual).map(taskItem),
+    done: doneRows.map(taskItem),
     meetings: meetings.map((m) => ({
       id: m.id,
       title: m.title,
@@ -131,10 +127,11 @@ items.get('/today', async (c) => {
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name }) => ({ id, name })),
     })),
     // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
-    events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
+    events: own.filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
-    habits: habitRows,
-    counts: await counts(d),
+    // Only the habits that apply today, each with its streak.
+    habits: habitAll.filter((h) => h.scheduledToday),
+    counts: countsNow,
   });
 });
 

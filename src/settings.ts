@@ -15,6 +15,9 @@ export type Settings = {
   bodyFont: BodyFont;
   /** When the opening animation plays: the first open of each day, every open, or never. */
   introMode?: IntroMode;
+  /** When the day line starts and ends, as HH:MM on the half hour (the end can be 24:00, midnight). */
+  dayStart?: string;
+  dayEnd?: string;
   listIcons: Record<string, string>;
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
@@ -130,4 +133,50 @@ export function useIcons() {
       return valid(n) ? n : (LIST_ICON_DEFAULT[l.name.toLowerCase()] ?? 'list');
     },
   };
+}
+
+/* ---------- The span of the day line ---------- */
+
+export const DEFAULT_DAY = { start: '06:00', end: '24:00' };
+
+/** Minutes after midnight for an HH:MM time. */
+export const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+
+/** Every half hour from 00:00 to 24:00, for the pickers. */
+export const HALF_HOURS = Array.from({ length: 49 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
+
+/** "6:00 AM", "Midnight", "Noon". */
+export function spanLabel(t: string) {
+  const m = minutesOf(t);
+  if (m === 0 || m === 1440) return 'Midnight';
+  if (m === 720) return 'Noon';
+  const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
+  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+/** The saved span from this device, so the line is right on the very first paint. */
+export function cachedDaySpan(): { start: string; end: string } {
+  try {
+    const v = JSON.parse(localStorage.getItem('pos-day') ?? 'null');
+    if (v && typeof v.start === 'string' && typeof v.end === 'string') return v;
+  } catch {}
+  return DEFAULT_DAY;
+}
+
+/** The day line's span: the saved setting once it loads, this device's copy until then. */
+export function useDaySpan() {
+  const { data } = useSettings();
+  const span = data ? { start: data.dayStart ?? DEFAULT_DAY.start, end: data.dayEnd ?? DEFAULT_DAY.end } : cachedDaySpan();
+  if (data) {
+    try {
+      localStorage.setItem('pos-day', JSON.stringify(span));
+    } catch {}
+  }
+  return { start: minutesOf(span.start), end: minutesOf(span.end), raw: span };
+}
+
+/** Where a moment falls on the line, 0 at the day's start and 1 at its end. */
+export function dayFraction(d: Date, start: number, end: number) {
+  const minutes = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
+  return Math.min(1, Math.max(0, (minutes - start) / Math.max(1, end - start)));
 }

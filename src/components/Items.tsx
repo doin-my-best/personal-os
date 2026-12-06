@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, friendlyDate, patchItem, today, useAct } from '../api';
+import { type Item, addDays, friendlyDate, holdRefresh, patchItem, today, useAct } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -82,10 +82,16 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     setCompleting(true);
     buzz();
     announceDone();
-    // Let the check fill, pop, and the row tuck away before it leaves the list.
-    await new Promise((r) => setTimeout(r, finishDelay()));
+    // The save goes out now; only the lists' refresh waits, so the check can fill, pop, and the row tuck away
+    // before the finished task leaves the list.
+    const wait = finishDelay();
+    holdRefresh(wait);
+    // The row shows its own finished state, so the cached copy isn't touched until the refresh (that would pull
+    // the row out mid-celebration).
+    const saving = act({ ...patchItem(item, area ? { status: 'done', area } : { status: 'done' }), predict: false });
+    await new Promise((r) => setTimeout(r, wait));
     try {
-      const r = await act(patchItem(item, area ? { status: 'done', area } : { status: 'done' }));
+      const r = await saving;
       // Undo puts it back as it was: the same status, or (for a repeating task) the same date.
       const undo = { label: 'Undo', run: () => void act(patchItem(item, r.rolledTo ? { dueDate: item.dueDate } : { status: item.status })) };
       ui.toast(r.rolledTo ? `Done. Next one ${friendlyDate(r.rolledTo).toLowerCase()}.` : 'Done', undo);

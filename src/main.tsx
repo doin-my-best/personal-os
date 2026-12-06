@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
 import { AuthError, queryClient } from './api';
+import { clearCache, persistCache, prefetchTabs, restoreCache } from './lib/cache';
 import { type BodyFont, type HeaderFont, applyBodyFont, applyFont } from './settings';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
@@ -36,6 +37,7 @@ import '@fontsource/source-serif-4/latin-600.css';
 import './styles.css';
 import './features/features.css';
 import './features/events.css';
+import './press.css';
 import { Intro } from './features/intro/Intro';
 
 // No pinch zoom: iOS ignores user-scalable=no, so stop its gesture events and two-finger moves directly.
@@ -81,8 +83,14 @@ try {
   applyBodyFont((localStorage.getItem('pos-body-font') as BodyFont) || 'inter');
 } catch {}
 
+// Open on the last known data, keep it saved as it changes, and warm the other tabs once things are quiet.
+restoreCache(queryClient);
+persistCache(queryClient);
+prefetchTabs(queryClient);
+
 queryClient.getQueryCache().subscribe((e) => {
   if (e.type === 'updated' && e.query.state.error instanceof AuthError && e.query.queryKey[0] !== 'auth') {
+    clearCache();
     queryClient.invalidateQueries({ queryKey: ['auth'] });
   }
 });

@@ -2,16 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { api, today } from '../api';
 import { useAreas } from '../areas';
+import { dayFraction, useDaySpan } from '../settings';
 import './comet.css';
 
-/** The line runs across the waking day: empty at 6 AM, full at midnight. */
-const DAY_START = 6 * 60;
-const DAY_END = 24 * 60;
-
-function dayProgress(d: Date) {
-  const minutes = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
-  return Math.min(1, Math.max(0, (minutes - DAY_START) / (DAY_END - DAY_START)));
-}
+/* The line runs across your day, from the start and end set in Settings (6 AM to midnight unless changed):
+   empty before the day starts, full once it ends. */
 
 /** The current time, refreshed on each new minute and whenever the app comes back to the foreground. */
 function useNow() {
@@ -229,7 +224,8 @@ function Comet({ nowAt }: { nowAt: number }) {
 /** The hairline under every page title that fills with the accent color as the day goes, with a comet tail behind the dot as things get done. */
 export function DayLine() {
   const now = useNow();
-  const at = dayProgress(now);
+  const span = useDaySpan();
+  const at = dayFraction(now, span.start, span.end);
   const pct = `${(at * 100).toFixed(2)}%`;
   // Each finish pulses the now-dot once; a new key restarts the animation.
   const [pulse, setPulse] = useState(0);

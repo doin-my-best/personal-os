@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { type TaskItem, addDays, api, nextWeekday, parseDate, today, useApi } from '../api';
+import { type TaskItem, addDays, api, nextWeekday, parseDate, scheduleRefresh, today, useApi } from '../api';
 import { AreaTag } from '../components/AreaTag';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -111,9 +111,9 @@ export function CatchUpPage() {
         moved.map((m) => m.id),
         false,
       );
-      await qc.invalidateQueries();
+      scheduleRefresh(0);
     },
-    [qc],
+    [],
   );
 
   const send = useCallback(
@@ -131,7 +131,7 @@ export function CatchUpPage() {
         hide([item.id], false);
         ui.toast('That didn’t save. Try again.');
       } finally {
-        void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'catchup' });
+        scheduleRefresh();
       }
     },
     [tiers, ui, qc, undo],
@@ -142,7 +142,7 @@ export function CatchUpPage() {
     hide(ids, true);
     const res = await api<{ moved: { id: string; dueDate: string | null }[] }>('/api/catchup/all', { method: 'POST' });
     ui.toast(`Moved ${ids.length} to today`, { label: 'Undo', run: () => void undo(res.moved) });
-    void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'catchup' });
+    scheduleRefresh();
   };
 
   // Desktop keys: → today, ← let go, ↑ then 1 to 5 for later.
