@@ -30,15 +30,24 @@ export async function fetchWeather(place: Place, unit: 'F' | 'C'): Promise<Weath
   };
 }
 
-/** Everything the Today weather module shows, from one request. Times are the place's local wall time. */
+/** Everything the Today weather module and the Weather page show, from one request. Times are the place's local wall time. */
 export type Forecast = Weather & {
   feels: number;
   wind: number;
+  /** Where the wind blows from, in degrees (0 is north). */
+  windDir: number;
+  humidity: number;
+  /** In metres, when the forecast has it. */
+  visibility: number | null;
   sunrise: string;
   sunset: string;
-  /** The next hours from now, on the hour. */
+  uv: number;
+  /** Today's total, in inches or millimetres to match the temperature unit. */
+  precip: number;
+  precipUnit: 'in' | 'mm';
+  /** The next 24 hours from now, on the hour. */
   hours: { time: string; temp: number; code: number; day: boolean; rain: number }[];
-  /** Today and the days after. */
+  /** Today and the six days after. */
   days: { date: string; high: number; low: number; code: number; rain: number }[];
 };
 
@@ -46,13 +55,14 @@ export async function fetchForecast(place: Place, unit: 'F' | 'C', wind: 'mph' |
   const q = new URLSearchParams({
     latitude: place.lat.toFixed(4),
     longitude: place.lon.toFixed(4),
-    current: 'temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m',
-    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day',
-    daily: 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset',
+    current: 'temperature_2m,weather_code,is_day,apparent_temperature,wind_speed_10m,wind_direction_10m,relative_humidity_2m',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,is_day,visibility',
+    daily: 'temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max,sunrise,sunset,uv_index_max,precipitation_sum',
     temperature_unit: unit === 'C' ? 'celsius' : 'fahrenheit',
     wind_speed_unit: wind === 'kmh' ? 'kmh' : 'mph',
+    precipitation_unit: unit === 'C' ? 'mm' : 'inch',
     timezone: 'auto',
-    forecast_days: '6',
+    forecast_days: '7',
   });
   const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
   if (!res.ok) throw new Error(`Weather unavailable (${res.status})`);
@@ -61,7 +71,7 @@ export async function fetchForecast(place: Place, unit: 'F' | 'C', wind: 'mph' |
   const nowHour = String(j.current.time).slice(0, 13);
   const h = j.hourly;
   const start = Math.max(0, (h.time as string[]).findIndex((t) => t.slice(0, 13) >= nowHour));
-  const hours = (h.time as string[]).slice(start, start + 8).map((time, i) => ({
+  const hours = (h.time as string[]).slice(start, start + 24).map((time, i) => ({
     time,
     temp: h.temperature_2m[start + i],
     code: h.weather_code[start + i],
@@ -82,6 +92,12 @@ export async function fetchForecast(place: Place, unit: 'F' | 'C', wind: 'mph' |
     day: j.current.is_day === 1,
     feels: j.current.apparent_temperature,
     wind: j.current.wind_speed_10m,
+    windDir: j.current.wind_direction_10m ?? 0,
+    humidity: j.current.relative_humidity_2m ?? 0,
+    visibility: h.visibility?.[start] ?? null,
+    uv: d.uv_index_max?.[0] ?? 0,
+    precip: d.precipitation_sum?.[0] ?? 0,
+    precipUnit: unit === 'C' ? 'mm' : 'in',
     high: days[0]?.high ?? j.current.temperature_2m,
     low: days[0]?.low ?? j.current.temperature_2m,
     sunrise: d.sunrise?.[0] ?? '',
@@ -89,6 +105,21 @@ export async function fetchForecast(place: Place, unit: 'F' | 'C', wind: 'mph' |
     hours,
     days,
   };
+}
+
+/** Wind direction in degrees as a compass point ("NW"). */
+export function compass(deg: number) {
+  const points = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return points[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+/** UV index as words, the way forecasts say it. */
+export function uvLabel(uv: number) {
+  if (uv < 3) return 'Low';
+  if (uv < 6) return 'Moderate';
+  if (uv < 8) return 'High';
+  if (uv < 11) return 'Very high';
+  return 'Extreme';
 }
 
 /** A place's wall-clock time ("2026-12-06T15:00") as the device would write it ("3 PM", or "3:30 PM"). */
