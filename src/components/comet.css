@@ -1,5 +1,10 @@
 /* ---------- day line: the comet tail behind the now-dot ---------- */
 
+/* Under the tail the line fades from its color to the plain track, ending a few px before the dot. */
+.day-track.has-tail .day-fill {
+  background: linear-gradient(to left, var(--line-2) 0, var(--line-2) 4px, var(--accent-text) var(--tail, 0px));
+}
+
 .comet {
   position: absolute;
   top: 50%;

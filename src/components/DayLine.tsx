@@ -49,6 +49,13 @@ const MAX_TAIL = 240;
 const H = 34;
 const MID = H / 2;
 
+/** How many got done in each area (no area counts as its own). */
+const countBy = (items: DoneDot[]) => {
+  const m = new Map<string, number>();
+  for (const x of items) m.set(x.area ?? '', (m.get(x.area ?? '') ?? 0) + 1);
+  return m;
+};
+
 /** A stable pseudo-random number from a string, so sparkles don't jump around on every render. */
 function seeded(key: string, n: number) {
   let h = 2166136261 ^ n;
@@ -79,6 +86,23 @@ function Comet({ nowAt }: { nowAt: number }) {
     ro.observe(track);
     return () => ro.disconnect();
   }, [nowAt, data?.length]);
+
+  // The line goes quiet under the comet: its color fades to the plain track across the longest trail, so a
+  // trail of any color shows against it. The track reads the length from --tail.
+  const most = data?.length ? Math.max(...[...countBy(data).values()]) : 0;
+  useEffect(() => {
+    const track = ref.current?.parentElement;
+    const host = track ?? document.querySelector<HTMLElement>('.day-track');
+    if (!host) return;
+    if (!most) {
+      host.classList.remove('has-tail');
+      return;
+    }
+    const tail = Math.min(Math.max(24, Math.min(MAX_TAIL, room - 8)), 26 + most * 24);
+    host.style.setProperty('--tail', `${Math.round(tail)}px`);
+    host.classList.add('has-tail');
+    return () => host.classList.remove('has-tail');
+  }, [most, room]);
 
   useEffect(() => {
     if (!open) return;
@@ -131,16 +155,30 @@ function Comet({ nowAt }: { nowAt: number }) {
               <stop offset="1" stopColor={color(k)} stopOpacity="0" />
             </linearGradient>
           ))}
+          {/* A thin gap in the page color around each trail, fading with it, so a trail never melts into the line. */}
+          <linearGradient id="comet-halo" gradientUnits="userSpaceOnUse" x1={W - 4} x2={W - 4 - max} y1={MID} y2={MID}>
+            <stop offset="0" style={{ stopColor: 'var(--bg)' }} stopOpacity="1" />
+            <stop offset="0.85" style={{ stopColor: 'var(--bg)' }} stopOpacity="0" />
+          </linearGradient>
         </defs>
         {trails.map(([k, items], j) => {
-          // Busiest area rides the line; the rest fan out above and below in turn.
-          const off = (j === 0 ? 0 : (j % 2 ? -1 : 1) * Math.ceil(j / 2)) * spread * 1.6;
+          // Every trail sits just off the line (busiest just above, then below, and on outward), so none can
+          // hide in a line of the same color.
+          const off = (j % 2 ? 1 : -1) * (Math.floor(j / 2) + 0.75) * spread * 1.6;
           const len = Math.min(max, 26 + items.length * 24);
           const end = W - 4;
           const start = end - len;
           const w = Math.min(3.4, 1.5 + items.length * 0.3);
           return (
             <g key={k || 'none'}>
+              <path
+                className="comet-halo"
+                d={`M${start} ${MID + off} C${end - len * 0.45} ${MID + off} ${end - len * 0.2} ${MID + off * 0.35} ${end} ${MID}`}
+                fill="none"
+                stroke="url(#comet-halo)"
+                strokeWidth={w + 3}
+                strokeLinecap="round"
+              />
               <path
                 className="comet-trail"
                 d={`M${start} ${MID + off} C${end - len * 0.45} ${MID + off} ${end - len * 0.2} ${MID + off * 0.35} ${end} ${MID}`}

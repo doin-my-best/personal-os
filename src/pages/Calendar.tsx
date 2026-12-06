@@ -139,7 +139,7 @@ function Agenda({ day, events, onNew }: { day: string; events: Occurrence[]; onN
                 <span className="agenda-bar" aria-hidden="true" />
                 <span className="agenda-time">
                   {o.allDay ? 'All day' : clock(minutesInto(o.start, day))}
-                  {!o.allDay && <span className="faint"> {clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
+                  {!o.allDay && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
                 </span>
                 <span className="agenda-main">
                   <span className="agenda-title">{o.title}</span>

@@ -206,3 +206,8 @@
   border-radius: 50%;
   flex: none;
 }
+
+/* Start time over end time. */
+.agenda-time .faint {
+  display: block;
+}
