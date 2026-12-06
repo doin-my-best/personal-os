@@ -276,3 +276,112 @@
   justify-content: start;
   gap: 10px 12px;
 }
+
+/* ---------- More → Weather: the full forecast ---------- */
+
+.wxp-now {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 4px 0 22px;
+}
+.wxp-temp {
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: 64px;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wxp-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wxp-label {
+  font-size: 18px;
+  color: var(--text);
+}
+.wxp-place {
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wxp-hl {
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+/* The page's sections carry their own headings, so the hours drop the module's top rule. */
+.wxp .wx-hours {
+  border-top: 0;
+  margin-top: 2px;
+  padding-top: 4px;
+}
+.wxp .wx-hours li {
+  flex: 0 0 52px;
+}
+@media (min-width: 820px) {
+  /* Wide screens: the day wraps into two tidy rows instead of scrolling. */
+  .wxp .wx-hours {
+    flex-wrap: wrap;
+    row-gap: 14px;
+    overflow: visible;
+  }
+  .wxp .wx-hours li {
+    flex: 0 0 calc((100% - 44px) / 12);
+  }
+}
+.wxp .wx-days {
+  margin-top: 2px;
+  border-top: 0;
+  padding-top: 0;
+}
+.wxp-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  margin: 4px 0 0;
+}
+@media (min-width: 820px) {
+  .wxp-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.wxp-facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.wxp-facts dt {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.wxp-facts dd {
+  margin: 0;
+  font-size: 18px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.wxp-facts dd.wxp-note {
+  font-size: 12px;
+  color: var(--text-3);
+}
+.wxp-foot {
+  margin: 6px 0 24px;
+  text-align: center;
+}
+.wxp-foot a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

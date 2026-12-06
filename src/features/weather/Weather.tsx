@@ -7,7 +7,7 @@ import './weather.css';
 
 /* Today's weather module. 1x is one short line, 2x adds the next hours, 4x adds the week ahead and the details. */
 
-const CREDIT = 'Weather by Open-Meteo.com';
+export const CREDIT = 'Weather by Open-Meteo.com';
 
 export function useForecast(settings: Settings | undefined) {
   const place = settings?.weatherLocation ?? null;
@@ -84,17 +84,17 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   return (
     <section className={`section panel wx wx-${size}`} title={CREDIT}>
       {now}
-      <Hours data={data} />
+      <Hours hours={data.hours.slice(0, 8)} />
       {size === '4x' && <Week data={data} unit={settings.windUnit === 'kmh' ? 'km/h' : 'mph'} />}
     </section>
   );
 }
 
-/** The next eight hours. */
-function Hours({ data }: { data: Forecast }) {
+/** The hours ahead: eight on Today, a full day on the Weather page. */
+export function Hours({ hours, className = '' }: { hours: Forecast['hours']; className?: string }) {
   return (
-    <ol className="wx-hours" aria-label="Next hours">
-      {data.hours.map((h, i) => {
+    <ol className={`wx-hours ${className}`} aria-label="Next hours">
+      {hours.map((h, i) => {
         const c = conditions(h.code, h.day);
         return (
           <li key={h.time}>
@@ -109,34 +109,40 @@ function Hours({ data }: { data: Forecast }) {
   );
 }
 
-/** Five days ahead with a low-to-high bar on a shared scale, then sunrise, sunset, wind, and feels like. */
-function Week({ data, unit }: { data: Forecast; unit: string }) {
-  const days = data.days.slice(0, 5);
+/** Days ahead with a low-to-high bar on a shared scale. */
+export function DayRows({ days, label }: { days: Forecast['days']; label: string }) {
   const lo = Math.min(...days.map((d) => d.low));
   const hi = Math.max(...days.map((d) => d.high));
   const span = Math.max(1, hi - lo);
   return (
+    <ol className="wx-days" aria-label={label}>
+      {days.map((d, i) => {
+        const c = conditions(d.code, true);
+        const name = i === 0 ? 'Today' : new Date(`${d.date}T12:00`).toLocaleDateString(undefined, { weekday: 'short' });
+        return (
+          <li key={d.date}>
+            <span className="wx-d-name">{name}</span>
+            <span className="wx-d-icon">
+              <Icon name={c.icon} size={17} />
+              <span className="wx-rain">{d.rain >= 20 ? `${Math.round(d.rain)}%` : ''}</span>
+            </span>
+            <span className="wx-d-lo">{Math.round(d.low)}°</span>
+            <span className="wx-bar" aria-hidden="true">
+              <span style={{ left: `${((d.low - lo) / span) * 100}%`, right: `${((hi - d.high) / span) * 100}%` }} />
+            </span>
+            <span className="wx-d-hi">{Math.round(d.high)}°</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** Five days ahead, then sunrise, sunset, wind, and feels like. */
+function Week({ data, unit }: { data: Forecast; unit: string }) {
+  return (
     <>
-      <ol className="wx-days" aria-label="Next five days">
-        {days.map((d, i) => {
-          const c = conditions(d.code, true);
-          const name = i === 0 ? 'Today' : new Date(`${d.date}T12:00`).toLocaleDateString(undefined, { weekday: 'short' });
-          return (
-            <li key={d.date}>
-              <span className="wx-d-name">{name}</span>
-              <span className="wx-d-icon">
-                <Icon name={c.icon} size={17} />
-                <span className="wx-rain">{d.rain >= 20 ? `${Math.round(d.rain)}%` : ''}</span>
-              </span>
-              <span className="wx-d-lo">{Math.round(d.low)}°</span>
-              <span className="wx-bar" aria-hidden="true">
-                <span style={{ left: `${((d.low - lo) / span) * 100}%`, right: `${((hi - d.high) / span) * 100}%` }} />
-              </span>
-              <span className="wx-d-hi">{Math.round(d.high)}°</span>
-            </li>
-          );
-        })}
-      </ol>
+      <DayRows days={data.days.slice(0, 5)} label="Next five days" />
       <dl className="wx-facts">
         <div>
           <dt>Sunrise</dt>
