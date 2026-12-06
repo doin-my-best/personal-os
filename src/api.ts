@@ -213,12 +213,107 @@ export function useApi<T = any>(path: string | null, key?: unknown[]) {
   return useQuery<T>({ queryKey: key ?? [path], queryFn: () => api<T>(path!), enabled: !!path });
 }
 
-/** Any change refreshes everything: the data set is small and it keeps every screen consistent. */
+/* ---------- Changes feel instant ----------
+ * A change shows on screen in the same frame (an optimistic edit of whatever is cached), the request goes out
+ * at once, and the follow-up refresh happens quietly in the background. Callers that await act() wait only for
+ * the server's answer, never for every list on screen to reload.
+ */
+
+let refreshTimer: number | undefined;
+let refreshNotBefore = 0;
+
+/** Refresh every list in the background, once, shortly after the last change (several changes share one refresh). */
+export function scheduleRefresh(delay = 150) {
+  window.clearTimeout(refreshTimer);
+  const wait = Math.max(delay, refreshNotBefore - Date.now());
+  refreshTimer = window.setTimeout(() => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'auth' }), wait);
+}
+
+/** Hold the background refresh for a moment, e.g. while a finished row plays its celebration before tucking away. */
+export function holdRefresh(ms: number) {
+  refreshNotBefore = Math.max(refreshNotBefore, Date.now() + ms);
+}
+
+/** A change to send. `predict: false` skips the instant edit of cached copies (the caller shows its own state). */
+type Change = { path: string; method?: string; body?: unknown; predict?: boolean };
+
+/** Fields a change can safely copy straight into cached copies of the same thing. */
+const TASK_FIELDS = ['status', 'dueDate', 'title', 'area', 'flagged', 'notes', 'waitingOn', 'recurrence'];
+
+/** Merge `fields` into every cached object with this id (that passes `match`), wherever it sits in the data. */
+function patchCached(qc: QueryClient, id: string, fields: Record<string, unknown>, match: (o: Record<string, unknown>) => boolean) {
+  const touched: [readonly unknown[], unknown][] = [];
+  const walk = (v: unknown, depth: number): unknown => {
+    if (depth > 6 || !v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) {
+      let changed = false;
+      const out = v.map((x) => {
+        const y = walk(x, depth + 1);
+        if (y !== x) changed = true;
+        return y;
+      });
+      return changed ? out : v;
+    }
+    const o = v as Record<string, unknown>;
+    if (o.id === id && match(o)) return { ...o, ...fields };
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(o)) {
+      const y = walk(x, depth + 1);
+      if (y !== x) changed = true;
+      out[k] = y;
+    }
+    return changed ? out : v;
+  };
+  for (const q of qc.getQueryCache().getAll()) {
+    const before = q.state.data;
+    if (before === undefined) continue;
+    const after = walk(before, 0);
+    if (after !== before) {
+      touched.push([q.queryKey, before]);
+      qc.setQueryData(q.queryKey, after);
+    }
+  }
+  return touched;
+}
+
+/** Show a change before the server answers, for the changes we can predict. Returns what to put back if it fails. */
+function predict(qc: QueryClient, v: Change) {
+  const method = (v.method ?? 'POST').toUpperCase();
+  const body = (v.body && typeof v.body === 'object' ? v.body : {}) as Record<string, unknown>;
+  let m: RegExpMatchArray | null;
+  if (method === 'PATCH' && (m = v.path.match(/^\/api\/tasks\/([^/?]+)$/))) {
+    const fields = Object.fromEntries(Object.entries(body).filter(([k]) => TASK_FIELDS.includes(k)));
+    return patchCached(qc, m[1], fields, (o) => 'status' in o);
+  }
+  if (method === 'PATCH' && (m = v.path.match(/^\/api\/list-items\/([^/?]+)$/))) {
+    return patchCached(qc, m[1], body, (o) => 'done' in o || 'title' in o);
+  }
+  if (method === 'PUT' && (m = v.path.match(/^\/api\/habits\/([^/?]+)\/log$/)) && typeof body.value === 'number') {
+    return patchCached(qc, m[1], { today: body.value }, (o) => 'target' in o && 'today' in o);
+  }
+  if ((method === 'PATCH' || method === 'PUT') && v.path === '/api/settings') {
+    const before = qc.getQueryData(['/api/settings']);
+    if (before && typeof before === 'object') {
+      qc.setQueryData(['/api/settings'], { ...(before as object), ...body });
+      return [[['/api/settings'], before]] as [readonly unknown[], unknown][];
+    }
+  }
+  return [];
+}
+
 export function useAct() {
   const qc = useQueryClient();
   const m = useMutation({
-    mutationFn: (v: { path: string; method?: string; body?: unknown }) => api(v.path, { method: v.method ?? 'POST', body: v.body }),
-    onSettled: () => qc.invalidateQueries(),
+    mutationFn: (v: Change) => api(v.path, { method: v.method ?? 'POST', body: v.body }),
+    onMutate: (v) => ({ undo: v.predict === false ? [] : predict(qc, v) }),
+    onError: (_e, _v, ctx) => {
+      for (const [key, data] of ctx?.undo ?? []) qc.setQueryData(key, data);
+    },
+    // Not returned on purpose: callers should never wait for the refresh.
+    onSettled: () => {
+      scheduleRefresh();
+    },
   });
   return m.mutateAsync;
 }
@@ -258,7 +353,7 @@ export function useRemove() {
           } catch (e) {
             reject(e);
           } finally {
-            void qc.invalidateQueries();
+            scheduleRefresh();
           }
         };
         const onHide = () => document.visibilityState === 'hidden' && void commit();
@@ -271,7 +366,7 @@ export function useRemove() {
             settled = true;
             window.clearTimeout(timer);
             document.removeEventListener('visibilitychange', onHide);
-            void qc.invalidateQueries();
+            scheduleRefresh(0);
             resolve();
           },
         });
