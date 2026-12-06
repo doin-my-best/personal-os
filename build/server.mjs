@@ -63364,7 +63364,9 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   return c.json({ kind: "task", task }, 201);
 });
 var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope", "inter", "dmsans", "figtree", "outfit"];
-var TODAY_MODULES = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
+var TODAY_CORE = ["schedule", "tasks", "waiting", "done", "daily", "habits"];
+var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
+var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
 misc.get("/settings", requireAuth, async (c) => {
   return c.json({
     accent: await getSetting("accent", "#1F6F68"),
@@ -63374,7 +63376,7 @@ misc.get("/settings", requireAuth, async (c) => {
     dailyTemplate: await dailyTemplate(),
     weatherUnit: await getSetting("weatherUnit", "F"),
     weatherLocation: await getSetting("weatherLocation", null),
-    todayModules: await getSetting("todayModules", TODAY_MODULES.map((id) => ({ id, on: true }))),
+    todayModules: await getSetting("todayModules", TODAY_CORE.map((id) => ({ id, on: true }))),
     captureToken: await getCaptureToken(),
     vault: await vaultStatus()
   });
@@ -71042,6 +71044,18 @@ eventsApi.post("/events", async (c) => {
   await setPeople2(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
   return c.json(row, 201);
+});
+eventsApi.get("/events/with-notes", async (c) => {
+  const rows = await db.select({
+    id: events.id,
+    title: events.title,
+    date: events.date,
+    startTime: events.startTime,
+    area: events.area,
+    recurrence: events.recurrence,
+    updatedAt: events.updatedAt
+  }).from(events).where(sql`length(trim(${events.body})) > 0`).orderBy(sql`${events.date} desc`, sql`${events.startTime} desc nulls last`).limit(300);
+  return c.json(rows);
 });
 eventsApi.get("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
   const out = await eventOut(c.req.param("id"));
