@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { type Item, type TaskItem, api } from './api';
-import { type CaptureKind, CaptureModal, CaptureSheet, Palette } from './components/Capture';
+import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
 import { BrandMark } from './components/BrandMark';
@@ -14,7 +14,7 @@ import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
 import { ActionsPage, ListPage, TaskPage } from './pages/Tasks';
 import { CatchUpPage } from './features/catchup';
-import { PlusButton } from './features/plus';
+import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyFont, useSettings } from './settings';
@@ -79,6 +79,8 @@ function Shell() {
   const [palette, setPalette] = useState(false);
   const [capture, setCapture] = useState(false);
   const [kind, setKind] = useState<CaptureKind>('task');
+  const [preset, setPreset] = useState<CapturePreset>();
+  const [newMenu, setNewMenu] = useState(false);
   const mobile = useIsMobile();
   const sheetInput = useRef<HTMLInputElement>(null);
 
@@ -92,6 +94,16 @@ function Shell() {
     },
     [mobile],
   );
+  // The + rings and New menu pick what and where; an action then opens the capture form in that area.
+  const choose = useChoose(
+    useCallback(
+      (area: string | null) => {
+        setPreset({ area, seed: Date.now() });
+        openCapture('task');
+      },
+      [openCapture],
+    ),
+  );
 
   useEffect(() => setItem(null), [loc.pathname]);
 
@@ -103,8 +115,7 @@ function Shell() {
         setPalette((p) => !p);
       } else if (!typing && !e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'n') {
         e.preventDefault();
-        setKind('task');
-        setCapture(true);
+        setNewMenu(true);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -130,7 +141,7 @@ function Shell() {
             </span>
             <span className="brand-name">Doin’ My Best</span>
           </div>
-          <button className="new-btn" onClick={() => openCapture('task')}>
+          <button className="new-btn" onClick={() => setNewMenu(true)} aria-haspopup="dialog" aria-expanded={newMenu}>
             <Icon name="plus" size={16} stroke={2} />
             <span style={{ flex: 1 }}>New</span>
             <kbd>N</kbd>
@@ -186,14 +197,15 @@ function Shell() {
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
           <Tab to="/actions" icon="tasks" label="Actions" active={['/actions', '/t/', '/lists', '/catch-up'].some(isActive)} />
-          <PlusButton onOpen={() => openCapture('task')} />
+          <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
           <Tab to="/more" icon="more" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings'].some(isActive)} />
         </nav>
       </div>
 
-      <CaptureSheet ref={sheetInput} open={mobile && capture} kind={kind} setKind={setKind} onClose={() => setCapture(false)} />
-      {!mobile && capture && <CaptureModal kind={kind} setKind={setKind} onClose={() => setCapture(false)} />}
+      <CaptureSheet ref={sheetInput} open={mobile && capture} kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />
+      {!mobile && capture && <CaptureModal kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />}
+      {newMenu && <NewMenu onChoose={choose} onClose={() => setNewMenu(false)} />}
       {palette && <Palette onClose={() => setPalette(false)} />}
       {item && <TaskDrawer task={item as TaskItem} onClose={() => setItem(null)} />}
     </UIProvider>

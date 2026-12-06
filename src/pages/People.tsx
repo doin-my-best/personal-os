@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { friendlyDate, today, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -115,6 +115,8 @@ export function PeoplePage() {
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [kind, setKind] = useState<'work' | 'personal'>('work');
+  // The + rings and New menu land here with ?new=1, ready to type a name.
+  const [params] = useSearchParams();
   const groups: ['work' | 'personal', string][] = [
     ['work', 'Work'],
     ['personal', 'Personal'],
@@ -132,7 +134,7 @@ export function PeoplePage() {
           nav(`/people/${p.id}`);
         }}
       >
-        <input className="input" style={{ flex: '1 1 220px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" aria-label="Name" />
+        <input className="input" style={{ flex: '1 1 220px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Add a person" aria-label="Name" autoFocus={params.get('new') === '1'} />
         <div className="seg" role="group" aria-label="Kind">
           {groups.map(([k, l]) => (
             <button key={k} type="button" className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>
