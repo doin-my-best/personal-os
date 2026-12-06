@@ -1,4 +1,4 @@
-/* ---------- The launch stinger ---------- */
+/* ---------- The opening animation ---------- */
 
 .intro {
   position: fixed;
@@ -12,63 +12,88 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.intro-mark {
+/* The eyebrow's lockup, large: glyph, then the name to its right. */
+.intro-lockup {
   display: flex;
-  flex-direction: column;
   align-items: center;
   gap: 14px;
-  /* Sit a touch above center, where the eye lands on launch. */
+  color: #fff;
+  opacity: 0;
+  /* Turns to the accent color as it lands in the eyebrow. */
+  transition: color 0.6s ease;
+  /* A touch above center, where the eye lands on launch. */
   margin-bottom: 6vh;
 }
-.intro-logo {
-  transform-origin: 50% 50%;
+.intro-glyph {
+  display: block;
+  height: 24px;
+  width: 80px;
+  overflow: visible;
+  transform-origin: 0 0;
   will-change: transform, opacity;
 }
-.intro-logo svg {
-  display: block;
-  overflow: visible;
-}
 .intro-track {
-  stroke: #fff;
-  stroke-opacity: 0.22;
-  stroke-width: 3;
+  stroke: currentColor;
+  stroke-opacity: 0.35;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 .intro-fill {
-  stroke: #fff;
-  stroke-width: 3;
+  stroke: currentColor;
+  stroke-width: 2;
   stroke-linecap: round;
 }
 .intro-dot {
-  fill: #fff;
+  fill: currentColor;
 }
 .intro-trail {
   fill: none;
-  stroke: #fff;
+  stroke: currentColor;
   stroke-linecap: round;
-  stroke-dasharray: 14 6;
+  stroke-dasharray: 5 2;
   opacity: 0;
 }
+/* Same type as the eyebrow (font, weight, letterspacing), just bigger, so the hand-off is a pure scale. */
 .intro-word {
+  display: inline-block;
   font-family: var(--display);
   font-weight: var(--display-small-weight);
-  font-size: 12px;
-  letter-spacing: 0.32em;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.78);
-  opacity: 0;
   white-space: nowrap;
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
-/* Reduced motion: the finished logo, then a short fade. */
-.intro.still {
-  animation: intro-fade 0.4s ease 0.5s forwards;
-}
-.intro.still .intro-word {
+/* Reduced motion: the finished lockup, a short hold, then a fade. */
+.intro.still .intro-lockup {
   opacity: 1;
+}
+.intro.still {
+  animation: intro-fade 0.3s ease 0.6s forwards;
 }
 @keyframes intro-fade {
   to {
     opacity: 0;
   }
+}
+
+/* Settings → Appearance: "Play it now". */
+.intro-replay {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.intro-replay:hover {
+  text-decoration: underline;
+}
+
+/* The finished mark sits in the right 28 of the glyph's 40 units; keep the still lockup visually centered. */
+.intro.still .intro-glyph {
+  margin-left: -24px;
 }

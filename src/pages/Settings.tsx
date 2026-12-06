@@ -15,6 +15,7 @@ import type { ListT } from './Hobbies';
 import { AreasSection } from './SettingsAreas';
 import { HabitsSection } from '../features/habits/HabitSettings';
 import { RecapSettingsSection } from '../features/recap';
+import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
@@ -129,6 +130,29 @@ function SettingsSection({ id }: { id: string }) {
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Fonts</h2>
         <FontPicker heading={data.headerFont} body={data.bodyFont ?? 'inter'} onSave={(v) => set(v)} />
+      </section>
+
+      <section className="section" style={{ gap: 10 }}>
+        <h2 className="h2">Opening animation</h2>
+        <div className="seg" role="group" aria-label="Opening animation">
+          {(
+            [
+              ['daily', 'Once a day'],
+              ['always', 'Every open'],
+              ['off', 'Off'],
+            ] as const
+          ).map(([m, label]) => (
+            <button key={m} className={(data.introMode ?? 'daily') === m ? 'on' : ''} onClick={() => set({ introMode: m })}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <p className="small muted">
+          The logo comes to life when you open the app.{' '}
+          <button type="button" className="intro-replay" onClick={playIntro}>
+            Play it now
+          </button>
+        </p>
       </section>
 
       </>

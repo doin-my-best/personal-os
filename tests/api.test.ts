@@ -263,6 +263,15 @@ test('Today modules carry a size, and weather is one of them', async () => {
   assert.equal((await call('PATCH', '/api/settings', { windUnit: 'knots' })).status, 400);
 });
 
+test('the opening animation plays once a day unless set otherwise', async () => {
+  assert.equal((await call('GET', '/api/settings')).data.introMode, 'daily');
+  for (const mode of ['always', 'off', 'daily']) {
+    assert.equal((await call('PATCH', '/api/settings', { introMode: mode })).status, 200);
+    assert.equal((await call('GET', '/api/settings')).data.introMode, mode);
+  }
+  assert.equal((await call('PATCH', '/api/settings', { introMode: 'weekly' })).status, 400);
+});
+
 test('people keep a birthday (year optional), title, and company', async () => {
   const p = await call('POST', '/api/people', { name: 'Robin Field' });
   const put = (body: object) => call('PATCH', `/api/people/${p.data.id}`, body);

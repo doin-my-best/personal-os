@@ -1,72 +1,155 @@
 import { useEffect, useRef, useState } from 'react';
+import { type IntroMode, useSettings } from '../../settings';
 import './intro.css';
 
 /*
- * The launch stinger. On a cold start the app icon's dark tile fills the screen and the logo comes to life:
- * the dot sets off along its line, picks up speed and white contrails, the name fades in, and then the line
- * lifts away into Today's day line while the app shows through. It plays once per session, a tap skips it,
- * and it can never outstay 3.5 seconds.
+ * The opening animation. The app icon's dark tile fills the screen with the same lockup as the page
+ * eyebrow, just large: the day-line glyph with "Doin' My Best" beside it, readable from the first frame.
+ *   1. 0 to 0.3s: line and name appear, still.
+ *   2. 0.3 to 1.3s: the dot sets off slowly, speeds up, and grows white contrails while the name holds steady.
+ *   3. 1.3 to 2.0s: the lockup shrinks and glides into the page's eyebrow as the dark tile clears.
+ * A tap skips it, it can never outstay 3 seconds, and Settings decides how often it plays.
  */
 
-const KEY = 'dmb-intro-played';
-/** Timeline, in ms. */
-const RUN = 1350; // the dot travels the line
-const WORD = 1050; // the name starts to fade in
-const EXIT = 1700; // the hand-off to the app begins
-const END = 2250; // gone
-const HARD_STOP = 3500;
+const MODE_KEY = 'pos-intro-mode';
+const DATE_KEY = 'pos-intro-date';
+const SESSION_KEY = 'dmb-intro-played';
+/** Ask for a replay from anywhere, e.g. Settings' "Play it now". */
+export const playIntro = () => window.dispatchEvent(new Event('dmb:intro'));
 
-/** The logo's drawing space. */
-const W = 240;
-const H = 48;
-const Y = 24;
-const X0 = 24;
-const X1 = 216;
+/** Timeline, in ms. */
+const SHOW = 150; // fade in
+const RUN0 = 300; // the dot sets off
+const RUN1 = 1300; // and arrives; the hand-off begins
+const END = 2000; // gone
+const LAND = 150; // crossfade with the real eyebrow at the end
+const HARD_STOP = 3000;
+
+/*
+ * The glyph, in the same 12-unit-high space as the eyebrow glyph (Brand.tsx: track 2..26, fill to 17, dot at 18),
+ * but on a longer 40-unit line so the run reads. During the hand-off the line's tail retracts behind the dot, so the
+ * finished mark is the eyebrow glyph exactly, sitting in units 12..40.
+ */
+const VW = 40;
+const VY = 6;
+const DOT0 = 4;
+const DOT1 = 30;
+const TAIL1 = 14;
+const R = 3.6;
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const localDay = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
+/** Decided from local storage at startup, so there's no wait on the server. */
 function shouldPlay() {
   try {
-    if (sessionStorage.getItem(KEY)) return false;
-    sessionStorage.setItem(KEY, '1');
+    const mode = (localStorage.getItem(MODE_KEY) as IntroMode | null) ?? 'daily';
+    if (mode === 'off') return false;
+    if (sessionStorage.getItem(SESSION_KEY)) return false;
+    if (mode === 'daily') {
+      const today = localDay();
+      if (localStorage.getItem(DATE_KEY) === today) return false;
+      localStorage.setItem(DATE_KEY, today);
+    }
+    sessionStorage.setItem(SESSION_KEY, '1');
   } catch {
-    /* private mode or blocked storage: play anyway */
+    /* storage blocked: play once */
   }
   return true;
 }
 
-/** Slow start, then accelerating: the dot "gets going". */
-const ease = (t: number) => t * t * t * (0.35 + 0.65 * t);
+/** Slow start, strong acceleration, then a short settle so the dot doesn't slam to a stop. */
+function run(p: number) {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  const k = 0.82;
+  if (p < k) return 0.9 * (p / k) ** 3;
+  const q = (p - k) / (1 - k);
+  return 0.9 + 0.1 * (1 - (1 - q) ** 2);
+}
+const easeOut = (k: number) => 1 - (1 - k) ** 3;
+const easeInOut = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
+
+type Box = { left: number; top: number; width: number; height: number };
+type Target = { word: Box; glyph: Box | null; color: string };
+
+/** The real eyebrow brand on the current page, if there is one and it's on screen. */
+function findTarget(): Target | null {
+  const el = document.querySelector<HTMLElement>('.ph .brand-eyebrow');
+  if (!el) return null;
+  const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+  if (!text) return null;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const w = range.getBoundingClientRect();
+  if (!w.width) return null;
+  const g = el.querySelector('svg')?.getBoundingClientRect();
+  return {
+    word: { left: w.left, top: w.top, width: w.width, height: w.height },
+    glyph: g && g.width > 0 ? { left: g.left, top: g.top, width: g.width, height: g.height } : null,
+    color: getComputedStyle(el).color,
+  };
+}
 
 export function Intro() {
-  const [on, setOn] = useState(shouldPlay);
+  const { data: settings } = useSettings();
+  const [run_, setRun] = useState(() => (shouldPlay() ? 1 : 0));
   const root = useRef<HTMLDivElement>(null);
-  const logo = useRef<HTMLDivElement>(null);
+  const lockup = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const track = useRef<SVGLineElement>(null);
   const fill = useRef<SVGLineElement>(null);
   const dot = useRef<SVGCircleElement>(null);
   const trails = useRef<(SVGPathElement | null)[]>([]);
-  const word = useRef<HTMLDivElement>(null);
-  const skip = useRef(0);
+  const word = useRef<HTMLSpanElement>(null);
+  const skip = useRef(false);
+
+  // Remember the setting locally so the next cold start can decide instantly.
+  useEffect(() => {
+    if (!settings) return;
+    try {
+      localStorage.setItem(MODE_KEY, settings.introMode ?? 'daily');
+    } catch {}
+  }, [settings]);
+
+  // "Play it now" from Settings.
+  useEffect(() => {
+    const again = () => setRun((n) => n + 1);
+    window.addEventListener('dmb:intro', again);
+    return () => window.removeEventListener('dmb:intro', again);
+  }, []);
 
   useEffect(() => {
-    if (!on) return;
+    if (!run_) return;
+    skip.current = false;
     const meta = document.querySelector('meta[name="theme-color"]');
     const before = meta?.getAttribute('content');
     meta?.setAttribute('content', '#1C1C1E');
+    let done = false;
     const finish = () => {
+      if (done) return;
+      done = true;
       // Give the status bar back to the app's light or dark look.
       const dark = document.documentElement.dataset.theme === 'dark';
       meta?.setAttribute('content', dark ? '#131314' : before && before !== '#1C1C1E' ? before : '#FBFAF8');
-      setOn(false);
+      setRun(0);
     };
     const hard = window.setTimeout(finish, HARD_STOP);
 
+    const geometry = (dotX: number, tail: number) => {
+      track.current?.setAttribute('x1', String(tail));
+      fill.current?.setAttribute('x1', String(tail));
+      fill.current?.setAttribute('x2', String(Math.max(tail, dotX - 1)));
+      dot.current?.setAttribute('cx', String(dotX));
+    };
+
     if (reduced()) {
+      // The finished lockup, a short hold, then a fade.
+      geometry(DOT1, TAIL1);
       root.current?.classList.add('still');
-      // The finished logo, as on the app icon: the dot a little past the middle.
-      const x = X0 + (X1 - X0) * 0.62;
-      fill.current?.setAttribute('x2', String(x));
-      dot.current?.setAttribute('cx', String(x));
       const t = window.setTimeout(finish, 900);
       return () => {
         clearTimeout(t);
@@ -76,59 +159,88 @@ export function Intro() {
 
     let raf = 0;
     let start = 0;
-    let target: { dx: number; dy: number; sx: number } | null = null;
+    let target: Target | null = null;
+    let natural: { svg: DOMRect; word: DOMRect } | null = null;
+    let skipAt = 0;
 
     const frame = (now: number) => {
       if (!start) start = now;
-      // A tap jumps straight to the hand-off.
-      if (skip.current && now - start < EXIT) start = now - EXIT;
       const t = now - start;
 
-      // 1. The dot runs the line, slow then fast.
-      const p = ease(Math.min(1, t / RUN));
-      const x = X0 + (X1 - X0) * p;
-      fill.current?.setAttribute('x2', String(x));
-      dot.current?.setAttribute('cx', String(x));
-
-      // 2. Contrails grow with speed: three white trails, fanned slightly, converging on the dot.
-      const v = t < RUN ? (ease(Math.min(1, (t + 16) / RUN)) - p) * 60 : Math.max(0, 1 - (t - RUN) / 400);
-      const speed = Math.min(1, v);
-      trails.current.forEach((el, i) => {
-        if (!el) return;
-        const off = (i - 1) * 5 * speed;
-        const len = Math.min(x - X0, 30 + 150 * speed * (i === 1 ? 1 : 0.8));
-        const sx = x - len;
-        el.setAttribute('d', `M${sx} ${Y + off} C${x - len * 0.4} ${Y + off} ${x - len * 0.15} ${Y + off * 0.3} ${x - 2} ${Y}`);
-        el.style.opacity = String(Math.min(1, speed * 1.4) * (i === 1 ? 0.75 : 0.45));
-        el.style.strokeDashoffset = String(-t * 0.25);
-      });
-
-      // 3. The name fades in under the line.
-      if (word.current) {
-        const w = Math.min(1, Math.max(0, (t - WORD) / 400));
-        word.current.style.opacity = String(t > EXIT ? Math.max(0, 1 - (t - EXIT) / 140) : w);
-        word.current.style.transform = `translateY(${(1 - w) * 6}px)`;
+      // A tap: a quick fade, whatever stage it's at.
+      if (skip.current) {
+        if (!skipAt) skipAt = now;
+        const k = Math.min(1, (now - skipAt) / 200);
+        if (root.current) root.current.style.opacity = String(1 - k);
+        if (k >= 1) return finish();
+        raf = requestAnimationFrame(frame);
+        return;
       }
 
-      // 4. Hand-off: the line lifts into Today's day line (or simply fades elsewhere) as the dark tile clears.
-      if (t >= EXIT) {
-        const k = Math.min(1, (t - EXIT) / (END - EXIT));
-        const e = 1 - (1 - k) ** 3;
-        if (!target && logo.current) {
-          const line = document.querySelector('.ph .day-track');
-          const r = line?.getBoundingClientRect();
-          const l = logo.current.getBoundingClientRect();
-          target =
-            r && r.width > 40 && location.pathname.replace(/\/$/, '').endsWith('/os')
-              ? { dx: r.left + r.width / 2 - (l.left + l.width / 2), dy: r.top + r.height / 2 - (l.top + l.height / 2), sx: r.width / l.width }
-              : { dx: 0, dy: 0, sx: 1 };
+      // 1. Appear, still.
+      if (lockup.current && t < RUN1) lockup.current.style.opacity = String(Math.min(1, t / SHOW));
+
+      // Look for the page's eyebrow while the dot runs, so the hand-off knows where to go.
+      if (!target && t < RUN1 - 100) target = findTarget();
+
+      // 2. The dot runs the line, slow then fast, with contrails that grow with its speed.
+      const p = run((t - RUN0) / (RUN1 - RUN0));
+      const x = DOT0 + (DOT1 - DOT0) * p;
+      const v = (run((t + 16 - RUN0) / (RUN1 - RUN0)) - p) * 26;
+      const speed = t < RUN1 ? Math.min(1, v) : Math.max(0, 1 - (t - RUN1) / 260);
+
+      // 3. Hand-off: the line's tail retracts behind the dot as the lockup glides into the eyebrow.
+      const k = t >= RUN1 ? Math.min(1, (t - RUN1) / (END - RUN1)) : 0;
+      const e = easeInOut(k);
+      geometry(x, 2 + (TAIL1 - 2) * easeOut(k));
+
+      trails.current.forEach((el, i) => {
+        if (!el) return;
+        const off = (i - 1) * 2.2 * speed;
+        const len = Math.min(x + 30, 6 + 44 * speed * (i === 1 ? 1 : 0.75));
+        const sx = x - len;
+        el.setAttribute('d', `M${sx} ${VY + off} C${x - len * 0.4} ${VY + off} ${x - len * 0.15} ${VY + off * 0.3} ${x - R} ${VY}`);
+        el.style.opacity = String(Math.min(1, speed * 1.5) * (i === 1 ? 0.7 : 0.4));
+        el.style.strokeDashoffset = String(-t * 0.02);
+      });
+
+      if (t >= RUN1 && lockup.current && svg.current && word.current) {
+        if (!natural) {
+          natural = { svg: svg.current.getBoundingClientRect(), word: word.current.getBoundingClientRect() };
+          if (target) lockup.current.style.color = target.color;
         }
-        if (target && logo.current) {
-          logo.current.style.transform = `translate(${target.dx * e}px, ${target.dy * e}px) scale(${1 + (target.sx - 1) * e}, ${1 - 0.4 * e})`;
-          logo.current.style.opacity = String(1 - Math.max(0, (k - 0.55) / 0.45));
+        // The page may still be settling (fonts, data), so follow the eyebrow if it moves.
+        if (target) target = findTarget() ?? target;
+        if (target) {
+          // The name lands on the eyebrow's text: left edges and vertical centers match, scaled to its width.
+          const nw = natural.word;
+          const tw = target.word;
+          const s = tw.width / nw.width;
+          const wx = tw.left - nw.left;
+          const wy = tw.top + tw.height / 2 - (nw.top + (nw.height * s) / 2);
+          word.current.style.transform = `translate(${wx * e}px, ${wy * e}px) scale(${1 + (s - 1) * e})`;
+
+          // The glyph lands on the eyebrow's glyph (units 12..40 of ours onto its 28), or, where the eyebrow
+          // hides its glyph (narrow phones), just left of the name, fading as it goes.
+          const ns = natural.svg;
+          const unit = ns.width / VW;
+          const gs = target.glyph ? target.glyph.height / ns.height : s * 0.66;
+          const gLeft = target.glyph ? target.glyph.left : tw.left - 7 - (VW - 12) * unit * gs;
+          const gMid = target.glyph ? target.glyph.top + target.glyph.height / 2 : tw.top + tw.height / 2;
+          const gx = gLeft - (ns.left + 12 * unit * gs);
+          const gy = gMid - (ns.top + (ns.height * gs) / 2);
+          svg.current.style.transform = `translate(${gx * e}px, ${gy * e}px) scale(${1 + (gs - 1) * e})`;
+          if (!target.glyph) svg.current.style.opacity = String(1 - Math.min(1, k * 1.6));
+
+          // Land, then hand over to the real eyebrow underneath.
+          const land = (END - LAND - RUN1) / (END - RUN1);
+          lockup.current.style.opacity = String(k < land ? 1 : 1 - (k - land) / (1 - land));
+        } else {
+          // No eyebrow on this page: fade out in place.
+          lockup.current.style.opacity = String(1 - e);
         }
-        // Keep the page covered while the line travels, then clear as it lands, so nothing slides over content.
-        if (root.current) root.current.style.backgroundColor = `rgba(28, 28, 30, ${1 - Math.max(0, (k - 0.5) / 0.5)})`;
+        // The dark tile stays up while the lockup travels, then clears as it lands, so nothing glides over content.
+        if (root.current) root.current.style.backgroundColor = `rgba(28, 28, 30, ${1 - easeOut(Math.max(0, (k - 0.4) / 0.6))})`;
       }
 
       if (t >= END) finish();
@@ -139,40 +251,39 @@ export function Intro() {
       cancelAnimationFrame(raf);
       clearTimeout(hard);
     };
-  }, [on]);
+  }, [run_]);
 
-  if (!on) return null;
+  if (!run_) return null;
   return (
     <div
+      key={run_}
       ref={root}
       className="intro"
       role="presentation"
       onPointerDown={() => {
-        skip.current = 1;
+        skip.current = true;
       }}
     >
-      <div className="intro-mark">
-        <div ref={logo} className="intro-logo">
-          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-            <line x1={X0} y1={Y} x2={X1} y2={Y} className="intro-track" />
-            {[0, 1, 2].map((i) => (
-              <path
-                key={i}
-                ref={(el) => {
-                  trails.current[i] = el;
-                }}
-                className="intro-trail"
-                d=""
-                strokeWidth={i === 1 ? 2.6 : 1.6}
-              />
-            ))}
-            <line ref={fill} x1={X0} y1={Y} x2={X0} y2={Y} className="intro-fill" />
-            <circle ref={dot} cx={X0} cy={Y} r={6.5} className="intro-dot" />
-          </svg>
-        </div>
-        <div ref={word} className="intro-word">
+      <div ref={lockup} className="intro-lockup">
+        <svg ref={svg} className="intro-glyph" viewBox={`0 0 ${VW} 12`} aria-hidden="true">
+          <line ref={track} x1={2} y1={VY} x2={38} y2={VY} className="intro-track" />
+          {[0, 1, 2].map((i) => (
+            <path
+              key={i}
+              ref={(el) => {
+                trails.current[i] = el;
+              }}
+              className="intro-trail"
+              d=""
+              strokeWidth={i === 1 ? 1.4 : 0.9}
+            />
+          ))}
+          <line ref={fill} x1={2} y1={VY} x2={2} y2={VY} className="intro-fill" />
+          <circle ref={dot} cx={DOT0} cy={VY} r={R} className="intro-dot" />
+        </svg>
+        <span ref={word} className="intro-word">
           Doin’ My Best
-        </div>
+        </span>
       </div>
     </div>
   );

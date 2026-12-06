@@ -4,6 +4,8 @@ import type { Place } from './lib/weather';
 
 export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope' | 'inter' | 'dmsans' | 'figtree' | 'outfit';
 
+export type IntroMode = 'daily' | 'always' | 'off';
+
 export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif';
 
 export type Settings = {
@@ -11,6 +13,8 @@ export type Settings = {
   theme: 'system' | 'light' | 'dark';
   headerFont: HeaderFont;
   bodyFont: BodyFont;
+  /** When the opening animation plays: the first open of each day, every open, or never. */
+  introMode?: IntroMode;
   listIcons: Record<string, string>;
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
