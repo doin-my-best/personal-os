@@ -1,0 +1,74 @@
+/* ---------- The launch stinger ---------- */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #1c1c1e;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.intro-mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  /* Sit a touch above center, where the eye lands on launch. */
+  margin-bottom: 6vh;
+}
+.intro-logo {
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+.intro-logo svg {
+  display: block;
+  overflow: visible;
+}
+.intro-track {
+  stroke: #fff;
+  stroke-opacity: 0.22;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.intro-fill {
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.intro-dot {
+  fill: #fff;
+}
+.intro-trail {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-dasharray: 14 6;
+  opacity: 0;
+}
+.intro-word {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.78);
+  opacity: 0;
+  white-space: nowrap;
+}
+
+/* Reduced motion: the finished logo, then a short fade. */
+.intro.still {
+  animation: intro-fade 0.4s ease 0.5s forwards;
+}
+.intro.still .intro-word {
+  opacity: 1;
+}
+@keyframes intro-fade {
+  to {
+    opacity: 0;
+  }
+}

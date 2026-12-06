@@ -247,7 +247,9 @@ export function DayLine() {
         <Comet nowAt={at} />
         <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
       </div>
+      {/* The weekday rides with the time, now that Today's header shows the app's name instead. */}
       <time className="day-time" dateTime={`${hh}:${mm}`}>
+        <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
         {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
       </time>
     </div>

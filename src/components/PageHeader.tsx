@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DayLine } from './DayLine';
 import { useUI } from '../ui';
-import { Brand } from './Brand';
+import { BrandGlyph } from './Brand';
 import { Icon } from './Icon';
 
 type Props = {
@@ -10,7 +10,7 @@ type Props = {
   title: ReactNode;
   /** A back link on the top line. */
   back?: { to: string; label: string };
-  /** Small caps text on the top line, such as the weekday. */
+  /** Small caps text on the top line. Left out (with no back link), the top line shows the app's name. */
   eyebrow?: ReactNode;
   /** A small link or note at the right end of the top line. */
   aside?: ReactNode;
@@ -26,10 +26,6 @@ export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
   const ui = useUI();
   return (
     <header className="ph">
-      {/* Phones: the app's name, quietly centered at the top of every screen (the sidebar carries it on desktop). */}
-      <div className="ph-brand">
-        <Brand size="xs" />
-      </div>
       <div className="ph-top">
         {back && (
           <Link to={back.to} className="eyebrow back">
@@ -37,6 +33,13 @@ export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
           </Link>
         )}
         {eyebrow && <span className="eyebrow">{eyebrow}</span>}
+        {/* Top-level pages (no back link, no eyebrow of their own) carry the app's name here. */}
+        {!back && !eyebrow && (
+          <span className="eyebrow brand-eyebrow">
+            <BrandGlyph size={8} />
+            Doin’ My Best
+          </span>
+        )}
         {aside && <span className="ph-aside">{aside}</span>}
         {/* On a phone there's no ⌘K, so search lives at the top of every screen. */}
         <button type="button" className="ph-search" aria-label="Search" onClick={() => ui.openPalette()}>

@@ -28,17 +28,40 @@
   font-size: 12px;
 }
 
-/* Phones only: the sidebar carries the brand on wide screens. */
-.ph-brand {
-  display: none;
+/* The app's name as the eyebrow on top-level pages, in the accent color. */
+.eyebrow.brand-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-text);
+  white-space: nowrap;
 }
-@media (max-width: 819px) {
-  /* A quiet app-title band at the very top of every page, centered above the header's top row. */
-  .ph-brand {
-    display: flex;
-    justify-content: center;
-    height: 12px;
-    margin: -10px 0 12px;
-  }
+.eyebrow.brand-eyebrow .brand-glyph {
+  color: inherit;
 }
 
+/* The weekday before the time at the end of the day line. */
+.day-time .day-wd {
+  margin-right: 0.55em;
+  color: var(--text-3);
+}
+
+/* Keep the top row on one line on narrow phones: the name and search never shrink, the aside gives way. */
+.ph-top .brand-eyebrow,
+.ph-top .ph-search {
+  flex: none;
+}
+.ph-top .ph-aside {
+  min-width: 0;
+  overflow: hidden;
+}
+.ph-top .ph-aside .catchup-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 400px) {
+  .eyebrow.brand-eyebrow .brand-glyph {
+    display: none;
+  }
+}

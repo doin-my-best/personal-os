@@ -19,7 +19,7 @@ export default defineConfig({
         start_url: BASE,
         scope: BASE,
         display: 'standalone',
-        background_color: '#FBFAF8',
+        background_color: '#1C1C1E',
         theme_color: '#FBFAF8',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

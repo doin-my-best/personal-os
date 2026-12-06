@@ -1863,25 +1863,6 @@ button.chip.num {
 /* ---------- markdown editing ---------- */
 
 /* The chevron icon points right: .rot turns it down (expanded), .up turns it up. */
-.weather {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  margin-left: 12px;
-  color: var(--text-2);
-}
-/* The icon centers itself, so the temperatures share the weekday's baseline. */
-.weather svg {
-  flex: none;
-  align-self: center;
-}
-.weather-now {
-  color: var(--text);
-}
-.weather-hl {
-  margin-left: 4px;
-  color: var(--text-3);
-}
 .settings-split {
   display: grid;
   grid-template-columns: 300px minmax(0, 1fr);
