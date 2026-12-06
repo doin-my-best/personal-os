@@ -1,0 +1,43 @@
+.tl-birds {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  pointer-events: none;
+}
+.tl-birds svg {
+  display: block;
+  overflow: visible;
+}
+.tl-bird-leg {
+  stroke: var(--text-2);
+  stroke-width: 0.7;
+}
+.tl-bird-hop {
+  animation: tl-bird-hop 6s ease-in-out infinite;
+}
+.tl-bird-wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: tl-bird-flap 0.9s ease-in-out infinite;
+}
+@keyframes tl-bird-hop {
+  0%,
+  92%,
+  100% {
+    transform: translateY(0);
+  }
+  95% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes tl-bird-flap {
+  50% {
+    transform: scaleY(-0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-bird-hop,
+  .tl-bird-wing {
+    animation: none;
+  }
+}
