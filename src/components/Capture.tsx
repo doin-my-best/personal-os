@@ -25,14 +25,23 @@ function nextHour() {
  * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (a bullet under a section of today's note).
  * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
  */
-export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; setKind: (k: CaptureKind) => void; onDone: () => void }>(
-  function CaptureForm({ kind, setKind, onDone }, ref) {
+/** An area to start the form in, from the + rings or New menu; `seed` changes each time it's handed over. */
+export type CapturePreset = { area: string | null; seed: number };
+
+export const CaptureForm = forwardRef<
+  HTMLInputElement,
+  { kind: CaptureKind; setKind: (k: CaptureKind) => void; onDone: () => void; preset?: CapturePreset }
+>(
+  function CaptureForm({ kind, setKind, onDone, preset }, ref) {
     const act = useAct();
     const ui = useUI();
     const nav = useNavigate();
     const [text, setText] = useState('');
-    const [area, setArea] = useState<Area | null>(null);
+    const [area, setArea] = useState<Area | null>(preset?.area ?? null);
     const areas = useAreas();
+    useEffect(() => {
+      if (preset) setArea(preset.area);
+    }, [preset]);
     const [when, setWhen] = useState<string | null>(null);
     const [date, setDate] = useState(today());
     const [{ start, end }, setTimes] = useState(nextHour);
@@ -182,8 +191,11 @@ export const CaptureForm = forwardRef<HTMLInputElement, { kind: CaptureKind; set
 );
 
 /** Bottom sheet for the + button on iPhone. Stays mounted so the keyboard opens on the same tap. */
-export const CaptureSheet = forwardRef<HTMLInputElement, { open: boolean; kind: CaptureKind; setKind: (k: CaptureKind) => void; onClose: () => void }>(
-  function CaptureSheet({ open, kind, setKind, onClose }, ref) {
+export const CaptureSheet = forwardRef<
+  HTMLInputElement,
+  { open: boolean; kind: CaptureKind; setKind: (k: CaptureKind) => void; onClose: () => void; preset?: CapturePreset }
+>(
+  function CaptureSheet({ open, kind, setKind, onClose, preset }, ref) {
     const [lift, setLift] = useState(0);
     useDismiss(open, onClose);
     useEffect(() => {
@@ -206,6 +218,7 @@ export const CaptureSheet = forwardRef<HTMLInputElement, { open: boolean; kind: 
             ref={ref}
             kind={kind}
             setKind={setKind}
+            preset={preset}
             onDone={() => {
               onClose();
               (document.activeElement as HTMLElement | null)?.blur();
@@ -218,14 +231,24 @@ export const CaptureSheet = forwardRef<HTMLInputElement, { open: boolean; kind: 
 );
 
 /** Centered panel for desktop (N or the New button). */
-export function CaptureModal({ kind, setKind, onClose }: { kind: CaptureKind; setKind: (k: CaptureKind) => void; onClose: () => void }) {
+export function CaptureModal({
+  kind,
+  setKind,
+  onClose,
+  preset,
+}: {
+  kind: CaptureKind;
+  setKind: (k: CaptureKind) => void;
+  onClose: () => void;
+  preset?: CapturePreset;
+}) {
   const input = useRef<HTMLInputElement>(null);
   useDismiss(true, onClose);
   useEffect(() => input.current?.focus(), [kind]);
   return (
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="palette" role="dialog" aria-label="Add" style={{ padding: 16 }}>
-        <CaptureForm ref={input} kind={kind} setKind={setKind} onDone={onClose} />
+        <CaptureForm ref={input} kind={kind} setKind={setKind} onDone={onClose} preset={preset} />
       </div>
     </div>
   );
