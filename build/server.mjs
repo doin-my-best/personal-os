@@ -62000,11 +62000,11 @@ auth.post("/register/verify", async (c) => {
   if (!raw2) return c.json({ error: "That took too long. Try again." }, 400);
   const viaSetup = raw2.startsWith("setup:");
   const expectedChallenge = raw2.replace(/^setup:/, "");
-  if (!viaSetup && !await isAuthed(c)) return c.json({ error: "Sign in first." }, 401);
+  if (!viaSetup && !await isAuthed(c)) return c.json({ error: "Sign in first, then try that again." }, 401);
   const { origin, rpID } = rp(c);
   try {
     const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
-    if (!v.verified) return c.json({ error: "Passkey could not be verified." }, 400);
+    if (!v.verified) return c.json({ error: "That passkey didn\u2019t check out. Try again." }, 400);
     const cred = v.registrationInfo.credential;
     await db.insert(credentials).values({
       id: cred.id,
@@ -62044,7 +62044,7 @@ auth.post("/login/verify", async (c) => {
         transports: cred.transports ? cred.transports.split(",") : void 0
       }
     });
-    if (!v.verified) return c.json({ error: "Sign-in failed." }, 400);
+    if (!v.verified) return c.json({ error: "Sign-in didn\u2019t go through. Try again." }, 400);
     await db.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
     await startSession(c);
     return c.json({ ok: true });
@@ -62475,9 +62475,9 @@ items.post("/catchup/:id{[0-9a-fA-F-]{36}}", async (c) => {
     external_exports.object({ to: external_exports.literal("later"), date: external_exports.union([dateStr, external_exports.literal("someday")]) })
   ]).parse(await c.req.json());
   const [was] = await db.select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, c.req.param("id")));
-  if (!was) throw new HTTPException(404, { message: "Not found" });
+  if (!was) throw new HTTPException(404, { message: "We couldn\u2019t find that. It may have been deleted." });
   const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "someday", dueDate: null } : { status: "open", dueDate: body.date };
-  if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or later" });
+  if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or a day after" });
   await db.update(tasks).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, was.id));
   return c.json({ was });
 });
@@ -62561,7 +62561,7 @@ items.get("/tasks", async (c) => {
 items.get("/tasks/:id", async (c) => {
   const id = c.req.param("id");
   const [row] = await selectTasks().where(eq(tasks.id, id));
-  if (!row) return c.json({ error: "Not found" }, 404);
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, "dropped")))).sort(
     (a, b) => Number(a.status === "done") - Number(b.status === "done") || byManual(a, b)
   );
@@ -62581,7 +62581,7 @@ items.patch("/tasks/:id", async (c) => {
   const today = clientDate(c.req.query("date"));
   const input2 = TaskInput.partial().parse(await c.req.json());
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
-  if (!cur) return c.json({ error: "Not found" }, 404);
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
   if (input2.area) await requireArea(input2.area);
   if (input2.parentId) {
@@ -62864,18 +62864,11 @@ ${fixLinks(n.body)}
   }
   for (const p of allPeople) {
     const meetings = allNotes.filter((n) => n.kind === "meeting" && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
-    const gl = allLists.find((l) => l.section === "gifts" && l.personId === p.id);
-    const gifts = gl ? allItems.filter((i) => i.listId === gl.id) : [];
-    let md = `${frontmatter({ kind: p.kind, title: p.title, company: p.company, birthday: p.birthday })}
+    let md = `${frontmatter({ title: p.title, company: p.company, birthday: p.birthday })}
 # ${p.name}
 
 `;
     if (p.body.trim()) md += `${fixLinks(p.body.trim())}
-
-`;
-    if (gifts.length) md += `## Gift ideas
-
-${gifts.map((g) => `- [${g.done ? "x" : " "}] ${g.title}`).join("\n")}
 
 `;
     if (meetings.length) md += `## Meetings
@@ -63082,7 +63075,7 @@ notesApi.post("/notes", async (c) => {
 notesApi.get("/notes/:id", async (c) => {
   const id = c.req.param("id");
   const [n] = await db.select().from(notes).where(eq(notes.id, id));
-  if (!n) return c.json({ error: "Not found" }, 404);
+  if (!n) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const attendees = await db.select({ id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(eq(meetingPeople.noteId, id));
   const [task] = n.taskId ? await db.select({ id: tasks.id, number: tasks.number, title: tasks.title }).from(tasks).where(eq(tasks.id, n.taskId)) : [];
   const backlinks = await db.execute(
@@ -63095,7 +63088,7 @@ notesApi.patch("/notes/:id", async (c) => {
   const { personIds, ...input2 } = NoteInput.partial().parse(await c.req.json());
   if (input2.area) await requireArea(input2.area);
   const [row] = await db.update(notes).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, id)).returning();
-  if (!row) return c.json({ error: "Not found" }, 404);
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   if (input2.title !== void 0) await relabelMentions(db, "note", id, row.title || row.date || "Note");
   await setPeople(id, personIds);
   if (input2.body !== void 0) await saveLinks(db, id, row.body);
@@ -63150,63 +63143,38 @@ var PersonInput = external_exports.object({
   title: optionalText.optional(),
   company: optionalText.optional()
 });
-notesApi.get("/people", async (c) => {
-  const kind = c.req.query("kind");
-  const rows = await db.select().from(people).where(kind ? eq(people.kind, kind) : void 0).orderBy(asc(people.name));
-  return c.json(rows);
-});
+notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.name))));
 notesApi.post("/people", async (c) => {
   const input2 = PersonInput.parse(await c.req.json());
   const [row] = await db.insert(people).values(input2).returning();
   return c.json(row, 201);
 });
-async function giftList(personId, create = false) {
-  const [l] = await db.select().from(lists).where(and(eq(lists.section, "gifts"), eq(lists.personId, personId)));
-  if (l || !create) return l ?? null;
-  const [p] = await db.select().from(people).where(eq(people.id, personId));
-  const [row] = await db.insert(lists).values({ name: `Gifts for ${p?.name ?? "someone"}`, section: "gifts", personId }).returning();
-  return row;
-}
 notesApi.get("/people/:id", async (c) => {
   const id = c.req.param("id");
   const [p] = await db.select().from(people).where(eq(people.id, id));
-  if (!p) return c.json({ error: "Not found" }, 404);
+  if (!p) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const meetings = await db.select({ id: notes.id, title: notes.title, date: notes.date, startTime: notes.startTime }).from(meetingPeople).innerJoin(notes, eq(meetingPeople.noteId, notes.id)).where(eq(meetingPeople.personId, id)).orderBy(desc(notes.date));
   const backlinks = await db.execute(
     sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
   );
-  const gl = await giftList(id);
-  const gifts = gl ? await db.select().from(listItems).where(eq(listItems.listId, gl.id)).orderBy(asc(listItems.done), desc(listItems.createdAt)) : [];
+  const seen = await db.select({ id: events.id, title: events.title, date: events.date, startTime: events.startTime }).from(eventPeople).innerJoin(events, eq(eventPeople.eventId, events.id)).where(eq(eventPeople.personId, id)).orderBy(desc(events.date)).limit(50);
   return c.json({
     person: p,
+    events: seen,
     meetings,
-    backlinks: backlinks.rows,
-    gifts: { listId: gl?.id ?? null, items: gifts }
+    backlinks: backlinks.rows
   });
 });
 notesApi.patch("/people/:id", async (c) => {
   const input2 = PersonInput.partial().parse(await c.req.json());
   const [row] = await db.update(people).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
-  if (!row) return c.json({ error: "Not found" }, 404);
-  if (input2.name) {
-    await db.update(lists).set({ name: `Gifts for ${row.name}` }).where(eq(lists.personId, row.id));
-    await relabelMentions(db, "person", row.id, row.name);
-  }
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  if (input2.name) await relabelMentions(db, "person", row.id, row.name);
   return c.json(row);
 });
 notesApi.delete("/people/:id", async (c) => {
   await db.delete(people).where(eq(people.id, c.req.param("id")));
   return c.json({ ok: true });
-});
-notesApi.post("/people/:id/gifts", async (c) => {
-  const { title } = external_exports.object({ title: external_exports.string().trim().min(1).max(300) }).parse(await c.req.json());
-  const gl = await giftList(c.req.param("id"), true);
-  const [row] = await db.insert(listItems).values({ listId: gl.id, title }).returning();
-  return c.json(row, 201);
-});
-notesApi.get("/gifts", async (c) => {
-  const rows = await db.select({ id: listItems.id, title: listItems.title, done: listItems.done, personId: lists.personId, listId: lists.id }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(eq(lists.section, "gifts"), eq(listItems.done, false)));
-  return c.json(rows);
 });
 
 // server/api/misc.ts
@@ -63288,7 +63256,7 @@ misc.get("/search", requireAuth, async (c) => {
     db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
     db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
     db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2))).limit(6),
-    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), eq(listItems.done, false))).limit(6)
+    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), eq(listItems.done, false), inArray(lists.section, ["hobbies", "home"]))).limit(6)
   ]);
   return c.json([
     ...t.map((x) => ({
@@ -63298,7 +63266,7 @@ misc.get("/search", requireAuth, async (c) => {
       sub: x.status === "done" ? "done" : x.parentId ? "sub-task" : x.area ?? "inbox"
     })),
     ...n.map((x) => ({ type: "note", id: x.id, title: x.title || x.date || "Untitled", sub: x.kind })),
-    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || x.kind })),
+    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "Person" })),
     ...li.map((x) => ({ type: "listItem", id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section }))
   ]);
 });
@@ -70966,7 +70934,7 @@ calendarApi.patch("/calendars/:id", async (c) => {
   const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60).optional(), color: color.optional() }).parse(await c.req.json());
   const list = await getCalendars();
   const i = list.findIndex((x) => x.id === c.req.param("id"));
-  if (i < 0) return c.json({ error: "Not found" }, 404);
+  if (i < 0) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   list[i] = { ...list[i], ...body };
   await saveCalendars(list);
   return c.json({ ok: true });
@@ -70982,7 +70950,7 @@ var MAX_RANGE = 62;
 calendarApi.get("/events", async (c) => {
   const from = c.req.query("from") ? clientDate(c.req.query("from")) : clientDate(c.req.query("date"));
   let to = c.req.query("to") ? clientDate(c.req.query("to")) : from;
-  if (to < from) return c.json({ error: "The range ends before it starts" }, 400);
+  if (to < from) return c.json({ error: "That range ends before it starts. Check the dates." }, 400);
   if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
   const days2 = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days2.push(d);
@@ -71012,7 +70980,7 @@ calendarApi.get("/events", async (c) => {
 calendarApi.post("/events/note", async (c) => {
   const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
   const date6 = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ }).format(new Date(body.start));
-  if (!isDate(date6)) return c.json({ error: "Bad date" }, 400);
+  if (!isDate(date6)) return c.json({ error: "That date doesn\u2019t look right. Use one like 2026-12-05." }, 400);
   const startTime = body.allDay ? null : clockIn(new Date(body.start));
   const endTime = body.allDay ? null : clockIn(new Date(body.end));
   const same2 = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, date6), eq(notes.title, body.title)));
@@ -71077,12 +71045,12 @@ eventsApi.post("/events", async (c) => {
 });
 eventsApi.get("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
   const out = await eventOut(c.req.param("id"));
-  return out ? c.json(out) : c.json({ error: "Not found" }, 404);
+  return out ? c.json(out) : c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
 });
 eventsApi.patch("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
   const id = c.req.param("id");
   const [cur] = await db.select().from(events).where(eq(events.id, id)).limit(1);
-  if (!cur) return c.json({ error: "Not found" }, 404);
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const { personIds, ...input2 } = tidy(EventInput.partial().parse(await c.req.json()), cur);
   if (input2.area) await requireArea(input2.area);
   const [row] = await db.update(events).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(events.id, id)).returning();
@@ -71117,7 +71085,7 @@ areasApi.get("/areas", async (c) => {
 areasApi.post("/areas", async (c) => {
   const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
   const list = await listAreas();
-  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now` }, 400);
+  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now. Remove one to make room.` }, 400);
   if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   const id = slugFor(body.name, new Set(list.map((a) => a.id)));
   const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
@@ -71141,7 +71109,7 @@ areasApi.put("/areas/order", async (c) => {
 areasApi.delete("/areas/:id", async (c) => {
   const cur = await requireArea(c.req.param("id"));
   const moveTo = c.req.query("moveTo") || null;
-  if (moveTo === cur.id) return c.json({ error: "Pick a different area to move things to" }, 400);
+  if (moveTo === cur.id) return c.json({ error: "Pick a different area to move things into" }, 400);
   if (moveTo) await requireArea(moveTo);
   await db.update(tasks).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.area, cur.id));
   await db.update(notes).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.area, cur.id));
@@ -71333,7 +71301,7 @@ app.route("/api", eventsApi);
 app.route("/api", areasApi);
 app.route("/api", daysApi);
 app.route("/api", recapApi);
-app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
+app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
   app.use("/*", serveStatic({ root: "./dist", rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, "") }));
