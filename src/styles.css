@@ -91,7 +91,8 @@ body {
   max-width: 100%;
 }
 body {
-  overscroll-behavior-y: none;
+  /* No rubber-banding, and no trackpad or Android swipes between pages. */
+  overscroll-behavior: none;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -2242,9 +2243,6 @@ button.chip.num {
   }
 }
 /* A line being swiped: a hint of the accent once it will indent or outdent. */
-.outline-editor .cm-line.swipe-ready {
-  color: var(--accent-ink);
-}
 @media (prefers-reduced-motion: reduce) {
   .outline-editor .cm-ol-pill {
     animation: none;

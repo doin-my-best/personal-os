@@ -46,6 +46,23 @@ import './features/events.css';
   document.addEventListener('touchmove', (e) => e.touches.length > 1 && e.preventDefault(), { passive: false });
 }
 
+// In a Safari tab, a swipe that starts at the screen's very edge goes back or forward a page. A touch that
+// begins in the outer few pixels is claimed here so that doesn't happen mid-task. (The home-screen app has no
+// such gesture, so this only matters in the browser.)
+{
+  const EDGE = 14;
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone;
+  if (!standalone)
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        const x = e.touches[0]?.clientX ?? EDGE;
+        if (e.touches.length === 1 && (x < EDGE || x > window.innerWidth - EDGE)) e.preventDefault();
+      },
+      { passive: false },
+    );
+}
+
 // The top shield on phones only shows its soft edge once the page has scrolled.
 {
   const mark = () => document.documentElement.classList.toggle('scrolled', window.scrollY > 4);

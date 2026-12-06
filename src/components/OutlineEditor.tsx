@@ -705,12 +705,12 @@ const TOOLS: Tool[] = [
   { label: 'Link to a task, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
 ];
 
-/* ---------- On touch: a line pill and swipe to indent ---------- */
+/* ---------- On touch: a line pill ---------- */
 
 /*
  * On a phone the outline controls live inside the note itself, so they scroll with the text and never
  * depend on where the keyboard (or iOS's own input bar) happens to be. A small pill of buttons sits
- * right under the line you're on, and a sideways swipe on a line indents or outdents it.
+ * right under the line you're on.
  */
 
 const setFocus = StateEffect.define<boolean>();
@@ -722,13 +722,6 @@ const hasFocusField = StateField.define<boolean>({
   },
 });
 
-const buzz = () => {
-  try {
-    navigator.vibrate?.(8);
-  } catch {
-    /* not supported */
-  }
-};
 
 class PillWidget extends WidgetType {
   constructor(
@@ -796,102 +789,8 @@ const pillField = StateField.define<DecorationSet>({
   provide: (f) => EditorView.decorations.from(f),
 });
 
-/** How far a line slides before a swipe counts, and how far it can be dragged. */
-const SWIPE = 40;
-const SWIPE_MAX = 64;
-
-/** Swipe a line right to indent it (with its children), left to outdent. Vertical scrolling is left alone. */
-const swipeIndent = ViewPlugin.fromClass(
-  class {
-    start: { x: number; y: number; line: number } | null = null;
-    claimed = false;
-    passed = false;
-    dx = 0;
-    el: HTMLElement | null = null;
-    constructor(readonly view: EditorView) {
-      const c = view.contentDOM;
-      c.addEventListener('touchstart', this.down, { passive: true });
-      c.addEventListener('touchmove', this.move, { passive: false });
-      c.addEventListener('touchend', this.up);
-      c.addEventListener('touchcancel', this.cancel);
-    }
-    down = (e: TouchEvent) => {
-      this.reset();
-      if (e.touches.length !== 1 || (e.target as HTMLElement).closest('.cm-ol-pill')) return;
-      const t = e.touches[0];
-      const pos = this.view.posAtCoords({ x: t.clientX, y: t.clientY });
-      if (pos == null) return;
-      this.start = { x: t.clientX, y: t.clientY, line: this.view.state.doc.lineAt(pos).number };
-    };
-    move = (e: TouchEvent) => {
-      if (!this.start || e.touches.length !== 1) return;
-      const t = e.touches[0];
-      const dx = t.clientX - this.start.x;
-      const dy = t.clientY - this.start.y;
-      if (!this.claimed) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        if (Math.abs(dx) <= Math.abs(dy) * 1.5) {
-          this.start = null;
-          return;
-        }
-        this.claimed = true;
-        const line = this.view.state.doc.line(this.start.line);
-        const dom = this.view.domAtPos(line.from).node;
-        this.el = (dom instanceof HTMLElement ? dom : dom.parentElement)?.closest('.cm-line') ?? null;
-      }
-      e.preventDefault();
-      this.dx = Math.max(-SWIPE_MAX, Math.min(SWIPE_MAX, dx));
-      const past = Math.abs(this.dx) >= SWIPE;
-      if (past !== this.passed) {
-        this.passed = past;
-        if (past) buzz();
-      }
-      if (this.el) {
-        this.el.style.transition = 'none';
-        this.el.style.transform = `translateX(${this.dx}px)`;
-        this.el.classList.toggle('swipe-ready', past);
-      }
-    };
-    up = () => {
-      const { start, claimed, dx } = this;
-      this.cancel();
-      if (!start || !claimed || Math.abs(dx) < SWIPE) return;
-      const view = this.view;
-      const line = view.state.doc.line(start.line);
-      const head = view.state.selection.main.head;
-      // Act on the swiped line: put the caret there unless it already is.
-      if (head < line.from || head > line.to) view.dispatch({ selection: { anchor: line.to } });
-      (dx > 0 ? indent : outdent)(view);
-    };
-    cancel = () => {
-      if (this.el) {
-        const el = this.el;
-        el.style.transition = 'transform 0.18s ease';
-        el.style.transform = '';
-        el.classList.remove('swipe-ready');
-        window.setTimeout(() => (el.style.transition = ''), 200);
-      }
-      this.reset();
-    };
-    reset() {
-      this.start = null;
-      this.claimed = false;
-      this.passed = false;
-      this.dx = 0;
-      this.el = null;
-    }
-    destroy() {
-      const c = this.view.contentDOM;
-      c.removeEventListener('touchstart', this.down);
-      c.removeEventListener('touchmove', this.move);
-      c.removeEventListener('touchend', this.up);
-      c.removeEventListener('touchcancel', this.cancel);
-    }
-  },
-);
-
 /** Everything the touch editing needs, for phones and tablets. */
-const touchEditing = [hasFocusField, pillField, EditorView.focusChangeEffect.of((_, focusing) => setFocus.of(focusing)), swipeIndent];
+const touchEditing = [hasFocusField, pillField, EditorView.focusChangeEffect.of((_, focusing) => setFocus.of(focusing))];
 
 const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
