@@ -4,11 +4,9 @@ import {
   type Status,
   type TaskDetailData,
   type TaskItem,
-  type TaskRef,
   addDays,
   friendlyDate,
   nextWeekday,
-  taskLabel,
   today,
   useAct,
   useRemove,
@@ -19,6 +17,7 @@ import { useDismiss, useUI } from '../ui';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
+import { ParentPicker } from './ParentPicker';
 import { NoteEditor } from './OutlineEditor';
 
 export const REPEATS: [string, string][] = [
@@ -70,7 +69,6 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const ui = useUI();
   const nav = useNavigate();
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
-  const top = useApi<TaskRef[]>('/api/tasks', ['task-picker']);
   const [local, setLocal] = useState<Partial<TaskItem>>({});
   const base = data?.task ?? (initial?.title !== undefined ? initial : undefined);
   const t = base ? ({ ...base, ...local } as TaskItem) : null;
@@ -142,23 +140,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
 
       {(canNest || isSub) && (
         <div className="field">
-          <label htmlFor={`parent-${t.id}`}>Part of</label>
-          <select
-            id={`parent-${t.id}`}
-            className="select"
-            value={t.parentId ?? ''}
-            onChange={(e) => save({ parentId: e.target.value || null })}
-          >
-            <option value="">Nothing (stands on its own)</option>
-            {(top.data ?? [])
-              .filter((x) => x.id !== t.id)
-              .map((x) => (
-                <option key={x.id} value={x.id}>
-                  {taskLabel(x)}
-                  {x.area ? ` (${areas.name(x.area)})` : ''}
-                </option>
-              ))}
-          </select>
+          <span className="label">Part of</span>
+          <ParentPicker taskId={t.id} area={t.area} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
         </div>
       )}
 

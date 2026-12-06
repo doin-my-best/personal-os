@@ -77,7 +77,14 @@ function SimpleList({ list }: { list: ListT }) {
         }}
       >
         <Icon name="plus" size={18} />
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Add to ${list.name}`} aria-label={`Add to ${list.name}`} />
+        <input
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          onBlur={(e) => v.trim() && e.currentTarget.form?.requestSubmit()}
+          onKeyDown={(e) => e.key === 'Escape' && setV('')}
+          placeholder={`Add to ${list.name}`}
+          aria-label={`Add to ${list.name}`}
+        />
       </form>
       {!items.length && <p className="empty">Nothing here yet. Add the first one below.</p>}
       <ul className="rows">
@@ -231,7 +238,14 @@ export function ListCard({ list, hideTitle }: { list: ListT; hideTitle?: boolean
         }}
       >
         <Icon name="plus" size={18} />
-        <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Add to ${list.name}`} aria-label={`Add to ${list.name}`} />
+        <input
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          onBlur={(e) => v.trim() && e.currentTarget.form?.requestSubmit()}
+          onKeyDown={(e) => e.key === 'Escape' && setV('')}
+          placeholder={`Add to ${list.name}`}
+          aria-label={`Add to ${list.name}`}
+        />
       </form>
     </section>
   );

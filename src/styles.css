@@ -1009,6 +1009,11 @@ button.chip.num {
 .add-areas.nudge .area-chips {
   animation: area-nudge 0.3s ease;
 }
+.add-hint {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--accent);
+}
 @keyframes area-nudge {
   25% { transform: translateX(-4px); }
   75% { transform: translateX(4px); }
@@ -3095,4 +3100,79 @@ button.add-row {
 .more-card .area-name {
   font-size: 15px;
   font-weight: 500;
+}
+
+/* ---------- Done, grouped by week ---------- */
+
+.done-sub {
+  margin: 14px 0 4px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.done-group:first-child .done-sub {
+  margin-top: 6px;
+}
+.done-more {
+  margin-top: 10px;
+}
+
+/* ---------- "Part of" picker in the task drawer ---------- */
+
+.parent-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.parent-current span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.parent-picker .input {
+  width: 100%;
+}
+.parent-list {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px;
+  max-height: calc(8 * 40px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overscroll-behavior: contain;
+}
+.parent-list button {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.parent-list button:hover,
+.parent-list button:focus-visible {
+  background: var(--hover, rgba(0, 0, 0, 0.04));
+  outline: none;
+}
+.parent-list button.on {
+  color: var(--accent);
+  font-weight: 500;
+}
+.parent-empty {
+  padding: 8px 10px;
+  color: var(--text-3);
+  font-size: 13px;
 }

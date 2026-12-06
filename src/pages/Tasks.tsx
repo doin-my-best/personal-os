@@ -1,6 +1,6 @@
 import { type CSSProperties, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
-import { type Item, type TaskItem, friendlyDate, today, useApi } from '../api';
+import { type Item, type TaskItem, addDays, api, friendlyDate, today, useApi } from '../api';
 import { TaskDetail } from '../components/ItemDrawer';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -11,7 +11,7 @@ import { ListCard, type ListT } from './Hobbies';
 
 /* ---------- Tasks: a card per area, Groceries, and what's coming up ---------- */
 
-type TasksData = { tasks: TaskItem[]; done: TaskItem[] };
+type TasksData = { tasks: TaskItem[]; done: TaskItem[]; doneTotal?: number };
 
 export function TasksPage() {
   const [params] = useSearchParams();
@@ -86,7 +86,6 @@ export function AreaTasksPage() {
   const none = area === 'none';
   const known = none || !!a;
   const { data } = useApi<TasksData>(known ? `/api/actions?area=${encodeURIComponent(area)}` : null, ['actions', area]);
-  const [showDone, setShowDone] = useState(false);
 
   const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
   const waiting = (data?.tasks ?? []).filter((t) => t.status === 'waiting');
@@ -135,18 +134,91 @@ export function AreaTasksPage() {
               <ItemList items={someday} showArea={false} />
             </section>
           )}
-          {!!data?.done.length && (
-            <section className="section">
-              <button className="h2" onClick={() => setShowDone((x) => !x)} aria-expanded={showDone}>
-                Done <span className="count">{data.done.length}</span>
-                <Icon name="chevron" size={14} className={showDone ? 'rot' : ''} />
-              </button>
-              {showDone && <ItemList items={data.done} showArea={false} />}
-            </section>
-          )}
+          {!!data?.done.length && <DoneSection key={area} area={area} first={data.done} total={data.doneTotal ?? data.done.length} />}
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- Done, a page at a time ---------- */
+
+const PAGE = 20;
+
+/** Monday of the week a date falls in, as YYYY-MM-DD. */
+function mondayOf(d: string) {
+  const day = new Date(`${d}T12:00`).getDay();
+  return addDays(d, -((day + 6) % 7));
+}
+
+const localDay = (iso: string) => {
+  const t = new Date(iso);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * An area's finished tasks, folded away by default. Opens to the 10 most recent, grouped by week,
+ * with "Show more" bringing in older ones 20 at a time, so the list never has to load everything.
+ */
+function DoneSection({ area, first, total }: { area: string; first: TaskItem[]; total: number }) {
+  const [open, setOpen] = useState(false);
+  const [more, setMore] = useState<TaskItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [end, setEnd] = useState(false);
+  // Fresh data from the server (say, after finishing something) wins over pages loaded before it.
+  const seen = new Set(first.map((t) => t.id));
+  const items = [...first, ...more.filter((t) => !seen.has(t.id))];
+  const left = Math.max(0, total - items.length);
+
+  const loadMore = async () => {
+    const last = items[items.length - 1];
+    if (!last) return;
+    setLoading(true);
+    try {
+      const page = await api<TaskItem[]>(`/api/actions/${encodeURIComponent(area)}/done?before=${last.id}&limit=${PAGE}`);
+      setMore((m) => [...m, ...page]);
+      if (page.length < PAGE) setEnd(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const thisWeek = mondayOf(today());
+  const lastWeek = addDays(thisWeek, -7);
+  const groups: { label: string; items: TaskItem[] }[] = [
+    { label: 'This week', items: [] },
+    { label: 'Last week', items: [] },
+    { label: 'Earlier', items: [] },
+  ];
+  for (const t of items) {
+    const d = t.completedAt ? localDay(t.completedAt) : '';
+    groups[d >= thisWeek ? 0 : d >= lastWeek ? 1 : 2].items.push(t);
+  }
+
+  return (
+    <section className="section done-section">
+      <button className="h2" onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+        Done <span className="count">{total}</span>
+        <Icon name="chevron" size={14} className={open ? 'rot' : ''} />
+      </button>
+      {open && (
+        <>
+          {groups
+            .filter((g) => g.items.length)
+            .map((g) => (
+              <div key={g.label} className="done-group">
+                <h3 className="done-sub">{g.label}</h3>
+                <ItemList items={g.items} showArea={false} />
+              </div>
+            ))}
+          {left > 0 && !end && (
+            <button className="btn ghost sm done-more" onClick={loadMore} disabled={loading}>
+              {loading ? 'Loading…' : `Show more (${left} older)`}
+            </button>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
