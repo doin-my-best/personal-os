@@ -239,3 +239,11 @@ export const settings = pgTable('settings', {
   key: text('key').primaryKey(),
   value: jsonb('value').notNull(),
 });
+
+/** A day closed with "That'll do": when, how many actions got done, and an optional line on what went well. */
+export const days = pgTable('days', {
+  date: date('date', { mode: 'string' }).primaryKey(),
+  closedAt: timestamp('closed_at', { withTimezone: true }).notNull().defaultNow(),
+  wentWell: text('went_well').notNull().default(''),
+  doneCount: integer('done_count').notNull().default(0),
+});

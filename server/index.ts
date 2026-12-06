@@ -17,6 +17,7 @@ import { eventsApi } from './api/events.js';
 import { markDirty, startVaultSchedule } from './export/vault.js';
 import { adoptOldAreaIcons } from './lib/areas.js';
 import { areasApi } from './api/areas.js';
+import { daysApi } from './api/days.js';
 import { getSetting, setSetting } from './lib/settings.js';
 
 async function seed() {
@@ -70,6 +71,7 @@ app.route('/api', notesApi);
 app.route('/api', calendarApi);
 app.route('/api', eventsApi);
 app.route('/api', areasApi);
+app.route('/api', daysApi);
 app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
