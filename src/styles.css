@@ -1533,6 +1533,23 @@ button.chip.num {
 .area-card:hover {
   border-color: var(--line-2);
 }
+.no-area-link {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 0;
+}
+.no-area-link:hover {
+  color: var(--text);
+}
+.area-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.area-actions[style*='--area'] .area-title,
+.area-actions[style*='--area'] .h2 {
+  color: var(--area-fg);
+}
 
 .list-card {
   display: flex;

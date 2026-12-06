@@ -164,10 +164,6 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
     <section className="section">
       <h2 className="h2" style={{ marginBottom: 14 }}>
         Schedule
-        <span className="grow" />
-        <button className="btn ghost sm" onClick={() => nav(`/e/new?date=${date}`)}>
-          <Icon name="plus" size={14} /> Event
-        </button>
       </h2>
       <Problems data={data} />
       {allDay.length > 0 && (

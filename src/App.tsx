@@ -13,7 +13,7 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { ActionsPage, ListPage, TaskPage } from './pages/Tasks';
+import { ActionsPage, AreaActionsPage, ListPage, TaskPage } from './pages/Tasks';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
@@ -169,11 +169,12 @@ function Shell() {
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/actions" element={<ActionsPage />} />
+            <Route path="/actions/:area" element={<AreaActionsPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />
             <Route path="/tasks" element={<Navigate to="/actions" replace />} />
             <Route path="/tasks/:area" element={<OldAreaLink />} />
-            <Route path="/inbox" element={<Navigate to="/actions?area=none" replace />} />
+            <Route path="/inbox" element={<Navigate to="/actions/none" replace />} />
             <Route path="/review" element={<Navigate to="/catch-up" replace />} />
             <Route path="/numbers" element={<Navigate to="/actions" replace />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
@@ -216,7 +217,7 @@ function Shell() {
 
 function OldAreaLink() {
   const { area } = useParams();
-  return <Navigate to={`/actions?area=${encodeURIComponent(area!)}`} replace />;
+  return <Navigate to={`/actions/${encodeURIComponent(area!)}`} replace />;
 }
 
 function OldProjectLink() {
