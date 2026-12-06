@@ -21,6 +21,7 @@ import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 import { BreatherPage } from './features/play/Breather';
 import { RecapPage, useRecapSettings } from './features/recap';
+import { HabitsPage } from './features/habits/HabitsPage';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -207,6 +208,7 @@ function Shell() {
             <Route path="/more" element={<MorePage />} />
             <Route path="/recap" element={<RecapPage />} />
             <Route path="/breather" element={<BreatherPage />} />
+            <Route path="/habits" element={<HabitsPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>

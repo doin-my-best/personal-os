@@ -7,7 +7,7 @@ import { events, habitLogs, habits, listItems, lists, notes, people, tasks } fro
 import { parseCapture } from '../lib/capture.js';
 import { listAreas, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
-import { habitViews } from '../lib/habits.js';
+import { MAX_HISTORY, habitViews } from '../lib/habits.js';
 import { clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
@@ -92,7 +92,11 @@ const HabitInput = z.object({
 });
 
 /** Every habit, hidden ones too, with today's value and streaks (current and best). */
-misc.get('/habits', requireAuth, async (c) => c.json(await habitViews(clientDate(c.req.query('date')), { includeArchived: true })));
+misc.get('/habits', requireAuth, async (c) => {
+  // ?history=112 adds that many days of values per habit, for the Habits page's grids.
+  const history = Math.min(MAX_HISTORY, Math.max(0, Number(c.req.query('history')) || 0));
+  return c.json(await habitViews(clientDate(c.req.query('date')), { includeArchived: true, history }));
+});
 
 /** Save a new order: ids in the order they should appear. */
 misc.post('/habits/reorder', requireAuth, async (c) => {
