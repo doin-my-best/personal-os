@@ -61809,6 +61809,10 @@ var habits = pgTable("habits", {
   name: text("name").notNull(),
   kind: text("kind").notNull().default("check"),
   target: integer("target").notNull().default(1),
+  unit: text("unit").notNull().default(""),
+  days: integer("days").notNull().default(127),
+  area: text("area").references(() => areas.id, { onDelete: "set null" }),
+  note: text("note").notNull().default(""),
   sort: integer("sort").notNull().default(0),
   archived: boolean("archived").notNull().default(false)
 });
@@ -62371,6 +62375,55 @@ function insertUnderHeading(body, heading, text2) {
 `;
 }
 
+// server/lib/habits.ts
+var EVERY_DAY = 127;
+var weekday2 = (date6) => (/* @__PURE__ */ new Date(`${date6}T12:00:00Z`)).getUTCDay();
+var scheduledOn = (days2, date6) => ((days2 || EVERY_DAY) & 1 << weekday2(date6)) !== 0;
+var shift = (date6, n) => {
+  const d = /* @__PURE__ */ new Date(`${date6}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+function streakOf(met, days2, today, from) {
+  let current = 0;
+  let d = today;
+  if (scheduledOn(days2, d) && !met.has(d)) d = shift(d, -1);
+  for (; d >= from; d = shift(d, -1)) {
+    if (!scheduledOn(days2, d)) continue;
+    if (!met.has(d)) break;
+    current++;
+  }
+  let best = 0;
+  let run = 0;
+  for (let x = from; x <= today; x = shift(x, 1)) {
+    if (!scheduledOn(days2, x)) continue;
+    if (met.has(x)) best = Math.max(best, ++run);
+    else if (x !== today) run = 0;
+  }
+  const atRisk = scheduledOn(days2, today) && !met.has(today) && current > 0;
+  return { current, best: Math.max(best, current), atRisk };
+}
+var HISTORY_DAYS = 400;
+async function habitViews(d, { includeArchived = false } = {}) {
+  const rows = await db.select().from(habits).where(includeArchived ? void 0 : eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
+  if (!rows.length) return [];
+  const from = shift(d, -HISTORY_DAYS);
+  const logs = await db.select().from(habitLogs).where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
+  const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
+  return rows.map((h) => {
+    const mine = logs.filter((l) => l.habitId === h.id);
+    const value = (date6) => mine.find((l) => l.date === date6)?.value ?? 0;
+    const met = new Set(mine.filter((l) => l.value >= h.target).map((l) => l.date));
+    return {
+      ...h,
+      today: value(d),
+      scheduledToday: scheduledOn(h.days, d),
+      week: week.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })),
+      streak: streakOf(met, h.days, d, from)
+    };
+  });
+}
+
 // server/api/items.ts
 var items = new Hono3();
 var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
@@ -62416,10 +62469,7 @@ items.get("/today", async (c) => {
   const meetings = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime));
   const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
   const [daily] = await db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, d)));
-  const habitRows = await db.select().from(habits).where(eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
-  const from = addDays(d, -6);
-  const logs = await db.select().from(habitLogs).where(sql`${habitLogs.date} between ${from}::date and ${d}::date`);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  const habitRows = (await habitViews(d)).filter((h) => h.scheduledToday);
   return c.json({
     date: d,
     items: due,
@@ -62437,11 +62487,7 @@ items.get("/today", async (c) => {
     // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
     events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
-    habits: habitRows.map((h) => ({
-      ...h,
-      today: logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0,
-      week: week.map((day3) => ({ date: day3, value: logs.find((l) => l.habitId === h.id && l.date === day3)?.value ?? 0 }))
-    })),
+    habits: habitRows,
     counts: await counts(d)
   });
 });
@@ -63255,17 +63301,31 @@ var HabitInput = external_exports.object({
   name: external_exports.string().trim().min(1).max(60),
   kind: external_exports.enum(["check", "count"]).optional(),
   target: external_exports.number().int().min(1).max(100).optional(),
+  unit: external_exports.string().trim().max(24).optional(),
+  // Weekday bits, Sunday = 1 ... Saturday = 64. At least one day.
+  days: external_exports.number().int().min(1).max(127).optional(),
+  area: external_exports.string().nullable().optional(),
+  note: external_exports.string().max(280).optional(),
   sort: external_exports.number().int().optional(),
   archived: external_exports.boolean().optional()
 });
-misc.get("/habits", requireAuth, async (c) => c.json(await db.select().from(habits).orderBy(asc(habits.sort), asc(habits.name))));
+misc.get("/habits", requireAuth, async (c) => c.json(await habitViews(clientDate(c.req.query("date")), { includeArchived: true })));
+misc.post("/habits/reorder", requireAuth, async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(habits).set({ sort: i }).where(eq(habits.id, id));
+  });
+  return c.json({ ok: true });
+});
 misc.post("/habits", requireAuth, async (c) => {
   const input2 = HabitInput.parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
   const [row] = await db.insert(habits).values(input2).returning();
   return c.json(row, 201);
 });
 misc.patch("/habits/:id", requireAuth, async (c) => {
   const input2 = HabitInput.partial().parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
   const [row] = await db.update(habits).set(input2).where(eq(habits.id, c.req.param("id"))).returning();
   return c.json(row);
 });
@@ -64778,7 +64838,7 @@ var Time = class _Time {
    */
   nthWeekDay(aDayOfWeek, aPos) {
     let daysInMonth = _Time.daysInMonth(this.month, this.year);
-    let weekday2;
+    let weekday3;
     let pos = aPos;
     let start = 0;
     let otherDay = this.clone();
@@ -64794,19 +64854,19 @@ var Time = class _Time {
         offset += 7;
       start += offset;
       start -= aDayOfWeek;
-      weekday2 = aDayOfWeek;
+      weekday3 = aDayOfWeek;
     } else {
       otherDay.day = daysInMonth;
       let endDow = otherDay.dayOfWeek();
       pos++;
-      weekday2 = endDow - aDayOfWeek;
-      if (weekday2 < 0) {
-        weekday2 += 7;
+      weekday3 = endDow - aDayOfWeek;
+      if (weekday3 < 0) {
+        weekday3 += 7;
       }
-      weekday2 = daysInMonth - weekday2;
+      weekday3 = daysInMonth - weekday3;
     }
-    weekday2 += pos * 7;
-    return start + weekday2;
+    weekday3 += pos * 7;
+    return start + weekday3;
   }
   /**
    * Checks if current time is the nth weekday, relative to the current
@@ -70984,6 +71044,44 @@ calendarApi.delete("/calendars/:id", async (c) => {
   await saveCalendars(list.filter((x) => x.id !== c.req.param("id")));
   return c.json({ ok: true });
 });
+async function birthdaysBetween(from, to) {
+  const rows = await db.select({ id: people.id, name: people.name, birthday: people.birthday }).from(people).where(isNotNull(people.birthday));
+  const out = [];
+  const years = /* @__PURE__ */ new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4))]);
+  for (const r of rows) {
+    const b = r.birthday;
+    const m = b.slice(-5, -3);
+    const d = b.slice(-2);
+    const born = b.startsWith("--") ? null : Number(b.slice(0, 4));
+    for (const y of years) {
+      const leap = new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29;
+      const day3 = m === "02" && d === "29" && !leap ? "28" : d;
+      const date6 = `${y}-${m}-${day3}`;
+      if (date6 < from || date6 > to) continue;
+      const age = born && y > born ? y - born : null;
+      const first = r.name.split(/\s+/)[0];
+      out.push({
+        id: `birthday:${r.id}:${date6}`,
+        source: "birthday",
+        personId: r.id,
+        age,
+        eventId: null,
+        calendarId: "birthdays",
+        calendar: "Birthdays",
+        color: "",
+        title: age ? `${first} turns ${age}` : `${first}\u2019s birthday`,
+        start: date6,
+        end: addDays(date6, 1),
+        allDay: true,
+        location: null,
+        area: null,
+        recurrence: null,
+        people: [{ id: r.id, name: r.name }]
+      });
+    }
+  }
+  return out;
+}
 var MAX_RANGE = 62;
 calendarApi.get("/events", async (c) => {
   const from = c.req.query("from") ? clientDate(c.req.query("from")) : clientDate(c.req.query("date"));
@@ -71013,7 +71111,8 @@ calendarApi.get("/events", async (c) => {
     })
   );
   out.sort(byStart);
-  return c.json({ connected: list.length, events: out, errors });
+  const birthdays = c.req.query("birthdays") === "1" ? await birthdaysBetween(from, to) : [];
+  return c.json({ connected: list.length, events: [...birthdays, ...out].sort((a, b) => byStart(a, b)), errors });
 });
 calendarApi.post("/events/note", async (c) => {
   const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
