@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, today } from '../api';
 import { useAreas } from '../areas';
+import './beads.css';
 
 /** The line runs across the waking day: empty at 6 AM, full at midnight. */
 const DAY_START = 6 * 60;

@@ -7,7 +7,6 @@ import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
 import { BrandMark } from './components/BrandMark';
 import { TaskDrawer } from './components/ItemDrawer';
-import { DaysPage } from './features/close';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
@@ -192,7 +191,7 @@ function Shell() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage />} />
-            <Route path="/days" element={<DaysPage />} />
+            <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>
@@ -239,7 +238,6 @@ function MorePage() {
     { to: '/notes', label: 'Notes', icon: 'notes' },
     { to: '/people', label: 'People', icon: 'people' },
     { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
-    { to: '/days', label: 'Past days', icon: 'check' },
     { to: '/settings', label: 'Settings', icon: 'settings' },
   ];
   return (

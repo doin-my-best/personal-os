@@ -11,7 +11,6 @@ import { conditions, fetchWeather } from '../lib/weather';
 import { type Settings, type TodayModule, todayLayout, useSettings } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
-import { ThatllDo } from '../features/close';
 
 export function TodayPage() {
   const d = today();
@@ -39,9 +38,9 @@ export function TodayPage() {
             <h2 className="h2">
               Today <span className="count">{data.items.length}</span>
             </h2>
-            <ItemList items={data.items} showDate={false} reorderable />
+            <ItemList items={data.items} showDate={false} reorderable requireArea />
             {!data.items.length && <p className="empty">Nothing on today yet.</p>}
-            <AddTask defaults={{ dueDate: d }} placeholder="Add to today" />
+            <AddTask defaults={{ dueDate: d }} placeholder="Add to today" requireArea />
           </section>
         );
       case 'waiting':
@@ -91,7 +90,6 @@ export function TodayPage() {
           {main.map((id) => (
             <Fragment key={id}>{render(id)}</Fragment>
           ))}
-          <ThatllDo />
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
