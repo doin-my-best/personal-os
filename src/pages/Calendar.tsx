@@ -318,7 +318,8 @@ const REPEATS: { value: string; label: string }[] = [
 
 const plusHour = (t: string) => {
   const [h, m] = t.split(':').map(Number);
-  return `${String(Math.min(23, h + 1)).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  // An hour later, but never past the end of the day.
+  return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
 function nextHour() {
