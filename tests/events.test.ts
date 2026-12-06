@@ -22,7 +22,7 @@ async function call(method: string, path: string, body?: unknown) {
 const D = '2026-12-08';
 
 test('events: create, read, edit, and delete your own', async () => {
-  const pat = (await call('POST', '/api/people', { name: 'Pat Example', kind: 'work' })).data;
+  const pat = (await call('POST', '/api/people', { name: 'Pat Example' })).data;
   const made = await call('POST', '/api/events', {
     title: 'Proposal review',
     date: D,
