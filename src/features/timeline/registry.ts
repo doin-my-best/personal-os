@@ -4,19 +4,17 @@ import { birds } from './styles/Birds';
 import { bunting } from './styles/Bunting';
 import { comet } from './styles/Comet';
 import { fireflies } from './styles/Fireflies';
-import { flame } from './styles/Flame';
 import { garden } from './styles/Garden';
 import { paperPlane } from './styles/PaperPlane';
 import { plasma } from './styles/Plasma';
-import { starlines } from './styles/Starlines';
-import { tide } from './styles/Tide';
 import type { TimelineStyle } from './types';
 
 /** Every timeline style, in the order the picker shows them. */
-export const STYLES: TimelineStyle[] = [comet, garden, fireflies, bunting, tide, paperPlane, birds, plasma, flame, starlines];
+export const STYLES: TimelineStyle[] = [comet, garden, fireflies, bunting, paperPlane, birds, plasma];
 
 export const DEFAULT_STYLE = 'comet';
 
+/** Styles that were retired fall back to the default. */
 export const styleById = (id: string | undefined | null): TimelineStyle | null =>
   id === 'none' ? null : (STYLES.find((s) => s.id === id) ?? STYLES.find((s) => s.id === DEFAULT_STYLE) ?? null);
 

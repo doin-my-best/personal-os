@@ -10,28 +10,45 @@
 .tl-plane-trail {
   fill: none;
   stroke: var(--text-3);
-  stroke-width: 1;
-  stroke-dasharray: 3 4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 6;
   opacity: 0.75;
+  /* The dots drift back along the trail, away from the plane. */
+  animation: tl-plane-trail 0.9s linear infinite;
+}
+@keyframes tl-plane-trail {
+  to {
+    stroke-dashoffset: 6.1;
+  }
 }
 .tl-plane-tether {
   stroke: var(--line-2);
   stroke-width: 0.8;
   stroke-dasharray: 1 2;
 }
+/* Gently aloft: a slow rise and fall with a slight rock of the wings. */
 .tl-plane-bob {
-  animation: tl-plane-bob 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-plane-bob 3.4s ease-in-out infinite;
 }
-.tl-plane.still .tl-plane-bob {
+.tl-plane.still .tl-plane-bob,
+.tl-plane.still .tl-plane-trail {
   animation: none;
 }
 @keyframes tl-plane-bob {
+  0%,
+  100% {
+    transform: translateY(1px) rotate(1deg);
+  }
   50% {
-    transform: translateY(-1.5px);
+    transform: translateY(-2.5px) rotate(-2.5deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tl-plane-bob {
+  .tl-plane-bob,
+  .tl-plane-trail {
     animation: none;
   }
 }

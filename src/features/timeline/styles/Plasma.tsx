@@ -6,6 +6,8 @@ import './Plasma.css';
 const BAND = 12;
 /** Space kept clear in front of the dot. */
 const CLEAR = 7;
+/** An unhurried drift: 0.4 of the first version's pace. */
+const PACE = 0.4;
 
 /**
  * Plasma: soft ribbons of light, one per area, twist around the line behind the dot. They grow livelier
@@ -27,7 +29,7 @@ function Plasma({ progress, mix, room, still }: StyleProps) {
       ribbons.forEach((r, i) => {
         const c = rgbOf(r.color);
         const amp = Math.min(BAND - 2, 2 + p * 8 * (0.5 + r.share));
-        const speed = 1.5 + p * 3;
+        const speed = (1.5 + p * 3) * PACE;
         ctx.strokeStyle = rgba(c, 0.3 + p * 0.4);
         ctx.lineWidth = 1.2 + r.share * 2.2;
         ctx.beginPath();
