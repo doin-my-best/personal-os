@@ -1,0 +1,44 @@
+/* ---------- The brand lockup: day-line glyph plus the name ---------- */
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-3);
+  white-space: nowrap;
+  line-height: 1;
+}
+.brand-glyph {
+  flex: none;
+  color: var(--accent-text);
+}
+.brand-words {
+  font-family: var(--display);
+  font-weight: var(--display-small-weight);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.brand-lockup.xs .brand-words {
+  font-size: 9.5px;
+}
+.brand-lockup.sm .brand-words {
+  font-size: 10.5px;
+}
+.brand-lockup.md .brand-words {
+  font-size: 12px;
+}
+
+/* Phones only: the sidebar carries the brand on wide screens. */
+.ph-brand {
+  display: none;
+}
+@media (max-width: 819px) {
+  /* A quiet app-title band at the very top of every page, centered above the header's top row. */
+  .ph-brand {
+    display: flex;
+    justify-content: center;
+    height: 12px;
+    margin: -10px 0 12px;
+  }
+}
+

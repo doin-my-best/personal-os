@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DayLine } from './DayLine';
 import { useUI } from '../ui';
+import { Brand } from './Brand';
 import { Icon } from './Icon';
 
 type Props = {
@@ -25,6 +26,10 @@ export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
   const ui = useUI();
   return (
     <header className="ph">
+      {/* Phones: the app's name, quietly centered at the top of every screen (the sidebar carries it on desktop). */}
+      <div className="ph-brand">
+        <Brand size="xs" />
+      </div>
       <div className="ph-top">
         {back && (
           <Link to={back.to} className="eyebrow back">
