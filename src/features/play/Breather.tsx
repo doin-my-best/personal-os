@@ -3,9 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { Breathe } from './Breathe';
 import { Bubbles } from './Bubbles';
+import { ColorSort } from './ColorSort';
+import { Doodle } from './Doodle';
 import { haptic } from './lib';
 import { LightsOut } from './LightsOut';
+import { PopIt } from './PopIt';
+import { Rain } from './Rain';
 import { Ripples } from './Ripples';
+import { Sand } from './Sand';
 import { Spinner } from './Spinner';
 import { Switches } from './Switches';
 import { Tiles } from './Tiles';
@@ -23,6 +28,11 @@ const ITEMS: { id: string; name: string; line: string; C: ComponentType<PlayProp
   { id: 'tiles', name: 'Sliding tiles', line: 'Put 1 to 8 back in order.', C: Tiles },
   { id: 'ripples', name: 'Ripples', line: 'Tap or drag. Watch it settle.', C: Ripples },
   { id: 'breathe', name: 'Breathe', line: 'In for 4, hold for 4, out for 6.', C: Breathe },
+  { id: 'sand', name: 'Zen garden', line: 'Rake slow lines in the sand.', C: Sand },
+  { id: 'sort', name: 'Color sort', line: 'One color to a tube. No rush.', C: ColorSort },
+  { id: 'popit', name: 'Pop it', line: 'Press them all, then flip it over.', C: PopIt },
+  { id: 'doodle', name: 'Doodle', line: 'Draw anything. Fading ink lets it go.', C: Doodle },
+  { id: 'rain', name: 'Rain', line: 'Watch it run down the glass. Tap for a drop.', C: Rain },
 ];
 
 const read = (k: string) => {
@@ -130,7 +140,7 @@ export function BreatherPage() {
         <button type="button" className="breather-arrow" onClick={() => go(-1)} aria-label="Previous">
           <Icon name="chevronLeft" size={22} />
         </button>
-        <div className="breather-dots" role="tablist">
+        <div className={`breather-dots${ITEMS.length > 9 ? ' many' : ''}`} role="tablist">
           {ITEMS.map((x, i) => (
             <button
               key={x.id}

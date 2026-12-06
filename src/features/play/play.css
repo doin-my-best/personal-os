@@ -110,6 +110,16 @@
   display: flex;
   gap: 4px;
 }
+/* With a dozen or more items, the dots get smaller so they still fit beside the arrows. */
+.breather-dots.many {
+  gap: 0;
+}
+.breather-dots.many button {
+  width: 18px;
+}
+.breather-dots.many button::after {
+  inset: 7px 6px;
+}
 .breather-dots button {
   width: 22px;
   height: 22px;
@@ -426,8 +436,27 @@
 .light:active {
   transform: scale(0.94);
 }
+/* Solved: a warm wave rolls out from the last tap, then the board rests softly lit. */
 .lights.solved {
   animation: solved-glow 0.9s ease-out;
+}
+.lights.solved .light {
+  animation: light-wave 0.9s ease-out both;
+}
+@keyframes light-wave {
+  0% {
+    background: color-mix(in srgb, var(--text) 74%, var(--bg));
+  }
+  35% {
+    background: #ffe9a8;
+    box-shadow: 0 0 18px rgba(255, 196, 64, 0.6);
+    transform: scale(1.04);
+  }
+  100% {
+    background: color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--text) 74%, var(--bg)));
+    box-shadow: none;
+    transform: scale(1);
+  }
 }
 
 /* ---------- Sliding tiles ---------- */
@@ -474,6 +503,80 @@
 }
 .tiles.solved .tile span {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  animation: tile-hop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: var(--wave, 0ms);
+}
+@keyframes tile-hop {
+  40% {
+    transform: translateY(-8px);
+    background: color-mix(in srgb, var(--accent) 28%, var(--surface));
+  }
+}
+
+/* ---------- The win card ---------- */
+
+.play-board {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+.play-win {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: win-fade 0.35s ease-out both;
+}
+.play-win-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 26px 18px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  text-align: center;
+  animation: win-rise 0.45s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.play-win-spark {
+  color: #e8a33a;
+  animation: win-spin 1.2s ease-out both;
+}
+.play-win-card strong {
+  font-family: var(--display);
+  font-weight: var(--display-weight, 400);
+  font-size: 24px;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
+.play-win-card span {
+  font-size: 14px;
+  color: var(--text-2);
+  margin-bottom: 8px;
+}
+@keyframes win-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes win-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+  }
+}
+@keyframes win-spin {
+  from {
+    transform: rotate(-90deg) scale(0.4);
+    opacity: 0;
+  }
 }
 @keyframes solved-glow {
   0% {
@@ -538,16 +641,201 @@
   color: var(--text-2);
 }
 
+/* ---------- Zen garden ---------- */
+
+.sand-wrap,
+.rain-wrap,
+.doodle-wrap {
+  height: 100%;
+  width: 100%;
+}
+.sand,
+.rain,
+.doodle {
+  display: block;
+  width: 100%;
+  flex: 1;
+  min-height: 300px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+}
+.sand {
+  cursor: grab;
+}
+.sand:active {
+  cursor: grabbing;
+}
+
+/* ---------- Color sort ---------- */
+
+.sort {
+  display: grid;
+  gap: 10px;
+  width: min(100%, 360px);
+  padding: 18px 12px 14px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.tube {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 0 7px;
+  border-radius: 6px 6px 22px 22px;
+  border: 2px solid var(--line-2);
+  border-top-color: transparent;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.tube.held {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line-2));
+  border-top-color: transparent;
+}
+.tube.nope {
+  animation: tube-nope 0.3s ease;
+}
+@keyframes tube-nope {
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+.ball {
+  width: min(9vw, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset -3px -4px 0 rgba(0, 0, 0, 0.12), inset 3px 3px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.18s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.ball.empty {
+  visibility: hidden;
+}
+.ball.lift {
+  transform: translateY(-16px);
+}
+.sort.solved .ball {
+  animation: tile-hop 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+
+/* ---------- Pop it ---------- */
+
+.popit {
+  display: grid;
+  gap: 8px;
+  width: min(100%, 48vh, 340px);
+  padding: 14px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--text) 6%, var(--surface));
+  border: 1px solid var(--line);
+  perspective: 600px;
+}
+.pop {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 55%, #fff) 0 18%, var(--c) 60%, color-mix(in srgb, var(--c) 80%, #000) 100%);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--c) 70%, #000), 0 4px 6px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+}
+.pop.in {
+  transform: translateY(2px) scale(0.92);
+  background: radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--c) 78%, #fff) 0 22%, color-mix(in srgb, var(--c) 82%, #000) 55%, var(--c) 100%);
+  box-shadow:
+    inset 0 4px 7px rgba(0, 0, 0, 0.38),
+    inset 0 -2px 3px rgba(255, 255, 255, 0.25),
+    0 0 0 2px color-mix(in srgb, var(--c) 45%, transparent);
+}
+.popit.flipping .pop {
+  animation: pop-flip 0.6s ease-in-out both;
+}
+@keyframes pop-flip {
+  50% {
+    transform: rotateX(90deg) scale(0.9);
+  }
+}
+
+/* ---------- Doodle ---------- */
+
+.doodle {
+  background: var(--surface);
+  cursor: crosshair;
+}
+.doodle-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.doodle-inks {
+  display: flex;
+  gap: 6px;
+}
+.doodle-ink {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--line-2);
+  cursor: pointer;
+  padding: 0;
+}
+.doodle-ink.on {
+  box-shadow: 0 0 0 2px var(--text);
+}
+.doodle-toggle {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 16px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.doodle-toggle.on {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line-2));
+  color: var(--accent-text);
+}
+
+/* ---------- Rain ---------- */
+
+.rain {
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .breather,
   .breather-stage,
   .bubble.popped,
   .lights.solved,
-  .tiles.solved {
+  .tiles.solved,
+  .lights.solved .light,
+  .tiles.solved .tile span,
+  .play-win,
+  .play-win-card,
+  .play-win-spark {
     animation: none;
   }
+  .lights.solved .light {
+    background: color-mix(in srgb, var(--accent) 30%, color-mix(in srgb, var(--text) 74%, var(--bg)));
+  }
   .tile,
-  .breathe-ring {
+  .breathe-ring,
+  .ball,
+  .pop {
     transition: none !important;
+  }
+  .sort.solved .ball,
+  .popit.flipping .pop,
+  .tube.nope {
+    animation: none;
   }
 }

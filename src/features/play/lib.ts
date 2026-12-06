@@ -1,7 +1,7 @@
 /* Small shared helpers for Breather: haptics, a synthesized pop, a seeded shuffle, and the puzzle logic. */
 
 /** A light tap on phones that support it. Does nothing elsewhere. */
-export function haptic(ms = 8) {
+export function haptic(ms: number | number[] = 8) {
   try {
     navigator.vibrate?.(ms);
   } catch {
@@ -59,6 +59,47 @@ export function click(on: boolean, pitch = 1) {
     src.start(t);
   } catch {
     /* no audio here */
+  }
+}
+
+/** A soft, steady rain hiss: filtered noise that fades in. Returns a function that fades it out and stops. */
+export function rainNoise(): () => void {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+    const a = ctx;
+    const len = a.sampleRate * 2;
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const d = buf.getChannelData(0);
+    // Brown-ish noise: random steps, gently pulled back to zero.
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+      d[i] = last * 3.5;
+    }
+    const src = a.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const lp = a.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 1400;
+    const gain = a.createGain();
+    gain.gain.setValueAtTime(0.0001, a.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.18, a.currentTime + 1.2);
+    src.connect(lp).connect(gain).connect(a.destination);
+    src.start();
+    return () => {
+      try {
+        gain.gain.cancelScheduledValues(a.currentTime);
+        gain.gain.setValueAtTime(gain.gain.value, a.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + 0.5);
+        src.stop(a.currentTime + 0.55);
+      } catch {
+        /* already stopped */
+      }
+    };
+  } catch {
+    return () => {};
   }
 }
 
@@ -144,4 +185,107 @@ export function solvable(t: number[]) {
   let inv = 0;
   for (let i = 0; i < xs.length; i++) for (let j = i + 1; j < xs.length; j++) if (xs[i] > xs[j]) inv++;
   return inv % 2 === 0;
+}
+
+/**
+ * Which cells to press to turn every light off, or null if there's no way. Lights out over GF(2): each
+ * press is its own inverse and order doesn't matter, so solve the 25×25 system by elimination.
+ */
+export function solveLights(board: boolean[], size = LIGHTS): number[] | null {
+  const n = size * size;
+  // Row i: which presses flip cell i, plus the cell's current state as the last column.
+  const rows = Array.from({ length: n }, (_, i) => {
+    const row = Array<number>(n + 1).fill(0);
+    const r = Math.floor(i / size);
+    const c = i % size;
+    for (const [dr, dc] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const rr = r + dr;
+      const cc = c + dc;
+      if (rr >= 0 && rr < size && cc >= 0 && cc < size) row[rr * size + cc] = 1;
+    }
+    row[n] = board[i] ? 1 : 0;
+    return row;
+  });
+  const pivotOf: number[] = [];
+  let r = 0;
+  for (let col = 0; col < n && r < n; col++) {
+    const p = rows.findIndex((row, i) => i >= r && row[col] === 1);
+    if (p < 0) continue;
+    [rows[r], rows[p]] = [rows[p], rows[r]];
+    for (let i = 0; i < n; i++) if (i !== r && rows[i][col]) for (let k = col; k <= n; k++) rows[i][k] ^= rows[r][k];
+    pivotOf[r] = col;
+    r++;
+  }
+  for (let i = r; i < n; i++) if (rows[i][n]) return null;
+  const x = Array<number>(n).fill(0);
+  for (let i = 0; i < r; i++) x[pivotOf[i]] = rows[i][n];
+  return x.flatMap((v, i) => (v ? [i] : []));
+}
+
+/* ---------- Color sort ---------- */
+
+/** Balls per tube. */
+export const SORT_DEPTH = 4;
+
+/** Tubes hold color indexes bottom to top. */
+export type Tubes = number[][];
+
+/** Can the top ball of `from` go onto `to`: same color on top, or an empty tube with room. */
+export function canPour(t: Tubes, from: number, to: number, depth = SORT_DEPTH) {
+  if (from === to) return false;
+  const a = t[from];
+  const b = t[to];
+  if (!a.length || b.length >= depth) return false;
+  return !b.length || b[b.length - 1] === a[a.length - 1];
+}
+
+/** Move one ball (the top one) from `from` to `to`. */
+export function pour(t: Tubes, from: number, to: number): Tubes {
+  const next = t.map((x) => x.slice());
+  next[to].push(next[from].pop()!);
+  return next;
+}
+
+/** Every tube is empty or full of one color. */
+export const solvedSort = (t: Tubes, depth = SORT_DEPTH) =>
+  t.every((x) => x.length === 0 || (x.length === depth && x.every((c) => c === x[0])));
+
+/** Breadth-first check that a level can be finished, within a node budget. */
+export function sortSolvable(start: Tubes, depth = SORT_DEPTH, budget = 60000): boolean {
+  const key = (t: Tubes) =>
+    t
+      .map((x) => x.join(','))
+      .sort()
+      .join('|');
+  const seen = new Set([key(start)]);
+  const queue: Tubes[] = [start];
+  for (let q = 0; q < queue.length && seen.size < budget; q++) {
+    const t = queue[q];
+    if (solvedSort(t, depth)) return true;
+    for (let a = 0; a < t.length; a++)
+      for (let b = 0; b < t.length; b++)
+        if (canPour(t, a, b, depth)) {
+          const next = pour(t, a, b);
+          const k = key(next);
+          if (!seen.has(k)) {
+            seen.add(k);
+            queue.push(next);
+          }
+        }
+  }
+  return false;
+}
+
+/** A shuffled level with `colors` full tubes plus two empty ones, checked solvable and not already done. */
+export function newSort(colors = 4, r: () => number = Math.random, depth = SORT_DEPTH): Tubes {
+  for (;;) {
+    const balls = Array.from({ length: colors * depth }, (_, i) => Math.floor(i / depth));
+    for (let i = balls.length - 1; i > 0; i--) {
+      const j = rand(i + 1, r);
+      [balls[i], balls[j]] = [balls[j], balls[i]];
+    }
+    const tubes: Tubes = Array.from({ length: colors }, (_, i) => balls.slice(i * depth, (i + 1) * depth));
+    tubes.push([], []);
+    if (!solvedSort(tubes, depth) && sortSolvable(tubes, depth)) return tubes;
+  }
 }
