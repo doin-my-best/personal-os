@@ -75,6 +75,25 @@ eventsApi.post('/events', async (c) => {
   return c.json(row, 201);
 });
 
+/** Your own events that have notes, newest first: the Events tab in Notes. */
+eventsApi.get('/events/with-notes', async (c) => {
+  const rows = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      date: events.date,
+      startTime: events.startTime,
+      area: events.area,
+      recurrence: events.recurrence,
+      updatedAt: events.updatedAt,
+    })
+    .from(events)
+    .where(sql`length(trim(${events.body})) > 0`)
+    .orderBy(sql`${events.date} desc`, sql`${events.startTime} desc nulls last`)
+    .limit(300);
+  return c.json(rows);
+});
+
 eventsApi.get('/events/:id{[0-9a-fA-F-]{36}}', async (c) => {
   const out = await eventOut(c.req.param('id'));
   return out ? c.json(out) : c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);

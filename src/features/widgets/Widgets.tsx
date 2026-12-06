@@ -1,0 +1,301 @@
+import { Link } from 'react-router-dom';
+import { type Occurrence, type TodayData, addDays, friendlyDate, parseDate, today, useApi } from '../../api';
+import { useAreas } from '../../areas';
+import { AreaTag } from '../../components/AreaTag';
+import { Icon } from '../../components/Icon';
+import type { NoteRow } from '../../pages/Notes';
+import type { ListT } from '../../pages/Hobbies';
+import { useIcons } from '../../settings';
+import './widgets.css';
+
+/* Optional cards for Today, switched on in Settings → Today. Each makes one cached request and
+   either shows something useful or quietly stays out of the way. */
+
+export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming';
+
+export function TodayWidget({ id, data }: { id: WidgetId; data: TodayData }) {
+  switch (id) {
+    case 'notes':
+      return <RecentNotes />;
+    case 'recap':
+      return <WeekSoFar />;
+    case 'people':
+      return <People events={data.events ?? []} />;
+    case 'hobbies':
+      return <Hobbies />;
+    case 'catchup':
+      return <CatchUp count={data.counts.catchup ?? 0} />;
+    case 'upcoming':
+      return <ComingUp />;
+  }
+}
+
+function Card({ title, to, more, children }: { title: string; to?: string; more?: string; children: React.ReactNode }) {
+  return (
+    <section className="section panel widget">
+      <h2 className="h2">
+        {title}
+        <span className="grow" />
+        {to && (
+          <Link to={to} className="btn ghost sm">
+            {more ?? 'Open'}
+          </Link>
+        )}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+/** "3h ago", "Yesterday", "Mon", or a date, from an ISO time. */
+function ago(iso: string) {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
+  if (mins < 1) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60 * 18) return `${Math.round(mins / 60)}h ago`;
+  return friendlyDate(new Intl.DateTimeFormat('en-CA').format(new Date(iso)));
+}
+
+/* ---------- Recent notes ---------- */
+
+function RecentNotes() {
+  const { data } = useApi<{ items: NoteRow[] }>('/api/notes?kind=note&limit=5', ['widget-notes']);
+  if (!data) return null;
+  return (
+    <Card title="Recent notes" to="/notes" more="All notes">
+      {!data.items.length ? (
+        <p className="empty">No notes yet. Your first one is a tap away.</p>
+      ) : (
+        <ul className="rows">
+          {data.items.map((n) => (
+            <li key={n.id}>
+              <Link to={`/notes/${n.id}`} className="row widget-row">
+                <span className="one-line" style={{ flex: 1, minWidth: 0 }}>
+                  {n.title || 'Untitled'}
+                </span>
+                {n.area && <AreaTag id={n.area} on="notes" iconOnly static />}
+                <span className="small muted nowrap">{ago(n.updatedAt)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- This week so far (the recap, in miniature) ---------- */
+
+type Recap = {
+  done: { week: number; prevWeek: number };
+  days: { date: string; done: number }[];
+  areas: { id: string; name: string; color: string; done: number }[];
+};
+
+function WeekSoFar() {
+  const { data } = useApi<Recap>('/api/recap', ['recap', 'now']);
+  if (!data) return null;
+  const top = data.areas[0];
+  const max = Math.max(1, ...data.days.map((d) => d.done));
+  const t = today();
+  return (
+    <Card title="This week" to="/recap" more="Recap">
+      <div className="week-mini">
+        <div className="week-num">
+          <b>{data.done.week}</b>
+          <span className="small muted">{data.done.week === 1 ? 'thing done' : 'things done'}</span>
+          {top && (
+            <span className="small week-top">
+              Mostly <span style={{ color: top.color, fontWeight: 500 }}>{top.name}</span>
+            </span>
+          )}
+          {!data.done.week && <span className="small muted">The week’s still young.</span>}
+        </div>
+        <div className="week-bars" aria-label="Done each day this week">
+          {data.days.map((d) => (
+            <span key={d.date} className={`week-bar${d.date === t ? ' today' : ''}${d.date > t ? ' later' : ''}`} title={`${friendlyDate(d.date)}: ${d.done}`}>
+              <i style={{ height: `${Math.max(6, (d.done / max) * 100)}%` }} />
+              <em>{parseDate(d.date).toLocaleDateString(undefined, { weekday: 'narrow' })}</em>
+            </span>
+          ))}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+/* ---------- Birthdays and who you're seeing ---------- */
+
+type PersonRow = { id: string; name: string; birthday: string | null };
+
+/** Days until a birthday stored as YYYY-MM-DD or --MM-DD. Feb 29 counts as Feb 28 in other years. */
+function daysToBirthday(b: string) {
+  const m = /^(?:\d{4}|-)-(\d{2})-(\d{2})$/.exec(b);
+  if (!m) return null;
+  const [ty, tm, td] = today().split('-').map(Number);
+  const now = Date.UTC(ty, tm - 1, td);
+  const on = (y: number) => {
+    const last = new Date(Date.UTC(y, Number(m[1]), 0)).getUTCDate();
+    return Date.UTC(y, Number(m[1]) - 1, Math.min(Number(m[2]), last));
+  };
+  let y = ty;
+  if (on(y) < now) y++;
+  return Math.round((on(y) - now) / 86_400_000);
+}
+
+function People({ events }: { events: Occurrence[] }) {
+  const { data } = useApi<PersonRow[]>('/api/people', ['/api/people']);
+  if (!data) return null;
+  const soon = data
+    .map((p) => ({ ...p, days: p.birthday ? daysToBirthday(p.birthday) : null }))
+    .filter((p): p is PersonRow & { days: number } => p.days !== null && p.days <= 30)
+    .sort((a, b) => a.days - b.days)
+    .slice(0, 5);
+  const seeing = [...new Map(events.flatMap((e) => e.people).map((p) => [p.id, p])).values()];
+  if (!soon.length && !seeing.length) return null;
+  return (
+    <Card title="People" to="/people" more="Everyone">
+      {seeing.length > 0 && (
+        <p className="small widget-line">
+          <Icon name="calendar" size={14} className="faint" />
+          <span>
+            Seeing today:{' '}
+            {seeing.map((p, i) => (
+              <span key={p.id}>
+                {i > 0 && (i === seeing.length - 1 ? (seeing.length > 2 ? ', and ' : ' and ') : ', ')}
+                <Link to={`/people/${p.id}`}>{p.name}</Link>
+              </span>
+            ))}
+          </span>
+        </p>
+      )}
+      {soon.length > 0 && (
+        <ul className="rows">
+          {soon.map((p) => (
+            <li key={p.id}>
+              <Link to={`/people/${p.id}`} className="row widget-row">
+                <Icon name="gift" size={16} className="faint" />
+                <span className="one-line" style={{ flex: 1, minWidth: 0 }}>
+                  {p.name}
+                </span>
+                <span className={`small nowrap${p.days === 0 ? ' accent' : ' muted'}`}>
+                  {p.days === 0 ? 'Birthday today' : p.days === 1 ? 'Tomorrow' : `In ${p.days} days`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- Hobbies ---------- */
+
+function Hobbies() {
+  const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
+  const icons = useIcons();
+  if (!data?.length) return null;
+  return (
+    <Card title="Hobbies" to="/hobbies">
+      <ul className="rows">
+        {data.slice(0, 4).map((l) => {
+          const open = l.items.filter((i) => !i.done);
+          return (
+            <li key={l.id}>
+              <Link to="/hobbies" className="row widget-row" onClick={() => remember(l.id)}>
+                <Icon name={icons.list(l)} size={16} className="faint" />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span>{l.name}</span>
+                  {open.length > 0 && (
+                    <span className="small muted one-line widget-sub">
+                      {open
+                        .slice(0, 3)
+                        .map((i) => i.title)
+                        .join(', ')}
+                    </span>
+                  )}
+                </span>
+                <span className="small muted nowrap">{open.length || ''}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/** Open Hobbies on the list you tapped (the page remembers its last list this way). */
+function remember(id: string) {
+  try {
+    localStorage.setItem('pos-hobby-list', id);
+  } catch {}
+}
+
+/* ---------- Catch up ---------- */
+
+function CatchUp({ count }: { count: number }) {
+  if (!count) return null;
+  return (
+    <section className="section panel widget widget-catchup">
+      <div>
+        <div className="widget-big">{count}</div>
+        <div className="small muted">{count === 1 ? 'thing slipped past its day. It happens.' : 'things slipped past their day. It happens.'}</div>
+      </div>
+      <Link to="/catch-up" className="btn">
+        Catch up
+      </Link>
+    </section>
+  );
+}
+
+/* ---------- Coming up ---------- */
+
+function ComingUp() {
+  const from = addDays(today(), 1);
+  const to = addDays(today(), 30);
+  const { data } = useApi<{ events: Occurrence[] }>(`/api/events?from=${from}&to=${to}`, ['widget-upcoming', from]);
+  const areas = useAreas();
+  if (!data) return null;
+  const next = data.events.slice(0, 3);
+  return (
+    <Card title="Coming up" to="/calendar" more="Calendar">
+      {!next.length ? (
+        <p className="empty">Nothing planned for the next few weeks. Wide open.</p>
+      ) : (
+        <ul className="rows">
+          {next.map((e) => {
+            const d = e.allDay ? e.start.slice(0, 10) : new Intl.DateTimeFormat('en-CA').format(new Date(e.start));
+            const time = e.allDay ? 'All day' : new Date(e.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const color = e.source === 'own' && e.area ? areas.color(e.area) : e.color;
+            const row = (
+              <>
+                <span className="widget-dot" style={{ background: color }} />
+                <span className="one-line" style={{ flex: 1, minWidth: 0 }}>
+                  {e.title}
+                </span>
+                <span className="small muted nowrap">
+                  {friendlyDate(d)} · {time}
+                </span>
+              </>
+            );
+            return (
+              <li key={e.id}>
+                {e.eventId ? (
+                  <Link to={`/e/${e.eventId}`} className="row widget-row">
+                    {row}
+                  </Link>
+                ) : (
+                  <Link to="/calendar" className="row widget-row">
+                    {row}
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Card>
+  );
+}

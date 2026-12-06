@@ -6,7 +6,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
-import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, type TodaySlot, todayLayout, useIcons } from '../settings';
+import { FONTS, type HeaderFont, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
@@ -404,6 +404,9 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
   return (
     <section className="section">
       <h2 className="h2">Today</h2>
+      <p className="small muted" style={{ margin: 0 }}>
+        Choose what shows on Today and in what order. Widgets bring in bits from around the app.
+      </p>
       <ul className="rows">
         {layout.map((m, i) => {
           const label = TODAY_MODULES[m.id];
@@ -420,6 +423,7 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
                 <span />
               </button>
               <span className={`row-title${m.on ? '' : ' faint'}`}>{label}</span>
+              {TODAY_WIDGETS.includes(m.id) && <span className="small faint">Widget</span>}
               <button type="button" className="icon-btn" aria-label={`Move ${label} up`} style={{ visibility: i === 0 ? 'hidden' : undefined }} onClick={() => move(i, -1)}>
                 <Icon name="chevron" size={16} className="up" />
               </button>

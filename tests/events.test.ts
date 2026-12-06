@@ -118,3 +118,23 @@ test('events: @ mentions find events, link to them, and follow renames', async (
   const after = (await call('GET', `/api/notes/${note.id}`)).data.note.body;
   assert.match(after, /\[\[event:[0-9a-f-]+\|Bruins game\]\]/);
 });
+
+test('events with notes: only those with notes, newest first', async () => {
+  const quiet = (await call('POST', '/api/events', { title: 'No notes here', date: '2026-10-01' })).data;
+  const older = (await call('POST', '/api/events', { title: 'Older with notes', date: '2026-10-02', body: '- agenda' })).data;
+  const newer = (await call('POST', '/api/events', { title: 'Newer with notes', date: '2026-10-09', body: '- follow-ups' })).data;
+  const list = (await call('GET', '/api/events/with-notes')).data.map((e: any) => e.id);
+  assert.ok(!list.includes(quiet.id));
+  assert.ok(list.indexOf(newer.id) < list.indexOf(older.id));
+});
+
+test('settings: Today accepts the optional widgets', async () => {
+  const order = [
+    { id: 'tasks', on: true },
+    { id: 'recap', on: true },
+    { id: 'notes', on: false },
+  ];
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: order })).status, 200);
+  assert.deepEqual((await call('GET', '/api/settings')).data.todayModules, order);
+  assert.equal((await call('PATCH', '/api/settings', { todayModules: [{ id: 'nope', on: true }] })).status, 400);
+});
