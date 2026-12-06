@@ -56,6 +56,9 @@ function useTheme() {
         localStorage.setItem('pos-accent', data.accent);
       } catch {}
     }
+    // Wait for the saved settings. Deciding before they arrive fell back to the device's dark mode,
+    // which flashed dark on open and then remembered dark for the next open too.
+    if (!data) return;
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const apply = () => {
       const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
@@ -68,7 +71,7 @@ function useTheme() {
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [data?.accent, data?.theme]);
+  }, [data, data?.accent, data?.theme]);
 }
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
