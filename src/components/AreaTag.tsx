@@ -13,7 +13,7 @@ export function AreaTag({ id, iconOnly = false, on = 'actions', static: still = 
   const nav = useNavigate();
   const a = areas.get(id);
   if (!a) return null;
-  const to = on === 'notes' ? `/notes?area=${encodeURIComponent(id)}` : `/actions?area=${encodeURIComponent(id)}`;
+  const to = on === 'notes' ? `/notes?area=${encodeURIComponent(id)}` : `/actions/${encodeURIComponent(id)}`;
   const go = (e: MouseEvent | KeyboardEvent) => {
     e.preventDefault();
     e.stopPropagation();

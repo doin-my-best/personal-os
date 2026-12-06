@@ -99,14 +99,7 @@ export function CalendarPage() {
 
   return (
     <div className={`page${wide ? ' wide' : ''}`}>
-      <PageHeader
-        title="Calendar"
-        actions={
-          <button className="btn" onClick={() => newEvent()}>
-            <Icon name="plus" size={16} /> Event
-          </button>
-        }
-      />
+      <PageHeader title="Calendar" />
       {!!data?.errors.length && <p className="small faint">Couldn’t refresh {data.errors.map((e) => e.calendar).join(', ')}.</p>}
       {wide ? (
         <div className="calendar-split">

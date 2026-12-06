@@ -893,8 +893,12 @@ button.chip.num {
   padding: 6px 2px;
   color: var(--text-3);
 }
+.add-row > svg {
+  flex: none;
+}
 .add-row input {
   flex: 1;
+  min-width: 0;
   border: 0;
   outline: 0;
   background: transparent;
@@ -909,6 +913,77 @@ button.chip.num {
     font-size: 16px;
     min-height: 44px;
   }
+}
+
+/* Area chips: picking an area for a new action on Today, or before finishing one that has none. */
+.area-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.area-chip {
+  --area-fg: var(--area);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+:root[data-theme='dark'] .area-chip {
+  --area-fg: color-mix(in srgb, var(--area) 62%, white);
+}
+.area-chip svg {
+  color: var(--area-fg);
+}
+.area-chip:hover {
+  border-color: var(--area-fg);
+}
+.area-chip.on {
+  background: color-mix(in srgb, var(--area) 14%, var(--surface));
+  border-color: var(--area-fg);
+  color: var(--text);
+}
+@media (pointer: coarse) {
+  .area-chip {
+    min-height: 36px;
+    font-size: 14px;
+  }
+}
+.add-areas {
+  padding: 2px 0 8px 32px;
+}
+.add-areas.nudge .area-chips {
+  animation: area-nudge 0.3s ease;
+}
+@keyframes area-nudge {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-areas.nudge .area-chips { animation: none; }
+}
+.add-go {
+  flex: none;
+  white-space: nowrap;
+}
+.add-go:not(.primary) {
+  color: var(--text-3);
+}
+.area-need {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 12px 40px;
+}
+.area-need-hint {
+  font-size: 13px;
+  color: var(--text-3);
 }
 
 .empty {
@@ -1535,6 +1610,23 @@ button.chip.num {
 }
 .area-card:hover {
   border-color: var(--line-2);
+}
+.no-area-link {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 0;
+}
+.no-area-link:hover {
+  color: var(--text);
+}
+.area-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+.area-actions[style*='--area'] .area-title,
+.area-actions[style*='--area'] .h2 {
+  color: var(--area-fg);
 }
 
 .list-card {

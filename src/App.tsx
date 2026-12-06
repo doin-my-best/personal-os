@@ -7,13 +7,12 @@ import { Icon, type IconName } from './components/Icon';
 import { PageHeader } from './components/PageHeader';
 import { BrandMark } from './components/BrandMark';
 import { TaskDrawer } from './components/ItemDrawer';
-import { DaysPage } from './features/close';
 import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { ActionsPage, ListPage, TaskPage } from './pages/Tasks';
+import { ActionsPage, AreaActionsPage, ListPage, TaskPage } from './pages/Tasks';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
@@ -169,11 +168,12 @@ function Shell() {
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/actions" element={<ActionsPage />} />
+            <Route path="/actions/:area" element={<AreaActionsPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />
             <Route path="/tasks" element={<Navigate to="/actions" replace />} />
             <Route path="/tasks/:area" element={<OldAreaLink />} />
-            <Route path="/inbox" element={<Navigate to="/actions?area=none" replace />} />
+            <Route path="/inbox" element={<Navigate to="/actions/none" replace />} />
             <Route path="/review" element={<Navigate to="/catch-up" replace />} />
             <Route path="/numbers" element={<Navigate to="/actions" replace />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
@@ -191,7 +191,7 @@ function Shell() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage />} />
-            <Route path="/days" element={<DaysPage />} />
+            <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>
@@ -216,7 +216,7 @@ function Shell() {
 
 function OldAreaLink() {
   const { area } = useParams();
-  return <Navigate to={`/actions?area=${encodeURIComponent(area!)}`} replace />;
+  return <Navigate to={`/actions/${encodeURIComponent(area!)}`} replace />;
 }
 
 function OldProjectLink() {
@@ -238,7 +238,6 @@ function MorePage() {
     { to: '/notes', label: 'Notes', icon: 'notes' },
     { to: '/people', label: 'People', icon: 'people' },
     { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
-    { to: '/days', label: 'Past days', icon: 'check' },
     { to: '/settings', label: 'Settings', icon: 'settings' },
   ];
   return (
