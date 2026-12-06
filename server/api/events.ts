@@ -77,13 +77,13 @@ eventsApi.post('/events', async (c) => {
 
 eventsApi.get('/events/:id{[0-9a-fA-F-]{36}}', async (c) => {
   const out = await eventOut(c.req.param('id'));
-  return out ? c.json(out) : c.json({ error: 'Not found' }, 404);
+  return out ? c.json(out) : c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
 });
 
 eventsApi.patch('/events/:id{[0-9a-fA-F-]{36}}', async (c) => {
   const id = c.req.param('id');
   const [cur] = await db.select().from(events).where(eq(events.id, id)).limit(1);
-  if (!cur) return c.json({ error: 'Not found' }, 404);
+  if (!cur) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const { personIds, ...input } = tidy(EventInput.partial().parse(await c.req.json()), cur);
   if (input.area) await requireArea(input.area);
   const [row] = await db

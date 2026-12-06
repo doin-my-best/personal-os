@@ -129,7 +129,7 @@ notesApi.post('/notes', async (c) => {
 notesApi.get('/notes/:id', async (c) => {
   const id = c.req.param('id');
   const [n] = await db.select().from(notes).where(eq(notes.id, id));
-  if (!n) return c.json({ error: 'Not found' }, 404);
+  if (!n) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const attendees = await db
     .select({ id: people.id, name: people.name })
     .from(meetingPeople)
@@ -153,7 +153,7 @@ notesApi.patch('/notes/:id', async (c) => {
     .set({ ...input, updatedAt: new Date() })
     .where(eq(notes.id, id))
     .returning();
-  if (!row) return c.json({ error: 'Not found' }, 404);
+  if (!row) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   if (input.title !== undefined) await relabelMentions(db, 'note', id, row.title || row.date || 'Note');
   await setPeople(id, personIds);
   if (input.body !== undefined) await saveLinks(db, id, row.body);
@@ -248,7 +248,7 @@ notesApi.post('/people', async (c) => {
 notesApi.get('/people/:id', async (c) => {
   const id = c.req.param('id');
   const [p] = await db.select().from(people).where(eq(people.id, id));
-  if (!p) return c.json({ error: 'Not found' }, 404);
+  if (!p) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const meetings = await db
     .select({ id: notes.id, title: notes.title, date: notes.date, startTime: notes.startTime })
     .from(meetingPeople)
@@ -280,7 +280,7 @@ notesApi.patch('/people/:id', async (c) => {
     .set({ ...input, updatedAt: new Date() })
     .where(eq(people.id, c.req.param('id')))
     .returning();
-  if (!row) return c.json({ error: 'Not found' }, 404);
+  if (!row) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   if (input.name) await relabelMentions(db, 'person', row.id, row.name);
   return c.json(row);
 });

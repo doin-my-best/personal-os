@@ -151,11 +151,11 @@ auth.post('/register/verify', async (c) => {
   if (!raw) return c.json({ error: 'That took too long. Try again.' }, 400);
   const viaSetup = raw.startsWith('setup:');
   const expectedChallenge = raw.replace(/^setup:/, '');
-  if (!viaSetup && !(await isAuthed(c))) return c.json({ error: 'Sign in first.' }, 401);
+  if (!viaSetup && !(await isAuthed(c))) return c.json({ error: 'Sign in first, then try that again.' }, 401);
   const { origin, rpID } = rp(c);
   try {
     const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
-    if (!v.verified) return c.json({ error: 'Passkey could not be verified.' }, 400);
+    if (!v.verified) return c.json({ error: 'That passkey didn’t check out. Try again.' }, 400);
     const cred = v.registrationInfo.credential;
     await db.insert(credentials).values({
       id: cred.id,
@@ -197,7 +197,7 @@ auth.post('/login/verify', async (c) => {
         transports: cred.transports ? cred.transports.split(',') : undefined,
       },
     });
-    if (!v.verified) return c.json({ error: 'Sign-in failed.' }, 400);
+    if (!v.verified) return c.json({ error: 'Sign-in didn’t go through. Try again.' }, 400);
     await db.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
     await startSession(c);
     return c.json({ ok: true });

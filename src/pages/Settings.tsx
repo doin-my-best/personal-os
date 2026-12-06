@@ -457,7 +457,7 @@ function LocationPicker({ value, onPick }: { value: Place | null; onPick: (p: Pl
       void searchPlaces(q).then((r) => {
         if (!live) return;
         setResults(r);
-        setNote(r.length ? '' : 'No places found');
+        setNote(r.length ? '' : 'No places found. Try a town or ZIP code.');
       });
     }, 300);
     return () => {

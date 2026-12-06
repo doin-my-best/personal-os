@@ -346,7 +346,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
           <kbd>esc</kbd>
         </div>
         <div className="palette-list" role="listbox">
-          {q.trim() && !results.length && <p className="empty" style={{ padding: '10px 12px' }}>No matches.</p>}
+          {q.trim() && !results.length && <p className="empty" style={{ padding: '10px 12px' }}>Nothing found. Try another word.</p>}
           {options.map((o, i) => (
             <button key={o.key} className={`palette-item${i === sel ? ' sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => o.run()} role="option" aria-selected={i === sel}>
               <Icon name={o.icon} size={16} />

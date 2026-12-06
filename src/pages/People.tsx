@@ -165,8 +165,8 @@ export function PeoplePage() {
           })}
         </ul>
       )}
-      {data && !all.length && <p className="empty">The people in your life and work go here. Add someone to start.</p>}
-      {data && all.length > 0 && !list.length && <p className="empty">No one matches that.</p>}
+      {data && !all.length && <p className="empty">Add the people you work with and care about.</p>}
+      {data && all.length > 0 && !list.length && <p className="empty">No one by that name yet.</p>}
     </div>
   );
 }

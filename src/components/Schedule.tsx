@@ -256,7 +256,7 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
         </button>
       ) : (
         <p className="small muted" style={{ padding: '4px 2px' }}>
-          Nothing else on the calendar today.
+          That’s it for today’s calendar.
         </p>
       )}
       {later.length > 0 && (

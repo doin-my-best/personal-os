@@ -197,7 +197,7 @@ items.post('/catchup/:id{[0-9a-fA-F-]{36}}', async (c) => {
     .select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate })
     .from(tasks)
     .where(eq(tasks.id, c.req.param('id')));
-  if (!was) throw new HTTPException(404, { message: 'Not found' });
+  if (!was) throw new HTTPException(404, { message: 'We couldn’t find that. It may have been deleted.' });
   const set =
     body.to === 'today'
       ? { dueDate: d, status: 'open' as const }
@@ -206,7 +206,7 @@ items.post('/catchup/:id{[0-9a-fA-F-]{36}}', async (c) => {
         : body.date === 'someday'
           ? { status: 'someday' as const, dueDate: null }
           : { status: 'open' as const, dueDate: body.date };
-  if (body.to === 'later' && body.date !== 'someday' && body.date < d) throw new HTTPException(400, { message: 'Pick today or later' });
+  if (body.to === 'later' && body.date !== 'someday' && body.date < d) throw new HTTPException(400, { message: 'Pick today or a day after' });
   await db.update(tasks).set({ ...set, updatedAt: new Date() }).where(eq(tasks.id, was.id));
   return c.json({ was });
 });
@@ -330,7 +330,7 @@ items.get('/tasks', async (c) => {
 items.get('/tasks/:id', async (c) => {
   const id = c.req.param('id');
   const [row] = await selectTasks().where(eq(tasks.id, id));
-  if (!row) return c.json({ error: 'Not found' }, 404);
+  if (!row) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, 'dropped')))).sort(
     (a, b) => Number(a.status === 'done') - Number(b.status === 'done') || byManual(a, b),
   );
@@ -351,7 +351,7 @@ items.patch('/tasks/:id', async (c) => {
   const today = clientDate(c.req.query('date'));
   const input = TaskInput.partial().parse(await c.req.json());
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
-  if (!cur) return c.json({ error: 'Not found' }, 404);
+  if (!cur) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
 
   if (input.area) await requireArea(input.area);

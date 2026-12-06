@@ -204,7 +204,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       {!isSub && (
         <div className="field">
           <span className="label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            Notes and meetings
+            Linked notes
             <span style={{ flex: 1 }} />
             <button className="btn ghost sm" onClick={() => nav(`/notes/new?taskId=${t.id}`)}>
               <Icon name="plus" size={14} /> Note

@@ -56,7 +56,7 @@ calendarApi.patch('/calendars/:id', async (c) => {
   const body = z.object({ name: z.string().trim().min(1).max(60).optional(), color: color.optional() }).parse(await c.req.json());
   const list = await getCalendars();
   const i = list.findIndex((x) => x.id === c.req.param('id'));
-  if (i < 0) return c.json({ error: 'Not found' }, 404);
+  if (i < 0) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   list[i] = { ...list[i], ...body };
   await saveCalendars(list);
   return c.json({ ok: true });
@@ -80,7 +80,7 @@ const MAX_RANGE = 62;
 calendarApi.get('/events', async (c) => {
   const from = c.req.query('from') ? clientDate(c.req.query('from')) : clientDate(c.req.query('date'));
   let to = c.req.query('to') ? clientDate(c.req.query('to')) : from;
-  if (to < from) return c.json({ error: 'The range ends before it starts' }, 400);
+  if (to < from) return c.json({ error: 'That range ends before it starts. Check the dates.' }, 400);
   if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
@@ -113,7 +113,7 @@ calendarApi.get('/events', async (c) => {
 calendarApi.post('/events/note', async (c) => {
   const body = z.object({ title: z.string().trim().min(1).max(300), start: z.string(), end: z.string(), allDay: z.boolean() }).parse(await c.req.json());
   const date = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ }).format(new Date(body.start));
-  if (!isDate(date)) return c.json({ error: 'Bad date' }, 400);
+  if (!isDate(date)) return c.json({ error: 'That date doesn’t look right. Use one like 2026-12-05.' }, 400);
   const startTime = body.allDay ? null : clockIn(new Date(body.start));
   const endTime = body.allDay ? null : clockIn(new Date(body.end));
   const same = await db

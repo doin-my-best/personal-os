@@ -74,7 +74,7 @@ app.route('/api', eventsApi);
 app.route('/api', areasApi);
 app.route('/api', daysApi);
 app.route('/api', recapApi);
-app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
 if (existsSync(dist)) {

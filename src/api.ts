@@ -180,7 +180,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   });
   if (res.status === 401) throw new AuthError('Not signed in');
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new HttpError(data?.error ?? `Request failed (${res.status})`, res.status);
+  if (!res.ok) throw new HttpError(data?.error ?? `Something went sideways (${res.status}). Try again.`, res.status);
   return data as T;
 }
 

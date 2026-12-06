@@ -100,7 +100,7 @@ function NoteList() {
           </button>
         </div>
       </div>
-      {data && !data.items.length && <p className="empty">{q || area ? 'No matches.' : 'Nothing here yet.'}</p>}
+      {data && !data.items.length && <p className="empty">{q || area ? 'No notes match that.' : 'No notes yet. Your first one is a tap away.'}</p>}
       {[...groups.entries()].map(([label, list]) => (
         <section key={label || 'all'} className="section">
           {label && <h2 className="h2">{label}</h2>}

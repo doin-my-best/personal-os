@@ -153,7 +153,7 @@ function Agenda({ day, events, onNew }: { day: string; events: Occurrence[]; onN
           ))}
         </ul>
       ) : (
-        <p className="empty">Nothing on the calendar.</p>
+        <p className="empty">Nothing planned. A wide open day.</p>
       )}
       <button className="add-row" onClick={onNew}>
         <Icon name="plus" size={18} />
@@ -369,7 +369,7 @@ function NewEvent() {
       });
       nav(`/e/${row.id}`, { replace: true });
     } catch (e) {
-      ui.toast((e as Error).message || 'Couldn’t save that event.');
+      ui.toast((e as Error).message || 'Couldn’t save that event. Try again.');
     }
   };
   return (
@@ -446,7 +446,7 @@ function EditEvent({ id }: { id: string }) {
   if (!data) return null;
   const e = data.event;
   const save = (body: Record<string, unknown>) =>
-    act({ path: `/api/events/${e.id}`, method: 'PATCH', body }).catch((err: Error) => ui.toast(err.message || 'Couldn’t save that change.'));
+    act({ path: `/api/events/${e.id}`, method: 'PATCH', body }).catch((err: Error) => ui.toast(err.message || 'Couldn’t save that change. Try again.'));
   const allDay = !e.startTime;
   const showEnd = multi || !!e.endDate;
   const back = `/calendar${e.date !== today() ? `?d=${e.date}` : ''}`;

@@ -38,7 +38,7 @@ areasApi.get('/areas', async (c) => {
 areasApi.post('/areas', async (c) => {
   const body = z.object({ name, icon: icon.optional(), color: color.optional() }).parse(await c.req.json());
   const list = await listAreas();
-  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now` }, 400);
+  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now. Remove one to make room.` }, 400);
   if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   const id = slugFor(body.name, new Set(list.map((a) => a.id)));
   const [row] = await db
@@ -70,7 +70,7 @@ areasApi.put('/areas/order', async (c) => {
 areasApi.delete('/areas/:id', async (c) => {
   const cur = await requireArea(c.req.param('id'));
   const moveTo = c.req.query('moveTo') || null;
-  if (moveTo === cur.id) return c.json({ error: 'Pick a different area to move things to' }, 400);
+  if (moveTo === cur.id) return c.json({ error: 'Pick a different area to move things into' }, 400);
   if (moveTo) await requireArea(moveTo);
   await db.update(tasks).set({ area: moveTo, updatedAt: new Date() }).where(eq(tasks.area, cur.id));
   await db.update(notes).set({ area: moveTo, updatedAt: new Date() }).where(eq(notes.area, cur.id));

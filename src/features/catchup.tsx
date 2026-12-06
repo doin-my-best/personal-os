@@ -173,7 +173,7 @@ export function CatchUpPage() {
             <Icon name="check" size={22} stroke={2} />
           </span>
           <h2>All caught up</h2>
-          <p className="muted">Nothing is waiting on you from earlier days.</p>
+          <p className="muted">Nothing from earlier is waiting on you. Nice work.</p>
           <Link to="/" className="btn">
             Back to Today
           </Link>
@@ -182,7 +182,7 @@ export function CatchUpPage() {
 
       {top && (
         <>
-          <p className="catchup-hint muted small">These slipped past their day. That happens. Decide where each one goes.</p>
+          <p className="catchup-hint muted small">These slipped past their day. It happens. Give each one a new home.</p>
           <div className="deck" aria-live="polite">
             {deck
               .slice(0, 3)

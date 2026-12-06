@@ -47,6 +47,7 @@ export function LoginPage({ registered, onDone }: { registered: boolean; onDone:
         <h1 className="title" style={{ fontSize: 26 }}>
           Doin’ My Best
         </h1>
+        <p className="muted" style={{ marginTop: -6 }}>{registered ? 'Welcome back.' : 'Let’s get you set up.'}</p>
         {!useCode ? (
           <>
             <button className="btn primary lg" style={{ width: '100%' }} onClick={signIn} disabled={busy}>

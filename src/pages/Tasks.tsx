@@ -63,7 +63,7 @@ export function TasksPage() {
       )}
       <section className="section">
         <h2 className="h2">Upcoming</h2>
-        {upcoming && !upcoming.length && <p className="empty">Nothing scheduled ahead.</p>}
+        {upcoming && !upcoming.length && <p className="empty">Nothing coming up. Clear skies ahead.</p>}
         {[...groups.entries()].map(([d, list]) => (
           <div key={d} style={{ marginTop: 10 }}>
             <p className="small muted" style={{ fontWeight: 500 }}>
@@ -116,7 +116,7 @@ export function AreaTasksPage() {
             <h2 className="h2">
               Open <span className="count">{open.length || ''}</span>
             </h2>
-            {data && <ItemList items={open} showArea={false} reorderable empty={none ? 'Everything has an area.' : 'Nothing open here.'} />}
+            {data && <ItemList items={open} showArea={false} reorderable empty={none ? 'Everything has an area.' : 'All clear here. Nice.'} />}
             {!none && <AddTask key={area} defaults={{ area }} placeholder={`Add to ${a!.name}`} />}
           </section>
           {waiting.length > 0 && (
@@ -157,7 +157,7 @@ export function ListPage() {
   const { data } = useApi<ListT[]>('/api/lists');
   const icons = useIcons();
   const list = data?.find((l) => l.id === id);
-  if (data && !list) return <p className="empty">That list is gone.</p>;
+  if (data && !list) return <p className="empty">That list isn’t here anymore.</p>;
   if (!list) return null;
   return (
     <div className="page narrow">

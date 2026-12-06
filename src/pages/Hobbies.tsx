@@ -79,7 +79,7 @@ function SimpleList({ list }: { list: ListT }) {
         <Icon name="plus" size={18} />
         <input value={v} onChange={(e) => setV(e.target.value)} placeholder={`Add to ${list.name}`} aria-label={`Add to ${list.name}`} />
       </form>
-      {!items.length && <p className="empty">Nothing here yet.</p>}
+      {!items.length && <p className="empty">Nothing here yet. Add the first one below.</p>}
       <ul className="rows">
         {items.map((i) => (
           <li key={i.id}>

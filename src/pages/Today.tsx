@@ -40,7 +40,7 @@ export function TodayPage() {
               Today <span className="count">{data.items.length}</span>
             </h2>
             <ItemList items={data.items} showDate={false} reorderable requireArea />
-            {!data.items.length && <p className="empty">Nothing on today yet.</p>}
+            {!data.items.length && <p className="empty">Nothing on today. Enjoy the room to breathe, or add something below.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add to today" requireArea />
           </section>
         );
