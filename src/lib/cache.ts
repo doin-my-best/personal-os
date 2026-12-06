@@ -20,7 +20,7 @@ const keyText = (q: Query) => (typeof q.queryKey[0] === 'string' ? (q.queryKey[0
 /** Today-shaped answers are only good for the day they were saved. */
 const dayBound = (q: Query) => {
   const k = keyText(q);
-  return k === 'today' || k === 'done-dots' || k === 'catchup' || k.startsWith('/api/today');
+  return k === 'today' || k === 'done-dots' || k === 'day-progress' || k === 'catchup' || k.startsWith('/api/today');
 };
 
 const keep = (q: Query) => q.state.status === 'success' && q.queryKey[0] !== 'auth' && !String(q.queryKey[0]).startsWith('/api/auth');

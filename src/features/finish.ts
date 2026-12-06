@@ -22,8 +22,11 @@ export function buzz() {
   }
 }
 
-/** Tells the day line something just got done, so the now-dot can pulse. */
-export const announceDone = () => window.dispatchEvent(new CustomEvent('dmb:done'));
+/** What got done, for the day line: its area, whether it was on today's plan, and whether it's a step. */
+export type DoneInfo = { area: string | null; planned: boolean; step: boolean };
+
+/** Tells the day line something just got done, so the now-dot can pulse and the timeline can move at once. */
+export const announceDone = (info?: DoneInfo) => window.dispatchEvent(new CustomEvent('dmb:done', { detail: info }));
 
 /** A step has no area of its own: use its parent's, found in whatever lists are already loaded. */
 export function areaOf(qc: QueryClient, item: Item): string | null {

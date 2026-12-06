@@ -1,0 +1,37 @@
+.tl-plane {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+.tl-plane svg {
+  display: block;
+  overflow: visible;
+}
+.tl-plane-trail {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.75;
+}
+.tl-plane-tether {
+  stroke: var(--line-2);
+  stroke-width: 0.8;
+  stroke-dasharray: 1 2;
+}
+.tl-plane-bob {
+  animation: tl-plane-bob 2.6s ease-in-out infinite;
+}
+.tl-plane.still .tl-plane-bob {
+  animation: none;
+}
+@keyframes tl-plane-bob {
+  50% {
+    transform: translateY(-1.5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tl-plane-bob {
+    animation: none;
+  }
+}

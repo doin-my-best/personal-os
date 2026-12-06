@@ -15,6 +15,10 @@ export type Settings = {
   bodyFont: BodyFont;
   /** When the opening animation plays: the first open of each day, every open, or never. */
   introMode?: IntroMode;
+  /** The day line's look as today's plan gets done: a style id, or 'none' for a plain line. */
+  timelineStyle?: string;
+  /** 'off' freezes the style (no animation). */
+  timelineMotion?: 'on' | 'off';
   /** When the day line starts and ends, as HH:MM on the half hour (the end can be 24:00, midnight). */
   dayStart?: string;
   dayEnd?: string;
