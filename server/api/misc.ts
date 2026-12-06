@@ -7,6 +7,7 @@ import { events, habitLogs, habits, listItems, lists, notes, people, tasks } fro
 import { parseCapture } from '../lib/capture.js';
 import { listAreas, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
+import { habitViews } from '../lib/habits.js';
 import { clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
@@ -81,20 +82,37 @@ const HabitInput = z.object({
   name: z.string().trim().min(1).max(60),
   kind: z.enum(['check', 'count']).optional(),
   target: z.number().int().min(1).max(100).optional(),
+  unit: z.string().trim().max(24).optional(),
+  // Weekday bits, Sunday = 1 ... Saturday = 64. At least one day.
+  days: z.number().int().min(1).max(127).optional(),
+  area: z.string().nullable().optional(),
+  note: z.string().max(280).optional(),
   sort: z.number().int().optional(),
   archived: z.boolean().optional(),
 });
 
-misc.get('/habits', requireAuth, async (c) => c.json(await db.select().from(habits).orderBy(asc(habits.sort), asc(habits.name))));
+/** Every habit, hidden ones too, with today's value and streaks (current and best). */
+misc.get('/habits', requireAuth, async (c) => c.json(await habitViews(clientDate(c.req.query('date')), { includeArchived: true })));
+
+/** Save a new order: ids in the order they should appear. */
+misc.post('/habits/reorder', requireAuth, async (c) => {
+  const { ids } = z.object({ ids: z.array(z.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(habits).set({ sort: i }).where(eq(habits.id, id));
+  });
+  return c.json({ ok: true });
+});
 
 misc.post('/habits', requireAuth, async (c) => {
   const input = HabitInput.parse(await c.req.json());
+  if (input.area) await requireArea(input.area);
   const [row] = await db.insert(habits).values(input).returning();
   return c.json(row, 201);
 });
 
 misc.patch('/habits/:id', requireAuth, async (c) => {
   const input = HabitInput.partial().parse(await c.req.json());
+  if (input.area) await requireArea(input.area);
   const [row] = await db.update(habits).set(input).where(eq(habits.id, c.req.param('id'))).returning();
   return c.json(row);
 });

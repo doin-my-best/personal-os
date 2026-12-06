@@ -1,7 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BASE, type Habit, api, useAct, useApi } from '../api';
+import { BASE, api, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
@@ -12,6 +12,7 @@ import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import type { ListT } from './Hobbies';
 import { AreasSection } from './SettingsAreas';
+import { HabitsSection } from '../features/habits/HabitSettings';
 import { RecapSettingsSection } from '../features/recap';
 import { FontPicker } from './FontPicker';
 
@@ -24,7 +25,8 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
-  { id: 'lists', label: 'Lists and habits', icon: 'list', hint: 'List icons and habits' },
+  { id: 'habits', label: 'Habits', icon: 'flame', hint: 'What you track, which days, and your streaks' },
+  { id: 'lists', label: 'Lists', icon: 'list', hint: 'List icons' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
@@ -79,12 +81,10 @@ function SettingsMenu({ current }: { current: string | null }) {
 
 function SettingsSection({ id }: { id: string }) {
   const { data } = useApi<Settings>('/api/settings');
-  const { data: habits } = useApi<Habit[]>('/api/habits');
   const { data: lists } = useApi<ListT[]>('/api/lists');
   const icons = useIcons();
   const act = useAct();
   const ui = useUI();
-  const [newHabit, setNewHabit] = useState('');
   const [syncing, setSyncing] = useState(false);
   if (!data) return null;
   const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
@@ -173,6 +173,8 @@ function SettingsSection({ id }: { id: string }) {
 
       {show('areas') && <AreasSection />}
 
+      {show('habits') && <HabitsSection />}
+
       {show('lists') && (
       <>
       <section className="section">
@@ -186,62 +188,6 @@ function SettingsSection({ id }: { id: string }) {
             </li>
           ))}
         </ul>
-      </section>
-
-      <section className="section">
-        <h2 className="h2">Habits</h2>
-        <ul className="rows">
-          {(habits ?? [])
-            .filter((h) => !h.archived)
-            .map((h) => (
-              <li key={h.id} className="row" style={{ flexWrap: 'wrap' }}>
-                <input
-                  className="input bare"
-                  style={{ flex: '1 1 140px' }}
-                  defaultValue={h.name}
-                  aria-label="Habit name"
-                  onBlur={(e) => e.target.value.trim() && e.target.value !== h.name && act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { name: e.target.value.trim() } })}
-                />
-                <div className="seg">
-                  <button className={h.kind === 'check' ? 'on' : ''} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { kind: 'check', target: 1 } })}>
-                    Yes or no
-                  </button>
-                  <button className={h.kind === 'count' ? 'on' : ''} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { kind: 'count', target: Math.max(2, h.target) } })}>
-                    Count
-                  </button>
-                </div>
-                {h.kind === 'count' && (
-                  <label className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    Goal
-                    <input
-                      className="input"
-                      type="number"
-                      min={1}
-                      max={100}
-                      defaultValue={h.target}
-                      style={{ width: 70, padding: '4px 8px' }}
-                      onBlur={(e) => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { target: Number(e.target.value) || 1 } })}
-                    />
-                  </label>
-                )}
-                <button className="icon-btn" aria-label={`Hide ${h.name}`} onClick={() => act({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { archived: true } })}>
-                  <Icon name="x" size={14} />
-                </button>
-              </li>
-            ))}
-        </ul>
-        <form
-          className="add-row"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!newHabit.trim()) return;
-            await act({ path: '/api/habits', body: { name: newHabit.trim(), sort: (habits ?? []).length } });
-            setNewHabit('');
-          }}
-        >
-          <Icon name="plus" size={18} />
-          <input value={newHabit} onChange={(e) => setNewHabit(e.target.value)} placeholder="Add a habit" aria-label="Add a habit" />
-        </form>
       </section>
 
       </>

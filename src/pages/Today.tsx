@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { type Habit, type TodayData, parseDate, today, useAct, useApi } from '../api';
+import { type TodayData, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
@@ -13,6 +13,7 @@ import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
 import { TodayWidget } from '../features/widgets/Widgets';
+import { HabitsPanel } from '../features/habits/HabitsPanel';
 
 export function TodayPage() {
   const d = today();
@@ -67,7 +68,7 @@ export function TodayPage() {
       case 'daily':
         return <DailyNote key={d} body={data.daily.body} date={d} />;
       case 'habits':
-        return <Habits habits={data.habits} date={d} />;
+        return <HabitsPanel habits={data.habits} date={d} />;
       default:
         return <TodayWidget id={id} data={data} />;
     }
@@ -134,11 +135,11 @@ function DailyNote({ body, date }: { body: string; date: string }) {
   const act = useAct();
   return (
     <section className="section panel">
-      <h2 className="h2" style={{ marginBottom: 10 }}>
+      <h2 className="h2 panel-head" style={{ marginBottom: 10 }}>
         Daily note
         <span className="grow" />
-        <Link to={`/daily/${date}`} className="btn ghost sm">
-          Open
+        <Link to={`/daily/${date}`} className="panel-act" aria-label="Open daily note full screen" title="Open full screen">
+          <Icon name="expand" size={15} />
         </Link>
       </h2>
       <NoteEditor
@@ -152,47 +153,4 @@ function DailyNote({ body, date }: { body: string; date: string }) {
   );
 }
 
-function Habits({ habits, date }: { habits: Habit[]; date: string }) {
-  const act = useAct();
-  if (!habits.length) return null;
-  const log = (h: Habit, value: number) => act({ path: `/api/habits/${h.id}/log`, method: 'PUT', body: { date, value: Math.max(0, value) } });
-  return (
-    <section className="section panel">
-      <h2 className="h2" style={{ marginBottom: 10 }}>
-        Habits
-      </h2>
-      <div className="habits">
-        {habits.map((h) => {
-          const met = h.today >= h.target;
-          const daysMet = h.week.filter((w) => w.value >= h.target).length;
-          return (
-            <div key={h.id} style={{ position: 'relative' }}>
-              <button
-                className={`habit${met ? ' met' : ''}`}
-                style={{ width: '100%' }}
-                onClick={() => log(h, h.kind === 'check' ? (met ? 0 : 1) : h.today + 1)}
-                aria-label={h.kind === 'count' ? `${h.name}: ${h.today} of ${h.target}. Add one.` : `${h.name}: ${met ? 'done' : 'not yet'}`}
-              >
-                <span className="habit-top">
-                  <span className="habit-name">{h.name}</span>
-                  <span className="small muted">{h.kind === 'count' ? `${h.today} of ${h.target}` : met ? 'Done' : 'Not yet'}</span>
-                </span>
-                <span className="dots" aria-label={`Met ${daysMet} of the last 7 days`}>
-                  {h.week.map((w) => (
-                    <span key={w.date} className={`dot${w.value >= h.target ? ' on' : w.value > 0 ? ' part' : ''}`} />
-                  ))}
-                </span>
-              </button>
-              {h.kind === 'count' && h.today > 0 && (
-                <button className="habit-minus" onClick={() => log(h, h.today - 1)} aria-label={`Remove one from ${h.name}`}>
-                  <Icon name="minus" size={14} stroke={2.25} />
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
 

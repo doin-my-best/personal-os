@@ -43,6 +43,13 @@
       "when": 1796518540217,
       "tag": "0005_days",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796564149446,
+      "tag": "0006_habits_more",
+      "breakpoints": true
     }
   ]
 }

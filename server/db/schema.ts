@@ -192,12 +192,19 @@ export const listItems = pgTable(
   (t) => [index('list_items_list').on(t.listId)],
 );
 
-/** kind: check (done or not) | count (reach a target, like 8 glasses of water). */
+/**
+ * kind: check (once a day) | count (reach a target, like 8 glasses of water, with a unit label).
+ * days: which weekdays it applies to, as bits with Sunday = 1, Monday = 2, ... Saturday = 64 (127 = every day).
+ */
 export const habits = pgTable('habits', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
   kind: text('kind').notNull().default('check'),
   target: integer('target').notNull().default(1),
+  unit: text('unit').notNull().default(''),
+  days: integer('days').notNull().default(127),
+  area: text('area').references(() => areas.id, { onDelete: 'set null' }),
+  note: text('note').notNull().default(''),
   sort: integer('sort').notNull().default(0),
   archived: boolean('archived').notNull().default(false),
 });
