@@ -5368,9 +5368,9 @@ var require_build2 = __commonJS({
         if (this.tagNumber < 31 && !this.isHexOnly) {
           const retView2 = new Uint8Array(1);
           if (!sizeOnly) {
-            let number5 = this.tagNumber;
-            number5 &= 31;
-            firstOctet |= number5;
+            let number4 = this.tagNumber;
+            number4 &= 31;
+            firstOctet |= number4;
             retView2[0] = firstOctet;
           }
           return retView2.buffer;
@@ -8078,8 +8078,8 @@ ${values.join("\n")}` : `${blockName} :`;
           timeString = inputString.substring(0, inputString.length - 1);
           isUTC = true;
         } else {
-          const number5 = new Number(inputString[inputString.length - 1]);
-          if (isNaN(number5.valueOf()))
+          const number4 = new Number(inputString[inputString.length - 1]);
+          if (isNaN(number4.valueOf()))
             throw new Error("Wrong input string for conversion");
           timeString = inputString;
         }
@@ -8101,15 +8101,15 @@ ${values.join("\n")}` : `${blockName} :`;
             timeString = timeString.substring(0, differencePosition);
             if (differenceString.length !== 2 && differenceString.length !== 4)
               throw new Error("Wrong input string for conversion");
-            let number5 = parseInt(differenceString.substring(0, 2), 10);
-            if (isNaN(number5.valueOf()))
+            let number4 = parseInt(differenceString.substring(0, 2), 10);
+            if (isNaN(number4.valueOf()))
               throw new Error("Wrong input string for conversion");
-            hourDifference = multiplier * number5;
+            hourDifference = multiplier * number4;
             if (differenceString.length === 4) {
-              number5 = parseInt(differenceString.substring(2, 4), 10);
-              if (isNaN(number5.valueOf()))
+              number4 = parseInt(differenceString.substring(2, 4), 10);
+              if (isNaN(number4.valueOf()))
                 throw new Error("Wrong input string for conversion");
-              minuteDifference = multiplier * number5;
+              minuteDifference = multiplier * number4;
             }
           }
         }
@@ -13269,10 +13269,10 @@ var require_time = __commonJS({
     var Time2 = class Time {
       utcTime;
       generalTime;
-      constructor(time5) {
-        if (time5) {
-          if (typeof time5 === "string" || typeof time5 === "number" || time5 instanceof Date) {
-            const date6 = new Date(time5);
+      constructor(time6) {
+        if (time6) {
+          if (typeof time6 === "string" || typeof time6 === "number" || time6 instanceof Date) {
+            const date6 = new Date(time6);
             date6.setUTCMilliseconds(0);
             if (date6.getUTCFullYear() > 2049) {
               this.generalTime = date6;
@@ -13280,16 +13280,16 @@ var require_time = __commonJS({
               this.utcTime = date6;
             }
           } else {
-            Object.assign(this, time5);
+            Object.assign(this, time6);
           }
         }
       }
       getTime() {
-        const time5 = this.utcTime || this.generalTime;
-        if (!time5) {
+        const time6 = this.utcTime || this.generalTime;
+        if (!time6) {
           throw new Error("Cannot get time from CHOICE object");
         }
-        return time5;
+        return time6;
       }
     };
     exports.Time = Time2;
@@ -22691,8 +22691,8 @@ var require_x509_cjs = __commonJS({
           return ok;
         } else {
           const date6 = params.date || /* @__PURE__ */ new Date();
-          const time5 = date6.getTime();
-          return ok && this.notBefore.getTime() < time5 && time5 < this.notAfter.getTime();
+          const time6 = date6.getTime();
+          return ok && this.notBefore.getTime() < time6 && time6 < this.notAfter.getTime();
         }
       }
       async getThumbprint(arg1, arg2) {
@@ -28465,7 +28465,7 @@ var require_postgres_date = __commonJS({
         year = bcYearToNegativeYear(year);
       }
       var month = parseInt(matches[2], 10) - 1;
-      var day2 = matches[3];
+      var day3 = matches[3];
       var hour = parseInt(matches[4], 10);
       var minute = parseInt(matches[5], 10);
       var second = parseInt(matches[6], 10);
@@ -28474,7 +28474,7 @@ var require_postgres_date = __commonJS({
       var date6;
       var offset = timeZoneOffset(isoDate);
       if (offset != null) {
-        date6 = new Date(Date.UTC(year, month, day2, hour, minute, second, ms));
+        date6 = new Date(Date.UTC(year, month, day3, hour, minute, second, ms));
         if (is0To99(year)) {
           date6.setUTCFullYear(year);
         }
@@ -28482,7 +28482,7 @@ var require_postgres_date = __commonJS({
           date6.setTime(date6.getTime() - offset);
         }
       } else {
-        date6 = new Date(year, month, day2, hour, minute, second, ms);
+        date6 = new Date(year, month, day3, hour, minute, second, ms);
         if (is0To99(year)) {
           date6.setFullYear(year);
         }
@@ -28500,8 +28500,8 @@ var require_postgres_date = __commonJS({
         year = bcYearToNegativeYear(year);
       }
       var month = parseInt(matches[2], 10) - 1;
-      var day2 = matches[3];
-      var date6 = new Date(year, month, day2);
+      var day3 = matches[3];
+      var date6 = new Date(year, month, day3);
       if (is0To99(year)) {
         date6.setFullYear(year);
       }
@@ -34092,9 +34092,9 @@ var defineWebSocketHelper = (handler) => {
         await next();
       };
     } else {
-      const [c, events, options] = args;
+      const [c, events2, options] = args;
       return (async () => {
-        const upgraded = await handler(c, events, options);
+        const upgraded = await handler(c, events2, options);
         if (!upgraded) throw new Error("Failed to upgrade WebSocket");
         return upgraded;
       })();
@@ -35355,7 +35355,7 @@ var setupWebSocket = (options) => {
     wss.close();
   });
 };
-var upgradeWebSocket = defineWebSocketHelper(async (c, events, options) => {
+var upgradeWebSocket = defineWebSocketHelper(async (c, events2, options) => {
   if (c.req.header("upgrade")?.toLowerCase() !== "websocket") return;
   const env = c.env;
   const waitForWebSocket = env[WAIT_FOR_WEBSOCKET_SYMBOL];
@@ -35390,14 +35390,14 @@ var upgradeWebSocket = defineWebSocketHelper(async (c, events, options) => {
       url: new URL(c.req.url)
     };
     try {
-      events?.onOpen?.(new Event("open"), ctx);
+      events2?.onOpen?.(new Event("open"), ctx);
     } catch (e) {
       (options?.onError ?? console.error)(e);
     }
     const handleMessage = (data, isBinary) => {
       const datas = Array.isArray(data) ? data : [data];
       for (const data2 of datas) try {
-        events?.onMessage?.(new MessageEvent("message", { data: isBinary ? data2 instanceof ArrayBuffer ? data2 : data2.buffer.slice(data2.byteOffset, data2.byteOffset + data2.byteLength) : typeof data2 === "string" ? data2 : Buffer.from(data2).toString("utf-8") }), ctx);
+        events2?.onMessage?.(new MessageEvent("message", { data: isBinary ? data2 instanceof ArrayBuffer ? data2 : data2.buffer.slice(data2.byteOffset, data2.byteOffset + data2.byteLength) : typeof data2 === "string" ? data2 : Buffer.from(data2).toString("utf-8") }), ctx);
       } catch (e) {
         (options?.onError ?? console.error)(e);
       }
@@ -35409,7 +35409,7 @@ var upgradeWebSocket = defineWebSocketHelper(async (c, events, options) => {
     });
     ws.on("close", (code, reason) => {
       try {
-        events?.onClose?.(new CloseEvent("close", {
+        events2?.onClose?.(new CloseEvent("close", {
           code,
           reason: reason.toString()
         }), ctx);
@@ -35419,7 +35419,7 @@ var upgradeWebSocket = defineWebSocketHelper(async (c, events, options) => {
     });
     ws.on("error", (error62) => {
       try {
-        events?.onError?.(new ErrorEvent("error", { error: error62 }), ctx);
+        events2?.onError?.(new ErrorEvent("error", { error: error62 }), ctx);
       } catch (e) {
         (options?.onError ?? console.error)(e);
       }
@@ -46953,8 +46953,8 @@ function ko_default() {
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
-function getUnitTypeFromNumber(number5) {
-  const abs = Math.abs(number5);
+function getUnitTypeFromNumber(number4) {
+  const abs = Math.abs(number4);
   const last = abs % 10;
   const last2 = abs % 100;
   if (last2 >= 11 && last2 <= 19 || last === 0)
@@ -58930,12 +58930,12 @@ async function verifyMDSBlob(blob) {
       statements.push(entry.metadataStatement);
     }
   }
-  const [year, month, day2] = payload.nextUpdate.split("-");
+  const [year, month, day3] = payload.nextUpdate.split("-");
   const parsedNextUpdate = new Date(
     parseInt(year, 10),
     // Months need to be zero-indexed
     parseInt(month, 10) - 1,
-    parseInt(day2, 10)
+    parseInt(day3, 10)
   );
   return {
     statements,
@@ -61654,6 +61654,9 @@ __export(schema_exports, {
   challenges: () => challenges,
   counters: () => counters,
   credentials: () => credentials,
+  days: () => days,
+  eventPeople: () => eventPeople,
+  events: () => events,
   habitLogs: () => habitLogs,
   habits: () => habits,
   links: () => links,
@@ -61744,6 +61747,33 @@ var meetingPeople = pgTable(
   },
   (t) => [primaryKey({ columns: [t.noteId, t.personId] })]
 );
+var events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    title: text("title").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    endDate: date("end_date", { mode: "string" }),
+    startTime: text("start_time"),
+    endTime: text("end_time"),
+    location: text("location"),
+    area: text("area").references(() => areas.id, { onDelete: "set null" }),
+    recurrence: text("recurrence"),
+    /** Last date a repeating event can occur on, inclusive. */
+    until: date("until", { mode: "string" }),
+    body: text("body").notNull().default(""),
+    ...stamps
+  },
+  (t) => [index("events_date").on(t.date)]
+);
+var eventPeople = pgTable(
+  "event_people",
+  {
+    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    personId: uuid("person_id").notNull().references(() => people.id, { onDelete: "cascade" })
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.personId] })]
+);
 var links = pgTable(
   "links",
   {
@@ -61812,6 +61842,12 @@ var challenges = pgTable("challenges", {
 var settings = pgTable("settings", {
   key: text("key").primaryKey(),
   value: jsonb("value").notNull()
+});
+var days = pgTable("days", {
+  date: date("date", { mode: "string" }).primaryKey(),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  wentWell: text("went_well").notNull().default(""),
+  doneCount: integer("done_count").notNull().default(0)
 });
 
 // server/db/client.ts
@@ -62048,11 +62084,11 @@ function addDays(d, n) {
 }
 function addMonths(d, n) {
   const x = toUTC(d);
-  const day2 = x.getUTCDate();
+  const day3 = x.getUTCDate();
   x.setUTCDate(1);
   x.setUTCMonth(x.getUTCMonth() + n);
   const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
-  x.setUTCDate(Math.min(day2, last));
+  x.setUTCDate(Math.min(day3, last));
   return fromUTC(x);
 }
 function weekday(d) {
@@ -62068,57 +62104,13 @@ function clientDate(q) {
   return isDate(q) ? q : todayIn();
 }
 
-// server/lib/numbering.ts
-var NUMBER_RE = /^A\d{6}$/;
-var keyFor = (date6) => `A${date6.slice(2, 4)}`;
-async function taken(db2, number5) {
-  const [row] = await db2.select({ id: tasks.id }).from(tasks).where(eq(tasks.number, number5)).limit(1);
-  return !!row;
-}
-async function nextTaskNumber(db2, date6) {
-  const key = keyFor(date6);
-  for (let i = 0; i < 1e4; i++) {
-    const res = await db2.execute(
-      sql`insert into counters (key, value) values (${key}, 1)
-          on conflict (key) do update set value = counters.value + 1
-          returning value`
-    );
-    const value = res.rows[0].value;
-    const number5 = `${key}${String(value).padStart(4, "0")}`;
-    if (!await taken(db2, number5)) return number5;
-  }
-  throw new Error("Ran out of numbers for this year");
-}
-async function peekNextNumber(db2, date6) {
-  const key = keyFor(date6);
-  const res = await db2.execute(sql`select value from counters where key = ${key}`);
-  let value = (res.rows[0]?.value ?? 0) + 1;
-  while (await taken(db2, `${key}${String(value).padStart(4, "0")}`)) value++;
-  return `${key}${String(value).padStart(4, "0")}`;
-}
-async function setNextNumber(db2, number5) {
-  const key = number5.slice(0, 3);
-  const value = Number(number5.slice(3)) - 1;
-  await db2.execute(
-    sql`insert into counters (key, value) values (${key}, ${value})
-        on conflict (key) do update set value = ${value}`
-  );
-}
-async function numberWorkTasks(db2) {
-  const missing = await db2.select({ id: tasks.id, createdAt: tasks.createdAt }).from(tasks).where(and(inArray(tasks.area, db2.select({ id: areas.id }).from(areas).where(eq(areas.numbered, true))), isNull(tasks.parentId), isNull(tasks.number))).orderBy(asc(tasks.createdAt));
-  for (const t of missing) {
-    const number5 = await nextTaskNumber(db2, new Date(t.createdAt).toISOString().slice(0, 10));
-    await db2.update(tasks).set({ number: number5 }).where(eq(tasks.id, t.id));
-  }
-}
-
 // server/lib/links.ts
 function extractWikilinks(body) {
   const out = /* @__PURE__ */ new Set();
   for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
   return [...out].filter(Boolean);
 }
-var MENTION = /^(task|note|person):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+var MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
 async function resolveLink(db2, text2) {
   const mention = MENTION.exec(text2);
   if (mention) {
@@ -62130,6 +62122,10 @@ async function resolveLink(db2, text2) {
     if (type === "person") {
       const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
       return p ? { type, id, label: p.name } : null;
+    }
+    if (type === "event") {
+      const [e] = await db2.select().from(events).where(eq(events.id, id)).limit(1);
+      return e ? { type, id, label: e.title } : null;
     }
     const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
     return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
@@ -62161,10 +62157,149 @@ async function relabelMentions(db2, type, id, label) {
   const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
   const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
   const like2 = `%${type}:${id}%`;
-  for (const table of [notes, tasks, people]) {
+  for (const table of [notes, tasks, people, events]) {
     await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
   }
 }
+
+// server/lib/recurrence.ts
+function isValidRule(rule2) {
+  return /^(daily|weekdays|weekly|monthly|yearly|weekly:[0-6](,[0-6])*|every:\d{1,3}:(days|weeks))$/.test(rule2);
+}
+function advance(rule2, d) {
+  if (rule2 === "yearly") return addMonths(d, 12);
+  if (rule2 === "daily") return addDays(d, 1);
+  if (rule2 === "weekly") return addDays(d, 7);
+  if (rule2 === "monthly") return addMonths(d, 1);
+  if (rule2 === "weekdays") {
+    let n = addDays(d, 1);
+    while (weekday(n) === 0 || weekday(n) === 6) n = addDays(n, 1);
+    return n;
+  }
+  if (rule2.startsWith("weekly:")) {
+    const days2 = new Set(rule2.slice(7).split(",").map(Number));
+    let n = addDays(d, 1);
+    for (let i = 0; i < 7 && !days2.has(weekday(n)); i++) n = addDays(n, 1);
+    return n;
+  }
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return addDays(d, Number(m[1]) * (m[2] === "weeks" ? 7 : 1));
+  return addDays(d, 1);
+}
+function nextOccurrence(rule2, due, today) {
+  let n = advance(rule2, due ?? today);
+  for (let i = 0; n <= today && i < 1e3; i++) n = advance(rule2, n);
+  return n;
+}
+function describeRule(rule2) {
+  if (!rule2) return "";
+  if (rule2 === "daily") return "Every day";
+  if (rule2 === "weekdays") return "Weekdays";
+  if (rule2 === "weekly") return "Every week";
+  if (rule2 === "monthly") return "Every month";
+  if (rule2 === "yearly") return "Every year";
+  if (rule2.startsWith("weekly:")) {
+    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    return rule2.slice(7).split(",").map((d) => names[Number(d)]).join(", ");
+  }
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return `Every ${m[1]} ${m[2]}`;
+  return rule2;
+}
+
+// server/lib/events.ts
+var OWN_COLOR = "#1F6F5C";
+function offsetMinutes(at, tz) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
+  );
+  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  return Math.round((asUtc - at.getTime()) / 6e4);
+}
+function instant(date6, time6, tz = APP_TZ) {
+  const [y, m, d] = date6.split("-").map(Number);
+  const [h, mi] = time6.split(":").map(Number);
+  const wall = Date.UTC(y, m - 1, d, h, mi);
+  let guess = wall;
+  for (let i = 0; i < 2; i++) guess = wall - offsetMinutes(new Date(guess), tz) * 6e4;
+  return new Date(guess);
+}
+var spanDays = (e) => {
+  if (!e.endDate || e.endDate <= e.date) return 0;
+  return Math.round((Date.parse(e.endDate) - Date.parse(e.date)) / 864e5);
+};
+function startDates(e, from, to) {
+  const span = spanDays(e);
+  const earliest = addDays(from, -span);
+  if (!e.recurrence) return e.date >= earliest && e.date <= to ? [e.date] : [];
+  const out = [];
+  const last = e.until && e.until < to ? e.until : to;
+  const anchored = e.recurrence === "monthly" || e.recurrence === "yearly";
+  let d = e.date;
+  for (let n = 0; d <= last && n < 5e3; n++) {
+    if (d >= earliest) out.push(d);
+    d = anchored ? addMonths(e.date, (n + 1) * (e.recurrence === "yearly" ? 12 : 1)) : advance(e.recurrence, d);
+  }
+  return out;
+}
+function occurrence(e, start, color3, who = []) {
+  const endDate = addDays(start, spanDays(e));
+  const allDay = !e.startTime;
+  let s;
+  let en;
+  if (allDay) {
+    s = start;
+    en = addDays(endDate, 1);
+  } else {
+    const a = instant(start, e.startTime);
+    let b = e.endTime ? instant(endDate, e.endTime) : new Date(a.getTime() + 60 * 6e4);
+    if (b <= a) b = new Date(a.getTime() + 30 * 6e4);
+    s = a.toISOString();
+    en = b.toISOString();
+  }
+  return {
+    id: e.recurrence ? `${e.id}@${start}` : e.id,
+    source: "own",
+    eventId: e.id,
+    calendarId: "own",
+    calendar: "Your calendar",
+    color: color3,
+    title: e.title,
+    start: s,
+    end: en,
+    allDay,
+    location: e.location,
+    area: e.area,
+    recurrence: e.recurrence,
+    people: who
+  };
+}
+async function ownOccurrences(from, to) {
+  const rows = await db.select().from(events).where(
+    and(
+      lte(events.date, to),
+      // One-off events that reach into the range, and repeats that haven't ended before it.
+      or(sql`coalesce(${events.endDate}, ${events.date}) >= ${from}::date`, and(isNotNull(events.recurrence), or(isNull(events.until), gte(events.until, from))))
+    )
+  ).orderBy(asc(events.date), asc(events.startTime));
+  if (!rows.length) return [];
+  const colors = new Map((await db.select({ id: areas.id, color: areas.color }).from(areas)).map((a) => [a.id, a.color]));
+  const who = await db.select({ eventId: eventPeople.eventId, id: people.id, name: people.name }).from(eventPeople).innerJoin(people, eq(eventPeople.personId, people.id)).where(inArray(eventPeople.eventId, rows.map((r) => r.id)));
+  const out = [];
+  for (const r of rows) {
+    const color3 = r.area && colors.get(r.area) || OWN_COLOR;
+    const ppl = who.filter((w) => w.eventId === r.id).map(({ id, name: name2 }) => ({ id, name: name2 }));
+    for (const d of startDates(r, from, to)) out.push(occurrence(r, d, color3, ppl));
+  }
+  return out;
+}
+function touchesDay(o, date6, tz = APP_TZ) {
+  if (o.allDay) return o.start <= date6 && date6 < o.end;
+  const from = instant(date6, "00:00", tz).getTime();
+  const to = instant(addDays(date6, 1), "00:00", tz).getTime();
+  return Date.parse(o.end) > from && Date.parse(o.start) < to;
+}
+var byStart = (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start);
 
 // server/lib/areas.ts
 var AREA_CAP = 10;
@@ -62174,15 +62309,10 @@ async function requireArea(id) {
   if (!a) throw new HTTPException(400, { message: `There's no area called "${id}"` });
   return a;
 }
-async function isNumbered(id) {
-  if (!id) return false;
-  const [a] = await db.select({ numbered: areas.numbered }).from(areas).where(eq(areas.id, id));
-  return !!a?.numbered;
-}
-function slugFor(name2, taken2) {
+function slugFor(name2, taken) {
   const base = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
   let id = base;
-  for (let n = 2; taken2.has(id); n++) id = `${base}-${n}`;
+  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
   return id;
 }
 async function adoptOldAreaIcons() {
@@ -62241,56 +62371,12 @@ function insertUnderHeading(body, heading, text2) {
 `;
 }
 
-// server/lib/recurrence.ts
-function isValidRule(rule2) {
-  return /^(daily|weekdays|weekly|monthly|weekly:[0-6](,[0-6])*|every:\d{1,3}:(days|weeks))$/.test(rule2);
-}
-function advance(rule2, d) {
-  if (rule2 === "daily") return addDays(d, 1);
-  if (rule2 === "weekly") return addDays(d, 7);
-  if (rule2 === "monthly") return addMonths(d, 1);
-  if (rule2 === "weekdays") {
-    let n = addDays(d, 1);
-    while (weekday(n) === 0 || weekday(n) === 6) n = addDays(n, 1);
-    return n;
-  }
-  if (rule2.startsWith("weekly:")) {
-    const days = new Set(rule2.slice(7).split(",").map(Number));
-    let n = addDays(d, 1);
-    for (let i = 0; i < 7 && !days.has(weekday(n)); i++) n = addDays(n, 1);
-    return n;
-  }
-  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
-  if (m) return addDays(d, Number(m[1]) * (m[2] === "weeks" ? 7 : 1));
-  return addDays(d, 1);
-}
-function nextOccurrence(rule2, due, today) {
-  let n = advance(rule2, due ?? today);
-  for (let i = 0; n <= today && i < 1e3; i++) n = advance(rule2, n);
-  return n;
-}
-function describeRule(rule2) {
-  if (!rule2) return "";
-  if (rule2 === "daily") return "Every day";
-  if (rule2 === "weekdays") return "Weekdays";
-  if (rule2 === "weekly") return "Every week";
-  if (rule2 === "monthly") return "Every month";
-  if (rule2.startsWith("weekly:")) {
-    const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-    return rule2.slice(7).split(",").map((d) => names[Number(d)]).join(", ");
-  }
-  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
-  if (m) return `Every ${m[1]} ${m[2]}`;
-  return rule2;
-}
-
 // server/api/items.ts
 var items = new Hono3();
 var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
 var area = external_exports.string().trim().min(1).max(60);
 var status = external_exports.enum(STATUSES);
 var rule = external_exports.string().refine(isValidRule, "Unknown repeat rule");
-var number4 = external_exports.string().trim().transform((s) => s.toUpperCase()).refine((s) => NUMBER_RE.test(s), "A-numbers look like A260001");
 var parent = alias(tasks, "parent");
 var subOpen = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status in ('open', 'waiting'))`;
 var subTotal = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status <> 'dropped')`;
@@ -62315,10 +62401,11 @@ var byManual = (a, b) => {
 };
 var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
 var topLevel = isNull(tasks.parentId);
+var carriedOver = (d) => and(eq(tasks.status, "open"), lt(tasks.dueDate, d));
 async function counts(d) {
   const [inbox] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel));
-  const [review] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d)));
-  return { inbox: inbox.n, review: review.n };
+  const [carried] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(carriedOver(d));
+  return { inbox: inbox.n, catchup: carried.n, review: carried.n };
 }
 items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("date")))));
 items.get("/today", async (c) => {
@@ -62347,11 +62434,13 @@ items.get("/today", async (c) => {
       taskId: m.taskId,
       people: attendees.filter((a) => a.noteId === m.id).map(({ id, name: name2 }) => ({ id, name: name2 }))
     })),
+    // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
+    events: (await ownOccurrences(d, d)).filter((o) => touchesDay(o, d)).sort(byStart),
     daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
     habits: habitRows.map((h) => ({
       ...h,
       today: logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0,
-      week: week.map((day2) => ({ date: day2, value: logs.find((l) => l.habitId === h.id && l.date === day2)?.value ?? 0 }))
+      week: week.map((day3) => ({ date: day3, value: logs.find((l) => l.habitId === h.id && l.date === day3)?.value ?? 0 }))
     })),
     counts: await counts(d)
   });
@@ -62373,6 +62462,37 @@ items.post("/review/restore", async (c) => {
   for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
   return c.json({ ok: true });
 });
+items.get("/catchup", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await selectTasks().where(carriedOver(d)).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  return c.json(rows.map(taskItem));
+});
+items.post("/catchup/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const body = external_exports.discriminatedUnion("to", [
+    external_exports.object({ to: external_exports.literal("today") }),
+    external_exports.object({ to: external_exports.literal("never") }),
+    external_exports.object({ to: external_exports.literal("later"), date: external_exports.union([dateStr, external_exports.literal("someday")]) })
+  ]).parse(await c.req.json());
+  const [was] = await db.select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, c.req.param("id")));
+  if (!was) throw new HTTPException(404, { message: "Not found" });
+  const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "someday", dueDate: null } : { status: "open", dueDate: body.date };
+  if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or later" });
+  await db.update(tasks).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, was.id));
+  return c.json({ was });
+});
+items.post("/catchup/all", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(carriedOver(d));
+  if (rows.length) await db.update(tasks).set({ dueDate: d, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+items.post("/catchup/restore", async (c) => {
+  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable(), status: status.optional() })).max(2e3) }).parse(await c.req.json());
+  for (const m of moved)
+    await db.update(tasks).set({ dueDate: m.dueDate, ...m.status ? { status: m.status } : {}, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
+});
 items.get("/inbox", async (c) => {
   const rows = await selectTasks().where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel)).orderBy(desc(tasks.createdAt));
   return c.json(rows.map(taskItem));
@@ -62382,12 +62502,17 @@ items.get("/upcoming", async (c) => {
   const rows = await selectTasks().where(and(eq(tasks.status, "open"), sql`${tasks.dueDate} > ${d}::date`)).orderBy(asc(tasks.dueDate));
   return c.json(rows.map(taskItem));
 });
-items.get("/areas/:area", async (c) => {
-  const a = (await requireArea(c.req.param("area"))).id;
-  const open2 = await selectTasks().where(and(eq(tasks.area, a), topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
-  const done = await selectTasks().where(and(eq(tasks.area, a), topLevel, eq(tasks.status, "done"))).orderBy(desc(tasks.completedAt)).limit(20);
+async function actionsIn(area2) {
+  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
+  const open2 = await selectTasks().where(and(where, topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  const done = await selectTasks().where(and(where, topLevel, eq(tasks.status, "done"))).orderBy(desc(tasks.completedAt)).limit(20);
   const order2 = (s) => s === "open" ? 0 : s === "waiting" ? 1 : 2;
-  return c.json({ area: a, tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) });
+  return { area: area2, tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem), done: done.map(taskItem) };
+}
+items.get("/areas/:area", async (c) => c.json(await actionsIn((await requireArea(c.req.param("area"))).id)));
+items.get("/actions", async (c) => {
+  const q = c.req.query("area") || "all";
+  return c.json(await actionsIn(q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id));
 });
 var TaskInput = external_exports.object({
   title: external_exports.string().trim().min(1).max(500),
@@ -62398,18 +62523,13 @@ var TaskInput = external_exports.object({
   flagged: external_exports.boolean().optional(),
   recurrence: rule.nullable().optional(),
   body: external_exports.string().max(5e5).optional(),
-  sort: external_exports.number().int().optional(),
-  number: number4.nullable().optional()
+  sort: external_exports.number().int().optional()
 });
 var Bad = class extends HTTPException {
   constructor(message) {
     super(400, { message });
   }
 };
-async function checkNumber(n, selfId) {
-  const [row] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.number, n));
-  if (row && row.id !== selfId) throw new Bad(`${n} is already used`);
-}
 async function checkParent(parentId, selfId) {
   if (parentId === selfId) throw new Bad("A task can\u2019t be its own sub-task");
   const [p] = await db.select().from(tasks).where(eq(tasks.id, parentId));
@@ -62420,19 +62540,12 @@ async function checkParent(parentId, selfId) {
     if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
   }
 }
-async function createTask(input2, today) {
+async function createTask(input2, _today) {
   const values = { ...input2, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
   if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
     values.area = null;
-    values.number = null;
-  } else if (await isNumbered(input2.area)) {
-    if (input2.number) await checkNumber(input2.number);
-    values.number = input2.number ?? await nextTaskNumber(db, today);
-  } else {
-    values.number = input2.number ?? null;
-    if (values.number) await checkNumber(values.number);
   }
   const [row] = await db.insert(tasks).values(values).returning();
   return row;
@@ -62442,7 +62555,7 @@ items.post("/tasks", async (c) => {
   return c.json(await createTask(input2, clientDate(c.req.query("date"))), 201);
 });
 items.get("/tasks", async (c) => {
-  const rows = await db.select({ id: tasks.id, number: tasks.number, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(sql`${tasks.number} is null`, desc(tasks.number), asc(tasks.title));
+  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.title));
   return c.json(rows);
 });
 items.get("/tasks/:id", async (c) => {
@@ -62470,20 +62583,14 @@ items.patch("/tasks/:id", async (c) => {
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
   if (!cur) return c.json({ error: "Not found" }, 404);
   const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
-  if (input2.number !== void 0 && input2.number !== null) await checkNumber(input2.number, id);
   if (input2.area) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId, id);
     set2.area = null;
-    set2.number = null;
   } else if (input2.parentId === null && cur.parentId) {
     const [p] = await db.select().from(tasks).where(eq(tasks.id, cur.parentId));
     set2.area = input2.area ?? p?.area ?? null;
   }
-  const isTop = input2.parentId === void 0 ? !cur.parentId : !input2.parentId;
-  const nextArea = set2.area !== void 0 ? set2.area : cur.area;
-  const nextNumber = set2.number !== void 0 ? set2.number : cur.number;
-  if (isTop && await isNumbered(nextArea) && !nextNumber && input2.number !== null) set2.number = await nextTaskNumber(db, today);
   if (input2.status && input2.status !== cur.status) {
     if (input2.status === "done" && cur.recurrence) {
       set2.status = "open";
@@ -62496,7 +62603,7 @@ items.patch("/tasks/:id", async (c) => {
     } else set2.completedAt = null;
   }
   const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
-  if (input2.title !== void 0 || input2.number !== void 0) await relabelMentions(db, "task", id, row.number ? `${row.number} ${row.title}` : row.title);
+  if (input2.title !== void 0) await relabelMentions(db, "task", id, row.title);
   return c.json({ ...row, rolledTo: cur.recurrence && input2.status === "done" ? row.dueDate : void 0 });
 });
 items.post("/tasks/reorder", async (c) => {
@@ -62510,17 +62617,6 @@ items.post("/tasks/reorder", async (c) => {
 items.delete("/tasks/:id", async (c) => {
   await db.delete(tasks).where(eq(tasks.id, c.req.param("id")));
   return c.json({ ok: true });
-});
-items.get("/numbers", async (c) => {
-  const today = clientDate(c.req.query("date"));
-  const rows = await selectTasks().where(isNotNull(tasks.number)).orderBy(desc(tasks.number));
-  return c.json({ next: await peekNextNumber(db, today), items: rows.map(taskItem) });
-});
-items.put("/numbers/next", async (c) => {
-  const { next } = external_exports.object({ next: number4 }).parse(await c.req.json());
-  await checkNumber(next);
-  await setNextNumber(db, next);
-  return c.json({ next: await peekNextNumber(db, `20${next.slice(1, 3)}-01-01`) });
 });
 
 // server/lib/capture.ts
@@ -62668,7 +62764,7 @@ async function renderVault() {
   for (const n of allNotes) if (n.title) lookup2.set(n.title.toLowerCase(), stem.get(n.id));
   const fixLinks = (body) => extractWikilinks(
     body = body.replace(
-      /\[\[(?:task|note|person):([0-9a-f-]{36})\|([^\]]+)\]\]/gi,
+      /\[\[(?:task|note|person|event):([0-9a-f-]{36})\|([^\]]+)\]\]/gi,
       (_m, id, label2) => stem.get(id.toLowerCase()) ? `[[${stem.get(id.toLowerCase())}|${label2}]]` : label2
     )
   ).reduce((b, text2) => {
@@ -62927,7 +63023,7 @@ notesApi.get("/notes", async (c) => {
   const q = c.req.query("q")?.trim();
   const area2 = c.req.query("area");
   const month = c.req.query("month");
-  const day2 = c.req.query("day");
+  const day3 = c.req.query("day");
   const sort = c.req.query("sort") === "title" ? "title" : "recent";
   const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 40));
   const offset = Math.max(0, Number(c.req.query("offset")) || 0);
@@ -62943,7 +63039,7 @@ notesApi.get("/notes", async (c) => {
     );
   if (area2 === "none") conds.push(sql`${notes.area} is null`);
   else if (area2) conds.push(eq(notes.area, area2));
-  if (day2 && isDate(day2)) conds.push(eq(notes.date, day2));
+  if (day3 && isDate(day3)) conds.push(eq(notes.date, day3));
   else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
   const dated = kind === "meeting" || kind === "daily";
   const order2 = sort === "title" ? [asc(sql`lower(${notes.title})`)] : dated ? [desc(notes.date), desc(notes.startTime)] : [desc(notes.updatedAt)];
@@ -63207,8 +63303,9 @@ misc.get("/search", requireAuth, async (c) => {
   ]);
 });
 var MENTION_TYPES = {
-  task: ["task", "tasks"],
+  task: ["action", "actions", "task", "tasks"],
   person: ["person", "people"],
+  event: ["event", "events"],
   meeting: ["meeting", "meetings"],
   note: ["note", "notes"],
   daily: ["daily", "day"]
@@ -63226,15 +63323,17 @@ misc.get("/mentions", requireAuth, async (c) => {
   const like2 = `%${q}%`;
   const want = (t2) => !only || only === t2;
   const noteKinds = ["meeting", "note", "daily"].filter((k) => want(k));
-  const [t, n, ppl] = await Promise.all([
+  const [t, n, ppl, ev] = await Promise.all([
     want("task") ? db.select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status }).from(tasks).where(and(q ? sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})` : sql`true`, ne(tasks.status, "dropped"))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.updatedAt)).limit(8) : [],
     noteKinds.length ? db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(and(inArray(notes.kind, noteKinds), q ? sql`(${notes.title} ilike ${like2} or ${notes.date}::text ilike ${like2})` : sql`true`)).orderBy(desc(notes.updatedAt)).limit(8) : [],
-    want("person") ? db.select().from(people).where(q ? or(ilike(people.name, like2), ilike(people.company, like2)) : sql`true`).orderBy(desc(people.updatedAt)).limit(8) : []
+    want("person") ? db.select().from(people).where(q ? or(ilike(people.name, like2), ilike(people.company, like2)) : sql`true`).orderBy(desc(people.updatedAt)).limit(8) : [],
+    want("event") ? db.select({ id: events.id, title: events.title, date: events.date }).from(events).where(q ? ilike(events.title, like2) : sql`true`).orderBy(desc(events.updatedAt)).limit(8) : []
   ]);
   const lower = q.toLowerCase();
   const groups = [
-    t.map((x) => ({ type: "task", kind: "task", id: x.id, label: x.number ? `${x.number} ${x.title}` : x.title, sub: x.status === "done" ? "done" : x.area ?? "inbox" })),
+    t.map((x) => ({ type: "task", kind: "task", id: x.id, label: x.title, sub: x.status === "done" ? "done" : x.area ?? "no area" })),
     ppl.map((x) => ({ type: "person", kind: "person", id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "person" })),
+    ev.map((x) => ({ type: "event", kind: "event", id: x.id, label: x.title, sub: `event \xB7 ${x.date}` })),
     n.map((x) => ({ type: "note", kind: x.kind, id: x.id, label: x.title || x.date || "Untitled", sub: x.kind === "note" ? "note" : `${x.kind}${x.date ? ` \xB7 ${x.date}` : ""}` }))
   ];
   const starts = (h) => !!lower && h.label.toLowerCase().replace(/^a\d{6}\s/, "").startsWith(lower);
@@ -63711,11 +63810,11 @@ var Duration = class _Duration {
     return this.toString();
   }
 };
-function parseDurationChunk(letter, number5, object2) {
+function parseDurationChunk(letter, number4, object2) {
   let type;
   switch (letter) {
     case "P":
-      if (number5 && number5 === "-") {
+      if (number4 && number4 === "-") {
         object2.isNegative = true;
       } else {
         object2.isNegative = false;
@@ -63740,15 +63839,15 @@ function parseDurationChunk(letter, number5, object2) {
       return 0;
   }
   if (type) {
-    if (!number5 && number5 !== 0) {
+    if (!number4 && number4 !== 0) {
       throw new Error(
         'invalid duration value: Missing number before "' + letter + '"'
       );
     }
-    let num = parseInt(number5, 10);
+    let num = parseInt(number4, 10);
     if (isStrictlyNaN(num)) {
       throw new Error(
-        'invalid duration value: Invalid number "' + number5 + '" before "' + letter + '"'
+        'invalid duration value: Invalid number "' + number4 + '" before "' + letter + '"'
       );
     }
     object2[type] = num;
@@ -63977,13 +64076,13 @@ var Time = class _Time {
    */
   static daysInMonth(month, year) {
     let _daysInMonth = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let days = 30;
-    if (month < 1 || month > 12) return days;
-    days = _daysInMonth[month];
+    let days2 = 30;
+    if (month < 1 || month > 12) return days2;
+    days2 = _daysInMonth[month];
     if (month == 2) {
-      days += _Time.isLeapYear(year);
+      days2 += _Time.isLeapYear(year);
     }
-    return days;
+    return days2;
   }
   /**
    * Checks if the year is a leap year
@@ -64419,11 +64518,11 @@ var Time = class _Time {
    * @param {Number} second           The second to set
    * @param {Timezone} timezone       The timezone to set
    */
-  resetTo(year, month, day2, hour, minute, second, timezone) {
+  resetTo(year, month, day3, hour, minute, second, timezone) {
     this.fromData({
       year,
       month,
-      day: day2,
+      day: day3,
       hour,
       minute,
       second,
@@ -64717,8 +64816,8 @@ var Time = class _Time {
     if (aPos === 0 && dow === aDayOfWeek) {
       return true;
     }
-    let day2 = this.nthWeekDay(aDayOfWeek, aPos);
-    if (day2 === this.day) {
+    let day3 = this.nthWeekDay(aDayOfWeek, aPos);
+    if (day3 === this.day) {
       return true;
     }
     return false;
@@ -64775,16 +64874,16 @@ var Time = class _Time {
     let second = this.second;
     let minute = this.minute;
     let hour = this.hour;
-    let day2 = this.day;
+    let day3 = this.day;
     second += mult * aDuration.seconds;
     minute += mult * aDuration.minutes;
     hour += mult * aDuration.hours;
-    day2 += mult * aDuration.days;
-    day2 += mult * 7 * aDuration.weeks;
+    day3 += mult * aDuration.days;
+    day3 += mult * 7 * aDuration.weeks;
     this.second = second;
     this.minute = minute;
     this.hour = hour;
-    this.day = day2;
+    this.day = day3;
     this._cachedUnixTime = null;
   }
   /**
@@ -64945,65 +65044,65 @@ var Time = class _Time {
    */
   adjust(aExtraDays, aExtraHours, aExtraMinutes, aExtraSeconds, aTime) {
     let minutesOverflow, hoursOverflow, daysOverflow = 0, yearsOverflow = 0;
-    let second, minute, hour, day2;
+    let second, minute, hour, day3;
     let daysInMonth;
-    let time5 = aTime || this._time;
-    if (!time5.isDate) {
-      second = time5.second + aExtraSeconds;
-      time5.second = second % 60;
+    let time6 = aTime || this._time;
+    if (!time6.isDate) {
+      second = time6.second + aExtraSeconds;
+      time6.second = second % 60;
       minutesOverflow = trunc(second / 60);
-      if (time5.second < 0) {
-        time5.second += 60;
+      if (time6.second < 0) {
+        time6.second += 60;
         minutesOverflow--;
       }
-      minute = time5.minute + aExtraMinutes + minutesOverflow;
-      time5.minute = minute % 60;
+      minute = time6.minute + aExtraMinutes + minutesOverflow;
+      time6.minute = minute % 60;
       hoursOverflow = trunc(minute / 60);
-      if (time5.minute < 0) {
-        time5.minute += 60;
+      if (time6.minute < 0) {
+        time6.minute += 60;
         hoursOverflow--;
       }
-      hour = time5.hour + aExtraHours + hoursOverflow;
-      time5.hour = hour % 24;
+      hour = time6.hour + aExtraHours + hoursOverflow;
+      time6.hour = hour % 24;
       daysOverflow = trunc(hour / 24);
-      if (time5.hour < 0) {
-        time5.hour += 24;
+      if (time6.hour < 0) {
+        time6.hour += 24;
         daysOverflow--;
       }
     }
-    if (time5.month > 12) {
-      yearsOverflow = trunc((time5.month - 1) / 12);
-    } else if (time5.month < 1) {
-      yearsOverflow = trunc(time5.month / 12) - 1;
+    if (time6.month > 12) {
+      yearsOverflow = trunc((time6.month - 1) / 12);
+    } else if (time6.month < 1) {
+      yearsOverflow = trunc(time6.month / 12) - 1;
     }
-    time5.year += yearsOverflow;
-    time5.month -= 12 * yearsOverflow;
-    day2 = time5.day + aExtraDays + daysOverflow;
-    if (day2 > 0) {
+    time6.year += yearsOverflow;
+    time6.month -= 12 * yearsOverflow;
+    day3 = time6.day + aExtraDays + daysOverflow;
+    if (day3 > 0) {
       for (; ; ) {
-        daysInMonth = _Time.daysInMonth(time5.month, time5.year);
-        if (day2 <= daysInMonth) {
+        daysInMonth = _Time.daysInMonth(time6.month, time6.year);
+        if (day3 <= daysInMonth) {
           break;
         }
-        time5.month++;
-        if (time5.month > 12) {
-          time5.year++;
-          time5.month = 1;
+        time6.month++;
+        if (time6.month > 12) {
+          time6.year++;
+          time6.month = 1;
         }
-        day2 -= daysInMonth;
+        day3 -= daysInMonth;
       }
     } else {
-      while (day2 <= 0) {
-        if (time5.month == 1) {
-          time5.year--;
-          time5.month = 12;
+      while (day3 <= 0) {
+        if (time6.month == 1) {
+          time6.year--;
+          time6.month = 12;
         } else {
-          time5.month--;
+          time6.month--;
         }
-        day2 += _Time.daysInMonth(time5.month, time5.year);
+        day3 += _Time.daysInMonth(time6.month, time6.year);
       }
     }
-    time5.day = day2;
+    time6.day = day3;
     this._cachedUnixTime = null;
     return this;
   }
@@ -65501,10 +65600,10 @@ var Timezone = class _Timezone {
    * @param {Number} minutes    The extra amount of minutes
    * @param {Number} seconds    The extra amount of seconds
    */
-  static adjust_change(change, days, hours, minutes, seconds) {
+  static adjust_change(change, days2, hours, minutes, seconds) {
     return Time.prototype.adjust.call(
       change,
-      days,
+      days2,
       hours,
       minutes,
       seconds,
@@ -65758,12 +65857,12 @@ var Timezone = class _Timezone {
     } else {
       let props = aComponent.getAllProperties("rdate");
       for (let rdate of props) {
-        let time5 = rdate.getFirstValue();
+        let time6 = rdate.getFirstValue();
         change = init_changes();
-        change.year = time5.year;
-        change.month = time5.month;
-        change.day = time5.day;
-        if (time5.isDate) {
+        change.year = time6.year;
+        change.month = time6.month;
+        change.day = time6.day;
+        if (time6.isDate) {
           change.hour = dtstart.hour;
           change.minute = dtstart.minute;
           change.second = dtstart.second;
@@ -65771,10 +65870,10 @@ var Timezone = class _Timezone {
             _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
           }
         } else {
-          change.hour = time5.hour;
-          change.minute = time5.minute;
-          change.second = time5.second;
-          if (time5.zone != _Timezone.utcTimezone) {
+          change.hour = time6.hour;
+          change.minute = time6.minute;
+          change.second = time6.second;
+          if (time6.zone != _Timezone.utcTimezone) {
             _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
           }
         }
@@ -65943,8 +66042,8 @@ function updateTimezones(vcal) {
   }
   return vcal;
 }
-function isStrictlyNaN(number5) {
-  return typeof number5 === "number" && isNaN(number5);
+function isStrictlyNaN(number4) {
+  return typeof number4 === "number" && isNaN(number4);
 }
 function strictParseInt(string4) {
   let result = parseInt(string4, 10);
@@ -66056,8 +66155,8 @@ function pad2(data) {
       return data;
   }
 }
-function trunc(number5) {
-  return number5 < 0 ? Math.ceil(number5) : Math.floor(number5);
+function trunc(number4) {
+  return number4 < 0 ? Math.ceil(number4) : Math.floor(number4);
 }
 function extend2(source, target) {
   for (let key in source) {
@@ -66897,11 +66996,11 @@ var RecurIterator = class _RecurIterator {
       let setpos_total = 0;
       if (this.has_by_data("BYSETPOS")) {
         let last_day = this.last.day;
-        for (let day3 = 1; day3 <= daysInMonth; day3++) {
-          this.last.day = day3;
+        for (let day4 = 1; day4 <= daysInMonth; day4++) {
+          this.last.day = day4;
           if (this.is_day_in_byday(this.last)) {
             setpos_total++;
-            if (day3 <= last_day) {
+            if (day4 <= last_day) {
               setpos++;
             }
           }
@@ -66909,9 +67008,9 @@ var RecurIterator = class _RecurIterator {
         this.last.day = last_day;
       }
       data_valid = 0;
-      let day2;
-      for (day2 = this.last.day + 1; day2 <= daysInMonth; day2++) {
-        this.last.day = day2;
+      let day3;
+      for (day3 = this.last.day + 1; day3 <= daysInMonth; day3++) {
+        this.last.day = day3;
         if (this.is_day_in_byday(this.last)) {
           if (!this.has_by_data("BYSETPOS") || this.check_set_position(++setpos) || this.check_set_position(setpos - setpos_total - 1)) {
             data_valid = 1;
@@ -66919,7 +67018,7 @@ var RecurIterator = class _RecurIterator {
           }
         }
       }
-      if (day2 > daysInMonth) {
+      if (day3 > daysInMonth) {
         this.last.day = 1;
         this.increment_month();
         if (this.is_day_in_byday(this.last)) {
@@ -66940,15 +67039,15 @@ var RecurIterator = class _RecurIterator {
         }
       }
       let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      let day2 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
-      if (day2 < 0) {
-        day2 = daysInMonth + day2 + 1;
+      let day3 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
+      if (day3 < 0) {
+        day3 = daysInMonth + day3 + 1;
       }
-      if (day2 > daysInMonth) {
+      if (day3 > daysInMonth) {
         this.last.day = 1;
         data_valid = this.is_day_in_byday(this.last);
       } else {
-        this.last.day = day2;
+        this.last.day = day3;
       }
     } else {
       this.increment_month();
@@ -67225,10 +67324,10 @@ var RecurIterator = class _RecurIterator {
         let last_dow = t.dayOfWeek();
         if (this.has_by_data("BYSETPOS")) {
           let by_month_day = [];
-          for (let day2 = 1; day2 <= daysInMonth; day2++) {
-            t.day = day2;
+          for (let day3 = 1; day3 <= daysInMonth; day3++) {
+            t.day = day3;
             if (this.is_day_in_byday(t)) {
-              by_month_day.push(day2);
+              by_month_day.push(day3);
             }
           }
           for (let spIndex = 0; spIndex < by_month_day.length; spIndex++) {
@@ -67245,8 +67344,8 @@ var RecurIterator = class _RecurIterator {
             let first_matching_day = (dow + 7 - first_dow) % 7 + 1;
             let last_matching_day = daysInMonth - (last_dow + 7 - dow) % 7;
             if (pos == 0) {
-              for (let day2 = first_matching_day; day2 <= daysInMonth; day2 += 7) {
-                this.days.push(doy_offset + day2);
+              for (let day3 = first_matching_day; day3 <= daysInMonth; day3 += 7) {
+                this.days.push(doy_offset + day3);
               }
             } else if (pos > 0) {
               month_day = first_matching_day + (pos - 1) * 7;
@@ -67267,27 +67366,27 @@ var RecurIterator = class _RecurIterator {
       });
     } else if (partCount == 2 && "BYDAY" in parts && "BYMONTHDAY" in parts) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
+      for (let day3 of expandedDays) {
+        let tt = Time.fromDayOfYear(day3, aYear);
         if (this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day2);
+          this.days.push(day3);
         }
       }
     } else if (partCount == 3 && "BYDAY" in parts && "BYMONTHDAY" in parts && "BYMONTH" in parts) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
+      for (let day3 of expandedDays) {
+        let tt = Time.fromDayOfYear(day3, aYear);
         if (this.by_data.BYMONTH.indexOf(tt.month) >= 0 && this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day2);
+          this.days.push(day3);
         }
       }
     } else if (partCount == 2 && "BYDAY" in parts && "BYWEEKNO" in parts) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
+      for (let day3 of expandedDays) {
+        let tt = Time.fromDayOfYear(day3, aYear);
         let weekno = tt.weekNumber(this.rule.wkst);
         if (this.by_data.BYWEEKNO.indexOf(weekno)) {
-          this.days.push(day2);
+          this.days.push(day3);
         }
       }
     } else if (partCount == 3 && "BYDAY" in parts && "BYWEEKNO" in parts && "BYMONTHDAY" in parts) ;
@@ -67328,8 +67427,8 @@ var RecurIterator = class _RecurIterator {
     tmp.isDate = true;
     let end_dow = tmp.dayOfWeek();
     let end_year_day = tmp.dayOfYear();
-    for (let day2 of this.by_data.BYDAY) {
-      let parts = this.ruleDayOfWeek(day2);
+    for (let day3 of this.by_data.BYDAY) {
+      let parts = this.ruleDayOfWeek(day3);
       let pos = parts[0];
       let dow = parts[1];
       if (pos == 0) {
@@ -67360,8 +67459,8 @@ var RecurIterator = class _RecurIterator {
   }
   is_day_in_byday(tt) {
     if (this.by_data.BYDAY) {
-      for (let day2 of this.by_data.BYDAY) {
-        let parts = this.ruleDayOfWeek(day2);
+      for (let day3 of this.by_data.BYDAY) {
+        let parts = this.ruleDayOfWeek(day3);
         let pos = parts[0];
         let dow = parts[1];
         let this_dow = tt.dayOfWeek();
@@ -70238,11 +70337,11 @@ var Event2 = class _Event {
    * @param {Time} time   usually an occurrence time of an event
    * @return {?Event}     the related event/exception or null
    */
-  findRangeException(time5) {
+  findRangeException(time6) {
     if (!this.rangeExceptions.length) {
       return null;
     }
-    let utc = time5.toUnixTime();
+    let utc = time6.toUnixTime();
     let idx = binsearchInsert(
       this.rangeExceptions,
       [utc],
@@ -70268,13 +70367,13 @@ var Event2 = class _Event {
    * @param {Time} occurrence               time occurrence
    * @return {occurrenceDetails}            Information about the occurrence
    */
-  getOccurrenceDetails(occurrence) {
-    let id = occurrence.toString();
-    let utcId = occurrence.convertToZone(Timezone.utcTimezone).toString();
+  getOccurrenceDetails(occurrence2) {
+    let id = occurrence2.toString();
+    let utcId = occurrence2.convertToZone(Timezone.utcTimezone).toString();
     let item;
     let result = {
       //XXX: Clone?
-      recurrenceId: occurrence
+      recurrenceId: occurrence2
     };
     if (id in this.exceptions) {
       item = result.item = this.exceptions[id];
@@ -70288,7 +70387,7 @@ var Event2 = class _Event {
       result.item = item;
     } else {
       let rangeExceptionId = this.findRangeException(
-        occurrence
+        occurrence2
       );
       let end;
       if (rangeExceptionId) {
@@ -70302,7 +70401,7 @@ var Event2 = class _Event {
           startDiff = newStart.subtractDate(original);
           this._rangeExceptionCache[rangeExceptionId] = startDiff;
         }
-        let start = occurrence.clone();
+        let start = occurrence2.clone();
         start.zone = exception.startDate.zone;
         start.addDuration(startDiff);
         end = start.clone();
@@ -70310,10 +70409,10 @@ var Event2 = class _Event {
         result.startDate = start;
         result.endDate = end;
       } else {
-        end = occurrence.clone();
+        end = occurrence2.clone();
         end.addDuration(this.duration);
         result.endDate = end;
-        result.startDate = occurrence;
+        result.startDate = occurrence2;
         result.item = this;
       }
     }
@@ -70534,18 +70633,18 @@ var Event2 = class _Event {
    * @param {String} propName     The property name
    * @param {Time} time           The time to set
    */
-  _setTime(propName, time5) {
+  _setTime(propName, time6) {
     let prop = this.component.getFirstProperty(propName);
     if (!prop) {
       prop = new Property(propName);
       this.component.addProperty(prop);
     }
-    if (time5.zone === Timezone.localTimezone || time5.zone === Timezone.utcTimezone) {
+    if (time6.zone === Timezone.localTimezone || time6.zone === Timezone.utcTimezone) {
       prop.removeParameter("tzid");
     } else {
-      prop.setParameter("tzid", time5.zone.tzid);
+      prop.setParameter("tzid", time6.zone.tzid);
     }
-    prop.setValue(time5);
+    prop.setValue(time6);
   }
   _setProp(name2, value) {
     this.component.updatePropertyWithValue(name2, value);
@@ -70720,7 +70819,7 @@ var ICALmodule = {
 };
 
 // server/lib/calendar.ts
-function offsetMinutes(at, tz) {
+function offsetMinutes2(at, tz) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
   );
@@ -70730,7 +70829,7 @@ function offsetMinutes(at, tz) {
 function startOfDay(date6, tz = APP_TZ) {
   const [y, m, d] = date6.split("-").map(Number);
   let guess = Date.UTC(y, m - 1, d);
-  for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes(new Date(guess), tz) * 6e4;
+  for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes2(new Date(guess), tz) * 6e4;
   return new Date(guess);
 }
 function clockIn(at, tz = APP_TZ) {
@@ -70879,22 +70978,36 @@ calendarApi.delete("/calendars/:id", async (c) => {
   await saveCalendars(list.filter((x) => x.id !== c.req.param("id")));
   return c.json({ ok: true });
 });
+var MAX_RANGE = 62;
 calendarApi.get("/events", async (c) => {
-  const date6 = clientDate(c.req.query("date"));
+  const from = c.req.query("from") ? clientDate(c.req.query("from")) : clientDate(c.req.query("date"));
+  let to = c.req.query("to") ? clientDate(c.req.query("to")) : from;
+  if (to < from) return c.json({ error: "The range ends before it starts" }, 400);
+  if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
+  const days2 = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days2.push(d);
   const list = await getCalendars();
-  const events = [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = (await ownOccurrences(from, to)).filter((o) => days2.some((d) => touchesDay(o, d)));
   const errors = [];
   await Promise.all(
     list.map(async (cal) => {
       try {
-        for (const e of eventsOnDay(await fetchIcs(cal.url), cal.id, date6)) events.push({ ...e, color: cal.color, calendar: cal.name });
+        const ics = await fetchIcs(cal.url);
+        for (const d of days2) {
+          for (const e of eventsOnDay(ics, cal.id, d)) {
+            if (seen.has(`${cal.id}:${e.id}`)) continue;
+            seen.add(`${cal.id}:${e.id}`);
+            out.push({ ...e, source: "calendar", eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
+          }
+        }
       } catch (e) {
         errors.push({ calendar: cal.name, error: e.message });
       }
     })
   );
-  events.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
-  return c.json({ connected: list.length, events, errors });
+  out.sort(byStart);
+  return c.json({ connected: list.length, events: out, errors });
 });
 calendarApi.post("/events/note", async (c) => {
   const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
@@ -70907,6 +71020,80 @@ calendarApi.post("/events/note", async (c) => {
   if (existing) return c.json({ id: existing.id });
   const [row] = await db.insert(notes).values({ kind: "meeting", title: body.title, date: date6, startTime, endTime, body: "" }).returning();
   return c.json({ id: row.id }, 201);
+});
+
+// server/api/events.ts
+var time5 = external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 13:30");
+var day2 = external_exports.string().refine(isDate, "Use a date like 2026-12-05");
+var EventInput = external_exports.object({
+  title: external_exports.string().trim().min(1).max(300),
+  date: day2,
+  endDate: day2.nullable().optional(),
+  startTime: time5.nullable().optional(),
+  endTime: time5.nullable().optional(),
+  location: external_exports.string().trim().max(300).nullable().optional(),
+  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
+  recurrence: external_exports.string().refine(isValidRule, "Unknown repeat rule").nullable().optional(),
+  until: day2.nullable().optional(),
+  body: external_exports.string().max(2e5).optional(),
+  personIds: external_exports.array(external_exports.string().uuid()).max(100).optional()
+});
+function tidy(input2, cur) {
+  const out = { ...input2 };
+  if (out.startTime === null) out.endTime = null;
+  const date6 = out.date ?? cur?.date;
+  if (out.endDate && date6 && out.endDate <= date6) out.endDate = null;
+  if (out.recurrence === null) out.until = null;
+  for (const k of ["location"]) if (out[k] === "") out[k] = null;
+  return out;
+}
+async function setPeople2(eventId, ids) {
+  if (!ids) return;
+  await db.delete(eventPeople).where(eq(eventPeople.eventId, eventId));
+  const unique = [...new Set(ids)];
+  if (unique.length) await db.insert(eventPeople).values(unique.map((personId) => ({ eventId, personId }))).onConflictDoNothing();
+}
+async function eventOut(id) {
+  const [e] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+  if (!e) return null;
+  const who = await db.select({ id: people.id, name: people.name }).from(eventPeople).innerJoin(people, eq(eventPeople.personId, people.id)).where(eq(eventPeople.eventId, id));
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
+  );
+  return {
+    event: { ...e, repeat: describeRule(e.recurrence) },
+    people: who,
+    backlinks: backlinks.rows
+  };
+}
+var eventsApi = new Hono3();
+eventsApi.post("/events", async (c) => {
+  const { personIds, ...input2 } = tidy(EventInput.parse(await c.req.json()));
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.insert(events).values(input2).returning();
+  await setPeople2(row.id, personIds);
+  if (row.body) await saveLinks(db, row.id, row.body);
+  return c.json(row, 201);
+});
+eventsApi.get("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const out = await eventOut(c.req.param("id"));
+  return out ? c.json(out) : c.json({ error: "Not found" }, 404);
+});
+eventsApi.patch("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const id = c.req.param("id");
+  const [cur] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+  if (!cur) return c.json({ error: "Not found" }, 404);
+  const { personIds, ...input2 } = tidy(EventInput.partial().parse(await c.req.json()), cur);
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.update(events).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(events.id, id)).returning();
+  if (input2.title !== void 0 && input2.title !== cur.title) await relabelMentions(db, "event", id, row.title);
+  await setPeople2(id, personIds);
+  if (input2.body !== void 0) await saveLinks(db, id, row.body);
+  return c.json(row);
+});
+eventsApi.delete("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  await db.delete(events).where(eq(events.id, c.req.param("id")));
+  return c.json({ ok: true });
 });
 
 // server/api/areas.ts
@@ -70928,27 +71115,22 @@ areasApi.get("/areas", async (c) => {
   );
 });
 areasApi.post("/areas", async (c) => {
-  const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional(), numbered: external_exports.boolean().optional() }).parse(await c.req.json());
+  const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
   const list = await listAreas();
   if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now` }, 400);
   if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   const id = slugFor(body.name, new Set(list.map((a) => a.id)));
-  const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", numbered: body.numbered ?? false, sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
+  const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
   return c.json(row, 201);
 });
 areasApi.patch("/areas/:id", async (c) => {
-  const body = external_exports.object({ name: name.optional(), icon: icon.optional(), color: color2.optional(), numbered: external_exports.boolean().optional() }).parse(await c.req.json());
+  const body = external_exports.object({ name: name.optional(), icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
   const cur = await requireArea(c.req.param("id"));
   if (body.name) {
     const clash = (await listAreas()).find((a) => a.id !== cur.id && same(a.name, body.name));
     if (clash) return c.json({ error: `There's already an area called ${body.name}` }, 400);
   }
   const [row] = await db.update(areas).set({ ...body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(areas.id, cur.id)).returning();
-  if (body.numbered && !cur.numbered) {
-    const today = clientDate(c.req.query("date"));
-    const unnumbered = await db.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.area, cur.id), isNull(tasks.parentId), isNull(tasks.number), inArray(tasks.status, ["open", "waiting", "someday"])));
-    for (const t of unnumbered) await db.update(tasks).set({ number: await nextTaskNumber(db, today) }).where(eq(tasks.id, t.id));
-  }
   return c.json(row);
 });
 areasApi.put("/areas/order", async (c) => {
@@ -70965,6 +71147,44 @@ areasApi.delete("/areas/:id", async (c) => {
   await db.update(notes).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.area, cur.id));
   await db.delete(areas).where(eq(areas.id, cur.id));
   return c.json({ ok: true, movedTo: moveTo });
+});
+
+// server/api/days.ts
+init_pg_core();
+var daysApi = new Hono3();
+function dateParam(d) {
+  if (!isDate(d)) throw new HTTPException(400, { message: "Use a date like 2026-12-05" });
+  return d;
+}
+async function doneOn(date6) {
+  const parent2 = alias(tasks, "parent");
+  return db.select({
+    id: tasks.id,
+    title: tasks.title,
+    area: sql`coalesce(${tasks.area}, ${parent2.area})`,
+    completedAt: tasks.completedAt
+  }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`)).orderBy(tasks.completedAt);
+}
+daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
+daysApi.get("/days", async (c) => c.json(await db.select().from(days).orderBy(desc(days.date)).limit(400)));
+daysApi.get("/days/:date", async (c) => {
+  const date6 = dateParam(c.req.param("date"));
+  const [row] = await db.select().from(days).where(eq(days.date, date6));
+  return c.json({ date: date6, closed: row ?? null });
+});
+daysApi.post("/days/:date/close", async (c) => {
+  const date6 = dateParam(c.req.param("date"));
+  const body = external_exports.object({ move: external_exports.array(external_exports.string().uuid()).max(500).default([]), wentWell: external_exports.string().trim().max(500).default("") }).parse(await c.req.json());
+  const moved = body.move.length ? await db.update(tasks).set({ dueDate: addDays(date6, 1), updatedAt: /* @__PURE__ */ new Date() }).where(and(inArray(tasks.id, body.move), inArray(tasks.status, ["open", "waiting"]))).returning({ id: tasks.id }) : [];
+  const doneCount = (await doneOn(date6)).length;
+  const values = { date: date6, closedAt: /* @__PURE__ */ new Date(), wentWell: body.wentWell, doneCount };
+  const [row] = await db.insert(days).values(values).onConflictDoUpdate({ target: days.date, set: { closedAt: values.closedAt, wentWell: values.wentWell, doneCount } }).returning();
+  return c.json({ day: row, moved: moved.map((m) => m.id) });
+});
+daysApi.delete("/days/:date/close", async (c) => {
+  const date6 = dateParam(c.req.param("date"));
+  await db.delete(days).where(eq(days.date, date6));
+  return c.json({ ok: true });
 });
 
 // server/index.ts
@@ -71011,7 +71231,9 @@ app.use("/api/*", requireAuth);
 app.route("/api", items);
 app.route("/api", notesApi);
 app.route("/api", calendarApi);
+app.route("/api", eventsApi);
 app.route("/api", areasApi);
+app.route("/api", daysApi);
 app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
@@ -71040,7 +71262,6 @@ server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await seed();
 await adoptOldAreaIcons();
-await numberWorkTasks(db);
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
   serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));
