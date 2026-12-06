@@ -6,12 +6,12 @@ import { sectionsOf } from '../lib/outline';
 import { useDismiss, useUI } from '../ui';
 import { Icon, type IconName } from './Icon';
 
+/** 'meeting' is kept only for old links; events are made on the calendar now, so the form doesn't offer it. */
 export type CaptureKind = 'task' | 'note' | 'meeting' | 'jot';
 
 const KINDS: { kind: CaptureKind; label: string; icon: IconName; placeholder: string; submit: string }[] = [
-  { kind: 'task', label: 'Action', icon: 'tasks', placeholder: 'What needs doing?', submit: 'Add action' },
+  { kind: 'task', label: 'Task', icon: 'tasks', placeholder: 'What needs doing?', submit: 'Add task' },
   { kind: 'note', label: 'Note', icon: 'notes', placeholder: 'Note title', submit: 'Create note' },
-  { kind: 'meeting', label: 'Meeting', icon: 'calendar', placeholder: 'Meeting name', submit: 'Create meeting' },
   { kind: 'jot', label: 'Jot', icon: 'edit', placeholder: 'Jot something down', submit: 'Add jot' },
 ];
 
@@ -22,7 +22,7 @@ function nextHour() {
 }
 
 /**
- * The one place to add things. Task (with area and day), Note, Meeting (with date and time), or Jot (a bullet under a section of today's note).
+ * The one place to add things. Task (with area and day), Note, or Jot (a bullet under a section of today's note).
  * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
  */
 /** An area to start the form in, from the + rings or New menu; `seed` changes each time it's handed over. */
@@ -46,7 +46,7 @@ export const CaptureForm = forwardRef<
     const [date, setDate] = useState(today());
     const [{ start, end }, setTimes] = useState(nextHour);
     const [busy, setBusy] = useState(false);
-    const meta = KINDS.find((k) => k.kind === kind)!;
+    const meta = KINDS.find((k) => k.kind === kind) ?? KINDS[0];
     const t = today();
     // Jots go under a heading of today's note; the last one you picked is remembered.
     const daily = useApi<{ body: string }>(kind === 'jot' ? `/api/daily/${t}` : null, ['daily-headings', t]);
@@ -90,7 +90,7 @@ export const CaptureForm = forwardRef<
         else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
         else {
           const task = r.task as { dueDate: string | null; area: Area | null };
-          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Actions';
+          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Tasks';
           ui.toast(`Added to ${where}`);
         }
       } catch (e) {
@@ -258,7 +258,7 @@ type Result = { type: string; id: string; title: string; sub?: string; listId?: 
 
 const JUMPS: { label: string; to: string; icon: IconName }[] = [
   { label: 'Today', to: '/', icon: 'today' },
-  { label: 'Actions', to: '/actions', icon: 'tasks' },
+  { label: 'Tasks', to: '/tasks', icon: 'tasks' },
   { label: 'Calendar', to: '/calendar', icon: 'calendar' },
   { label: 'Notes', to: '/notes', icon: 'notes' },
   { label: 'People', to: '/people', icon: 'people' },
@@ -311,9 +311,9 @@ export function Palette({ onClose }: { onClose: () => void }) {
         },
       }))
     : [
-        { key: 'new-task', label: 'New action', icon: 'tasks', run: () => newThing('task') },
+        { key: 'new-task', label: 'New task', icon: 'tasks', run: () => newThing('task') },
         { key: 'new-note', label: 'New note', icon: 'notes', run: () => newThing('note') },
-        { key: 'new-meeting', label: 'New meeting', icon: 'calendar', run: () => newThing('meeting') },
+        { key: 'new-event', label: 'New event', icon: 'calendar', run: () => go('/calendar?new=1') },
         ...JUMPS.map((j) => ({ key: j.to, label: j.label, icon: j.icon, run: () => go(j.to) })),
       ];
 

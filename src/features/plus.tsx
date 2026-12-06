@@ -7,11 +7,11 @@ import { useAreas } from '../areas';
 import { Icon, type IconName } from '../components/Icon';
 
 /**
- * Creating things: pick what (Action, Event, Note, Person), then where (an area, or none).
+ * Creating things: pick what (Task, Event, Note, Person), then where (an area, or none).
  * On a phone the choices open as rings around the + button; on desktop, as a small menu.
  */
 
-export type NewThing = 'action' | 'event' | 'note' | 'person';
+export type NewThing = 'task' | 'event' | 'note' | 'person';
 export type NewChoice = { thing: NewThing; area: string | null };
 
 export const THINGS: {
@@ -20,7 +20,7 @@ export const THINGS: {
   icon: IconName;
   key: string;
 }[] = [
-  { thing: 'action', label: 'Action', icon: 'tasks', key: 'a' },
+  { thing: 'task', label: 'Task', icon: 'tasks', key: 't' },
   { thing: 'event', label: 'Event', icon: 'calendar', key: 'e' },
   { thing: 'note', label: 'Note', icon: 'notes', key: 'n' },
   { thing: 'person', label: 'Person', icon: 'user', key: 'p' },
@@ -35,18 +35,18 @@ const buzz = () => {
   } catch {}
 };
 
-/** Turns a choice into the right next screen. Actions open the capture sheet, which the caller owns. */
-export function useChoose(openAction: (area: string | null) => void) {
+/** Turns a choice into the right next screen. Tasks open the capture sheet, which the caller owns. */
+export function useChoose(openTask: (area: string | null) => void) {
   const nav = useNavigate();
   return useCallback(
     ({ thing, area }: NewChoice) => {
       const q = area ? `area=${encodeURIComponent(area)}` : '';
-      if (thing === 'action') openAction(area);
+      if (thing === 'task') openTask(area);
       else if (thing === 'note') nav(`/notes/new${q ? `?${q}` : ''}`);
       else if (thing === 'event') nav(`/calendar?new=1${q ? `&${q}` : ''}`);
       else nav('/people?new=1');
     },
-    [nav, openAction],
+    [nav, openTask],
   );
 }
 
@@ -180,7 +180,7 @@ export function PlusButton({ onChoose }: { onChoose: (c: NewChoice) => void }) {
       <button
         ref={btn}
         className="tab-add"
-        aria-label="Add an action, event, note, or person"
+        aria-label="Add a task, event, note, or person"
         aria-haspopup="dialog"
         aria-expanded={open}
         onPointerDown={onPointerDown}

@@ -9,35 +9,35 @@ import { useAreas } from '../areas';
 import { useIcons } from '../settings';
 import { ListCard, type ListT } from './Hobbies';
 
-/* ---------- Actions: a card per area, Groceries, and what's coming up ---------- */
+/* ---------- Tasks: a card per area, Groceries, and what's coming up ---------- */
 
-type ActionsData = { tasks: TaskItem[]; done: TaskItem[] };
+type TasksData = { tasks: TaskItem[]; done: TaskItem[] };
 
-export function ActionsPage() {
+export function TasksPage() {
   const [params] = useSearchParams();
   const areas = useAreas();
   const icons = useIcons();
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
   const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
-  const { data: unfiled } = useApi<ActionsData>('/api/actions?area=none', ['actions', 'none']);
+  const { data: unfiled } = useApi<TasksData>('/api/actions?area=none', ['actions', 'none']);
   const groceries = homeLists?.find((l) => l.name.toLowerCase() === 'groceries');
   const toBuy = groceries?.items.filter((i) => !i.done).length ?? 0;
   const noArea = (unfiled?.tasks ?? []).filter((t) => t.status === 'open' || t.status === 'waiting').length;
 
-  // Old filter links (/actions?area=work) open the area's own page.
+  // Old filter links (/tasks?area=work) open the area's own page.
   const legacy = params.get('area');
-  if (legacy) return <Navigate to={`/actions/${encodeURIComponent(legacy)}`} replace />;
+  if (legacy) return <Navigate to={`/tasks/${encodeURIComponent(legacy)}`} replace />;
 
   const groups = new Map<string, Item[]>();
   for (const i of upcoming ?? []) groups.set(i.dueDate!, [...(groups.get(i.dueDate!) ?? []), i]);
 
   return (
     <div className="page">
-      <PageHeader title="Actions" />
+      <PageHeader title="Tasks" />
       <div className="grid-cards tight">
         {areas.areas.flatMap((a, i) => {
           const card = (
-            <Link key={a.id} to={`/actions/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>
+            <Link key={a.id} to={`/tasks/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>
               <Icon name={areas.icon(a.id)} size={22} className="area-icon" />
               <span className="area-name">{a.name}</span>
               <span className="small muted">{a.open ? `${a.open} open` : 'All clear'}</span>
@@ -57,7 +57,7 @@ export function ActionsPage() {
         })}
       </div>
       {noArea > 0 && (
-        <Link to="/actions/none" className="no-area-link small muted">
+        <Link to="/tasks/none" className="no-area-link small muted">
           No area · {noArea}
         </Link>
       )}
@@ -77,15 +77,15 @@ export function ActionsPage() {
   );
 }
 
-/* ---------- One area's actions (or the ones with no area) ---------- */
+/* ---------- One area's tasks (or the ones with no area) ---------- */
 
-export function AreaActionsPage() {
+export function AreaTasksPage() {
   const { area = '' } = useParams();
   const areas = useAreas();
   const a = areas.get(area);
   const none = area === 'none';
   const known = none || !!a;
-  const { data } = useApi<ActionsData>(known ? `/api/actions?area=${encodeURIComponent(area)}` : null, ['actions', area]);
+  const { data } = useApi<TasksData>(known ? `/api/actions?area=${encodeURIComponent(area)}` : null, ['actions', area]);
   const [showDone, setShowDone] = useState(false);
 
   const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
@@ -107,9 +107,9 @@ export function AreaActionsPage() {
             'Area'
           )
         }
-        back={{ to: '/actions', label: 'Actions' }}
+        back={{ to: '/tasks', label: 'Tasks' }}
       />
-      {!known && !areas.isLoading && <p className="empty">That area was removed. Its actions moved when it was removed.</p>}
+      {!known && !areas.isLoading && <p className="empty">That area was removed. Its tasks moved along with it.</p>}
       {known && (
         <>
           <section className="section">
@@ -162,7 +162,7 @@ export function ListPage() {
   return (
     <div className="page narrow">
       <PageHeader
-        back={{ to: '/actions', label: 'Actions' }}
+        back={{ to: '/tasks', label: 'Tasks' }}
         title={
           <h1 className="title with-icon">
             <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}

@@ -266,7 +266,9 @@ function decorate(view: EditorView) {
   if (view.hasFocus) for (const r of state.selection.ranges) for (let n = doc.lineAt(r.from).number; n <= doc.lineAt(r.to).number; n++) active.add(n);
   const folds = foldStarts(state);
 
-  for (const { from, to } of view.visibleRanges) {
+  // An empty note has no visible ranges yet, but its first line should still show a bullet beside the placeholder.
+  const ranges = view.visibleRanges.length ? view.visibleRanges : [{ from: 0, to: 0 }];
+  for (const { from, to } of ranges) {
     for (let pos = from; pos <= to; ) {
       const line = doc.lineAt(pos);
       const { depth, marker, checked, todo } = lineParts(line.text);
@@ -624,7 +626,7 @@ async function linkSuggestions(ctx: CompletionContext): Promise<CompletionResult
         const target = h.title;
         return {
           label: h.title,
-          detail: h.type === 'task' ? 'action' : h.sub ? `${h.type} · ${h.sub}` : h.type,
+          detail: h.type === 'task' ? 'task' : h.sub ? `${h.type} · ${h.sub}` : h.type,
           apply: (view: EditorView, _c: unknown, from: number, to: number) => {
             const close = view.state.sliceDoc(to, to + 2) === ']]' ? 2 : 0;
             view.dispatch({ changes: { from, to: to + close, insert: `${target}]]` }, selection: { anchor: from + target.length + 2 } });
@@ -694,7 +696,7 @@ const TOOLS: Tool[] = [
   { label: 'To-do', icon: 'checklist', run: markerCommand('todo') },
   { label: 'Mark done', icon: 'check', run: markerCommand('done') },
   { label: 'Bold', text: 'B', run: wrapCommand('**') },
-  { label: 'Link to an action, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
+  { label: 'Link to a task, person, or note', icon: 'link', run: wrapCommand('[[', ']]') },
 ];
 
 /**

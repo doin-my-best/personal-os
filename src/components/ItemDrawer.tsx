@@ -243,7 +243,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           onClick={async () => {
             if (onClose) onClose();
             else nav(-1);
-            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} step${subs.length === 1 ? '' : 's'}` : 'Action deleted').catch(() =>
+            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} step${subs.length === 1 ? '' : 's'}` : 'Task deleted').catch(() =>
               ui.toast("Couldn't delete that task. Try again."),
             );
           }}
@@ -264,7 +264,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     return (
       <div className="detail">
         <PageHeader
-          back={t.area ? { to: `/actions?area=${t.area}`, label: areas.name(t.area) } : { to: '/actions', label: 'Actions' }}
+          back={t.area ? { to: `/tasks/${t.area}`, label: areas.name(t.area) } : { to: '/tasks', label: 'Tasks' }}
           title={
             <input
               className="title-input"
@@ -317,7 +317,7 @@ export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => v
   useDismiss(true, onClose);
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="drawer" role="dialog" aria-label="Action">
+      <div className="drawer" role="dialog" aria-label="Task">
         <TaskDetail key={task.id} id={task.id} initial={task} onClose={onClose} />
       </div>
     </div>
