@@ -2,7 +2,24 @@ import { useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
 import type { Place } from './lib/weather';
 
-export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope' | 'inter' | 'dmsans' | 'figtree' | 'outfit';
+export type HeaderFont =
+  | 'quicksand'
+  | 'montserrat'
+  | 'nunito'
+  | 'manrope'
+  | 'inter'
+  | 'dmsans'
+  | 'figtree'
+  | 'outfit'
+  | 'rajdhani'
+  | 'techmono'
+  | 'jost'
+  | 'cinzel'
+  | 'michroma'
+  | 'cinzeldeco'
+  | 'cormorant'
+  | 'pressstart'
+  | 'pixelify';
 
 export type IntroMode = 'daily' | 'always' | 'off';
 
@@ -10,7 +27,7 @@ export type DotStyle = 'classic' | 'star' | 'sun' | 'heart' | 'plane';
 export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom';
 export type RecapLook = 'classic' | 'polaroid' | 'neon';
 
-export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif';
+export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif' | 'rajdhani' | 'techmono' | 'jost';
 
 export type Settings = {
   accent: string;
@@ -46,8 +63,11 @@ export type Settings = {
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
 
-/** Header fonts: thin caps for titles, a slightly heavier weight for small section labels. */
-export const FONTS: Record<HeaderFont, { label: string; family: string; title: number; small: number }> = {
+/**
+ * Header fonts: thin caps for titles, a slightly heavier weight for small section labels. `scale` shrinks page
+ * titles for very wide faces so they still fit a phone.
+ */
+export const FONTS: Record<HeaderFont, { label: string; family: string; title: number; small: number; scale?: number }> = {
   quicksand: { label: 'Quicksand', family: "'Quicksand'", title: 300, small: 500 },
   montserrat: { label: 'Montserrat', family: "'Montserrat'", title: 300, small: 400 },
   nunito: { label: 'Nunito Sans', family: "'Nunito Sans'", title: 300, small: 500 },
@@ -56,6 +76,15 @@ export const FONTS: Record<HeaderFont, { label: string; family: string; title: n
   dmsans: { label: 'DM Sans', family: "'DM Sans'", title: 300, small: 500 },
   figtree: { label: 'Figtree', family: "'Figtree'", title: 300, small: 500 },
   outfit: { label: 'Outfit', family: "'Outfit'", title: 300, small: 500 },
+  rajdhani: { label: 'Rajdhani', family: "'Rajdhani'", title: 500, small: 600, scale: 1.05 },
+  techmono: { label: 'Share Tech Mono', family: "'Share Tech Mono', ui-monospace", title: 400, small: 400, scale: 0.82 },
+  jost: { label: 'Jost', family: "'Jost'", title: 300, small: 500 },
+  cinzel: { label: 'Cinzel', family: "'Cinzel', Georgia", title: 400, small: 600, scale: 0.86 },
+  michroma: { label: 'Michroma', family: "'Michroma'", title: 400, small: 400, scale: 0.66 },
+  cinzeldeco: { label: 'Cinzel Decorative', family: "'Cinzel Decorative', Georgia", title: 400, small: 700, scale: 0.8 },
+  cormorant: { label: 'Cormorant Garamond', family: "'Cormorant Garamond', Georgia", title: 500, small: 600, scale: 1.05 },
+  pressstart: { label: 'Press Start 2P', family: "'Press Start 2P', ui-monospace", title: 400, small: 400, scale: 0.5 },
+  pixelify: { label: 'Pixelify Sans', family: "'Pixelify Sans'", title: 500, small: 600, scale: 0.9 },
 };
 
 export function applyFont(font: HeaderFont) {
@@ -64,6 +93,7 @@ export function applyFont(font: HeaderFont) {
   root.setProperty('--display', `${f.family}, 'Avenir Next', 'Segoe UI', system-ui, sans-serif`);
   root.setProperty('--display-title-weight', String(f.title));
   root.setProperty('--display-small-weight', String(f.small));
+  root.setProperty('--display-scale', String(f.scale ?? 1));
 }
 
 /** Body fonts: everything you read and type, notes included. */
@@ -74,6 +104,9 @@ export const BODY_FONTS: Record<BodyFont, { label: string; family: string }> = {
   outfit: { label: 'Outfit', family: "'Outfit', -apple-system, system-ui, sans-serif" },
   system: { label: 'System', family: "-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif" },
   serif: { label: 'Source Serif', family: "'Source Serif 4', 'Iowan Old Style', Georgia, serif" },
+  rajdhani: { label: 'Rajdhani', family: "'Rajdhani', -apple-system, system-ui, sans-serif" },
+  techmono: { label: 'Share Tech Mono', family: "'Share Tech Mono', ui-monospace, Menlo, monospace" },
+  jost: { label: 'Jost', family: "'Jost', -apple-system, system-ui, sans-serif" },
 };
 
 export function applyBodyFont(font: BodyFont) {

@@ -177,8 +177,6 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('appearance') && sub === 'theme' && (
       <>
-      <ThemesSection value={data.themePreset ?? 'paper'} save={set} />
-
       <section className="section" id="colors" style={{ gap: 12 }}>
         <h2 className="h2">Accent and mode</h2>
         <div className="swatches" role="radiogroup" aria-label="Accent color">
@@ -228,6 +226,8 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
           ))}
         </div>
       </section>
+
+      <ThemesSection value={data.themePreset ?? 'paper'} save={set} />
       </>
       )}
 

@@ -6,7 +6,26 @@ import type { BodyFont, HeaderFont } from '../../settings';
  * original look, so it overrides nothing.
  */
 
-export type PresetId = 'paper' | 'night' | 'sage' | 'dusk' | 'sunrise' | 'ocean' | 'moss' | 'mono';
+export type PresetId =
+  | 'paper'
+  | 'night'
+  | 'sage'
+  | 'dusk'
+  | 'sunrise'
+  | 'ocean'
+  | 'moss'
+  | 'mono'
+  | 'neon'
+  | 'tracker'
+  | 'pastel'
+  | 'parchment'
+  | 'antigrav'
+  | 'crystal'
+  | 'hellforge'
+  | 'campgold'
+  | 'nightvision'
+  | 'pocket'
+  | 'systemgray';
 
 type Tones = {
   bg: string;
@@ -32,6 +51,8 @@ export type Preset = {
   bodyFont: BodyFont;
   light: Tones | null;
   dark: Tones | null;
+  /** The second wave of looks, shown after the originals in the picker. */
+  more?: boolean;
 };
 
 const t = (
@@ -129,6 +150,142 @@ export const PRESETS: Preset[] = [
     bodyFont: 'inter',
     light: t('#fafafa', '#ffffff', '#f2f2f2', '#efefef', '#e8e8e8', '#dcdcdc', '#111111', '#5e5e5e', '#808080', '#efefef', '#4f4f4f', '#c0c0c0'),
     dark: t('#0f0f0f', '#181818', '#1f1f1f', '#232323', '#2a2a2a', '#353535', '#eeeeee', '#a6a6a6', '#8a8a8a', '#232323', '#cfcfcf', '#555555'),
+  },
+  /*
+   * The second wave: moods borrowed from games, films, and old screens, in original form. Each also gets a little
+   * shape of its own (corners, edges, letterspacing) in looks.css, keyed on data-preset.
+   */
+  {
+    // A glitchy night-city menu: hot red lines on near-black, chamfered corners.
+    id: 'neon',
+    name: 'Neon Static',
+    blurb: 'Hot red lines on black, sharp corners. Night city.',
+    accent: '#C62F2A',
+    headerFont: 'rajdhani',
+    bodyFont: 'rajdhani',
+    more: true,
+    light: t('#f3f0ec', '#fffdfb', '#ece6e1', '#ebe3dd', '#ecd3cf', '#e2b8b2', '#16111a', '#5a4b55', '#776670', '#f1e3df', '#5c3a3c', '#d7aaa4'),
+    dark: t('#0a090e', '#121019', '#18151f', '#1c1823', '#3a1c22', '#58262d', '#f4ebe6', '#c8b8b2', '#a8968f', '#1d1219', '#ffb3ab', '#6b2f35'),
+  },
+  {
+    // A ship's green phosphor terminal: everything glows, nothing is round.
+    id: 'tracker',
+    name: 'Motion Tracker',
+    blurb: 'Green phosphor on black, like an old ship’s terminal.',
+    accent: '#1E7A36',
+    headerFont: 'techmono',
+    bodyFont: 'techmono',
+    more: true,
+    light: t('#e9efe6', '#f5f9f2', '#dfe8db', '#dbe5d6', '#cddbc8', '#b6c9b0', '#0d2412', '#3e5a44', '#55705a', '#dbe6d6', '#2e4a34', '#a7bea0'),
+    dark: t('#050a06', '#0a130c', '#0e1a10', '#112013', '#173a1f', '#1f4d29', '#b6f5c0', '#7fcb8f', '#5ea56e', '#0f2214', '#9be3a9', '#2c6b3a'),
+  },
+  {
+    // A symmetrical pink hotel lobby: cream, plum, and a tidy geometric sans.
+    id: 'pastel',
+    name: 'Pastel Hotel',
+    blurb: 'Pink, cream, and plum. Perfectly centered.',
+    accent: '#8E3B5C',
+    headerFont: 'jost',
+    bodyFont: 'jost',
+    more: true,
+    light: t('#fbeef0', '#fffaf7', '#f7e4e7', '#f5dde1', '#f0d4d9', '#e6c0c7', '#3b1f2b', '#704b59', '#8c6573', '#f7e1e5', '#6e4656', '#d9b3bd'),
+    dark: t('#24151c', '#2e1c24', '#36222b', '#3b252f', '#452c37', '#523542', '#fbe9ee', '#d0aeb9', '#b48f9c', '#3c2530', '#f0cdd7', '#6d4a58'),
+  },
+  {
+    // A dungeon master's notes: parchment, oxblood ink, and engraved capitals.
+    id: 'parchment',
+    name: 'Parchment and Dice',
+    blurb: 'Parchment, oxblood, and engraved capitals.',
+    accent: '#8B1E1E',
+    headerFont: 'cinzel',
+    bodyFont: 'serif',
+    more: true,
+    light: t('#f3e9d2', '#fbf5e6', '#efe2c6', '#ecdcbd', '#e2d0aa', '#d4bd8f', '#2b1d10', '#614a30', '#755e41', '#eadab6', '#5a4126', '#c5ad80'),
+    dark: t('#17120c', '#201911', '#281f15', '#2c2218', '#3a2d1e', '#483826', '#f0e4cc', '#c4b08f', '#a89474', '#2e2418', '#e0cfae', '#6e5a40'),
+  },
+  {
+    // A late-90s anti-gravity racing menu: clean white, electric cyan, wide type, no curves.
+    id: 'antigrav',
+    name: 'Anti-Grav',
+    blurb: 'Electric cyan, wide type, and clean white space.',
+    accent: '#006A94',
+    headerFont: 'michroma',
+    bodyFont: 'dmsans',
+    more: true,
+    light: t('#f2f4f5', '#ffffff', '#e8edf0', '#e3e9ec', '#dde4e8', '#c9d3d9', '#0b1a24', '#4a5b66', '#63747e', '#e4ecf0', '#3b4c57', '#b3c1c9'),
+    dark: t('#070b10', '#0d141b', '#121b24', '#16212b', '#1c2a35', '#263845', '#e8f4fa', '#9fb6c3', '#83a0b0', '#15212b', '#c6dbe6', '#3d5564'),
+  },
+  {
+    // A classic RPG menu window: deep blue panels fading down, thin white borders, white text.
+    id: 'crystal',
+    name: 'Crystal Menu',
+    blurb: 'Deep blue windows with thin white borders. Press start.',
+    accent: '#2E4FC9',
+    headerFont: 'nunito',
+    bodyFont: 'inter',
+    more: true,
+    light: t('#e8ecf8', '#fbfcff', '#e1e7f7', '#dbe2f5', '#c9d3ef', '#aebce6', '#0d1640', '#3d4a7a', '#55628f', '#dde4f6', '#2c3a6e', '#a3b1de'),
+    dark: t('#060a1c', '#142268', '#18297a', '#1c2f85', '#3a4fa8', '#5a6fc4', '#ffffff', '#d2daf7', '#b2bee9', '#1a2a78', '#dfe6ff', '#5a6fc4'),
+  },
+  {
+    // A cathedral gone wrong: charcoal, bone, and blood red, with carved capitals.
+    id: 'hellforge',
+    name: 'Hellforge',
+    blurb: 'Charcoal, bone, and blood red. Carved capitals.',
+    accent: '#9E1B1B',
+    headerFont: 'cinzeldeco',
+    bodyFont: 'serif',
+    more: true,
+    light: t('#ece6dc', '#f7f3ec', '#e4ddd1', '#dfd7ca', '#d6cbbb', '#c4b6a2', '#1a1514', '#574a44', '#6a5d56', '#e2d9cc', '#4a3c36', '#b7a896'),
+    dark: t('#0c0a0a', '#151212', '#1b1716', '#201b1a', '#2e2523', '#3d302d', '#e9e0d2', '#b9ab98', '#998b78', '#221a19', '#dccdb7', '#5a4a45'),
+  },
+  {
+    // A camp by the fire before the big adventure: deep purple, gilded gold, and an elegant serif.
+    id: 'campgold',
+    name: 'Camp Gold',
+    blurb: 'Deep purple, gilded gold, and an old-world serif.',
+    accent: '#8A6A1C',
+    headerFont: 'cormorant',
+    bodyFont: 'serif',
+    more: true,
+    light: t('#f5f0f7', '#fffcff', '#ede4f1', '#e9dfee', '#e0d3e7', '#cfbcd9', '#24132f', '#5c4869', '#705c7d', '#ece1f1', '#4e3a5c', '#c1aecd'),
+    dark: t('#140c1d', '#1d1229', '#241733', '#291a3a', '#3a2852', '#4a3466', '#f1e9f6', '#c9b8d6', '#ac99bb', '#2a1b3c', '#e6d3a3', '#6a5288'),
+  },
+  {
+    // An investigation camera at 3 AM: one glowing green, a little grain, everything else dark.
+    id: 'nightvision',
+    name: 'Night Vision',
+    blurb: 'A green glow in the dark, with a little grain.',
+    accent: '#17703A',
+    headerFont: 'techmono',
+    bodyFont: 'dmsans',
+    more: true,
+    light: t('#e6efe7', '#f3f8f3', '#dbe7dc', '#d6e3d7', '#c7d8c8', '#afc6b1', '#0b1f0f', '#3c5a41', '#4f6d55', '#d8e5d9', '#2f4d35', '#a0bba4'),
+    dark: t('#020502', '#071009', '#0a160c', '#0d1b10', '#143a1b', '#1d5226', '#c8ffd2', '#8fd99e', '#6dba7e', '#0c1f10', '#aef0bb', '#2b6b37'),
+  },
+  {
+    // An old handheld's four-shade olive screen, with chunky pixel capitals.
+    id: 'pocket',
+    name: 'Pocket Green',
+    blurb: 'Four shades of olive and chunky pixel type.',
+    accent: '#306230',
+    headerFont: 'pressstart',
+    bodyFont: 'dmsans',
+    more: true,
+    light: t('#c9d79a', '#d8e3ae', '#bccb8a', '#b6c682', '#a8bb74', '#8fa65a', '#0f380f', '#2c552c', '#3a5f3a', '#bccb8a', '#1f4a1f', '#7f9a4c'),
+    dark: t('#0f1f0f', '#173017', '#1d3a1d', '#214221', '#2c522c', '#3a663a', '#c9d79a', '#a3bd7c', '#8aa669', '#1f3d1f', '#bccf8c', '#4a6e3a'),
+  },
+  {
+    // A late-90s desktop: platinum gray, crisp black outlines, square windows, and a blocky system font.
+    id: 'systemgray',
+    name: 'System Gray',
+    blurb: 'Platinum gray, crisp black outlines, square windows.',
+    accent: '#3B3BB3',
+    headerFont: 'pixelify',
+    bodyFont: 'inter',
+    more: true,
+    light: t('#dddddd', '#eeeeee', '#d4d4d4', '#cccccc', '#b5b5b5', '#8f8f8f', '#000000', '#3b3b3b', '#555555', '#d0d0d0', '#222222', '#777777'),
+    dark: t('#1b1b1b', '#262626', '#2d2d2d', '#333333', '#444444', '#555555', '#f2f2f2', '#bdbdbd', '#9a9a9a', '#303030', '#dddddd', '#666666'),
   },
 ];
 

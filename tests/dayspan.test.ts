@@ -57,10 +57,10 @@ test('looks start at the originals and only take known values', async () => {
   assert.equal(s.dotStyle, 'classic');
   assert.equal(s.finishStyle, 'pop');
   assert.equal(s.recapLook, 'classic');
-  for (const bad of [{ themePreset: 'neon' }, { dotStyle: 'square' }, { finishStyle: 'boom' }, { recapLook: 'sepia' }]) {
+  for (const bad of [{ themePreset: 'vaporwave' }, { dotStyle: 'square' }, { finishStyle: 'boom' }, { recapLook: 'sepia' }]) {
     assert.equal((await call('PATCH', '/api/settings', bad)).status, 400, JSON.stringify(bad));
   }
-  const good = { themePreset: 'dusk', dotStyle: 'heart', finishStyle: 'bloom', recapLook: 'neon' };
+  const good = { themePreset: 'parchment', dotStyle: 'heart', finishStyle: 'bloom', recapLook: 'neon' };
   assert.equal((await call('PATCH', '/api/settings', good)).status, 200);
   const after = (await call('GET', '/api/settings')).data;
   for (const [k, v] of Object.entries(good)) assert.equal(after[k], v);

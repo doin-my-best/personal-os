@@ -575,7 +575,7 @@ kbd {
 }
 .title {
   font-family: var(--display);
-  font-size: 34px;
+  font-size: calc(34px * var(--display-scale, 1));
   font-weight: var(--display-title-weight);
   letter-spacing: 0.08em;
   text-transform: uppercase;

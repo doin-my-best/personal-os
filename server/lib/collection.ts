@@ -100,6 +100,17 @@ export const CATALOG: Item[] = [
   { id: 'theme:moss', section: 'theme', name: 'Moss', ...streak_(7) },
   { id: 'theme:sunrise', section: 'theme', name: 'Sunrise', hint: 'A surprise unlocks this one', by: 'surprise:all-areas' },
   { id: 'theme:mono', section: 'theme', name: 'Mono', ...tasks_(500) },
+  { id: 'theme:pastel', section: 'theme', name: 'Pastel Hotel', hint: 'Write 10 notes', rule: count('notesWritten', 10) },
+  { id: 'theme:pocket', section: 'theme', name: 'Pocket Green', hint: 'Add 10 people', rule: count('peopleAdded', 10) },
+  { id: 'theme:tracker', section: 'theme', name: 'Motion Tracker', ...days_(20) },
+  { id: 'theme:parchment', section: 'theme', name: 'Parchment and Dice', ...streak_(14) },
+  { id: 'theme:campgold', section: 'theme', name: 'Camp Gold', ...streak_(21) },
+  { id: 'theme:antigrav', section: 'theme', name: 'Anti-Grav', hint: 'Add 25 events', rule: count('eventsAdded', 25) },
+  { id: 'theme:nightvision', section: 'theme', name: 'Night Vision', hint: 'Write 25 notes', rule: count('notesWritten', 25) },
+  { id: 'theme:neon', section: 'theme', name: 'Neon Static', ...tasks_(300) },
+  { id: 'theme:crystal', section: 'theme', name: 'Crystal Menu', ...days_(45) },
+  { id: 'theme:systemgray', section: 'theme', name: 'System Gray', hint: 'Add 50 events', rule: count('eventsAdded', 50) },
+  { id: 'theme:hellforge', section: 'theme', name: 'Hellforge', ...tasks_(750) },
 
   // Colors
   { id: 'accent:#1F6F68', section: 'accent', name: 'Teal', hint: '', free: true },
