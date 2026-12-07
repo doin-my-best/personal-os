@@ -1,43 +1,22 @@
-import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { parseQuick } from "../../server/lib/quickadd";
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
-import {
-  type EventDetail,
-  type Occurrence,
-  addDays,
-  api,
-  localDate,
-  newId,
-  parseDate,
-  today,
-  useAct,
-  useApi,
-  useRemove,
-} from "../api";
-import { useAreas } from "../areas";
-import { Icon } from "../components/Icon";
-import {
-  type DayMarks,
-  MonthCalendar,
-  monthOf,
-} from "../components/MonthCalendar";
-import { NoteEditor } from "../components/OutlineEditor";
-import { PageHeader } from "../components/PageHeader";
-import { useNow } from "../components/Schedule";
-import { useDismiss, useIsMobile, useMedia, useUI } from "../ui";
-import { PeoplePicker } from "./Notes";
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { parseQuick } from '../../server/lib/quickadd';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { type EventDetail, type Occurrence, addDays, api, localDate, newId, parseDate, today, useAct, useApi, useRemove } from '../api';
+import { useAreas } from '../areas';
+import { Icon } from '../components/Icon';
+import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
+import { NoteEditor } from '../components/OutlineEditor';
+import { PageHeader } from '../components/PageHeader';
+import { useNow } from '../components/Schedule';
+import { useDismiss, useIsMobile, useMedia, useUI } from '../ui';
+import { PeoplePicker } from './Notes';
 
 /* Your calendar: your own events first, with connected calendars shown alongside. */
 
 /** Someone's birthday from People: read-only and all day. */
-type Birthday = Omit<Occurrence, "source"> & {
-  source: "birthday";
+type Birthday = Omit<Occurrence, 'source'> & {
+  source: 'birthday';
   personId: string;
   age: number | null;
 };
@@ -52,7 +31,7 @@ type Range = {
 
 const HOUR_PX = 48;
 
-type Span = Pick<Occurrence, "allDay" | "start" | "end">;
+type Span = Pick<Occurrence, 'allDay' | 'start' | 'end'>;
 
 /** Minutes from local midnight of `day`, clamped to the day. */
 function minutesInto(iso: string, day: string) {
@@ -76,13 +55,13 @@ const isMoment = (o: Span) => !o.allDay && o.start === o.end;
 const clock = (min: number) => {
   const h = Math.floor(min / 60) % 24;
   const m = min % 60;
-  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`;
+  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
 };
 
 const weekStart = (d: string) => addDays(d, -parseDate(d).getDay());
 
 function monthRange(ym: string) {
-  const [y, m] = ym.split("-").map(Number);
+  const [y, m] = ym.split('-').map(Number);
   const first = `${ym}-01`;
   const last = localDate(new Date(y, m, 0));
   return { from: addDays(first, -6), to: addDays(last, 6) };
@@ -91,7 +70,7 @@ function monthRange(ym: string) {
 /** Events, connected calendars, and birthdays between two days (inclusive). */
 export function useRange(from: string, to: string) {
   return useQuery({
-    queryKey: ["events-range", from, to],
+    queryKey: ['events-range', from, to],
     queryFn: () => api<Range>(`/api/events?from=${from}&to=${to}&birthdays=1`),
     refetchInterval: 10 * 60_000,
   });
@@ -102,19 +81,18 @@ function useOpen() {
   const nav = useNavigate();
   const act = useAct();
   return async (o: Item) => {
-    if (o.source === "birthday") return nav(`/people/${o.personId}`);
-    if (o.source === "own" && o.eventId) return nav(`/e/${o.eventId}`);
+    if (o.source === 'birthday') return nav(`/people/${o.personId}`);
+    if (o.source === 'own' && o.eventId) return nav(`/e/${o.eventId}`);
     const r = await act({
-      path: "/api/events/note",
+      path: '/api/events/note',
       body: { title: o.title, start: o.start, end: o.end, allDay: o.allDay },
     });
     nav(`/notes/${r.id}`);
   };
 }
 
-const colorOf = (o: Item) =>
-  o.source === "birthday" ? "var(--accent)" : o.color;
-const tint = (o: Item) => ({ "--ev": colorOf(o) }) as React.CSSProperties;
+const colorOf = (o: Item) => (o.source === 'birthday' ? 'var(--accent)' : o.color);
+const tint = (o: Item) => ({ '--ev': colorOf(o) }) as React.CSSProperties;
 
 /** Month-grid marks: a dot per event in its color, and a cake for birthdays. */
 function marksFor(items: Item[], from: string, to: string) {
@@ -122,12 +100,12 @@ function marksFor(items: Item[], from: string, to: string) {
   for (let d = from; d <= to; d = addDays(d, 1)) {
     const on = items.filter((o) => onDay(o, d));
     if (!on.length) continue;
-    const dots = on.filter((o) => o.source !== "birthday").map(colorOf);
+    const dots = on.filter((o) => o.source !== 'birthday').map(colorOf);
     out[d] = {
       meetings: dots.length,
       daily: false,
       dots,
-      birthday: on.some((o) => o.source === "birthday"),
+      birthday: on.some((o) => o.source === 'birthday'),
     };
   }
   return out;
@@ -136,22 +114,22 @@ function marksFor(items: Item[], from: string, to: string) {
 /** "Today", "Tomorrow", or "Tuesday, Dec 8". */
 function dayLabel(d: string) {
   const t = today();
-  if (d === t) return "Today";
-  if (d === addDays(t, 1)) return "Tomorrow";
-  if (d === addDays(t, -1)) return "Yesterday";
+  if (d === t) return 'Today';
+  if (d === addDays(t, 1)) return 'Tomorrow';
+  if (d === addDays(t, -1)) return 'Yesterday';
   return parseDate(d).toLocaleDateString(undefined, {
-    weekday: "long",
-    month: "short",
-    day: "numeric",
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
   });
 }
 
 export function CalendarPage() {
   const [params, setParams] = useSearchParams();
-  const wide = useMedia("(min-width: 1024px)");
+  const wide = useMedia('(min-width: 1024px)');
   const nav = useNavigate();
   const t = today();
-  const selected = params.get("d") ?? t;
+  const selected = params.get('d') ?? t;
   // The header's +: a sheet with the plain-words line.
   const [adding, setAdding] = useState(false);
   const [addArea, setAddArea] = useState<string | null>(null);
@@ -165,19 +143,16 @@ export function CalendarPage() {
   // /calendar?new=1&area=work (from the plus button) opens the sheet, in that area if one is given. Starting from a
   // person still goes to the full form, which knows how to put them on the event.
   useEffect(() => {
-    if (params.get("new") !== "1") return;
-    const area = params.get("area");
-    const person = params.get("person");
+    if (params.get('new') !== '1') return;
+    const area = params.get('area');
+    const person = params.get('person');
     if (person) {
-      nav(
-        `/e/new?date=${selected}${area ? `&area=${encodeURIComponent(area)}` : ""}&person=${encodeURIComponent(person)}`,
-        { replace: true },
-      );
+      nav(`/e/new?date=${selected}${area ? `&area=${encodeURIComponent(area)}` : ''}&person=${encodeURIComponent(person)}`, { replace: true });
       return;
     }
     const next = new URLSearchParams(params);
-    next.delete("new");
-    next.delete("area");
+    next.delete('new');
+    next.delete('area');
     setParams(next, { replace: true });
     startAdding(area);
   }, [params, nav, selected]);
@@ -185,77 +160,38 @@ export function CalendarPage() {
   useEffect(() => setYm(monthOf(selected)), [selected]);
   const { from, to } = monthRange(ym);
   const { data } = useRange(from, to);
-  const select = (d: string | null) =>
-    setParams(d && d !== t ? { d } : {}, { replace: true });
+  const select = (d: string | null) => setParams(d && d !== t ? { d } : {}, { replace: true });
   const all = data?.events ?? [];
   const marks = useMemo(() => marksFor(all, from, to), [all, from, to]);
 
-  const newEvent = (date = selected, start?: string) =>
-    nav(`/e/new?date=${date}${start ? `&start=${start}` : ""}`);
+  const newEvent = (date = selected, start?: string) => nav(`/e/new?date=${date}${start ? `&start=${start}` : ''}`);
 
   return (
-    <div className={`page${wide ? " wide" : ""}`}>
+    <div className={`page${wide ? ' wide' : ''}`}>
       <PageHeader
         title="Calendar"
         actions={
-          <button
-            type="button"
-            className="ph-add"
-            aria-label="New event"
-            onClick={() => startAdding()}
-          >
+          <button type="button" className="ph-add" aria-label="New event" onClick={() => startAdding()}>
             <Icon name="plus" size={18} stroke={2.2} />
           </button>
         }
       />
-      <EventSheet
-        open={adding}
-        onClose={() => setAdding(false)}
-        inputRef={quickInput}
-        defaultDate={selected}
-        defaultArea={addArea}
-      />
-      {!!data?.errors.length && (
-        <p className="small faint">
-          Couldn’t refresh {data.errors.map((e) => e.calendar).join(", ")}.
-        </p>
-      )}
+      <EventSheet open={adding} onClose={() => setAdding(false)} inputRef={quickInput} defaultDate={selected} defaultArea={addArea} />
+      {!!data?.errors.length && <p className="small faint">Couldn’t refresh {data.errors.map((e) => e.calendar).join(', ')}.</p>}
       {wide ? (
         <div className="calendar-split">
           <aside className="calendar-side">
-            <MonthCalendar
-              ym={ym}
-              setYm={setYm}
-              selected={selected}
-              onSelect={(d) => select(d ?? t)}
-              marks={marks}
-              legend={false}
-            />
+            <MonthCalendar ym={ym} setYm={setYm} selected={selected} onSelect={(d) => select(d ?? t)} marks={marks} legend={false} />
             {data && !data.connected && (
               <p className="small muted">
-                Have a Google or iCloud calendar?{" "}
-                <Link to="/settings/calendars">Connect it</Link> to see it here
-                too.
+                Have a Google or iCloud calendar? <Link to="/settings/calendars">Connect it</Link> to see it here too.
               </p>
             )}
           </aside>
-          <Week
-            start={weekStart(selected)}
-            events={all}
-            selected={selected}
-            onSelect={select}
-            onNew={newEvent}
-          />
+          <Week start={weekStart(selected)} events={all} selected={selected} onSelect={select} onNew={newEvent} />
         </div>
       ) : (
-        <PhoneCalendar
-          ym={ym}
-          setYm={setYm}
-          selected={selected}
-          select={select}
-          marks={marks}
-          onNew={newEvent}
-        />
+        <PhoneCalendar ym={ym} setYm={setYm} selected={selected} select={select} marks={marks} onNew={newEvent} />
       )}
     </div>
   );
@@ -265,16 +201,16 @@ export function CalendarPage() {
 
 const shortDay = (d: string) => {
   const t = today();
-  if (d === t) return "Today";
-  if (d === addDays(t, 1)) return "Tomorrow";
+  if (d === t) return 'Today';
+  if (d === addDays(t, 1)) return 'Tomorrow';
   return parseDate(d).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
   });
 };
 const hm = (s: string) => {
-  const [h, m] = s.split(":").map(Number);
+  const [h, m] = s.split(':').map(Number);
   return clock(h * 60 + m);
 };
 
@@ -291,20 +227,14 @@ type QuickAddProps = {
 };
 
 /** "Lunch with Pat Friday at noon #family", read as you type and added on Enter. Lives in the new event sheet. */
-function QuickAdd({
-  open: shown,
-  inputRef,
-  onDone,
-  defaultDate,
-  defaultArea,
-}: QuickAddProps) {
-  const [text, setText] = useState("");
+function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: QuickAddProps) {
+  const [text, setText] = useState('');
   useEffect(() => {
-    if (!shown) setText("");
+    if (!shown) setText('');
   }, [shown]);
   const nav = useNavigate();
   const areas = useAreas();
-  const peopleQ = useApi<{ id: string; name: string }[]>("/api/people");
+  const peopleQ = useApi<{ id: string; name: string }[]>('/api/people');
   const act = useAct();
   const ui = useUI();
   const t = today();
@@ -336,21 +266,18 @@ function QuickAdd({
     setTag(m ? { at: before.length - m[1].length - 1, query: m[1] } : null);
     setPick(0);
   };
-  const squash = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const squash = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const matches = useMemo(() => {
     if (!tag) return [];
     const k = squash(tag.query);
     const list = areas.areas.filter((a) => squash(a.name).includes(k));
-    return [
-      ...list.filter((a) => squash(a.name).startsWith(k)),
-      ...list.filter((a) => !squash(a.name).startsWith(k)),
-    ];
+    return [...list.filter((a) => squash(a.name).startsWith(k)), ...list.filter((a) => !squash(a.name).startsWith(k))];
   }, [tag, areas.areas]);
   const choose = (a: { name: string }) => {
     if (!tag) return;
-    const word = `#${a.name.replace(/\s+/g, "")} `;
+    const word = `#${a.name.replace(/\s+/g, '')} `;
     const end = tag.at + 1 + tag.query.length;
-    const next = `${text.slice(0, tag.at)}${word}${text.slice(end).replace(/^\s+/, "")}`;
+    const next = `${text.slice(0, tag.at)}${word}${text.slice(end).replace(/^\s+/, '')}`;
     setText(next);
     setTag(null);
     const caret = tag.at + word.length;
@@ -365,9 +292,9 @@ function QuickAdd({
     if (!q?.title) return;
     // It shows on the calendar right away; the save happens in the background.
     const id = newId();
-    setText("");
+    setText('');
     act({
-      path: "/api/events",
+      path: '/api/events',
       body: {
         id,
         title: q.title,
@@ -378,20 +305,19 @@ function QuickAdd({
         personIds: q.people.map((p) => p.id),
       },
     }).catch((e) => ui.toast((e as Error).message));
-    const when = `${date === t ? "today" : date === addDays(t, 1) ? "tomorrow" : parseDate(date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}${q.startTime ? ` at ${hm(q.startTime)}` : ""}`;
+    const when = `${date === t ? 'today' : date === addDays(t, 1) ? 'tomorrow' : parseDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${q.startTime ? ` at ${hm(q.startTime)}` : ''}`;
     ui.toast(`Added ${q.title}, ${when}`, {
-      label: "Undo",
-      run: () =>
-        void remove(`/api/events/${id}`, id, "Removed").catch(() => {}),
+      label: 'Undo',
+      run: () => void remove(`/api/events/${id}`, id, 'Removed').catch(() => {}),
     });
     onDone();
   };
   /** The full form, carrying over whatever the words said so far. */
   const more = () => {
     const p = new URLSearchParams({ date });
-    if (q?.title) p.set("title", q.title);
-    if (q?.startTime) p.set("start", q.startTime);
-    if (area) p.set("area", area);
+    if (q?.title) p.set('title', q.title);
+    if (q?.startTime) p.set('start', q.startTime);
+    if (area) p.set('area', area);
     onDone();
     nav(`/e/new?${p}`);
   };
@@ -408,9 +334,7 @@ function QuickAdd({
             setText(e.target.value);
             readTag(e.target.value, e.target.selectionStart);
           }}
-          onSelect={(e) =>
-            readTag(e.currentTarget.value, e.currentTarget.selectionStart)
-          }
+          onSelect={(e) => readTag(e.currentTarget.value, e.currentTarget.selectionStart)}
           onBlur={() => setTag(null)}
           role="combobox"
           aria-expanded={open}
@@ -418,31 +342,27 @@ function QuickAdd({
           aria-activedescendant={open ? `quick-tag-${pick}` : undefined}
           onKeyDown={(e) => {
             if (open) {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
-                setPick(
-                  (i) =>
-                    (i + (e.key === "ArrowDown" ? 1 : matches.length - 1)) %
-                    matches.length,
-                );
+                setPick((i) => (i + (e.key === 'ArrowDown' ? 1 : matches.length - 1)) % matches.length);
                 return;
               }
-              if (e.key === "Enter" || e.key === "Tab") {
+              if (e.key === 'Enter' || e.key === 'Tab') {
                 e.preventDefault();
                 choose(matches[Math.min(pick, matches.length - 1)]);
                 return;
               }
-              if (e.key === "Escape") {
+              if (e.key === 'Escape') {
                 e.preventDefault();
                 setTag(null);
                 return;
               }
             }
-            if (e.key === "Enter") {
+            if (e.key === 'Enter') {
               e.preventDefault();
               void submit();
             }
-            if (e.key === "Escape") setText("");
+            if (e.key === 'Escape') setText('');
           }}
           placeholder="Lunch with Pat Friday at noon #family"
           aria-label="Add an event in plain words"
@@ -456,23 +376,13 @@ function QuickAdd({
         )}
       </label>
       {open && (
-        <ul
-          className="quick-tags"
-          id="quick-tags"
-          role="listbox"
-          aria-label="Areas"
-        >
+        <ul className="quick-tags" id="quick-tags" role="listbox" aria-label="Areas">
           {matches.map((a, i) => (
-            <li
-              key={a.id}
-              id={`quick-tag-${i}`}
-              role="option"
-              aria-selected={i === pick}
-            >
+            <li key={a.id} id={`quick-tag-${i}`} role="option" aria-selected={i === pick}>
               <button
                 type="button"
-                className={`quick-tag${i === pick ? " on" : ""}`}
-                style={{ "--ev": areas.color(a.id) } as React.CSSProperties}
+                className={`quick-tag${i === pick ? ' on' : ''}`}
+                style={{ '--ev': areas.color(a.id) } as React.CSSProperties}
                 // Keep the keyboard up: pick on press, before the field loses focus.
                 onPointerDown={(e) => {
                   e.preventDefault();
@@ -489,22 +399,14 @@ function QuickAdd({
       )}
       {q && !open && (
         <div className="quick-chips" aria-live="polite">
-          <span
-            className={`quick-chip${q.found.date || date !== t ? " on" : ""}`}
-          >
+          <span className={`quick-chip${q.found.date || date !== t ? ' on' : ''}`}>
             <Icon name="calendar" size={13} /> {shortDay(date)}
           </span>
-          <span className={`quick-chip${q.found.time ? " on" : ""}`}>
-            <Icon name="clock" size={13} />{" "}
-            {q.startTime && q.endTime
-              ? `${hm(q.startTime)} to ${hm(q.endTime)}`
-              : "All day"}
+          <span className={`quick-chip${q.found.time ? ' on' : ''}`}>
+            <Icon name="clock" size={13} /> {q.startTime && q.endTime ? `${hm(q.startTime)} to ${hm(q.endTime)}` : 'All day'}
           </span>
           {area && (
-            <span
-              className="quick-chip on"
-              style={{ "--ev": areas.color(area) } as React.CSSProperties}
-            >
+            <span className="quick-chip on" style={{ '--ev': areas.color(area) } as React.CSSProperties}>
               <i className="quick-dot" /> {areas.name(area)}
             </span>
           )}
@@ -513,9 +415,7 @@ function QuickAdd({
               <Icon name="people" size={13} /> {p.name}
             </span>
           ))}
-          {!q.title && (
-            <span className="quick-chip warn">Add a name for it</span>
-          )}
+          {!q.title && <span className="quick-chip warn">Add a name for it</span>}
         </div>
       )}
       <div className="quick-foot">
@@ -531,13 +431,7 @@ function QuickAdd({
  * The header's + opens this. On a phone it's a bottom sheet that stays mounted, so the keyboard comes up on the
  * same tap; on a computer it's a small centered panel.
  */
-function EventSheet({
-  open,
-  onClose,
-  inputRef,
-  defaultDate,
-  defaultArea,
-}: { onClose: () => void } & Omit<QuickAddProps, "onDone">) {
+function EventSheet({ open, onClose, inputRef, defaultDate, defaultArea }: { onClose: () => void } & Omit<QuickAddProps, 'onDone'>) {
   const mobile = useIsMobile();
   const [lift, setLift] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
@@ -545,14 +439,13 @@ function EventSheet({
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv || !open || !mobile) return setLift(0);
-    const on = () =>
-      setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    const on = () => setLift(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
     on();
-    vv.addEventListener("resize", on);
-    vv.addEventListener("scroll", on);
+    vv.addEventListener('resize', on);
+    vv.addEventListener('scroll', on);
     return () => {
-      vv.removeEventListener("resize", on);
-      vv.removeEventListener("scroll", on);
+      vv.removeEventListener('resize', on);
+      vv.removeEventListener('scroll', on);
     };
   }, [open, mobile]);
   useEffect(() => {
@@ -562,24 +455,12 @@ function EventSheet({
     onClose();
     if (mobile) (document.activeElement as HTMLElement | null)?.blur();
   };
-  const body = (
-    <QuickAdd
-      open={open}
-      inputRef={inputRef}
-      onDone={done}
-      defaultDate={defaultDate}
-      defaultArea={defaultArea}
-    />
-  );
+  const body = <QuickAdd open={open} inputRef={inputRef} onDone={done} defaultDate={defaultDate} defaultArea={defaultArea} />;
   if (mobile)
     return (
       <>
         {open && <div className="scrim" onClick={onClose} />}
-        <div
-          className={`sheet-capture event-sheet${open ? " open" : ""}`}
-          style={{ bottom: lift, paddingBottom: lift ? 12 : undefined }}
-          aria-hidden={!open}
-        >
+        <div className={`sheet-capture event-sheet${open ? ' open' : ''}`} style={{ bottom: lift, paddingBottom: lift ? 12 : undefined }} aria-hidden={!open}>
           <p className="event-sheet-title">New event</p>
           {body}
         </div>
@@ -587,17 +468,8 @@ function EventSheet({
     );
   if (!open) return null;
   return (
-    <div
-      className="overlay center"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={panel}
-        className="palette event-sheet"
-        role="dialog"
-        aria-label="New event"
-        style={{ padding: 16 }}
-      >
+    <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={panel} className="palette event-sheet" role="dialog" aria-label="New event" style={{ padding: 16 }}>
         <p className="event-sheet-title">New event</p>
         {body}
       </div>
@@ -648,7 +520,7 @@ function PhoneCalendar({
       setCollapsed(grid.getBoundingClientRect().bottom < stripBottom);
       const line = stripBottom + 40;
       let top = selected;
-      for (const h of feed.querySelectorAll<HTMLElement>("[data-day]")) {
+      for (const h of feed.querySelectorAll<HTMLElement>('[data-day]')) {
         if (h.getBoundingClientRect().top <= line) top = h.dataset.day!;
         else break;
       }
@@ -657,12 +529,12 @@ function PhoneCalendar({
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(measure);
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
     measure();
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [selected]);
@@ -678,31 +550,18 @@ function PhoneCalendar({
         const under = stripRef.current?.getBoundingClientRect().bottom ?? 0;
         window.scrollTo({
           top: feed.getBoundingClientRect().top + window.scrollY - under - 4,
-          behavior: "smooth",
+          behavior: 'smooth',
         });
       }),
     );
   };
 
   return (
-    <div className={`cal-phone${collapsed ? " collapsed" : ""}`}>
+    <div className={`cal-phone${collapsed ? ' collapsed' : ''}`}>
       <div ref={gridRef}>
-        <MonthCalendar
-          ym={ym}
-          setYm={setYm}
-          selected={selected === t ? null : selected}
-          onSelect={(d) => jump(d ?? t, false)}
-          marks={marks}
-          legend={false}
-        />
+        <MonthCalendar ym={ym} setYm={setYm} selected={selected === t ? null : selected} onSelect={(d) => jump(d ?? t, false)} marks={marks} legend={false} />
       </div>
-      <WeekStrip
-        ref={stripRef}
-        show={collapsed}
-        day={topDay}
-        selected={selected}
-        onPick={(d) => jump(d, true)}
-      />
+      <WeekStrip ref={stripRef} show={collapsed} day={topDay} selected={selected} onPick={(d) => jump(d, true)} />
       <div ref={feedRef}>
         <AgendaFeed start={selected} onNew={onNew} />
       </div>
@@ -727,23 +586,15 @@ function WeekStrip({
   const start = weekStart(day);
   const end = addDays(start, 6);
   const { data } = useRange(start, end);
-  const marks = useMemo(
-    () => marksFor(data?.events ?? [], start, end),
-    [data, start, end],
-  );
+  const marks = useMemo(() => marksFor(data?.events ?? [], start, end), [data, start, end]);
   const t = today();
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
   return (
-    <div
-      ref={ref}
-      className={`week-strip${show ? " show" : ""}`}
-      aria-hidden={!show}
-      inert={!show}
-    >
+    <div ref={ref} className={`week-strip${show ? ' show' : ''}`} aria-hidden={!show} inert={!show}>
       <span className="week-strip-month">
         {parseDate(day).toLocaleDateString(undefined, {
-          month: "long",
-          year: "numeric",
+          month: 'long',
+          year: 'numeric',
         })}
       </span>
       <div className="week-strip-days">
@@ -752,24 +603,22 @@ function WeekStrip({
           return (
             <button
               key={d}
-              className={`week-strip-day${d === t ? " today" : ""}${d === day ? " top" : ""}${d === selected ? " sel" : ""}`}
+              className={`week-strip-day${d === t ? ' today' : ''}${d === day ? ' top' : ''}${d === selected ? ' sel' : ''}`}
               onClick={() => onPick(d)}
               aria-label={parseDate(d).toLocaleDateString(undefined, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
               })}
             >
               <span className="dow">
                 {parseDate(d).toLocaleDateString(undefined, {
-                  weekday: "narrow",
+                  weekday: 'narrow',
                 })}
               </span>
               <span className="num">{parseDate(d).getDate()}</span>
               <span className="cal-dots" aria-hidden="true">
-                {m?.birthday && (
-                  <Icon name="cake" size={9} className="cal-cake" />
-                )}
+                {m?.birthday && <Icon name="cake" size={9} className="cal-cake" />}
                 {m?.dots?.slice(0, 3).map((c, k) => (
                   <i key={k} className="dot-ev" style={{ background: c }} />
                 ))}
@@ -783,13 +632,7 @@ function WeekStrip({
 }
 
 /** From a day forward, two weeks at a time, loading more as you scroll. */
-function AgendaFeed({
-  start,
-  onNew,
-}: {
-  start: string;
-  onNew: (date: string) => void;
-}) {
+function AgendaFeed({ start, onNew }: { start: string; onNew: (date: string) => void }) {
   const [chunks, setChunks] = useState(2);
   const sentinel = useRef<HTMLDivElement>(null);
   useEffect(() => setChunks(2), [start]);
@@ -798,10 +641,9 @@ function AgendaFeed({
     if (!el) return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting))
-          setChunks((c) => Math.min(MAX_CHUNKS, c + 1));
+        if (entries.some((e) => e.isIntersecting)) setChunks((c) => Math.min(MAX_CHUNKS, c + 1));
       },
-      { rootMargin: "600px 0px" },
+      { rootMargin: '600px 0px' },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -809,42 +651,19 @@ function AgendaFeed({
   return (
     <section className="section feed" aria-label="Agenda">
       {Array.from({ length: chunks }, (_, i) => (
-        <AgendaChunk
-          key={`${start}:${i}`}
-          from={addDays(start, i * CHUNK)}
-          to={addDays(start, i * CHUNK + CHUNK - 1)}
-          start={start}
-          onNew={onNew}
-        />
+        <AgendaChunk key={`${start}:${i}`} from={addDays(start, i * CHUNK)} to={addDays(start, i * CHUNK + CHUNK - 1)} start={start} onNew={onNew} />
       ))}
       <div ref={sentinel} className="feed-end" aria-hidden="true" />
-      {chunks >= MAX_CHUNKS && (
-        <p className="small faint">
-          That’s a year out. Pick a later month above to keep going.
-        </p>
-      )}
+      {chunks >= MAX_CHUNKS && <p className="small faint">That’s a year out. Pick a later month above to keep going.</p>}
     </section>
   );
 }
 
 /** One stretch of the agenda: only days with something on, plus today and the day you picked. */
-function AgendaChunk({
-  from,
-  to,
-  start,
-  onNew,
-}: {
-  from: string;
-  to: string;
-  start: string;
-  onNew: (date: string) => void;
-}) {
+function AgendaChunk({ from, to, start, onNew }: { from: string; to: string; start: string; onNew: (date: string) => void }) {
   const { data } = useRange(from, to);
   const t = today();
-  if (!data)
-    return from === start ? (
-      <p className="small faint feed-loading">Loading your calendar…</p>
-    ) : null;
+  if (!data) return from === start ? <p className="small faint feed-loading">Loading your calendar…</p> : null;
   const days: string[] = [];
   for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
   return (
@@ -858,37 +677,21 @@ function AgendaChunk({
   );
 }
 
-function AgendaDay({
-  day,
-  items,
-  onNew,
-}: {
-  day: string;
-  items: Item[];
-  onNew: (date: string) => void;
-}) {
+function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (date: string) => void }) {
   const open = useOpen();
   const label = dayLabel(day);
   const date = parseDate(day).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
+    month: 'short',
+    day: 'numeric',
   });
   return (
     <div className="feed-day">
       <h2 className="feed-head" data-day={day}>
         <span>
           {label}
-          {(label === "Today" ||
-            label === "Tomorrow" ||
-            label === "Yesterday") && (
-            <span className="feed-date"> · {date}</span>
-          )}
+          {(label === 'Today' || label === 'Tomorrow' || label === 'Yesterday') && <span className="feed-date"> · {date}</span>}
         </span>
-        <button
-          className="icon-btn feed-add"
-          aria-label={`New event, ${label}`}
-          onClick={() => onNew(day)}
-        >
+        <button className="icon-btn feed-add" aria-label={`New event, ${label}`} onClick={() => onNew(day)}>
           <Icon name="plus" size={16} />
         </button>
       </h2>
@@ -897,54 +700,36 @@ function AgendaDay({
           {items.map((o) => (
             <li key={o.id}>
               <button
-                className={`row agenda-row${o.source === "birthday" ? " birthday" : ""}${isMoment(o) ? " moment" : ""}`}
+                className={`row agenda-row${o.source === 'birthday' ? ' birthday' : ''}${isMoment(o) ? ' moment' : ''}`}
                 style={tint(o)}
                 onClick={() => void open(o)}
               >
                 <span className="agenda-bar" aria-hidden="true" />
                 <span className="agenda-time">
-                  {o.source === "birthday" ? (
+                  {o.source === 'birthday' ? (
                     <Icon name="cake" size={16} />
                   ) : o.allDay ? (
-                    "All day"
+                    'All day'
                   ) : (
                     <>
                       {clock(minutesInto(o.start, day))}
-                      {!isMoment(o) && (
-                        <span className="faint">
-                          {clock(
-                            minutesInto(o.end, day) === 1440
-                              ? 1439
-                              : minutesInto(o.end, day),
-                          )}
-                        </span>
-                      )}
+                      {!isMoment(o) && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
                     </>
                   )}
                 </span>
                 <span className="agenda-main">
                   <span className="agenda-title">{o.title}</span>
-                  {o.source === "birthday" ? (
+                  {o.source === 'birthday' ? (
                     <span className="small muted">Birthday</span>
                   ) : (
-                    (o.location ||
-                      o.people.length > 0 ||
-                      o.source === "calendar") && (
+                    (o.location || o.people.length > 0 || o.source === 'calendar') && (
                       <span className="small muted">
-                        {[
-                          o.people.map((p) => p.name).join(", "),
-                          o.location,
-                          o.source === "calendar" ? o.calendar : "",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
+                        {[o.people.map((p) => p.name).join(', '), o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}
                       </span>
                     )
                   )}
                 </span>
-                {o.recurrence && (
-                  <Icon name="repeat" size={14} className="faint" />
-                )}
+                {o.recurrence && <Icon name="repeat" size={14} className="faint" />}
               </button>
             </li>
           ))}
@@ -970,8 +755,7 @@ function lanes(items: { key: string; start: number; end: number }[]) {
       ends[c] = s.end;
       cols.set(s.key, c);
     }
-    for (const s of cluster)
-      out.set(s.key, { col: cols.get(s.key)!, cols: ends.length });
+    for (const s of cluster) out.set(s.key, { col: cols.get(s.key)!, cols: ends.length });
     cluster = [];
   };
   for (const s of [...items].sort((a, b) => a.start - b.start)) {
@@ -1026,38 +810,24 @@ function Week({
   const last = Math.max(20, ...allTimed.map((s) => Math.ceil(s.end / 60)));
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const nowMin = now.getHours() * 60 + now.getMinutes();
-  const range = `${parseDate(days[0]).toLocaleDateString(undefined, { month: "short", day: "numeric" })} to ${parseDate(days[6]).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
+  const range = `${parseDate(days[0]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} to ${parseDate(days[6]).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
 
   return (
     <section className="week" aria-label={`Week of ${range}`}>
       <div className="week-nav">
-        <button
-          className="icon-btn"
-          aria-label="Previous week"
-          onClick={() => onSelect(addDays(selected, -7))}
-        >
+        <button className="icon-btn" aria-label="Previous week" onClick={() => onSelect(addDays(selected, -7))}>
           <Icon name="chevronLeft" size={18} />
         </button>
         <span className="week-range">{range}</span>
-        <button
-          className="icon-btn"
-          aria-label="Next week"
-          onClick={() => onSelect(addDays(selected, 7))}
-        >
+        <button className="icon-btn" aria-label="Next week" onClick={() => onSelect(addDays(selected, 7))}>
           <Icon name="chevronRight" size={18} />
         </button>
       </div>
       <div className="week-head">
         <span />
         {days.map((d) => (
-          <button
-            key={d}
-            className={`week-day${d === t ? " today" : ""}${d === selected ? " sel" : ""}`}
-            onClick={() => onSelect(d)}
-          >
-            <span className="dow">
-              {parseDate(d).toLocaleDateString(undefined, { weekday: "short" })}
-            </span>
+          <button key={d} className={`week-day${d === t ? ' today' : ''}${d === selected ? ' sel' : ''}`} onClick={() => onSelect(d)}>
+            <span className="dow">{parseDate(d).toLocaleDateString(undefined, { weekday: 'short' })}</span>
             <span className="num">{parseDate(d).getDate()}</span>
           </button>
         ))}
@@ -1070,12 +840,12 @@ function Week({
               {p.allDay.map((o) => (
                 <button
                   key={o.id}
-                  className={`event-chip cal${o.source === "birthday" ? " birthday" : ""}`}
+                  className={`event-chip cal${o.source === 'birthday' ? ' birthday' : ''}`}
                   style={tint(o)}
                   onClick={() => void open(o)}
                   title={o.title}
                 >
-                  {o.source === "birthday" && <Icon name="cake" size={12} />}
+                  {o.source === 'birthday' && <Icon name="cake" size={12} />}
                   {o.title}
                 </button>
               ))}
@@ -1092,23 +862,20 @@ function Week({
           ))}
         </div>
         {perDay.map((p) => (
-          <div key={p.d} className={`week-col${p.d === t ? " today" : ""}`}>
+          <div key={p.d} className={`week-col${p.d === t ? ' today' : ''}`}>
             {hours.map((h) => (
               <button
                 key={h}
                 className="week-slot"
                 style={{ height: HOUR_PX }}
-                aria-label={`New event ${parseDate(p.d).toLocaleDateString(undefined, { weekday: "long" })} at ${clock(h * 60)}`}
-                onClick={() => onNew(p.d, `${String(h).padStart(2, "0")}:00`)}
+                aria-label={`New event ${parseDate(p.d).toLocaleDateString(undefined, { weekday: 'long' })} at ${clock(h * 60)}`}
+                onClick={() => onNew(p.d, `${String(h).padStart(2, '0')}:00`)}
               />
             ))}
             {p.timed.map((s) => {
               const { col, cols } = p.lanes.get(s.key)!;
               const top = ((s.start - first * 60) / 60) * HOUR_PX + 1;
-              const height = Math.max(
-                20,
-                ((s.end - s.start) / 60) * HOUR_PX - 2,
-              );
+              const height = Math.max(20, ((s.end - s.start) / 60) * HOUR_PX - 2);
               return (
                 <button
                   key={s.key}
@@ -1119,15 +886,9 @@ function Week({
                     height,
                     left: `calc(${(col / cols) * 100}% + 2px)`,
                     width: `calc(${100 / cols}% - 4px)`,
-                    right: "auto",
+                    right: 'auto',
                   }}
-                  title={[
-                    s.o.title,
-                    s.o.source === "calendar" ? s.o.calendar : "",
-                    s.o.location,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
+                  title={[s.o.title, s.o.source === 'calendar' ? s.o.calendar : '', s.o.location].filter(Boolean).join(' · ')}
                   onClick={() => void open(s.o)}
                 >
                   <b>{s.o.title}</b>
@@ -1155,31 +916,29 @@ function Week({
 /* ---------- One event ---------- */
 
 const REPEATS: { value: string; label: string }[] = [
-  { value: "", label: "Does not repeat" },
-  { value: "daily", label: "Every day" },
-  { value: "weekdays", label: "Weekdays" },
-  { value: "weekly", label: "Every week" },
-  { value: "every:2:weeks", label: "Every 2 weeks" },
-  { value: "monthly", label: "Every month" },
-  { value: "yearly", label: "Every year" },
+  { value: '', label: 'Does not repeat' },
+  { value: 'daily', label: 'Every day' },
+  { value: 'weekdays', label: 'Weekdays' },
+  { value: 'weekly', label: 'Every week' },
+  { value: 'every:2:weeks', label: 'Every 2 weeks' },
+  { value: 'monthly', label: 'Every month' },
+  { value: 'yearly', label: 'Every year' },
 ];
 
 const plusHour = (t: string) => {
-  const [h, m] = t.split(":").map(Number);
+  const [h, m] = t.split(':').map(Number);
   // An hour later, but never past the end of the day.
-  return h >= 23
-    ? "23:59"
-    : `${String(h + 1).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+  return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 };
 
 function nextHour() {
   const d = new Date();
-  return `${String(Math.min(23, d.getHours() + 1)).padStart(2, "0")}:00`;
+  return `${String(Math.min(23, d.getHours() + 1)).padStart(2, '0')}:00`;
 }
 
 export function EventPage() {
   const { id } = useParams();
-  return id === "new" ? <NewEvent /> : <EditEvent id={id!} />;
+  return id === 'new' ? <NewEvent /> : <EditEvent id={id!} />;
 }
 
 function NewEvent() {
@@ -1188,21 +947,19 @@ function NewEvent() {
   const act = useAct();
   const ui = useUI();
   const areas = useAreas();
-  const start0 = params.get("start") ?? nextHour();
-  const personId = params.get("person");
-  const { data: withPerson } = useApi<{ person: { name: string } }>(
-    personId ? `/api/people/${personId}` : null,
-  );
+  const start0 = params.get('start') ?? nextHour();
+  const personId = params.get('person');
+  const { data: withPerson } = useApi<{ person: { name: string } }>(personId ? `/api/people/${personId}` : null);
   const [f, setF] = useState({
-    title: params.get("title") ?? "",
-    date: params.get("date") ?? today(),
+    title: params.get('title') ?? '',
+    date: params.get('date') ?? today(),
     allDay: false,
     startTime: start0,
     endTime: plusHour(start0),
     /** A moment, like "Leave for work": a start time and no end. */
     noEnd: false,
-    recurrence: "",
-    area: params.get("area") ?? "",
+    recurrence: '',
+    area: params.get('area') ?? '',
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const save = () => {
@@ -1210,7 +967,7 @@ function NewEvent() {
     const id = newId();
     {
       act({
-        path: "/api/events",
+        path: '/api/events',
         body: {
           id,
           title: f.title.trim(),
@@ -1220,15 +977,9 @@ function NewEvent() {
           recurrence: f.recurrence || null,
           area: f.area || null,
           // Started from a person's page: they're on it from the start.
-          ...(params.get("person")
-            ? { personIds: [params.get("person")] }
-            : {}),
+          ...(params.get('person') ? { personIds: [params.get('person')] } : {}),
         },
-      }).catch((e) =>
-        ui.toast(
-          (e as Error).message || "Couldn’t save that event. Try again.",
-        ),
-      );
+      }).catch((e) => ui.toast((e as Error).message || 'Couldn’t save that event. Try again.'));
       // The event's page opens at once; it loads as soon as the save lands.
       nav(`/e/${id}`, { replace: true });
     }
@@ -1237,8 +988,8 @@ function NewEvent() {
     <div className="page narrow">
       <PageHeader
         back={{
-          to: `/calendar${f.date !== today() ? `?d=${f.date}` : ""}`,
-          label: "Calendar",
+          to: `/calendar${f.date !== today() ? `?d=${f.date}` : ''}`,
+          label: 'Calendar',
         }}
         title="New event"
       />
@@ -1257,14 +1008,12 @@ function NewEvent() {
           placeholder="What’s happening"
           aria-label="Title"
         />
-        {withPerson && (
-          <p className="small muted">With {withPerson.person.name}</p>
-        )}
+        {withPerson && <p className="small muted">With {withPerson.person.name}</p>}
         <div className="field-row">
           <input
             className="input"
             type="date"
-            style={{ width: "auto" }}
+            style={{ width: 'auto' }}
             value={f.date}
             onChange={(e) => e.target.value && set({ date: e.target.value })}
             aria-label="Date"
@@ -1274,16 +1023,13 @@ function NewEvent() {
               <input
                 className="input"
                 type="time"
-                style={{ width: "auto" }}
+                style={{ width: 'auto' }}
                 value={f.startTime}
                 onChange={(e) =>
                   e.target.value &&
                   set({
                     startTime: e.target.value,
-                    endTime:
-                      f.endTime > e.target.value
-                        ? f.endTime
-                        : plusHour(e.target.value),
+                    endTime: f.endTime > e.target.value ? f.endTime : plusHour(e.target.value),
                   })
                 }
                 aria-label="Starts"
@@ -1294,11 +1040,9 @@ function NewEvent() {
                   <input
                     className="input"
                     type="time"
-                    style={{ width: "auto" }}
+                    style={{ width: 'auto' }}
                     value={f.endTime}
-                    onChange={(e) =>
-                      e.target.value && set({ endTime: e.target.value })
-                    }
+                    onChange={(e) => e.target.value && set({ endTime: e.target.value })}
                     aria-label="Ends"
                   />
                 </>
@@ -1307,44 +1051,22 @@ function NewEvent() {
           )}
           {!f.allDay && (
             <label className="check-label">
-              <input
-                type="checkbox"
-                checked={f.noEnd}
-                onChange={(e) => set({ noEnd: e.target.checked })}
-              />{" "}
-              No end time
+              <input type="checkbox" checked={f.noEnd} onChange={(e) => set({ noEnd: e.target.checked })} /> No end time
             </label>
           )}
           <label className="check-label">
-            <input
-              type="checkbox"
-              checked={f.allDay}
-              onChange={(e) => set({ allDay: e.target.checked })}
-            />{" "}
-            All day
+            <input type="checkbox" checked={f.allDay} onChange={(e) => set({ allDay: e.target.checked })} /> All day
           </label>
         </div>
         <div className="field-row">
-          <select
-            className="select"
-            style={{ width: "auto" }}
-            value={f.recurrence}
-            onChange={(e) => set({ recurrence: e.target.value })}
-            aria-label="Repeat"
-          >
+          <select className="select" style={{ width: 'auto' }} value={f.recurrence} onChange={(e) => set({ recurrence: e.target.value })} aria-label="Repeat">
             {REPEATS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>
             ))}
           </select>
-          <select
-            className="select"
-            style={{ width: "auto" }}
-            value={f.area}
-            onChange={(e) => set({ area: e.target.value })}
-            aria-label="Area"
-          >
+          <select className="select" style={{ width: 'auto' }} value={f.area} onChange={(e) => set({ area: e.target.value })} aria-label="Area">
             <option value="">No area</option>
             {areas.areas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -1354,11 +1076,7 @@ function NewEvent() {
           </select>
         </div>
         <div>
-          <button
-            className="btn primary"
-            type="submit"
-            disabled={!f.title.trim()}
-          >
+          <button className="btn primary" type="submit" disabled={!f.title.trim()}>
             Add event
           </button>
         </div>
@@ -1374,31 +1092,25 @@ function EditEvent({ id }: { id: string }) {
   const nav = useNavigate();
   const ui = useUI();
   const areas = useAreas();
-  const [title, setTitle] = useState("");
-  const [location, setLocation] = useState("");
+  const [title, setTitle] = useState('');
+  const [location, setLocation] = useState('');
   const [multi, setMulti] = useState(false);
-  useEffect(() => setTitle(data?.event.title ?? ""), [data?.event.title]);
-  useEffect(
-    () => setLocation(data?.event.location ?? ""),
-    [data?.event.location],
-  );
+  useEffect(() => setTitle(data?.event.title ?? ''), [data?.event.title]);
+  useEffect(() => setLocation(data?.event.location ?? ''), [data?.event.location]);
   if (!data) return null;
   const e = data.event;
   const save = (body: Record<string, unknown>) =>
-    act({ path: `/api/events/${e.id}`, method: "PATCH", body }).catch(
-      (err: Error) =>
-        ui.toast(err.message || "Couldn’t save that change. Try again."),
-    );
+    act({ path: `/api/events/${e.id}`, method: 'PATCH', body }).catch((err: Error) => ui.toast(err.message || 'Couldn’t save that change. Try again.'));
   const allDay = !e.startTime;
   const showEnd = multi || !!e.endDate;
-  const back = `/calendar${e.date !== today() ? `?d=${e.date}` : ""}`;
+  const back = `/calendar${e.date !== today() ? `?d=${e.date}` : ''}`;
   const color = areas.get(e.area)?.color;
 
   return (
     <div className="page narrow">
       <div className="head-group">
         <PageHeader
-          back={{ to: back, label: "Calendar" }}
+          back={{ to: back, label: 'Calendar' }}
           title={
             <input
               className="title-input"
@@ -1406,29 +1118,17 @@ function EditEvent({ id }: { id: string }) {
               placeholder="Event name"
               aria-label="Title"
               onChange={(x) => setTitle(x.target.value)}
-              onBlur={() =>
-                title.trim() &&
-                title !== e.title &&
-                save({ title: title.trim() })
-              }
-              onKeyDown={(x) =>
-                x.key === "Enter" && (x.target as HTMLInputElement).blur()
-              }
+              onBlur={() => title.trim() && title !== e.title && save({ title: title.trim() })}
+              onKeyDown={(x) => x.key === 'Enter' && (x.target as HTMLInputElement).blur()}
             />
           }
         />
         <div className="field-row">
-          {color && (
-            <span
-              className="ev-dot"
-              style={{ background: color }}
-              aria-hidden="true"
-            />
-          )}
+          {color && <span className="ev-dot" style={{ background: color }} aria-hidden="true" />}
           <input
             className="input"
             type="date"
-            style={{ width: "auto" }}
+            style={{ width: 'auto' }}
             value={e.date}
             onChange={(x) => x.target.value && save({ date: x.target.value })}
             aria-label="Date"
@@ -1438,11 +1138,9 @@ function EditEvent({ id }: { id: string }) {
               <input
                 className="input"
                 type="time"
-                style={{ width: "auto" }}
-                value={e.startTime ?? ""}
-                onChange={(x) =>
-                  x.target.value && save({ startTime: x.target.value })
-                }
+                style={{ width: 'auto' }}
+                value={e.startTime ?? ''}
+                onChange={(x) => x.target.value && save({ startTime: x.target.value })}
                 aria-label="Starts"
               />
               {e.endTime && (
@@ -1451,7 +1149,7 @@ function EditEvent({ id }: { id: string }) {
                   <input
                     className="input"
                     type="time"
-                    style={{ width: "auto" }}
+                    style={{ width: 'auto' }}
                     value={e.endTime}
                     onChange={(x) => save({ endTime: x.target.value || null })}
                     aria-label="Ends"
@@ -1467,27 +1165,15 @@ function EditEvent({ id }: { id: string }) {
                 checked={!e.endTime}
                 onChange={(x) =>
                   save({
-                    endTime: x.target.checked
-                      ? null
-                      : plusHour(e.startTime ?? "09:00"),
+                    endTime: x.target.checked ? null : plusHour(e.startTime ?? '09:00'),
                   })
                 }
-              />{" "}
+              />{' '}
               No end time
             </label>
           )}
           <label className="check-label">
-            <input
-              type="checkbox"
-              checked={allDay}
-              onChange={(x) =>
-                save(
-                  x.target.checked
-                    ? { startTime: null }
-                    : { startTime: "09:00", endTime: "10:00" },
-                )
-              }
-            />{" "}
+            <input type="checkbox" checked={allDay} onChange={(x) => save(x.target.checked ? { startTime: null } : { startTime: '09:00', endTime: '10:00' })} />{' '}
             All day
           </label>
         </div>
@@ -1498,9 +1184,9 @@ function EditEvent({ id }: { id: string }) {
               <input
                 className="input"
                 type="date"
-                style={{ width: "auto" }}
+                style={{ width: 'auto' }}
                 min={addDays(e.date, 1)}
-                value={e.endDate ?? ""}
+                value={e.endDate ?? ''}
                 onChange={(x) => save({ endDate: x.target.value || null })}
                 aria-label="Last day"
               />
@@ -1524,14 +1210,12 @@ function EditEvent({ id }: { id: string }) {
           <Icon name="repeat" size={16} className="faint" />
           <select
             className="select"
-            style={{ width: "auto" }}
-            value={e.recurrence ?? ""}
+            style={{ width: 'auto' }}
+            value={e.recurrence ?? ''}
             onChange={(x) => save({ recurrence: x.target.value || null })}
             aria-label="Repeat"
           >
-            {!REPEATS.some((r) => r.value === (e.recurrence ?? "")) && (
-              <option value={e.recurrence ?? ""}>{e.repeat}</option>
-            )}
+            {!REPEATS.some((r) => r.value === (e.recurrence ?? '')) && <option value={e.recurrence ?? ''}>{e.repeat}</option>}
             {REPEATS.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
@@ -1544,9 +1228,9 @@ function EditEvent({ id }: { id: string }) {
               <input
                 className="input"
                 type="date"
-                style={{ width: "auto" }}
+                style={{ width: 'auto' }}
                 min={e.date}
-                value={e.until ?? ""}
+                value={e.until ?? ''}
                 onChange={(x) => save({ until: x.target.value || null })}
                 aria-label="Repeat until"
               />
@@ -1562,21 +1246,10 @@ function EditEvent({ id }: { id: string }) {
             placeholder="Add a place"
             aria-label="Location"
             onChange={(x) => setLocation(x.target.value)}
-            onBlur={() =>
-              location !== (e.location ?? "") &&
-              save({ location: location.trim() || null })
-            }
-            onKeyDown={(x) =>
-              x.key === "Enter" && (x.target as HTMLInputElement).blur()
-            }
+            onBlur={() => location !== (e.location ?? '') && save({ location: location.trim() || null })}
+            onKeyDown={(x) => x.key === 'Enter' && (x.target as HTMLInputElement).blur()}
           />
-          <select
-            className="select"
-            style={{ width: "auto" }}
-            value={e.area ?? ""}
-            onChange={(x) => save({ area: x.target.value || null })}
-            aria-label="Area"
-          >
+          <select className="select" style={{ width: 'auto' }} value={e.area ?? ''} onChange={(x) => save({ area: x.target.value || null })} aria-label="Area">
             <option value="">No area</option>
             {areas.areas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -1585,10 +1258,7 @@ function EditEvent({ id }: { id: string }) {
             ))}
           </select>
         </div>
-        <PeoplePicker
-          selected={data.people}
-          onChange={(ids) => save({ personIds: ids })}
-        />
+        <PeoplePicker selected={data.people} onChange={(ids) => save({ personIds: ids })} />
       </div>
 
       <NoteEditor
@@ -1607,12 +1277,7 @@ function EditEvent({ id }: { id: string }) {
           <ul className="rows">
             {data.backlinks.map((b) => (
               <li key={b.id}>
-                <Link
-                  to={
-                    b.kind === "daily" ? `/daily/${b.date}` : `/notes/${b.id}`
-                  }
-                  className="row"
-                >
+                <Link to={b.kind === 'daily' ? `/daily/${b.date}` : `/notes/${b.id}`} className="row">
                   <Icon name="notes" size={16} />
                   <span style={{ flex: 1 }}>{b.title || b.date}</span>
                 </Link>
@@ -1627,11 +1292,9 @@ function EditEvent({ id }: { id: string }) {
           className="btn ghost danger sm"
           onClick={() => {
             nav(back);
-            remove(
-              `/api/events/${e.id}`,
-              e.id,
-              e.recurrence ? "Event and its repeats deleted" : "Event deleted",
-            ).catch(() => ui.toast("Couldn’t delete that event. Try again."));
+            remove(`/api/events/${e.id}`, e.id, e.recurrence ? 'Event and its repeats deleted' : 'Event deleted').catch(() =>
+              ui.toast('Couldn’t delete that event. Try again.'),
+            );
           }}
         >
           <Icon name="trash" size={14} /> Delete

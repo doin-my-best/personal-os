@@ -23,7 +23,8 @@ function seen(id: string) {
   void api('/api/collection/seen', { method: 'POST', body: { ids: [id] } }).catch(() => {});
 }
 
-const busy = () => introPlaying() || !!document.querySelector('.ob');
+/** Wait while the intro, the tour, or any open sheet or dialog is on screen. */
+const busy = () => introPlaying() || !!document.querySelector('.ob, .sheet-capture.open, [role="dialog"]');
 
 export function UnlockMoment() {
   const { data } = useCollection();

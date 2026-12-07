@@ -460,27 +460,6 @@
   border-radius: 50%;
 }
 
-/* The header's round + (the same as Notes'). */
-.ph-add {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  margin-right: -6px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent, #fff);
-  cursor: pointer;
-}
-.ph-add:hover {
-  filter: brightness(1.08);
-}
-.ph-add:active {
-  transform: scale(0.94);
-}
-
 /* The new event sheet: the plain-words line, its chips, and a way to the full form. */
 .event-sheet .quick-add {
   margin: 0;
