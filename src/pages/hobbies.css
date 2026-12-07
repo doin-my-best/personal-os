@@ -1,0 +1,10 @@
+/* Hobbies: finished things tuck under a quiet toggle. */
+.hobby-done-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.manage-lists {
+  white-space: nowrap;
+}

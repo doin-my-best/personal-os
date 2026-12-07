@@ -49,6 +49,15 @@ misc.post('/lists', requireAuth, async (c) => {
   return c.json(row, 201);
 });
 
+/** Save a new order for lists: ids in the order they should appear. */
+misc.post('/lists/reorder', requireAuth, async (c) => {
+  const { ids } = z.object({ ids: z.array(z.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(lists).set({ sort: i }).where(eq(lists.id, id));
+  });
+  return c.json({ ok: true });
+});
+
 misc.patch('/lists/:id', requireAuth, async (c) => {
   const input = z.object({ name: z.string().trim().min(1).max(100) }).parse(await c.req.json());
   const [row] = await db.update(lists).set(input).where(eq(lists.id, c.req.param('id'))).returning();

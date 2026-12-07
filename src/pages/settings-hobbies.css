@@ -1,0 +1,17 @@
+/* Settings → Hobbies: one row per list: grip, icon, name, count, delete. */
+.hobby-settings {
+  margin-top: 6px;
+}
+.hobby-setting {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hobby-name {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+}
+.hobby-new {
+  margin-top: 4px;
+}

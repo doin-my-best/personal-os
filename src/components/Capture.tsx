@@ -298,7 +298,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         run: () => {
           if (r.type === 'note') go(`/notes/${r.id}`);
           else if (r.type === 'person') go(`/people/${r.id}`);
-          else if (r.type === 'listItem') go(r.personId ? `/people/${r.personId}` : r.section === 'home' ? `/lists/${r.listId}` : '/hobbies');
+          else if (r.type === 'listItem') go(r.personId ? `/people/${r.personId}` : r.section === 'home' ? '/groceries' : '/hobbies');
           else if (r.type === 'task') {
             onClose();
             void api<TaskDetailData>(`/api/tasks/${r.id}`).then((d) => ui.openItem(d.task));

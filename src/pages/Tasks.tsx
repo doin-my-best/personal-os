@@ -6,22 +6,16 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { useAreas } from '../areas';
-import { useIcons } from '../settings';
-import { ListCard, type ListT } from './Hobbies';
 
-/* ---------- Tasks: a card per area, Groceries, and what's coming up ---------- */
+/* ---------- Tasks: a card per area, and what's coming up ---------- */
 
 type TasksData = { tasks: TaskItem[]; done: TaskItem[]; doneTotal?: number };
 
 export function TasksPage() {
   const [params] = useSearchParams();
   const areas = useAreas();
-  const icons = useIcons();
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
-  const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
   const { data: unfiled } = useApi<TasksData>('/api/actions?area=none', ['actions', 'none']);
-  const groceries = homeLists?.find((l) => l.name.toLowerCase() === 'groceries');
-  const toBuy = groceries?.items.filter((i) => !i.done).length ?? 0;
   const noArea = (unfiled?.tasks ?? []).filter((t) => t.status === 'open' || t.status === 'waiting').length;
 
   // Old filter links (/tasks?area=work) open the area's own page.
@@ -35,26 +29,13 @@ export function TasksPage() {
     <div className="page">
       <PageHeader title="Tasks" />
       <div className="grid-cards tight">
-        {areas.areas.flatMap((a, i) => {
-          const card = (
-            <Link key={a.id} to={`/tasks/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>
-              <Icon name={areas.icon(a.id)} size={22} className="area-icon" />
-              <span className="area-name">{a.name}</span>
-              <span className="small muted">{a.open ? `${a.open} open` : 'All clear'}</span>
-            </Link>
-          );
-          // Groceries is a list, not an area. It sits second, right after the first area.
-          return i === 0 && groceries
-            ? [
-                card,
-                <Link key="groceries" to={`/lists/${groceries.id}`} className="area-card">
-                  <Icon name={icons.list(groceries)} size={22} className="area-icon" />
-                  <span className="area-name">{groceries.name}</span>
-                  <span className="small muted">{toBuy ? `${toBuy} to get` : 'All set'}</span>
-                </Link>,
-              ]
-            : [card];
-        })}
+        {areas.areas.map((a) => (
+          <Link key={a.id} to={`/tasks/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>
+            <Icon name={areas.icon(a.id)} size={22} className="area-icon" />
+            <span className="area-name">{a.name}</span>
+            <span className="small muted">{a.open ? `${a.open} open` : 'All clear'}</span>
+          </Link>
+        ))}
       </div>
       {noArea > 0 && (
         <Link to="/tasks/none" className="no-area-link small muted">
@@ -219,30 +200,6 @@ function DoneSection({ area, first, total }: { area: string; first: TaskItem[]; 
         </>
       )}
     </section>
-  );
-}
-
-/* ---------- A checklist on its own page (Groceries) ---------- */
-
-export function ListPage() {
-  const { id } = useParams();
-  const { data } = useApi<ListT[]>('/api/lists');
-  const icons = useIcons();
-  const list = data?.find((l) => l.id === id);
-  if (data && !list) return <p className="empty">That list isn’t here anymore.</p>;
-  if (!list) return null;
-  return (
-    <div className="page narrow">
-      <PageHeader
-        back={{ to: '/tasks', label: 'Tasks' }}
-        title={
-          <h1 className="title with-icon">
-            <Icon name={icons.list(list)} size={28} stroke={1.5} /> {list.name}
-          </h1>
-        }
-      />
-      <ListCard list={list} hideTitle />
-    </div>
   );
 }
 

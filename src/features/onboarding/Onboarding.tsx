@@ -94,7 +94,7 @@ function TasksArt() {
   const cards: [string, IconName, string][] = [
     ['Work', 'briefcase', C[0]],
     ['Home', 'house', C[2]],
-    ['Groceries', 'cart', ''],
+    ['Health', 'pulse', C[4]],
     ['Family', 'heart', C[3]],
   ];
   return (

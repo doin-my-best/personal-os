@@ -62,3 +62,14 @@ test('lists: a renamed starter is left alone', async () => {
   assert.ok(after.some((l) => l.id === games.id));
   assert.ok(after.some((l) => l.id === play.id));
 });
+
+test('lists: a new order sticks, and Groceries stays its own home list', async () => {
+  const before = await hobbies();
+  const ids = before.map((l) => l.id).reverse();
+  const res = await app.request('/api/lists/reorder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }) });
+  assert.equal(res.status, 200);
+  assert.deepEqual((await hobbies()).map((l) => l.id), ids);
+  const home = (await (await app.request('/api/lists?section=home')).json()) as { name: string }[];
+  assert.ok(home.some((l) => l.name === 'Groceries'));
+  assert.ok(!(await hobbies()).some((l) => l.name === 'Groceries'));
+});
