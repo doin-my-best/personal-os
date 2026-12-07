@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useAreas } from '../../areas';
+import { LockBadge } from '../collection/LockBadge';
+import { lineId, useLockHint } from '../collection/useUnlocked';
 import { STYLES, useReducedMotion } from './registry';
 import { StyleBox, forTheme } from './TimelineLayer';
 import type { AreaShare, TimelineStyle } from './types';
@@ -15,6 +17,7 @@ function Tile({
   progress,
   mix,
   still,
+  locked,
   onPick,
 }: {
   style: TimelineStyle | null;
@@ -22,12 +25,23 @@ function Tile({
   progress: number;
   mix: AreaShare[];
   still: boolean;
+  /** How to earn it, when it isn't yours yet. */
+  locked: string | null;
   onPick: () => void;
 }) {
   const name = style?.name ?? 'None';
   return (
-    <button type="button" role="radio" aria-checked={on} className="tl-tile" onClick={onPick} title={style?.blurb ?? 'A plain line'}>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      aria-disabled={!!locked}
+      className={`tl-tile${locked ? ' locked' : ''}`}
+      onClick={locked ? undefined : onPick}
+      title={locked ?? style?.blurb ?? 'A plain line'}
+    >
       <span className="tl-tile-name">{name}</span>
+      {locked && <LockBadge hint={locked} />}
       <span className="tl-tile-stage" aria-hidden="true">
         <span className="tl-tile-track">
           <span className="tl-tile-fill" style={{ width: `${AT * 100}%` }} />
@@ -55,6 +69,7 @@ export function TimelinePicker({
   const [preview, setPreview] = useState(70);
   const reduced = useReducedMotion();
   const areas = useAreas();
+  const lockHint = useLockHint();
   // A sample day: mostly your first area, some of the next two.
   const mix: AreaShare[] = SHARES.map((share, i) => {
     const a = areas.areas[i];
@@ -73,9 +88,18 @@ export function TimelinePicker({
       </label>
       <div className="tl-grid" role="radiogroup" aria-label="Timeline style">
         {STYLES.map((s) => (
-          <Tile key={s.id} style={s} on={value === s.id} progress={p} mix={mix} still={still} onPick={() => onSave({ timelineStyle: s.id })} />
+          <Tile
+            key={s.id}
+            style={s}
+            on={value === s.id}
+            progress={p}
+            mix={mix}
+            still={still}
+            locked={lockHint(lineId(s.id))}
+            onPick={() => onSave({ timelineStyle: s.id })}
+          />
         ))}
-        <Tile style={null} on={value === 'none'} progress={p} mix={mix} still={still} onPick={() => onSave({ timelineStyle: 'none' })} />
+        <Tile style={null} on={value === 'none'} progress={p} mix={mix} still={still} locked={null} onPick={() => onSave({ timelineStyle: 'none' })} />
       </div>
       <div className="tl-motion">
         <button

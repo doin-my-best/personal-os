@@ -1,4 +1,6 @@
 import { type ComponentType, useEffect, useRef, useState } from 'react';
+import { useCollection, useLockHint } from '../collection/useUnlocked';
+import '../collection/collection.css';
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { Breathe } from './Breathe';
@@ -58,6 +60,8 @@ export function BreatherPage() {
   });
   const [sound, setSound] = useState(() => read('breather-sound') === 'on');
   const swipe = useRef<{ x: number; y: number } | null>(null);
+  const lockHint = useLockHint();
+  const { data: coll } = useCollection();
 
   useEffect(() => write('breather-item', ITEMS[at].id), [at]);
   useEffect(() => write('breather-sound', sound ? 'on' : 'off'), [sound]);
@@ -106,6 +110,9 @@ export function BreatherPage() {
   };
 
   const item = ITEMS[at];
+  // Locked ones still show up in the line-up, with how to earn them.
+  const locked = lockHint(`play:${item.id}`);
+  const progress = coll?.items.find((x) => x.id === `play:${item.id}`)?.progress;
   return (
     <div className="breather" onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={() => (swipe.current = null)}>
       <header className="breather-top">
@@ -133,7 +140,19 @@ export function BreatherPage() {
       </div>
 
       <div className="breather-stage" key={item.id}>
-        <item.C sound={sound} />
+        {locked ? (
+          <div className="play-locked">
+            <Icon name="lock" size={22} />
+            <span>{locked}</span>
+            {progress && (
+              <span className="coll-bar" aria-hidden="true">
+                <i style={{ width: `${Math.round((100 * progress.current) / progress.target)}%` }} />
+              </span>
+            )}
+          </div>
+        ) : (
+          <item.C sound={sound} />
+        )}
       </div>
 
       <nav className="breather-nav" aria-label="Fidgets and puzzles">
