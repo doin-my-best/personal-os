@@ -91,17 +91,46 @@ export const notes = pgTable(
   ],
 );
 
+/**
+ * People. `name` is the display name, always "First Last", kept in step with first and last name by the API so
+ * events, mentions, search, and birthdays can keep reading it. Each person belongs to one area. The optional
+ * details (email, phone, address, and so on) live in `fields`; which ones show is set per area in Settings.
+ * `kind` is from before areas and is no longer used.
+ */
 export const people = pgTable('people', {
   id: uuid('id').primaryKey().defaultRandom(),
   name: text('name').notNull(),
+  firstName: text('first_name').notNull().default(''),
+  lastName: text('last_name'),
+  area: text('area').references(() => areas.id, { onDelete: 'set null' }),
   kind: text('kind').notNull().default('work'),
   body: text('body').notNull().default(''),
   /** YYYY-MM-DD, or --MM-DD when the year isn't known (the ISO 8601 form for a date without a year). */
   birthday: text('birthday'),
   title: text('title'),
+  /** Shown as "Organization". */
   company: text('company'),
+  fields: jsonb('fields').$type<PersonFields>().notNull().default({}),
+  /** Keep in touch: a gentle nudge after this many weeks without catching up. Null is off. */
+  keepInTouchWeeks: integer('keep_in_touch_weeks'),
+  /** YYYY-MM-DD of the last "We caught up" tap. */
+  lastCaughtUp: text('last_caught_up'),
   ...stamps,
 });
+
+export type PersonFields = {
+  email?: string;
+  phone?: string;
+  address?: string;
+  nickname?: string;
+  pronouns?: string;
+  howMet?: string;
+  website?: string;
+  partner?: string;
+  kids?: string;
+  /** Important dates, like an anniversary. */
+  dates?: { label: string; date: string }[];
+};
 
 export const meetingPeople = pgTable(
   'meeting_people',

@@ -18,7 +18,7 @@ import { daysApi } from './api/days.js';
 import { messagesApi } from './api/messages.js';
 import { collectionApi } from './api/collection.js';
 import { recapApi } from './api/recap.js';
-import { mergePlayLists, seed } from './lib/seed.js';
+import { backfillPeople, mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
 
 export const app = new Hono();
@@ -92,6 +92,7 @@ server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`
 
 await seed();
 await mergePlayLists();
+await backfillPeople();
 await adoptOldAreaIcons();
 
 if (process.env.NO_LISTEN !== '1') {

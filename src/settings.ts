@@ -60,6 +60,8 @@ export type Settings = {
   finishStyle?: FinishStyle;
   /** How the weekly recap's cards are dressed. */
   recapLook?: RecapLook;
+  /** Which optional details show for people in each area (by area id). An area not listed uses the defaults. */
+  peopleFields?: Record<string, PersonFieldKey[]>;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
 
@@ -140,10 +142,11 @@ export const TODAY_MODULES = {
   hobbies: 'Hobbies',
   catchup: 'Catch up',
   upcoming: 'Coming up',
+  keepintouch: 'Keep in touch',
 } as const;
 export type TodayModule = keyof typeof TODAY_MODULES;
 /** Optional widgets from around the app. They start switched off. */
-export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'];
+export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch'];
 
 /** How tall a module is: 1x is a short strip, 2x adds detail. (The full picture lives on its own page.) */
 export type ModuleSize = '1x' | '2x';
@@ -231,3 +234,25 @@ export function dayFraction(d: Date, start: number, end: number) {
   const minutes = d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60;
   return Math.min(1, Math.max(0, (minutes - start) / Math.max(1, end - start)));
 }
+
+/* ---------- People details ---------- */
+
+/** The optional details a person can have, in the order they show. Which ones show is chosen per area. */
+export const PERSON_FIELDS = [
+  { key: 'email', label: 'Email', type: 'email', placeholder: 'name@example.com' },
+  { key: 'phone', label: 'Phone', type: 'tel', placeholder: '(555) 123-4567' },
+  { key: 'title', label: 'Title', type: 'text', placeholder: 'Project manager' },
+  { key: 'organization', label: 'Organization', type: 'text', placeholder: 'Where they work' },
+  { key: 'address', label: 'Address', type: 'text', placeholder: '12 Elm Street, Springfield' },
+  { key: 'nickname', label: 'Nickname', type: 'text', placeholder: 'What you call them' },
+  { key: 'pronouns', label: 'Pronouns', type: 'text', placeholder: 'she/her' },
+  { key: 'howMet', label: 'How you met', type: 'text', placeholder: 'College roommates' },
+  { key: 'website', label: 'Website or social', type: 'url', placeholder: 'https://' },
+  { key: 'partner', label: 'Partner', type: 'text', placeholder: 'Their name' },
+  { key: 'kids', label: 'Kids', type: 'text', placeholder: 'Names, ages' },
+  { key: 'dates', label: 'Important dates', type: 'dates', placeholder: '' },
+] as const;
+export type PersonFieldKey = (typeof PERSON_FIELDS)[number]['key'];
+/** On for an area until you change it. */
+export const DEFAULT_PERSON_FIELDS: PersonFieldKey[] = ['email', 'phone'];
+export const fieldsForArea = (area: string | null | undefined, saved: Settings['peopleFields']): PersonFieldKey[] => (area && saved?.[area]) || DEFAULT_PERSON_FIELDS;

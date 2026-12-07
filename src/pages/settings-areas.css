@@ -53,3 +53,31 @@
 .area-remove-btn:hover {
   color: var(--danger, #c0392b);
 }
+
+/* People details per area. */
+.area-people-btn {
+  margin-left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.area-people {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 0 4px;
+}
+.area-people-chips {
+  flex-wrap: wrap;
+}
+.area-people-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.area-people-btn .turn-down {
+  transform: rotate(90deg);
+}
