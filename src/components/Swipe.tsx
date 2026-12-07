@@ -170,16 +170,26 @@ export function ReorderList<T extends { id: string }>({
   renderRow: (item: T, drag: { handle: ReactNode; holdProps: React.HTMLAttributes<HTMLElement>; dragging: boolean }) => ReactNode;
 }) {
   const [order, setOrder] = useState(items);
+  const orderRef = useRef(order);
+  orderRef.current = order;
   const [drag, setDrag] = useState<DragState | null>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
   const stopScroll = useRef<(() => void) | null>(null);
-  const hold = useRef<{ timer: number; x: number; y: number; id: string; pointerId: number } | null>(null);
+  const hold = useRef<{ timer: number; x: number; y: number; id: string; pointerId: number; release: () => void } | null>(null);
 
-  // A fresh list from the server wins, unless a drag is underway.
+  // A fresh list from the server wins, unless a drag is underway. If the row being dragged is gone (checked
+  // off, deleted), the drag ends.
   useEffect(() => {
-    if (!dragRef.current) setOrder(items);
+    const d = dragRef.current;
+    if (d && !items.some((i) => i.id === d.id)) {
+      stopScroll.current?.();
+      setDrag(null);
+      setOrder(items);
+      return;
+    }
+    if (!d) setOrder(items);
   }, [items]);
 
   const begin = (id: string, pointerId: number, clientY: number) => {
@@ -190,7 +200,16 @@ export function ReorderList<T extends { id: string }>({
     });
     const from = order.findIndex((o) => o.id === id);
     stopScroll.current?.();
-    const block = (e: TouchEvent) => e.preventDefault();
+    const since = Date.now();
+    // Holds the page still under a dragging finger. It also lets go by itself if the drag somehow isn't
+    // happening anymore (the list left the page, or no drag a moment later), so scrolling can't stay stuck.
+    const block = (e: TouchEvent) => {
+      if (!listRef.current?.isConnected || (!dragRef.current && Date.now() - since > 500)) {
+        document.removeEventListener('touchmove', block);
+        return;
+      }
+      e.preventDefault();
+    };
     document.addEventListener('touchmove', block, { passive: false });
     stopScroll.current = () => {
       document.removeEventListener('touchmove', block);
@@ -262,9 +281,22 @@ export function ReorderList<T extends { id: string }>({
   }, [drag?.id, drag?.pointerId]);
 
   const cancelHold = () => {
-    if (hold.current) window.clearTimeout(hold.current.timer);
+    if (hold.current) {
+      window.clearTimeout(hold.current.timer);
+      hold.current.release();
+    }
     hold.current = null;
   };
+
+  // Leaving the page mid-hold or mid-drag must never leave the page unable to scroll.
+  useEffect(
+    () => () => {
+      cancelHold();
+      stopScroll.current?.();
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const offset = (i: number) => {
     if (!drag) return 0;
@@ -308,16 +340,29 @@ export function ReorderList<T extends { id: string }>({
             if (e.pointerType !== 'touch' || drag) return;
             cancelHold();
             const target = e.currentTarget as HTMLElement;
+            // The finger lifting anywhere ends the hold, even if this row is gone by then (a checked-off task
+            // tucks away before the finger is up), so a hold can never turn into a drag nobody is doing.
+            const pid = e.pointerId;
+            const lift = (ev: PointerEvent) => ev.pointerId === pid && cancelHold();
+            window.addEventListener('pointerup', lift, true);
+            window.addEventListener('pointercancel', lift, true);
             hold.current = {
               x: e.clientX,
               y: e.clientY,
               id: item.id,
-              pointerId: e.pointerId,
+              pointerId: pid,
+              release: () => {
+                window.removeEventListener('pointerup', lift, true);
+                window.removeEventListener('pointercancel', lift, true);
+              },
               timer: window.setTimeout(() => {
-                if (!hold.current) return;
+                const h = hold.current;
+                if (!h) return;
+                cancelHold();
+                // Only start dragging a row that's still here and still under the finger.
+                if (!target.isConnected || !orderRef.current.some((o) => o.id === item.id)) return;
                 swallowNextClick(target);
-                begin(item.id, e.pointerId, hold.current.y);
-                hold.current = null;
+                begin(item.id, pid, h.y);
               }, HOLD_MS),
             };
           },
