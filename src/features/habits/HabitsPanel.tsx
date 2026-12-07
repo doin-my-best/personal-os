@@ -135,7 +135,11 @@ function Ring({ value, target }: { value: number; target: number }) {
       <circle cx="14" cy="14" r={r} className="hb-ring-bg" />
       {p > 0 && <circle cx="14" cy="14" r={r} className="hb-ring" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 14 14)" />}
       {p >= 1 ? (
-        <path d="M8.5 14.5l3.5 3.5 7.5-8" className="hb-tick on-ring" />
+        // Goal met: the same filled circle and check as a once-a-day habit.
+        <>
+          <circle cx="14" cy="14" r={r + 1.5} className="hb-ring-done" />
+          <path d="M8.5 14.5l3.5 3.5 7.5-8" className="hb-tick" />
+        </>
       ) : (
         <text x="14" y="18" textAnchor="middle" className="hb-num">
           {value}
