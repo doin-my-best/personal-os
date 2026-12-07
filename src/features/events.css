@@ -459,3 +459,57 @@
   align-self: center;
   border-radius: 50%;
 }
+
+/* The header's round + (the same as Notes'). */
+.ph-add {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-right: -6px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  cursor: pointer;
+}
+.ph-add:hover {
+  filter: brightness(1.08);
+}
+.ph-add:active {
+  transform: scale(0.94);
+}
+
+/* The new event sheet: the plain-words line, its chips, and a way to the full form. */
+.event-sheet .quick-add {
+  margin: 0;
+}
+.event-sheet-title {
+  margin: 0 0 10px;
+  font-family: var(--display);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.quick-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.quick-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.quick-more:hover {
+  color: var(--accent-text);
+}

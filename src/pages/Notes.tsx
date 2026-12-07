@@ -559,6 +559,7 @@ export function NotePage() {
         }
         startEditing={params.get("fresh") === "1" && !!n.title}
         minHeight={260}
+        area={n.area ?? null}
       />
 
       {data.backlinks.length > 0 && (

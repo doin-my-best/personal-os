@@ -170,7 +170,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       <div className="field">
         <span className="label">Notes</span>
         <div className="card" style={{ padding: '10px 12px' }}>
-          <NoteEditor key={t.id} value={t.body} onSave={(body) => save({ body })} foldKey={`task:${t.id}`} placeholder="Add notes" minHeight={90} />
+          <NoteEditor key={t.id} value={t.body} onSave={(body) => save({ body })} foldKey={`task:${t.id}`} placeholder="Add notes" minHeight={90} area={t.area ?? null} />
         </div>
       </div>
 
