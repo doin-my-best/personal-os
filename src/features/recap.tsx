@@ -50,7 +50,7 @@ export function RecapLine() {
   return (
     <Link to={`/recap?week=${data.ready}`} className="recap-line">
       <Icon name="sparkle" size={14} />
-      <span className="lbl">Your week is ready</span>
+      <span className="lbl">Your recap is ready</span>
     </Link>
   );
 }
@@ -316,7 +316,7 @@ export function RecapPage() {
 
   const card = cards[Math.min(i, last)];
   return (
-    <div className={`recap look-${look}`} role="dialog" aria-label="Your weekly recap">
+    <div className={`recap look-${look}`} role="dialog" aria-label="Your recap">
       <div
         className="rc-card"
         style={{ '--rc-bg': card?.bg ?? 'var(--accent)' } as CSSProperties}

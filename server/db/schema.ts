@@ -256,7 +256,7 @@ export const days = pgTable('days', {
 });
 
 /**
- * The message center: notes from the app to you, like "Your week is ready". A `key` keeps one-time
+ * The message center: notes from the app to you, like "Your recap is ready". A `key` keeps one-time
  * messages one-time (welcome, one recap per week, one per unlock), even after they're deleted.
  */
 export const messages = pgTable('messages', {

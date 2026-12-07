@@ -45,7 +45,7 @@ export async function catchUpMessages(db: typeof Db, ready: string, recapSeen: s
     await notify(db, {
       kind: 'recap',
       key: recapKey(ready),
-      title: 'Your week is ready',
+      title: 'Your recap is ready',
       body: 'Take a minute to look back at everything you got done this week.',
       link: `/recap?week=${ready}`,
       read: recapSeen === ready,

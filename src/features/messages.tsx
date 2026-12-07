@@ -1,5 +1,5 @@
 /**
- * The message center: notes from the app, like "Your week is ready". Opening one marks it read and takes you
+ * The message center: notes from the app, like "Your recap is ready". Opening one marks it read and takes you
  * where it points; the More tab carries a dot while anything is unread.
  */
 import { useQueryClient } from '@tanstack/react-query';
@@ -107,7 +107,7 @@ export function MessagesPage() {
         <section className="section msg-empty">
           <Icon name="inbox" size={28} className="msg-empty-icon" />
           <h2 className="h2">You’re all caught up</h2>
-          <p className="muted">When your weekly recap is ready, or there’s something new to share, it’ll show up here.</p>
+          <p className="muted">When your recap is ready, or there’s something new to share, it’ll show up here.</p>
         </section>
       )}
       {list.length > 0 && (
