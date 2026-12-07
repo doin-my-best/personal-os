@@ -1,12 +1,13 @@
 /**
  * The moment something new is yours: a small card slides up ("Unlocked: Garden"), one at a time. It waits for the
- * opening animation and the intro tour to finish, and "Take a look" goes to the one place that look is set.
+ * opening animation and the intro tour to finish, and "Take a look" opens it in your Collection, where a link
+ * leads on to the one place it's set.
  */
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api, queryClient } from '../../api';
 import { introPlaying } from '../intro/Intro';
-import { Preview, SECTIONS } from './Collection';
+import { Preview } from './Collection';
 import { COLLECTION_KEY, type CollectionItem, type CollectionView, useCollection } from './useUnlocked';
 
 const EYEBROW: Partial<Record<CollectionItem['section'], string>> = {
@@ -46,8 +47,7 @@ export function UnlockMoment() {
   }, [item, clear]);
 
   if (!item || !clear || pathname.startsWith('/collection')) return null;
-  const sec = SECTIONS.find((s) => s.id === item.section);
-  const to = sec?.to ?? '/collection';
+  const to = `/collection?item=${encodeURIComponent(item.id)}`;
   return (
     <div className="unlock" role="status" aria-live="polite" key={item.id}>
       <span className="unlock-art" aria-hidden="true">

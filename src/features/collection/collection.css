@@ -1,17 +1,38 @@
-/* ---------- Collection page ---------- */
+/* ---------- Collection page: a trophy case ---------- */
 .coll-intro {
+  margin: -4px 0 6px;
+}
+.coll-count {
   color: var(--text-2);
-  margin: -4px 0 8px;
+}
+.coll-count b {
+  font-weight: 600;
+  color: var(--text);
+}
+.coll-next {
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.coll-next-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.coll-next-btn b {
+  font-weight: 600;
+  color: var(--accent-text);
+}
+.coll-next-btn:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .coll-section {
-  margin-top: 22px;
-}
-.coll-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  margin-top: 24px;
 }
 .coll-title {
   font-family: var(--display);
@@ -19,6 +40,7 @@
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+  margin-bottom: 12px;
 }
 .coll-title .faint {
   font-family: var(--body, inherit);
@@ -27,102 +49,333 @@
   font-weight: 400;
   margin-left: 6px;
 }
-.coll-where {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 13px;
-  color: var(--text-3);
-  white-space: nowrap;
-}
-.coll-where:hover {
-  color: var(--text);
-}
-.coll-grid {
+.coll-medals {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 6px;
   list-style: none;
   padding: 0;
   margin: 0;
 }
 @media (min-width: 720px) {
-  .coll-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .coll-medals {
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
 }
-.coll-tile {
+.coll-medal-btn {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 12px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  min-width: 0;
-}
-.coll-tile.locked {
-  background: transparent;
-  border-style: dashed;
-  border-color: var(--line-2);
-}
-.coll-tile.locked .coll-preview {
-  opacity: 0.45;
-}
-.coll-top {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  min-height: 24px;
-  margin-bottom: 4px;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.coll-preview {
-  display: inline-flex;
-  align-items: center;
-  color: var(--accent-text);
-  min-width: 0;
+.coll-medal-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 12px;
 }
-.coll-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--text);
+.coll-medal-btn:active .med {
+  transform: scale(0.94);
 }
-.coll-tile.locked .coll-name {
-  color: var(--text-2);
-}
-.coll-hint {
+.coll-medal-name {
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--text);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.coll-medal-btn:has(.med.locked) .coll-medal-name {
   color: var(--text-3);
 }
-.coll-pill {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent-text);
-  white-space: nowrap;
+
+/* The medallion */
+.med {
+  --size: 58px;
+  --shine: rgb(255 255 255 / 0.55);
+  position: relative;
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
 }
-.coll-pill.new {
+.med.lg {
+  --size: 92px;
+}
+.med-face {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--accent-text);
+  background:
+    radial-gradient(circle at 32% 28%, var(--shine), transparent 55%),
+    color-mix(in srgb, var(--accent) 16%, var(--surface));
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--accent) 38%, transparent),
+    inset 0 0 0 5px color-mix(in srgb, var(--surface) 70%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.08);
+}
+.med.lg .med-face > * {
+  transform: scale(1.45);
+}
+.med.locked .med-face {
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--line-2);
+  color: var(--text-3);
+}
+.med.locked .med-face > * {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+.med.secret .med-face > * {
+  opacity: 1;
+}
+.med-q {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.med.lg .med-q {
+  transform: none;
+  font-size: 30px;
+}
+.med-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.med-ring-bg {
+  fill: none;
+  stroke: transparent;
+}
+.med-ring-fill {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+.med-lock,
+.med-inuse {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.med-lock {
+  background: var(--surface);
+  color: var(--text-3);
+  box-shadow:
+    0 0 0 2px var(--bg),
+    inset 0 0 0 1px var(--line-2);
+}
+.med-inuse {
+  top: 0;
+  bottom: auto;
   background: var(--accent);
   color: #fff;
 }
+.med.lg .med-lock,
+.med.lg .med-inuse {
+  width: 24px;
+  height: 24px;
+}
+.med.later .med-face {
+  box-shadow: none;
+  border: 1.5px dashed var(--line-2);
+}
+.med .coll-line {
+  width: 34px;
+}
+.med .coll-color {
+  width: 26px;
+  height: 26px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.med .coll-appicon {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+}
+/* Newly earned, not yet looked at: a soft glow. */
+.med.fresh .med-face {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent),
+    0 0 0 4px color-mix(in srgb, var(--accent) 14%, transparent),
+    0 0 16px 2px color-mix(in srgb, var(--accent) 32%, transparent);
+  animation: med-glow 2.4s ease-in-out infinite;
+}
+@keyframes med-glow {
+  50% {
+    box-shadow:
+      inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent),
+      0 0 22px 4px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+}
+.med-num {
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.med-theme {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+  overflow: hidden;
+}
+.med-theme i {
+  position: absolute;
+  left: 6px;
+  top: 9px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.med-theme b {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 19px;
+  height: 2px;
+  border-radius: 1px;
+  opacity: 0.7;
+}
+
+:root[data-theme='dark'] .med {
+  --shine: rgb(255 255 255 / 0.07);
+}
+.coll-detail:focus {
+  outline: none;
+}
+
+/* The detail sheet: a bottom sheet on phones, a small dialog on wider screens. */
+.coll-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(20, 20, 22, 0.32);
+  animation: coll-fade 0.2s ease-out;
+}
+.coll-detail {
+  position: fixed;
+  z-index: 81;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 28px 24px calc(24px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.12);
+  animation: coll-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 720px) {
+  .coll-detail {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: 360px;
+    transform: translate(-50%, -50%);
+    padding: 28px 24px 24px;
+    border-radius: 18px;
+    animation: coll-fade 0.18s ease-out;
+  }
+}
+.coll-detail-x {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.coll-detail-name {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 500;
+}
+.coll-detail-what {
+  color: var(--text-2);
+  max-width: 300px;
+}
+.coll-detail-how {
+  font-size: 14px;
+  color: var(--text-3);
+}
+.coll-detail-how.earned {
+  color: var(--accent-text);
+}
+.coll-detail .coll-bar {
+  width: 180px;
+}
+.coll-detail-inuse {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.coll-detail-go {
+  margin-top: 6px;
+}
+@keyframes coll-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes coll-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .med.fresh .med-face,
+  .coll-detail,
+  .coll-scrim {
+    animation: none;
+  }
+}
+
 .coll-bar {
   display: block;
   height: 4px;
   border-radius: 2px;
   background: var(--line);
   overflow: hidden;
-  margin-top: 4px;
 }
 .coll-bar i {
   display: block;
   height: 100%;
-  background: var(--accent-text);
   border-radius: 2px;
+  background: var(--accent);
 }
 
-/* Previews */
+/* Emblems */
 .coll-line {
   position: relative;
   display: block;
@@ -202,45 +455,6 @@
 }
 .coll-appicon[data-icon='gold'] {
   background: #c08a1e;
-}
-
-/* Badges */
-.coll-badges {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-  gap: 14px 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.coll-badge {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 4px;
-}
-.coll-medal {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
-  color: var(--accent-text);
-  font-size: 14px;
-}
-.coll-medal b {
-  font-weight: 600;
-}
-.coll-badge.locked .coll-medal {
-  border: 1.5px dashed var(--line-2);
-  color: var(--text-3);
-  background: transparent;
-}
-.coll-badge .coll-name {
-  font-size: 12px;
 }
 
 /* Lock badges inside pickers elsewhere */
