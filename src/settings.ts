@@ -85,7 +85,7 @@ const LIST_ICON_DEFAULT: Record<string, IconName> = {
   watch: 'tv',
   read: 'book',
   listen: 'headphones',
-  play: 'guitar',
+  play: 'gamepad',
   games: 'gamepad',
   groceries: 'cart',
 };

@@ -205,8 +205,13 @@
   box-shadow: none;
   border: 1.5px dashed var(--line-2);
 }
-.med .coll-line {
-  width: 34px;
+.med .coll-linethumb {
+  width: 46px;
+  height: 28px;
+}
+.med.lg .coll-linethumb {
+  width: 64px;
+  height: 38px;
 }
 .med .coll-color {
   width: 26px;
@@ -376,6 +381,12 @@
 }
 
 /* Emblems */
+.coll-linethumb {
+  display: block;
+  width: 48px;
+  height: 29px;
+  overflow: visible;
+}
 .coll-line {
   position: relative;
   display: block;
