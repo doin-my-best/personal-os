@@ -10,6 +10,7 @@ import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/OutlineEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
+import { NewPerson } from './People';
 
 export type NoteRow = { id: string; kind: string; title: string; date: string | null; startTime: string | null; area: Area | null; updatedAt: string; snippet: string };
 type NotePage = { items: NoteRow[]; hasMore: boolean };
@@ -375,9 +376,9 @@ export function NotePage() {
 }
 
 export function PeoplePicker({ selected, onChange }: { selected: { id: string; name: string }[]; onChange: (ids: string[]) => void }) {
-  const { data: all } = useApi<{ id: string; name: string; kind: string }[]>('/api/people');
-  const act = useAct();
+  const { data: all } = useApi<{ id: string; name: string }[]>('/api/people');
   const [q, setQ] = useState('');
+  const [creating, setCreating] = useState<string | null>(null);
   const ids = selected.map((s) => s.id);
   const matches = q.trim() ? (all ?? []).filter((p) => !ids.includes(p.id) && p.name.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 5) : [];
   const exact = (all ?? []).some((p) => p.name.toLowerCase() === q.trim().toLowerCase());
@@ -402,13 +403,10 @@ export function PeoplePicker({ selected, onChange }: { selected: { id: string; n
           onKeyDown={async (e) => {
             if (e.key !== 'Enter') return;
             e.preventDefault();
-            if (matches[0]) onChange([...ids, matches[0].id]);
-            else if (q.trim() && !exact) {
-              const id = newId();
-              void act({ path: '/api/people', body: { id, name: q.trim(), kind: 'work' } }).catch(() => {});
-              onChange([...ids, id]);
-            }
-            setQ('');
+            if (matches[0]) {
+              onChange([...ids, matches[0].id]);
+              setQ('');
+            } else if (q.trim() && !exact) setCreating(q.trim());
           }}
         />
         {q.trim() && (
@@ -427,12 +425,9 @@ export function PeoplePicker({ selected, onChange }: { selected: { id: string; n
             ))}
             {!exact && (
               <button
-                onMouseDown={async (e) => {
+                onMouseDown={(e) => {
                   e.preventDefault();
-                  const id = newId();
-                  void act({ path: '/api/people', body: { id, name: q.trim(), kind: 'work' } }).catch(() => {});
-                  onChange([...ids, id]);
-                  setQ('');
+                  setCreating(q.trim());
                 }}
               >
                 <Icon name="plus" size={14} /> Add “{q.trim()}”
@@ -441,6 +436,17 @@ export function PeoplePicker({ selected, onChange }: { selected: { id: string; n
           </div>
         )}
       </div>
+      {/* A new person needs an area, so a short sheet asks, then they join the list. */}
+      {creating && (
+        <NewPerson
+          name={creating}
+          onClose={() => setCreating(null)}
+          onCreated={(p) => {
+            onChange([...ids, p.id]);
+            setQ('');
+          }}
+        />
+      )}
     </div>
   );
 }

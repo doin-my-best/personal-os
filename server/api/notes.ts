@@ -1,11 +1,13 @@
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { already, clientId } from '../lib/clientId.js';
-import { eventPeople, events, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
-import { isDate } from '../lib/dates.js';
-import { requireArea } from '../lib/areas.js';
+import { type PersonFields, eventPeople, events, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
+import { dayOf, isDate, todayIn } from '../lib/dates.js';
+import { listAreas, requireArea } from '../lib/areas.js';
+import { displayName, dueToCatchUp, splitName } from '../lib/people.js';
+import { HTTPException } from 'hono/http-exception';
 import { relabelMentions, saveLinks } from '../lib/links.js';
 import { dailyTemplate, insertUnderHeading } from '../lib/daily.js';
 
@@ -236,28 +238,137 @@ const optionalText = z
   .nullable()
   .transform((s) => s || null);
 
-const PersonInput = z.object({
-  name: z.string().trim().min(1).max(200),
-  kind: z.enum(['work', 'personal']).optional(),
-  body: z.string().max(200_000).optional(),
-  birthday: birthday.nullable().optional(),
-  title: optionalText.optional(),
-  company: optionalText.optional(),
-});
+const shortText = (max: number) => z.string().trim().max(max);
+/** The optional details. Blank text clears one. */
+const FieldsInput = z
+  .object({
+    email: shortText(200),
+    phone: shortText(60),
+    address: shortText(400),
+    nickname: shortText(80),
+    pronouns: shortText(40),
+    howMet: shortText(400),
+    website: shortText(400),
+    partner: shortText(120),
+    kids: shortText(300),
+    dates: z.array(z.object({ label: z.string().trim().min(1).max(60), date: birthday })).max(20),
+  })
+  .partial();
 
-notesApi.get('/people', async (c) => c.json(await db.select().from(people).orderBy(asc(people.name))));
+const PersonInput = z.object({
+  firstName: z.string().trim().max(120),
+  lastName: z.string().trim().max(120).nullable(),
+  /** From before first and last names: split on the last space. */
+  name: z.string().trim().min(1).max(200),
+  area: z.string().max(60),
+  body: z.string().max(200_000),
+  birthday: birthday.nullable(),
+  title: optionalText,
+  /** "Organization" in the app. */
+  company: optionalText,
+  organization: optionalText,
+  fields: FieldsInput,
+  keepInTouchWeeks: z.union([z.literal(1), z.literal(2), z.literal(4), z.literal(8), z.literal(12)]).nullable(),
+  lastCaughtUp: dateStr.nullable(),
+});
+type PersonPatch = Partial<z.infer<typeof PersonInput>>;
+
+/** A friendly 400 from whatever didn't pass. */
+function bad(message: string): never {
+  throw new HTTPException(400, { message });
+}
+
+function parsePerson(raw: unknown): PersonPatch {
+  const r = PersonInput.partial().safeParse(raw);
+  if (r.success) return r.data;
+  const issue = r.error.issues[0];
+  const field = String(issue?.path[0] ?? '');
+  const label: Record<string, string> = { email: 'That email', phone: 'That phone number', birthday: 'That birthday', dates: 'One of those dates' };
+  bad(`${label[String(issue?.path.at(-1) ?? field)] ?? 'Something there'} doesn’t look right. Check it and try again.`);
+}
+
+/** Merge detail changes into what's saved: blank clears, missing keeps. */
+function mergeFields(cur: PersonFields, patch: z.infer<typeof FieldsInput> | undefined): PersonFields {
+  if (!patch) return cur;
+  const out: Record<string, unknown> = { ...cur };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === undefined) continue;
+    if (v === '' || (Array.isArray(v) && !v.length)) delete out[k];
+    else out[k] = v;
+  }
+  return out as PersonFields;
+}
+
+/** The columns a create or update writes, with the display name kept in step. */
+function columns(input: PersonPatch, cur?: typeof people.$inferSelect) {
+  const out: Partial<typeof people.$inferInsert> = {};
+  let first = input.firstName;
+  let last = input.lastName;
+  if (first === undefined && input.name !== undefined) ({ firstName: first, lastName: last } = splitName(input.name));
+  if (first !== undefined) {
+    if (!first) bad('Add a first name.');
+    out.firstName = first;
+  }
+  if (last !== undefined) out.lastName = last || null;
+  if (first !== undefined || last !== undefined) out.name = displayName(first ?? cur?.firstName ?? '', last !== undefined ? last : cur?.lastName);
+  for (const k of ['body', 'birthday', 'title', 'company', 'keepInTouchWeeks', 'lastCaughtUp'] as const) if (input[k] !== undefined) (out as Record<string, unknown>)[k] = input[k];
+  if (input.organization !== undefined) out.company = input.organization;
+  if (input.fields) out.fields = mergeFields(cur?.fields ?? {}, input.fields);
+  return out;
+}
+
+notesApi.get('/people', async (c) => c.json(await db.select().from(people).orderBy(asc(people.firstName), asc(people.lastName))));
 
 notesApi.post('/people', async (c) => {
   const raw = await c.req.json();
   const id = clientId(raw);
   const prev = await already(people, id);
   if (prev) return c.json(prev);
-  const input = PersonInput.parse(raw);
+  const input = parsePerson(raw);
+  if (!(input.firstName ?? input.name ?? '').trim()) bad('Add a first name.');
+  // Every person lives in an area. Saves queued from before areas (a name only) go to the first area.
+  let area = input.area;
+  if (!area && input.name && input.firstName === undefined) area = (await listAreas())[0]?.id;
+  if (!area) bad('Pick an area for this person.');
+  await requireArea(area);
   const [row] = await db
     .insert(people)
-    .values({ ...input, ...(id ? { id } : {}) })
+    .values({ name: '', ...columns(input), area, ...(id ? { id } : {}) } as typeof people.$inferInsert)
     .returning();
   return c.json(row, 201);
+});
+
+/** Everyone due for a catch up, most overdue first. */
+notesApi.get('/people/keep-in-touch', async (c) => {
+  const rows = await db
+    .select({
+      id: people.id,
+      name: people.name,
+      firstName: people.firstName,
+      area: people.area,
+      keepInTouchWeeks: people.keepInTouchWeeks,
+      lastCaughtUp: people.lastCaughtUp,
+      createdAt: people.createdAt,
+      lastEvent: sql<string | null>`(select max(e.date) from ${eventPeople} ep join ${events} e on e.id = ep.event_id where ep.person_id = ${people.id} and e.date <= ${todayIn()})`,
+    })
+    .from(people)
+    .where(isNotNull(people.keepInTouchWeeks));
+  const due = dueToCatchUp(
+    rows.map((r) => ({ ...r, addedOn: dayOf(r.createdAt) })),
+    todayIn(),
+  );
+  return c.json(due.map(({ createdAt: _, ...p }) => p));
+});
+
+/** "We caught up": counts as contact today. */
+notesApi.post('/people/:id/caught-up', async (c) => {
+  const [row] = await db
+    .update(people)
+    .set({ lastCaughtUp: todayIn(), updatedAt: new Date() })
+    .where(eq(people.id, c.req.param('id')))
+    .returning();
+  if (!row) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
+  return c.json(row);
 });
 
 notesApi.get('/people/:id', async (c) => {
@@ -289,14 +400,20 @@ notesApi.get('/people/:id', async (c) => {
 });
 
 notesApi.patch('/people/:id', async (c) => {
-  const input = PersonInput.partial().parse(await c.req.json());
+  const input = parsePerson(await c.req.json());
+  const [cur] = await db.select().from(people).where(eq(people.id, c.req.param('id')));
+  if (!cur) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
+  if (input.area !== undefined) {
+    if (!input.area) bad('Pick an area for this person.');
+    await requireArea(input.area);
+  }
+  const set = { ...columns(input, cur), ...(input.area ? { area: input.area } : {}) };
   const [row] = await db
     .update(people)
-    .set({ ...input, updatedAt: new Date() })
-    .where(eq(people.id, c.req.param('id')))
+    .set({ ...set, updatedAt: new Date() })
+    .where(eq(people.id, cur.id))
     .returning();
-  if (!row) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
-  if (input.name) await relabelMentions(db, 'person', row.id, row.name);
+  if (set.name && set.name !== cur.name) await relabelMentions(db, 'person', row.id, row.name);
   return c.json(row);
 });
 

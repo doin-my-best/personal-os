@@ -5,6 +5,7 @@ import { Icon } from '../components/Icon';
 import { IconPicker } from '../components/IconPicker';
 import { SortableList } from '../components/SortableList';
 import { useDismiss, useUI } from '../ui';
+import { PERSON_FIELDS, type PersonFieldKey, fieldsForArea, useSettings } from '../settings';
 import './settings-areas.css';
 
 /** Settings → Areas: areas are colored labels for tasks and notes. Add, rename, recolor, reorder, or remove. */
@@ -37,7 +38,7 @@ export function AreasSection() {
   return (
     <>
       <section className="section">
-        <p className="small muted">Areas are colored labels for your tasks and notes. Find them as cards on Tasks and as filters on Notes, or tag a quick capture with #name.</p>
+        <p className="small muted">Areas are colored labels for your tasks, notes, and people. Find them as cards on Tasks and as filters on Notes, or tag a quick capture with #name.</p>
         <SortableList
           items={areas}
           keyOf={(a) => a.id}
@@ -92,6 +93,7 @@ function AreaRow({
 }) {
   const { icon } = useAreas();
   const [removing, setRemoving] = useState(false);
+  const [peopleOpen, setPeopleOpen] = useState(false);
   const [moveTo, setMoveTo] = useState<string>(others[0]?.id ?? '');
   const rename = (v: string) => {
     const n = v.trim();
@@ -127,7 +129,11 @@ function AreaRow({
       </div>
       <span className="small faint area-counts">
         {a.open} open · {a.notes} note{a.notes === 1 ? '' : 's'}
+        <button type="button" className="link-btn area-people-btn" aria-expanded={peopleOpen} onClick={() => setPeopleOpen((o) => !o)}>
+          People details <Icon name="chevron" size={12} className={peopleOpen ? 'turn-down' : undefined} />
+        </button>
       </span>
+      {peopleOpen && <PeopleFields area={a} />}
       {removing && (
         <div className="area-remove">
           <span className="small">{hasStuff ? `Move ${a.name}’s tasks and notes to` : `Remove ${a.name}? It has no open tasks or notes. Anything finished in it moves to`}</span>
@@ -148,6 +154,33 @@ function AreaRow({
         </div>
       )}
     </>
+  );
+}
+
+/** Which details show for people in this area. Name, area, birthday, and notes always do. */
+function PeopleFields({ area }: { area: AreaInfo }) {
+  const { data: settings } = useSettings();
+  const act = useAct();
+  const ui = useUI();
+  const on = new Set(fieldsForArea(area.id, settings?.peopleFields));
+  const toggle = (key: PersonFieldKey) => {
+    const next = new Set(on);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    const list = PERSON_FIELDS.map((f) => f.key).filter((k) => next.has(k));
+    act({ path: '/api/settings', method: 'PATCH', body: { peopleFields: { ...(settings?.peopleFields ?? {}), [area.id]: list } } }).catch((e) => ui.toast((e as Error).message));
+  };
+  return (
+    <div className="area-people">
+      <span className="small muted">Details for people in {area.name}. Name, birthday, and notes are always there.</span>
+      <div className="chip-row area-people-chips" role="group" aria-label={`People details for ${area.name}`}>
+        {PERSON_FIELDS.map((f) => (
+          <button key={f.key} type="button" className={`pill${on.has(f.key) ? ' on' : ''}`} aria-pressed={on.has(f.key)} onClick={() => toggle(f.key)}>
+            {on.has(f.key) && <Icon name="check" size={12} />} {f.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

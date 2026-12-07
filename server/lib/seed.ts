@@ -1,6 +1,7 @@
-import { sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
-import { areas, habits, lists } from '../db/schema.js';
+import { areas, habits, lists, people } from '../db/schema.js';
+import { displayName, splitName } from './people.js';
 import { getSetting, setSetting } from './settings.js';
 
 /** The five areas every new account starts with (the same ones migration 0003 adds). */
@@ -39,4 +40,29 @@ export async function seed() {
 export async function seedAreas() {
   const [a] = await db.select({ n: sql<number>`count(*)::int` }).from(areas);
   if (a.n === 0) await db.insert(areas).values(DEFAULT_AREAS);
+}
+
+/**
+ * People from before first and last names and areas: split the name and give them an area. The migration does
+ * this too; this catches any rows that arrived by another route (an old export, a schema-only sync). Idempotent.
+ */
+export async function backfillPeople() {
+  const rows = await db.select({ id: people.id, name: people.name, kind: people.kind, firstName: people.firstName, area: people.area }).from(people);
+  const todo = rows.filter((r) => !r.firstName || !r.area);
+  if (!todo.length) return;
+  const all = await db.select({ id: areas.id }).from(areas).orderBy(asc(areas.sort), asc(areas.name));
+  const ids = new Set(all.map((a) => a.id));
+  for (const r of todo) {
+    const set: Partial<typeof people.$inferInsert> = {};
+    if (!r.firstName) {
+      const parts = splitName(r.name);
+      Object.assign(set, parts, { name: displayName(parts.firstName, parts.lastName) });
+    }
+    if (!r.area) {
+      const want = r.kind === 'personal' ? 'personal' : 'work';
+      const area = ids.has(want) ? want : all[0]?.id;
+      if (area) set.area = area;
+    }
+    if (Object.keys(set).length) await db.update(people).set(set).where(eq(people.id, r.id));
+  }
 }

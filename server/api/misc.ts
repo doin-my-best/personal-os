@@ -2,6 +2,7 @@ import { and, asc, desc, eq, ilike, inArray, ne, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
+import { PERSON_FIELDS } from '../lib/people.js';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
 import { already, clientId } from '../lib/clientId.js';
@@ -185,7 +186,7 @@ misc.get('/search', requireAuth, async (c) => {
     db
       .select()
       .from(people)
-      .where(or(ilike(people.name, like), ilike(people.company, like), ilike(people.title, like)))
+      .where(or(ilike(people.name, like), ilike(people.company, like), ilike(people.title, like), ilike(sql`${people.fields}->>'nickname'`, like), ilike(sql`${people.fields}->>'email'`, like)))
       .limit(6),
     db
       .select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId })
@@ -379,7 +380,7 @@ export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'se
 /** Today's built-in sections, shown by default. */
 const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 /** Optional widgets people can add to Today; off until switched on. */
-const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming'] as const;
+const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
 
 /** The span the day line runs across, on the half hour. The day can end as late as midnight (24:00). */
@@ -390,7 +391,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -417,6 +418,8 @@ misc.get('/settings', requireAuth, async (c) => {
       getSetting('dotStyle', 'classic'),
       getSetting('finishStyle', 'pop'),
       getSetting('recapLook', 'classic'),
+      // Which optional details show for people in each area; an area not listed uses the defaults.
+      getSetting<Record<string, string[]>>('peopleFields', {}),
     ]);
   return c.json({
     accent,
@@ -441,6 +444,7 @@ misc.get('/settings', requireAuth, async (c) => {
     dotStyle,
     finishStyle,
     recapLook,
+    peopleFields,
   });
 });
 
@@ -478,6 +482,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       dotStyle: z.enum(['classic', 'star', 'sun', 'heart', 'plane']).optional(),
       finishStyle: z.enum(['pop', 'confetti', 'ripple', 'bloom']).optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
+      peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
     })
     .parse(await c.req.json());
   // The day line needs a real span: the day has to end at least 4 hours after it starts.

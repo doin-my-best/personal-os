@@ -206,7 +206,27 @@ export async function renderVault(): Promise<Map<string, string>> {
 
   for (const p of allPeople) {
     const meetings = allNotes.filter((n) => n.kind === 'meeting' && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
-    let md = `${frontmatter({ title: p.title, company: p.company, birthday: p.birthday })}\n# ${p.name}\n\n`;
+    const f = p.fields ?? {};
+    const fm = frontmatter({
+      first_name: p.firstName,
+      last_name: p.lastName,
+      area: p.area,
+      title: p.title,
+      organization: p.company,
+      birthday: p.birthday,
+      email: f.email,
+      phone: f.phone,
+      address: f.address,
+      nickname: f.nickname,
+      pronouns: f.pronouns,
+      how_met: f.howMet,
+      website: f.website,
+      partner: f.partner,
+      kids: f.kids,
+      keep_in_touch_weeks: p.keepInTouchWeeks,
+    });
+    let md = `${fm}\n# ${p.name}\n\n`;
+    if (f.dates?.length) md += `${f.dates.map((d) => `- ${d.label}: ${d.date}`).join('\n')}\n\n`;
     if (p.body.trim()) md += `${fixLinks(p.body.trim())}\n\n`;
     if (meetings.length) md += `## Meetings\n\n${meetings.map((m) => `- ${link(m.id)}`).join('\n')}\n`;
     files.set(uniquePath(`People/${stem.get(p.id)}.md`, p.id), md);

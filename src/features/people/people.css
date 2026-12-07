@@ -1,0 +1,152 @@
+/* ---------- People ---------- */
+
+/* The area each person belongs to, as a dot in its color. */
+.person-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 2px;
+}
+
+.person-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.person-dates {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.person-dates li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+.person-dates li > span:first-child {
+  flex: 1;
+}
+
+.danger-text {
+  color: var(--danger, #c0392b);
+  margin: 0;
+}
+
+/* ---------- New person sheet: from the bottom on phones, centered on wide screens ---------- */
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(20, 20, 22, 0.32);
+  animation: person-fade 0.2s ease-out;
+}
+.person-sheet {
+  position: fixed;
+  z-index: 81;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 18px 20px calc(20px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.12);
+  animation: person-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 720px) {
+  .person-sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: 440px;
+    transform: translate(-50%, -50%);
+    padding: 22px 24px 22px;
+    border-radius: 18px;
+    animation: person-fade 0.18s ease-out;
+  }
+}
+.person-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.person-sheet-head .h2 {
+  margin: 0;
+}
+.person-sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 4px;
+}
+.person-sheet .area-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+@keyframes person-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes person-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .person-sheet,
+  .sheet-scrim {
+    animation: none;
+  }
+}
+
+/* ---------- Keep in touch ---------- */
+.kit {
+  margin: 4px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.kit.compact {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.kit-intro {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+}
+.kit-rows {
+  margin: 0;
+}
+.kit-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.kit-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+.kit-more {
+  margin: 6px 0 0;
+}

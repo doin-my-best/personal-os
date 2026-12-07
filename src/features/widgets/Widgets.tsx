@@ -6,12 +6,13 @@ import { Icon } from '../../components/Icon';
 import type { NoteRow } from '../../pages/Notes';
 import type { ListT } from '../../pages/Hobbies';
 import { useIcons } from '../../settings';
+import { KeepInTouch, useDue } from '../people/keepInTouch';
 import './widgets.css';
 
 /* Optional cards for Today, switched on in Settings → Today. Each makes one cached request and
    either shows something useful or quietly stays out of the way. */
 
-export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming';
+export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming' | 'keepintouch';
 
 export function TodayWidget({ id, data }: { id: WidgetId; data: TodayData }) {
   switch (id) {
@@ -27,6 +28,8 @@ export function TodayWidget({ id, data }: { id: WidgetId; data: TodayData }) {
       return <CatchUp count={data.counts.catchup ?? 0} />;
     case 'upcoming':
       return <ComingUp />;
+    case 'keepintouch':
+      return <KeepInTouchCard />;
   }
 }
 
@@ -54,6 +57,19 @@ function ago(iso: string) {
   if (mins < 60) return `${mins}m ago`;
   if (mins < 60 * 18) return `${Math.round(mins / 60)}h ago`;
   return friendlyDate(new Intl.DateTimeFormat('en-CA').format(new Date(iso)));
+}
+
+/* ---------- Keep in touch ---------- */
+
+/** Off by default. Shows only when someone's due, so most days it stays out of the way. */
+function KeepInTouchCard() {
+  const { data } = useDue();
+  if (!data?.length) return null;
+  return (
+    <Card title="Keep in touch" to="/people" more="People">
+      <KeepInTouch compact limit={2} />
+    </Card>
+  );
 }
 
 /* ---------- Recent notes ---------- */

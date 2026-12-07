@@ -550,11 +550,28 @@ const noteSeed = (b: Record<string, any>, title: string, kind: string) => ({
   backlinks: [],
 });
 
+/** A new person as the server will return it: the display name made from first and last. */
+function personFrom(b: Record<string, any>) {
+  const name = [b.firstName ?? b.name ?? '', b.lastName ?? ''].map((x: string) => x.trim()).filter(Boolean).join(' ');
+  return {
+    body: '',
+    birthday: null,
+    title: null,
+    lastName: null,
+    fields: {},
+    keepInTouchWeeks: null,
+    lastCaughtUp: null,
+    ...b,
+    company: b.company ?? b.organization ?? null,
+    name,
+  };
+}
+
 /** Show a new thing before the server has it. `b` already carries the id the app made. */
 function predictCreate(qc: QueryClient, path: string, b: Record<string, any>): Undo {
   const undo = predictCreateLists(qc, path, b);
   if (path === '/api/people')
-    undo.push(...seed(qc, [`/api/people/${b.id}`], { person: { body: '', birthday: null, title: null, company: null, ...b }, events: [], meetings: [], backlinks: [] }));
+    undo.push(...seed(qc, [`/api/people/${b.id}`], { person: personFrom(b), events: [], meetings: [], backlinks: [] }));
   if (path === '/api/events')
     undo.push(
       ...seed(qc, [`/api/events/${b.id}`], {
@@ -594,9 +611,7 @@ function predictCreateLists(qc: QueryClient, path: string, b: Record<string, any
   if (path === '/api/people')
     return editCaches(qc, (key, data) =>
       key[0] === '/api/people' && Array.isArray(data) && !has(data, b.id)
-        ? [...data, { kind: 'personal', title: null, company: null, birthday: null, ...b }].sort((x: { name: string }, y: { name: string }) =>
-            x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }),
-          )
+        ? [...data, personFrom(b)].sort((x: { name: string }, y: { name: string }) => x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }))
         : undefined,
     );
   if (path === '/api/habits') {

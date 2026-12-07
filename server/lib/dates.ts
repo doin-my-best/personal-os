@@ -41,6 +41,11 @@ export function todayIn(tz = APP_TZ): string {
   );
 }
 
+/** The calendar date a moment falls on, in the app time zone. */
+export function dayOf(at: Date, tz = APP_TZ): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+}
+
 /** The date the client says it is (so "today" follows the device), falling back to the app time zone. */
 export function clientDate(q: string | undefined): string {
   return isDate(q) ? q : todayIn();
