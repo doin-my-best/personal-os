@@ -4,6 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { db } from '../db/client.js';
+import { already, clientId } from '../lib/clientId.js';
 import { events, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
 import { parseCapture } from '../lib/capture.js';
 import { listAreas, requireArea } from '../lib/areas.js';
@@ -35,8 +36,15 @@ misc.get('/lists', requireAuth, async (c) => {
 });
 
 misc.post('/lists', requireAuth, async (c) => {
-  const input = z.object({ name: z.string().trim().min(1).max(100), section: z.enum(['hobbies', 'home']) }).parse(await c.req.json());
-  const [row] = await db.insert(lists).values(input).returning();
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(lists, id);
+  if (prev) return c.json(prev);
+  const input = z.object({ name: z.string().trim().min(1).max(100), section: z.enum(['hobbies', 'home']) }).parse(raw);
+  const [row] = await db
+    .insert(lists)
+    .values({ ...input, ...(id ? { id } : {}) })
+    .returning();
   return c.json(row, 201);
 });
 
@@ -52,8 +60,15 @@ misc.delete('/lists/:id', requireAuth, async (c) => {
 });
 
 misc.post('/lists/:id/items', requireAuth, async (c) => {
-  const { title } = z.object({ title: z.string().trim().min(1).max(300) }).parse(await c.req.json());
-  const [row] = await db.insert(listItems).values({ listId: c.req.param('id'), title }).returning();
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(listItems, id);
+  if (prev) return c.json(prev);
+  const { title } = z.object({ title: z.string().trim().min(1).max(300) }).parse(raw);
+  const [row] = await db
+    .insert(listItems)
+    .values({ listId: c.req.param('id'), title, ...(id ? { id } : {}) })
+    .returning();
   return c.json(row, 201);
 });
 
@@ -109,9 +124,16 @@ misc.post('/habits/reorder', requireAuth, async (c) => {
 });
 
 misc.post('/habits', requireAuth, async (c) => {
-  const input = HabitInput.parse(await c.req.json());
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(habits, id);
+  if (prev) return c.json(prev);
+  const input = HabitInput.parse(raw);
   if (input.area) await requireArea(input.area);
-  const [row] = await db.insert(habits).values(input).returning();
+  const [row] = await db
+    .insert(habits)
+    .values({ ...input, ...(id ? { id } : {}) })
+    .returning();
   return c.json(row, 201);
 });
 
@@ -281,9 +303,24 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       meetingDate: z.string().refine(isDate).optional(),
       startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
       endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+      id: z.string().uuid().optional(),
     })
     .parse(await c.req.json());
   const today = clientDate(body.date ?? c.req.query('date'));
+  const id = body.id;
+  // Sent twice over a bad signal: answer with what the first one made.
+  if (id) {
+    const t = await already(tasks, id);
+    if (t) return c.json({ kind: 'task', task: t });
+    const n = await already(notes, id);
+    if (n) return c.json({ kind: n.kind, note: n });
+    const li = await already(listItems, id);
+    if (li) {
+      const [l] = await db.select().from(lists).where(eq(lists.id, String(li.listId)));
+      return c.json({ kind: 'list', list: l?.name ?? '', listId: li.listId, item: li });
+    }
+  }
+  const withId = id ? { id } : {};
   const kind = body.jot ? 'jot' : body.kind;
 
   if (kind === 'jot') {
@@ -295,8 +332,8 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       .insert(notes)
       .values(
         kind === 'meeting'
-          ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null }
-          : { kind, title: body.text, body: '' },
+          ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId }
+          : { kind, title: body.text, body: '', ...withId },
       )
       .returning();
     return c.json({ kind, note: row }, 201);
@@ -307,11 +344,17 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
   if (parsed.kind === 'list') {
     let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ['hobbies', 'home'])));
     if (!l) [l] = await db.insert(lists).values({ name: parsed.list, section: parsed.list === 'Groceries' ? 'home' : 'hobbies' }).returning();
-    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed.title }).returning();
+    const [row] = await db
+      .insert(listItems)
+      .values({ listId: l.id, title: parsed.title, ...withId })
+      .returning();
     return c.json({ kind: 'list', list: l.name, listId: l.id, item: row }, 201);
   }
   if (parsed.kind === 'note') {
-    const [row] = await db.insert(notes).values({ kind: 'note', title: parsed.title, body: '' }).returning();
+    const [row] = await db
+      .insert(notes)
+      .values({ kind: 'note', title: parsed.title, body: '', ...withId })
+      .returning();
     return c.json({ kind: 'note', note: row }, 201);
   }
   const task = await createTask(
@@ -323,6 +366,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       flagged: parsed.flagged,
     },
     today,
+    id,
   );
   return c.json({ kind: 'task', task }, 201);
 });

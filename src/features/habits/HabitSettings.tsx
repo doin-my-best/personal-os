@@ -1,5 +1,5 @@
 import { type CSSProperties, useState } from 'react';
-import { type Habit, today, useAct, useApi, useRemove } from '../../api';
+import { type Habit, today, useAct, useApi, useRemove, newId } from '../../api';
 import { useAreas } from '../../areas';
 import { Icon } from '../../components/Icon';
 import { useUI } from '../../ui';
@@ -66,11 +66,10 @@ export function HabitManager() {
   const add = async () => {
     const n = name.trim();
     if (!n) return;
-    const made = (await run({ path: '/api/habits', body: { name: n, sort: active.length } })) as Habit | undefined;
-    if (made) {
-      setName('');
-      setOpen(made.id);
-    }
+    const id = newId();
+    setName('');
+    setOpen(id);
+    void run({ path: '/api/habits', body: { id, name: n, sort: active.length } });
   };
 
   return (

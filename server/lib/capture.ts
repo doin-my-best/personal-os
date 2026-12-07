@@ -1,4 +1,9 @@
-import { addDays } from './dates.js';
+/** Kept free of server-only imports, so the app can read a capture the same way (and show it at once). */
+function addDays(d: string, n: number): string {
+  const [y, m, day] = d.split('-').map(Number);
+  const x = new Date(Date.UTC(y, m - 1, day + n));
+  return x.toISOString().slice(0, 10);
+}
 
 /** The areas a #tag can name, matched by id or by name (spaces and dashes optional). */
 export type AreaRef = { id: string; name: string };

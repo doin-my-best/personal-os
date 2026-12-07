@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useAct, useApi, useRemove } from '../api';
+import { useAct, useApi, useRemove, newId } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check } from '../components/Items';
@@ -165,8 +165,9 @@ function NewList({ section, onCreated }: { section: string; onCreated?: (id: str
       onSubmit={async (e) => {
         e.preventDefault();
         if (name.trim()) {
-          const l = await act({ path: '/api/lists', body: { name: name.trim(), section } });
-          onCreated?.(l.id);
+          const id = newId();
+          void act({ path: '/api/lists', body: { id, name: name.trim(), section } }).catch(() => {});
+          onCreated?.(id);
         }
         setName('');
         setOpen(false);

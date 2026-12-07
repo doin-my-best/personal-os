@@ -1,6 +1,8 @@
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { useUI } from './ui';
+import { createOutbox, type OutboxEntry, type Verdict } from './lib/outbox';
+import { parseCapture } from '../server/lib/capture';
 
 /** An area's id (a slug like "work"). Areas are rows the user manages; see useAreas. */
 export type Area = string;
@@ -182,6 +184,8 @@ export function formatTimeFull(t: string | null) {
 export const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  // A read waits (briefly) for changes still on their way, so it never brings back a list without them.
+  if ((opts.method ?? 'GET') === 'GET' && outbox.size()) await Promise.race([outbox.drained(), new Promise((r) => setTimeout(r, 8000))]);
   const sep = path.includes('?') ? '&' : '?';
   const url = BASE + (path.startsWith('/api/auth') ? path : `${path}${sep}date=${today()}`);
   const res = await fetch(url, {
@@ -209,6 +213,87 @@ export const queryClient = new QueryClient({
   },
 });
 
+/* ---------- The outbox: changes wait out a bad signal ---------- */
+
+const OUTBOX_KEY = 'pos-outbox';
+/** Network trouble is worth another try; the server saying no is not. */
+function classify(e: unknown): Verdict {
+  if (e instanceof AuthError) return 'pause';
+  if (e instanceof HttpError) return [408, 429, 502, 503, 504].includes(e.status) ? 'retry' : 'fail';
+  // fetch throws a TypeError when there's no connection at all.
+  return 'retry';
+}
+
+const savingListeners = new Set<() => void>();
+export const outbox = createOutbox({
+  send: (e: OutboxEntry) => api(e.path, { method: e.method, body: e.body }),
+  classify,
+  load: () => {
+    try {
+      return JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  },
+  save: (entries) => {
+    if (entries.length) localStorage.setItem(OUTBOX_KEY, JSON.stringify(entries));
+    else localStorage.removeItem(OUTBOX_KEY);
+  },
+  onChange: () => {
+    for (const l of savingListeners) l();
+    // Everything's sent: now the refresh that was waiting can run.
+    if (!outbox.size() && refreshWanted) scheduleRefresh(0);
+  },
+  // A change nobody's waiting on any more (say, from before the app was closed) that couldn't be saved.
+  onGiveUp: () => window.dispatchEvent(new CustomEvent('dmb:save-failed')),
+});
+
+/** Forget anything still waiting to be sent (signing out, or starting fresh). Call it before clearing storage. */
+export function clearOutbox() {
+  outbox.clear();
+  try {
+    localStorage.removeItem(OUTBOX_KEY);
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => outbox.nudge());
+  // Anything left from last time goes out now.
+  window.setTimeout(() => outbox.nudge(), 0);
+  window.addEventListener('focus', () => outbox.nudge());
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && outbox.nudge());
+}
+
+/** True when a change has been waiting more than ten seconds: time for a quiet "Saving…". */
+export function useSaving() {
+  return useSyncExternalStore(
+    (cb) => {
+      savingListeners.add(cb);
+      const t = window.setInterval(cb, 1000);
+      return () => {
+        savingListeners.delete(cb);
+        window.clearInterval(t);
+      };
+    },
+    () => {
+      const at = outbox.oldest();
+      return at !== null && Date.now() - at > 10_000;
+    },
+  );
+}
+
+/** A new id, made here so something new can show (and be edited) before the server has it. */
+export function newId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  const b = (globalThis.crypto as Crypto).getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 export function useApi<T = any>(path: string | null, key?: unknown[]) {
   return useQuery<T>({ queryKey: key ?? [path], queryFn: () => api<T>(path!), enabled: !!path });
 }
@@ -221,12 +306,23 @@ export function useApi<T = any>(path: string | null, key?: unknown[]) {
 
 let refreshTimer: number | undefined;
 let refreshNotBefore = 0;
+let refreshWanted = false;
 
-/** Refresh every list in the background, once, shortly after the last change (several changes share one refresh). */
+/**
+ * Refresh every list in the background, once, shortly after the last change (several changes share one refresh).
+ * While changes are still on their way, it waits for them, so a refresh never undoes what's on screen.
+ */
 export function scheduleRefresh(delay = 150) {
   window.clearTimeout(refreshTimer);
   const wait = Math.max(delay, refreshNotBefore - Date.now());
-  refreshTimer = window.setTimeout(() => void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'auth' }), wait);
+  refreshTimer = window.setTimeout(() => {
+    if (outbox.size()) {
+      refreshWanted = true;
+      return;
+    }
+    refreshWanted = false;
+    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
+  }, wait);
 }
 
 /** Hold the background refresh for a moment, e.g. while a finished row plays its celebration before tucking away. */
@@ -277,11 +373,314 @@ function patchCached(qc: QueryClient, id: string, fields: Record<string, unknown
   return touched;
 }
 
+type Undo = [readonly unknown[], unknown][];
+
+/** Change cached data query by query; `fn` returns the new data, or undefined to leave a query alone. */
+function editCaches(qc: QueryClient, fn: (key: readonly unknown[], data: any) => unknown): Undo {
+  const undo: Undo = [];
+  for (const q of qc.getQueryCache().getAll()) {
+    const before = q.state.data;
+    if (before === undefined) continue;
+    const after = fn(q.queryKey, before);
+    if (after !== undefined && after !== before) {
+      undo.push([q.queryKey, before]);
+      qc.setQueryData(q.queryKey, after);
+    }
+  }
+  return undo;
+}
+
+const has = (arr: unknown, id: string) => Array.isArray(arr) && arr.some((x) => x && (x as { id?: string }).id === id);
+const keyText = (key: readonly unknown[]) => (typeof key[0] === 'string' ? key[0] : '');
+
+/** Paths that make something new: these get an id from the app and show up at once. */
+const CREATE = /^\/api\/(tasks|events|notes|people|habits|lists|lists\/[^/?]+\/items|capture|areas)$/;
+
+/** A new task as lists show it, from what was sent. */
+function taskFrom(b: Record<string, any>): TaskItem {
+  return {
+    type: 'task',
+    id: b.id,
+    number: null,
+    title: String(b.title ?? ''),
+    status: (b.status as Status) ?? 'open',
+    dueDate: b.dueDate ?? null,
+    flagged: !!b.flagged,
+    area: b.parentId ? null : (b.area ?? null),
+    parentId: b.parentId ?? null,
+    parentNumber: null,
+    parentTitle: null,
+    subOpen: 0,
+    subTotal: 0,
+    recurrence: b.recurrence ?? null,
+    body: b.body ?? '',
+    completedAt: null,
+  };
+}
+
+/** Put a new task wherever it belongs on screen: Today, its area's card, its parent's steps, and Upcoming. */
+function placeTask(qc: QueryClient, t: TaskItem): Undo {
+  const day = today();
+  const undo = editCaches(qc, (key, data) => {
+    const k = key[0];
+    if (k === 'today' && !t.parentId && t.dueDate === key[1] && data?.items && !has(data.items, t.id)) return { ...data, items: [...data.items, t] };
+    if (k === 'actions' && !t.parentId && (t.area ?? 'none') === key[1] && data?.tasks && !has(data.tasks, t.id)) return { ...data, tasks: [...data.tasks, t] };
+    if (k === 'task' && t.parentId && key[1] === t.parentId && data?.subtasks && !has(data.subtasks, t.id)) return { ...data, subtasks: [...data.subtasks, t] };
+    if (k === 'upcoming' && !t.parentId && t.dueDate && t.dueDate > day && Array.isArray(data) && !has(data, t.id))
+      return [...data, t].sort((a: TaskItem, b: TaskItem) => (a.dueDate ?? '').localeCompare(b.dueDate ?? ''));
+    if (k === '/api/areas' && !t.parentId && t.area && Array.isArray(data)) return data.map((a: AreaInfo) => (a.id === t.area ? { ...a, open: a.open + 1 } : a));
+    return undefined;
+  });
+  // Its own page (the drawer) is ready at once, so steps can be added before the save lands.
+  if (qc.getQueryData(['task', t.id]) === undefined) {
+    qc.setQueryData(['task', t.id], { task: t, subtasks: [], notes: [] } satisfies TaskDetailData);
+    undo.push([['task', t.id], undefined]);
+  }
+  // A step counts toward its parent's "2 of 5".
+  if (t.parentId) undo.push(...patchCachedBy(qc, t.parentId, (o) => ('subTotal' in o ? { subOpen: Number(o.subOpen) + 1, subTotal: Number(o.subTotal) + 1 } : null)));
+  return undo;
+}
+
+/** Like patchCached, but the new fields depend on the object being changed (null leaves it alone). */
+function patchCachedBy(qc: QueryClient, id: string, fields: (o: Record<string, unknown>) => Record<string, unknown> | null) {
+  const walk = (v: unknown, depth: number): unknown => {
+    if (depth > 6 || !v || typeof v !== 'object') return v;
+    if (Array.isArray(v)) {
+      let changed = false;
+      const out = v.map((x) => {
+        const y = walk(x, depth + 1);
+        if (y !== x) changed = true;
+        return y;
+      });
+      return changed ? out : v;
+    }
+    const o = v as Record<string, unknown>;
+    if (o.id === id) {
+      const f = fields(o);
+      return f ? { ...o, ...f } : o;
+    }
+    let changed = false;
+    const out: Record<string, unknown> = {};
+    for (const [k, x] of Object.entries(o)) {
+      const y = walk(x, depth + 1);
+      if (y !== x) changed = true;
+      out[k] = y;
+    }
+    return changed ? out : v;
+  };
+  return editCaches(qc, (_key, data) => walk(data, 0));
+}
+
+/** A list item (Groceries, or a hobby list) shows on its list at once. */
+function placeListItem(qc: QueryClient, item: { id: string; title: string; done: boolean; listId: string }): Undo {
+  return editCaches(qc, (key, data) => {
+    if (!keyText(key).startsWith('/api/lists') || !Array.isArray(data)) return undefined;
+    if (!data.some((l: { id: string }) => l.id === item.listId)) return undefined;
+    return data.map((l: { id: string; items: unknown[] }) => (l.id === item.listId && !has(l.items, item.id) ? { ...l, items: [...(l.items ?? []), item] } : l));
+  });
+}
+
+/** Our own events with no area take this color (matches the server). */
+const OWN_COLOR = '#1F6F5C';
+
+function hmToIso(date: string, time: string) {
+  const [y, m, d] = date.split('-').map(Number);
+  const [h, mi] = time.split(':').map(Number);
+  return new Date(y, m - 1, d, h, mi).toISOString();
+}
+
+/** A new event (one that doesn't repeat) shows on the calendar, Today, and Upcoming at once. */
+function placeEvent(qc: QueryClient, b: Record<string, any>): Undo {
+  if (b.recurrence || !b.date) return [];
+  const areas = qc.getQueryData<AreaInfo[]>(['/api/areas']);
+  const color = (b.area && areas?.find((a) => a.id === b.area)?.color) || OWN_COLOR;
+  const allDay = !b.startTime;
+  const start = allDay ? b.date : hmToIso(b.date, b.startTime);
+  const end = allDay ? addDays(b.endDate ?? b.date, 1) : b.endTime && b.endTime !== b.startTime ? hmToIso(b.endDate ?? b.date, b.endTime) : start;
+  const people = qc.getQueryData<{ id: string; name: string }[]>(['/api/people']) ?? [];
+  const o: Occurrence = {
+    id: b.id,
+    source: 'own',
+    eventId: b.id,
+    calendarId: 'own',
+    calendar: 'Your calendar',
+    color,
+    title: String(b.title ?? ''),
+    start,
+    end,
+    allDay,
+    location: b.location ?? null,
+    area: b.area ?? null,
+    recurrence: null,
+    people: ((b.personIds as string[] | undefined) ?? []).map((id) => ({ id, name: people.find((p) => p.id === id)?.name ?? '' })),
+  };
+  const byStart = (x: Occurrence, y: Occurrence) => x.start.localeCompare(y.start);
+  return editCaches(qc, (key, data) => {
+    const k = key[0];
+    if (!data?.events || has(data.events, o.id)) return undefined;
+    const inRange =
+      (k === 'events-range' && b.date >= String(key[1]) && b.date <= String(key[2])) ||
+      (k === 'today' && b.date === key[1]) ||
+      (k === 'widget-upcoming' && b.date >= String(key[1]));
+    return inRange ? { ...data, events: [...data.events, o].sort(byStart) } : undefined;
+  });
+}
+
+/** A new thing's own page has something to show at once (it opens right after you add it). */
+function seed(qc: QueryClient, key: readonly unknown[], data: unknown): Undo {
+  if (qc.getQueryData(key) !== undefined) return [];
+  qc.setQueryData(key, data);
+  return [[key, undefined]];
+}
+
+const noteSeed = (b: Record<string, any>, title: string, kind: string) => ({
+  note: {
+    id: b.id,
+    kind,
+    title,
+    body: b.body ?? '',
+    date: b.date ?? b.meetingDate ?? null,
+    startTime: b.startTime ?? null,
+    endTime: b.endTime ?? null,
+    taskId: b.taskId ?? null,
+    area: b.area ?? null,
+  },
+  people: [],
+  task: null,
+  backlinks: [],
+});
+
+/** Show a new thing before the server has it. `b` already carries the id the app made. */
+function predictCreate(qc: QueryClient, path: string, b: Record<string, any>): Undo {
+  const undo = predictCreateLists(qc, path, b);
+  if (path === '/api/people')
+    undo.push(...seed(qc, [`/api/people/${b.id}`], { person: { body: '', birthday: null, title: null, company: null, ...b }, events: [], meetings: [], backlinks: [] }));
+  if (path === '/api/events')
+    undo.push(
+      ...seed(qc, [`/api/events/${b.id}`], {
+        event: {
+          id: b.id,
+          title: String(b.title ?? ''),
+          date: b.date,
+          endDate: b.endDate ?? null,
+          startTime: b.startTime ?? null,
+          endTime: b.endTime ?? null,
+          location: b.location ?? null,
+          area: b.area ?? null,
+          recurrence: b.recurrence ?? null,
+          until: b.until ?? null,
+          body: b.body ?? '',
+        },
+        people: [],
+        backlinks: [],
+      }),
+    );
+  if (path === '/api/notes') undo.push(...seed(qc, [`/api/notes/${b.id}`], noteSeed(b, String(b.title ?? ''), b.kind ?? 'note')));
+  if (path === '/api/capture' && (b.kind === 'note' || b.kind === 'meeting')) undo.push(...seed(qc, [`/api/notes/${b.id}`], noteSeed(b, String(b.text ?? ''), b.kind)));
+  return undo;
+}
+
+function predictCreateLists(qc: QueryClient, path: string, b: Record<string, any>): Undo {
+  if (path === '/api/tasks') return placeTask(qc, taskFrom(b));
+  let m: RegExpMatchArray | null;
+  if ((m = path.match(/^\/api\/lists\/([^/?]+)\/items$/))) return placeListItem(qc, { id: b.id, title: String(b.title ?? '').trim(), done: false, listId: m[1] });
+  if (path === '/api/lists')
+    return editCaches(qc, (key, data) => {
+      const k = keyText(key);
+      if (!k.startsWith('/api/lists') || !Array.isArray(data) || has(data, b.id)) return undefined;
+      if (k.includes('section=') && !k.includes(`section=${b.section}`)) return undefined;
+      return [...data, { id: b.id, name: b.name, section: b.section, items: [] }];
+    });
+  if (path === '/api/people')
+    return editCaches(qc, (key, data) =>
+      key[0] === '/api/people' && Array.isArray(data) && !has(data, b.id)
+        ? [...data, { kind: 'personal', title: null, company: null, birthday: null, ...b }].sort((x: { name: string }, y: { name: string }) =>
+            x.name.localeCompare(y.name, undefined, { sensitivity: 'base' }),
+          )
+        : undefined,
+    );
+  if (path === '/api/habits') {
+    const d = today();
+    const weekday = 1 << new Date().getDay();
+    const h: Habit = {
+      kind: 'check',
+      target: 1,
+      unit: '',
+      days: 127,
+      area: null,
+      note: '',
+      archived: false,
+      sort: 0,
+      ...(b as Partial<Habit>),
+      id: b.id,
+      name: String(b.name ?? ''),
+      today: 0,
+      scheduledToday: true,
+      week: [],
+      streak: { current: 0, best: 0, atRisk: false },
+      history: [],
+    };
+    h.scheduledToday = (h.days & weekday) !== 0;
+    return editCaches(qc, (key, data) => {
+      if (key[0] === 'habits-settings' && Array.isArray(data) && !has(data, h.id)) return [...data, h];
+      if (key[0] === 'today' && key[1] === d && Array.isArray(data?.habits) && h.scheduledToday && !has(data.habits, h.id)) return { ...data, habits: [...data.habits, h] };
+      return undefined;
+    });
+  }
+  if (path === '/api/events') return placeEvent(qc, b);
+  if (path === '/api/notes') {
+    const kind = b.kind ?? 'note';
+    const row = { id: b.id, kind, title: b.title ?? '', date: b.date ?? null, startTime: b.startTime ?? null, area: b.area ?? null, updatedAt: new Date().toISOString(), snippet: '' };
+    return editCaches(qc, (key, data) => {
+      const k = keyText(key);
+      if (!k.startsWith('/api/notes?') || !Array.isArray(data?.items) || has(data.items, row.id)) return undefined;
+      if (k.includes('kind=') && !k.includes(`kind=${kind}`)) return undefined;
+      if (k.includes('area=') && !k.includes(`area=${row.area}`)) return undefined;
+      return { ...data, items: [row, ...data.items] };
+    });
+  }
+  if (path === '/api/areas') {
+    // The server picks an area's id from its name, so this stand-in is replaced on the next refresh.
+    return editCaches(qc, (key, data) =>
+      key[0] === '/api/areas' && Array.isArray(data) && !data.some((a: AreaInfo) => a.name.toLowerCase() === String(b.name).toLowerCase())
+        ? [...data, { id: `new-${b.id}`, name: b.name, icon: b.icon ?? 'folder', color: b.color ?? '#6B7280', sort: data.length, numbered: false, open: 0, notes: 0 }]
+        : undefined,
+    );
+  }
+  if (path === '/api/capture') return predictCapture(qc, b);
+  return [];
+}
+
+/** The plus button's quick capture: read it the way the server will, and show the result at once. */
+function predictCapture(qc: QueryClient, b: Record<string, any>): Undo {
+  if (b.kind === 'jot' || b.kind === 'note' || b.kind === 'meeting') return [];
+  const areas = qc.getQueryData<AreaInfo[]>(['/api/areas']) ?? [];
+  const parsed = parseCapture(String(b.text ?? ''), today(), areas);
+  if (parsed.kind === 'list') {
+    const lists = qc.getQueryData<{ id: string; name: string }[]>(['/api/lists']) ?? qc.getQueryData<{ id: string; name: string }[]>(['/api/lists?section=home']) ?? [];
+    const l = lists.find((x) => x.name === parsed.list);
+    return l ? placeListItem(qc, { id: b.id, title: parsed.title, done: false, listId: l.id }) : [];
+  }
+  if (parsed.kind !== 'task') return [];
+  return placeTask(
+    qc,
+    taskFrom({
+      id: b.id,
+      title: parsed.title,
+      parentId: b.parentId ?? null,
+      area: b.area !== undefined ? b.area : parsed.area,
+      dueDate: b.dueDate !== undefined ? b.dueDate : parsed.dueDate,
+      flagged: parsed.flagged,
+    }),
+  );
+}
+
 /** Show a change before the server answers, for the changes we can predict. Returns what to put back if it fails. */
 function predict(qc: QueryClient, v: Change) {
   const method = (v.method ?? 'POST').toUpperCase();
   const body = (v.body && typeof v.body === 'object' ? v.body : {}) as Record<string, unknown>;
   let m: RegExpMatchArray | null;
+  if (method === 'POST' && CREATE.test(v.path) && typeof body.id === 'string') return predictCreate(qc, v.path, body);
   if (method === 'PATCH' && (m = v.path.match(/^\/api\/tasks\/([^/?]+)$/))) {
     const fields = Object.fromEntries(Object.entries(body).filter(([k]) => TASK_FIELDS.includes(k)));
     return patchCached(qc, m[1], fields, (o) => 'status' in o);
@@ -312,11 +711,31 @@ function predict(qc: QueryClient, v: Change) {
   return [];
 }
 
+/** A create gets an id from the app (unless it brought one), so it can show and be edited at once. */
+function withId(v: Change): Change {
+  const method = (v.method ?? 'POST').toUpperCase();
+  if (method !== 'POST' || !CREATE.test(v.path)) return v;
+  const body = (v.body && typeof v.body === 'object' ? v.body : {}) as Record<string, unknown>;
+  return typeof body.id === 'string' ? v : { ...v, body: { ...body, id: newId() } };
+}
+
+/**
+ * Send a change. It shows on screen at once (where it can be predicted), then joins the outbox, which sends
+ * changes in order and keeps trying through a bad signal. The promise resolves with the server's answer, and
+ * rejects only if the server refuses it (the screen is put back).
+ */
 export function useAct() {
   const qc = useQueryClient();
   const m = useMutation({
-    mutationFn: (v: Change) => api(v.path, { method: v.method ?? 'POST', body: v.body }),
-    onMutate: (v) => ({ undo: v.predict === false ? [] : predict(qc, v) }),
+    // Changes queue in the outbox, which retries on its own, so the mutation itself never retries.
+    networkMode: 'always',
+    retry: false,
+    mutationFn: (v: Change) => outbox.push({ path: v.path, method: v.method ?? 'POST', body: v.body }) as Promise<any>,
+    onMutate: async (v) => {
+      // A read already on its way could land after this and wipe it out; stop those first (the refresh redoes them).
+      if (v.predict !== false) await qc.cancelQueries({ predicate: (q) => q.queryKey[0] !== 'auth' && q.state.fetchStatus === 'fetching' });
+      return { undo: v.predict === false ? [] : predict(qc, v) };
+    },
     onError: (_e, _v, ctx) => {
       for (const [key, data] of ctx?.undo ?? []) qc.setQueryData(key, data);
     },
@@ -325,7 +744,8 @@ export function useAct() {
       scheduleRefresh();
     },
   });
-  return m.mutateAsync;
+  const send = m.mutateAsync;
+  return useCallback((v: Change) => send(withId(v)), [send]);
 }
 
 /** Drop an item from every cached list so it disappears at once, before the server confirms. */
@@ -358,7 +778,7 @@ export function useRemove() {
           settled = true;
           document.removeEventListener('visibilitychange', onHide);
           try {
-            await api(path, { method: 'DELETE' });
+            await outbox.push({ path, method: 'DELETE' });
             resolve();
           } catch (e) {
             reject(e);
