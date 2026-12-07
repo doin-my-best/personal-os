@@ -63548,8 +63548,47 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   );
   return c.json({ kind: "task", task }, 201);
 });
-var HEADER_FONTS = ["quicksand", "montserrat", "nunito", "manrope", "inter", "dmsans", "figtree", "outfit"];
-var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif"];
+var HEADER_FONTS = [
+  "quicksand",
+  "montserrat",
+  "nunito",
+  "manrope",
+  "inter",
+  "dmsans",
+  "figtree",
+  "outfit",
+  "rajdhani",
+  "techmono",
+  "jost",
+  "cinzel",
+  "michroma",
+  "cinzeldeco",
+  "cormorant",
+  "pressstart",
+  "pixelify"
+];
+var PRESET_IDS = [
+  "paper",
+  "night",
+  "sage",
+  "dusk",
+  "sunrise",
+  "ocean",
+  "moss",
+  "mono",
+  "neon",
+  "tracker",
+  "pastel",
+  "parchment",
+  "antigrav",
+  "crystal",
+  "hellforge",
+  "campgold",
+  "nightvision",
+  "pocket",
+  "systemgray"
+];
+var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
 var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
@@ -63632,7 +63671,7 @@ misc.patch("/settings", requireAuth, async (c) => {
     // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
     onboardingSeen: external_exports.boolean().optional(),
     // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
-    themePreset: external_exports.enum(["paper", "night", "sage", "dusk", "sunrise", "ocean", "moss", "mono"]).optional(),
+    themePreset: external_exports.enum(PRESET_IDS).optional(),
     dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane"]).optional(),
     finishStyle: external_exports.enum(["pop", "confetti", "ripple", "bloom"]).optional(),
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional()
@@ -71728,6 +71767,17 @@ var CATALOG = [
   { id: "theme:moss", section: "theme", name: "Moss", ...streak_(7) },
   { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
   { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
+  { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count("notesWritten", 10) },
+  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count("peopleAdded", 10) },
+  { id: "theme:tracker", section: "theme", name: "Motion Tracker", ...days_(20) },
+  { id: "theme:parchment", section: "theme", name: "Parchment and Dice", ...streak_(14) },
+  { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
+  { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count("eventsAdded", 25) },
+  { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count("notesWritten", 25) },
+  { id: "theme:neon", section: "theme", name: "Neon Static", ...tasks_(300) },
+  { id: "theme:crystal", section: "theme", name: "Crystal Menu", ...days_(45) },
+  { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count("eventsAdded", 50) },
+  { id: "theme:hellforge", section: "theme", name: "Hellforge", ...tasks_(750) },
   // Colors
   { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
   { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
@@ -71748,7 +71798,7 @@ var CATALOG = [
   // Dots
   { id: "dot:classic", section: "dot", name: "Classic", hint: "", free: true },
   { id: "dot:heart", section: "dot", name: "Heart", ...days_(14) },
-  { id: "dot:plane", section: "dot", name: "Tiny plane", ...tasks_(75) },
+  { id: "dot:plane", section: "dot", name: "Arrow", ...tasks_(75) },
   { id: "dot:sun", section: "dot", name: "Sun", hint: "A surprise unlocks this one", by: "surprise:early-bird" },
   { id: "dot:star", section: "dot", name: "Star", hint: "A surprise unlocks this one", by: "surprise:night-owl" },
   // Finish moments
@@ -72003,11 +72053,46 @@ collectionApi.post("/collection/flag", async (c) => {
 
 // server/lib/seed.ts
 var DEFAULT_AREAS = [
-  { id: "work", name: "Work", icon: "briefcase", color: "#3E5FCB", sort: 0, numbered: true },
-  { id: "home", name: "Home", icon: "house", color: "#7A4FB5", sort: 1, numbered: false },
-  { id: "family", name: "Family", icon: "smile", color: "#D9822B", sort: 2, numbered: false },
-  { id: "health", name: "Health", icon: "pulse", color: "#C2417A", sort: 3, numbered: false },
-  { id: "personal", name: "Personal", icon: "user", color: "#1F8A70", sort: 4, numbered: false }
+  {
+    id: "work",
+    name: "Work",
+    icon: "briefcase",
+    color: "#3E5FCB",
+    sort: 0,
+    numbered: true
+  },
+  {
+    id: "home",
+    name: "Home",
+    icon: "house",
+    color: "#7A4FB5",
+    sort: 1,
+    numbered: false
+  },
+  {
+    id: "family",
+    name: "Family",
+    icon: "smile",
+    color: "#D9822B",
+    sort: 2,
+    numbered: false
+  },
+  {
+    id: "health",
+    name: "Health",
+    icon: "pulse",
+    color: "#C2417A",
+    sort: 3,
+    numbered: false
+  },
+  {
+    id: "personal",
+    name: "Personal",
+    icon: "user",
+    color: "#1F8A70",
+    sort: 4,
+    numbered: false
+  }
 ];
 async function seed() {
   if (await getSetting("seeded", false)) return;
@@ -72025,10 +72110,36 @@ async function seed() {
       { name: "Read", section: "hobbies", sort: 1 },
       { name: "Listen", section: "hobbies", sort: 2 },
       { name: "Play", section: "hobbies", sort: 3 },
-      { name: "Games", section: "hobbies", sort: 4 },
       { name: "Groceries", section: "home", sort: 0 }
     ]);
   await setSetting("seeded", true);
+  await setSetting("listsMerged", true);
+}
+async function mergePlayLists() {
+  if (await getSetting("listsMerged", false)) return;
+  const rows = await db.select().from(lists).where(and(eq(lists.section, "hobbies"), isNull(lists.personId), inArray(lists.name, ["Play", "Games"])));
+  const play = rows.find((l) => l.name === "Play");
+  const games = rows.find((l) => l.name === "Games");
+  if (play && games && rows.length === 2) {
+    await db.transaction(async (tx) => {
+      const have = await tx.select({ title: listItems.title }).from(listItems).where(eq(listItems.listId, play.id));
+      const titles = new Set(have.map((i) => i.title.trim().toLowerCase()));
+      const moving = await tx.select().from(listItems).where(eq(listItems.listId, games.id));
+      for (const item of moving) {
+        const key = item.title.trim().toLowerCase();
+        if (titles.has(key)) continue;
+        titles.add(key);
+        await tx.update(listItems).set({ listId: play.id }).where(eq(listItems.id, item.id));
+      }
+      await tx.delete(lists).where(eq(lists.id, games.id));
+    });
+    const icons = await getSetting("listIcons", {});
+    if (icons[play.id] && icons[play.id] !== "gamepad") {
+      const { [play.id]: _, ...rest } = icons;
+      await setSetting("listIcons", rest);
+    }
+  }
+  await setSetting("listsMerged", true);
 }
 async function seedAreas() {
   const [a] = await db.select({ n: sql`count(*)::int` }).from(areas);
@@ -72178,6 +72289,7 @@ server.get("/", (c) => c.html('<!doctype html><meta http-equiv="refresh" content
 server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await seed();
+await mergePlayLists();
 await adoptOldAreaIcons();
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
