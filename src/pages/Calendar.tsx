@@ -214,6 +214,157 @@ const hm = (s: string) => {
   return clock(h * 60 + m);
 };
 
+/** What a chip choice can set. A time of null means all day; a time with no end is a moment. */
+type TimeChoice = { start: string; end: string | null } | null;
+type Overrides = { date?: string; time?: TimeChoice; area?: string | null };
+
+type Chip = { id: 'date' | 'time' | 'area'; on: boolean; quiet?: boolean; style?: React.CSSProperties; label: React.ReactNode; aria: string };
+
+/**
+ * The read-back chips under the quick add line. Each one opens a small menu to change it: anchored under the chip
+ * on a computer, and as a panel under the chips on a phone, where the keyboard is up.
+ */
+function ChipBar({
+  chips,
+  extra,
+  menu,
+  setMenu,
+  panel,
+}: {
+  chips: Chip[];
+  extra: React.ReactNode;
+  menu: Chip['id'] | null;
+  setMenu: (m: Chip['id'] | null) => void;
+  panel: React.ReactNode;
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const refs = useRef<Partial<Record<Chip['id'], HTMLButtonElement | null>>>({});
+  const [left, setLeft] = useState(0);
+  useDismiss(menu !== null, () => setMenu(null), wrap);
+  useEffect(() => {
+    if (menu) setLeft(refs.current[menu]?.offsetLeft ?? 0);
+  }, [menu]);
+  return (
+    <div
+      ref={wrap}
+      className="chip-bar"
+      onKeyDown={(e) => {
+        // Escape closes just the menu, not the whole sheet, and goes back to the chip.
+        if (e.key === 'Escape' && menu) {
+          e.stopPropagation();
+          const m = menu;
+          setMenu(null);
+          refs.current[m]?.focus();
+        }
+      }}
+    >
+      <div className="quick-chips" aria-live="polite">
+        {chips.map((c) => (
+          <button
+            key={c.id}
+            ref={(el) => {
+              refs.current[c.id] = el;
+            }}
+            type="button"
+            className={`quick-chip chip-btn${c.on ? ' on' : ''}${c.quiet ? ' quiet' : ''}${menu === c.id ? ' open' : ''}`}
+            style={c.style}
+            aria-haspopup="true"
+            aria-expanded={menu === c.id}
+            aria-label={c.aria}
+            onClick={() => setMenu(menu === c.id ? null : c.id)}
+          >
+            {c.label}
+          </button>
+        ))}
+        {extra}
+      </div>
+      {menu && panel && (
+        <div className="chip-menu" style={{ '--chip-left': `${left}px` } as React.CSSProperties}>
+          {panel}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Pick a day: today, tomorrow, the rest of the coming week, or any date. */
+function DateMenu({ value, onPick }: { value: string; onPick: (d: string) => void }) {
+  const t = today();
+  const days = Array.from({ length: 7 }, (_, i) => addDays(t, i));
+  const label = (d: string) => (d === t ? 'Today' : d === addDays(t, 1) ? 'Tomorrow' : parseDate(d).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }));
+  return (
+    <div className="chip-menu-list" role="listbox" aria-label="Date">
+      {days.map((d) => (
+        <button key={d} type="button" role="option" aria-selected={d === value} className={`quick-tag${d === value ? ' on' : ''}`} onClick={() => onPick(d)}>
+          {label(d)}
+        </button>
+      ))}
+      <label className="chip-menu-date">
+        <span className="small muted">Pick a date</span>
+        <input className="input" type="date" value={value} onChange={(e) => e.target.value && onPick(e.target.value)} />
+      </label>
+    </div>
+  );
+}
+
+/** All day, or a start and end time, or a start with no end (a moment), like the full event form. */
+function TimeMenu({ value, onChange, onDone }: { value: TimeChoice; onChange: (v: TimeChoice) => void; onDone: () => void }) {
+  const [last, setLast] = useState<{ start: string; end: string }>(() => ({ start: value?.start ?? nextHour(), end: value?.end ?? plusHour(value?.start ?? nextHour()) }));
+  const allDay = value === null;
+  return (
+    <div className="chip-menu-time">
+      <label className="check-label">
+        <input type="checkbox" checked={allDay} onChange={(e) => onChange(e.target.checked ? null : { start: last.start, end: last.end })} /> All day
+      </label>
+      {!allDay && (
+        <>
+          <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              className="input"
+              type="time"
+              style={{ width: 'auto' }}
+              value={value.start}
+              aria-label="Starts"
+              onChange={(e) => {
+                const start = e.target.value;
+                if (!start) return;
+                const end = value.end && value.end > start ? value.end : value.end ? plusHour(start) : null;
+                setLast({ start, end: end ?? last.end });
+                onChange({ start, end });
+              }}
+            />
+            {value.end && (
+              <>
+                <span className="muted">to</span>
+                <input
+                  className="input"
+                  type="time"
+                  style={{ width: 'auto' }}
+                  value={value.end}
+                  aria-label="Ends"
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    setLast({ start: value.start, end: e.target.value });
+                    onChange({ start: value.start, end: e.target.value });
+                  }}
+                />
+              </>
+            )}
+          </div>
+          <label className="check-label">
+            <input type="checkbox" checked={!value.end} onChange={(e) => onChange({ start: value.start, end: e.target.checked ? null : last.end > value.start ? last.end : plusHour(value.start) })} /> No end time
+          </label>
+        </>
+      )}
+      <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <button type="button" className="btn sm" onClick={onDone}>
+          Done
+        </button>
+      </div>
+    </div>
+  );
+}
+
 type QuickAddProps = {
   /** Whether its sheet is showing; closing it clears what was typed. */
   open: boolean;
@@ -254,9 +405,26 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
   );
   const remove = useRemove();
   const input = inputRef;
-  // What the words say, filled in from the day you're on and any area picked first.
-  const date = q?.found.date ? q.date : defaultDate;
-  const area = q?.area ?? defaultArea ?? null;
+  // Choices made on the chips win over what the words say, until the words name something new.
+  const [ov, setOv] = useState<Overrides>({});
+  useEffect(() => {
+    if (!shown) setOv({});
+  }, [shown]);
+  const parsedDate = q?.found.date ? q.date : null;
+  const parsedTime = q?.found.time ? `${q.startTime}|${q.endTime}` : null;
+  const parsedArea = q?.area ?? null;
+  useEffect(() => setOv(({ date: _, ...rest }) => rest), [parsedDate]);
+  useEffect(() => setOv(({ time: _, ...rest }) => rest), [parsedTime]);
+  useEffect(() => setOv(({ area: _, ...rest }) => rest), [parsedArea]);
+  // What the words say, filled in from the day you're on and any area picked first, then any chip choices.
+  const date = ov.date ?? parsedDate ?? defaultDate;
+  const area = ov.area !== undefined ? ov.area : (parsedArea ?? defaultArea ?? null);
+  const time: TimeChoice = ov.time ?? (q?.startTime ? { start: q.startTime, end: q.endTime ?? null } : null);
+  const [menu, setMenu] = useState<'date' | 'time' | 'area' | null>(null);
+  const backToText = () => {
+    setMenu(null);
+    requestAnimationFrame(() => input.current?.focus());
+  };
   // Typing "#" offers your areas, so nobody has to spell one exactly.
   const [tag, setTag] = useState<{ at: number; query: string } | null>(null);
   const [pick, setPick] = useState(0);
@@ -299,13 +467,13 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
         id,
         title: q.title,
         date,
-        startTime: q.startTime,
-        endTime: q.endTime,
+        startTime: time?.start ?? null,
+        endTime: time?.end ?? null,
         area,
         personIds: q.people.map((p) => p.id),
       },
     }).catch((e) => ui.toast((e as Error).message));
-    const when = `${date === t ? 'today' : date === addDays(t, 1) ? 'tomorrow' : parseDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${q.startTime ? ` at ${hm(q.startTime)}` : ''}`;
+    const when = `${date === t ? 'today' : date === addDays(t, 1) ? 'tomorrow' : parseDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${time ? ` at ${hm(time.start)}` : ''}`;
     ui.toast(`Added ${q.title}, ${when}`, {
       label: 'Undo',
       run: () => void remove(`/api/events/${id}`, id, 'Removed').catch(() => {}),
@@ -316,7 +484,11 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
   const more = () => {
     const p = new URLSearchParams({ date });
     if (q?.title) p.set('title', q.title);
-    if (q?.startTime) p.set('start', q.startTime);
+    if (time) {
+      p.set('start', time.start);
+      if (time.end) p.set('end', time.end);
+      else p.set('noEnd', '1');
+    } else if (q) p.set('allDay', '1');
     if (area) p.set('area', area);
     onDone();
     nav(`/e/new?${p}`);
@@ -398,25 +570,99 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
         </ul>
       )}
       {q && !open && (
-        <div className="quick-chips" aria-live="polite">
-          <span className={`quick-chip${q.found.date || date !== t ? ' on' : ''}`}>
-            <Icon name="calendar" size={13} /> {shortDay(date)}
-          </span>
-          <span className={`quick-chip${q.found.time ? ' on' : ''}`}>
-            <Icon name="clock" size={13} /> {q.startTime && q.endTime ? `${hm(q.startTime)} to ${hm(q.endTime)}` : 'All day'}
-          </span>
-          {area && (
-            <span className="quick-chip on" style={{ '--ev': areas.color(area) } as React.CSSProperties}>
-              <i className="quick-dot" /> {areas.name(area)}
-            </span>
-          )}
-          {q.people.map((p) => (
-            <span key={p.id} className="quick-chip on">
-              <Icon name="people" size={13} /> {p.name}
-            </span>
-          ))}
-          {!q.title && <span className="quick-chip warn">Add a name for it</span>}
-        </div>
+        <ChipBar
+          menu={menu}
+          setMenu={setMenu}
+          chips={[
+            {
+              id: 'date',
+              on: !!parsedDate || ov.date !== undefined || date !== t,
+              label: (
+                <>
+                  <Icon name="calendar" size={13} /> {shortDay(date)}
+                </>
+              ),
+              aria: `Date: ${shortDay(date)}. Change it`,
+            },
+            {
+              id: 'time',
+              on: !!parsedTime || ov.time !== undefined,
+              label: (
+                <>
+                  <Icon name="clock" size={13} /> {time ? (time.end ? `${hm(time.start)} to ${hm(time.end)}` : `${hm(time.start)}, no end`) : 'All day'}
+                </>
+              ),
+              aria: `Time: ${time ? hm(time.start) : 'all day'}. Change it`,
+            },
+            area
+              ? {
+                  id: 'area',
+                  on: true,
+                  style: { '--ev': areas.color(area) } as React.CSSProperties,
+                  label: (
+                    <>
+                      <i className="quick-dot" /> {areas.name(area)}
+                    </>
+                  ),
+                  aria: `Area: ${areas.name(area)}. Change it`,
+                }
+              : { id: 'area', on: false, quiet: true, label: <>+ Area</>, aria: 'Add an area' },
+          ]}
+          extra={
+            <>
+              {q.people.map((p) => (
+                <span key={p.id} className="quick-chip on">
+                  <Icon name="people" size={13} /> {p.name}
+                </span>
+              ))}
+              {!q.title && <span className="quick-chip warn">Add a name for it</span>}
+            </>
+          }
+          panel={
+            menu === 'date' ? (
+              <DateMenu
+                value={date}
+                onPick={(d) => {
+                  setOv((o) => ({ ...o, date: d }));
+                  backToText();
+                }}
+              />
+            ) : menu === 'time' ? (
+              <TimeMenu value={time} onChange={(v) => setOv((o) => ({ ...o, time: v }))} onDone={backToText} />
+            ) : menu === 'area' ? (
+              <div className="chip-menu-list" role="listbox" aria-label="Area">
+                {areas.areas.map((a) => (
+                  <button
+                    key={a.id}
+                    type="button"
+                    role="option"
+                    aria-selected={a.id === area}
+                    className={`quick-tag${a.id === area ? ' on' : ''}`}
+                    style={{ '--ev': areas.color(a.id) } as React.CSSProperties}
+                    onClick={() => {
+                      setOv((o) => ({ ...o, area: a.id }));
+                      backToText();
+                    }}
+                  >
+                    <i className="quick-dot" /> {a.name}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={!area}
+                  className={`quick-tag${!area ? ' on' : ''}`}
+                  onClick={() => {
+                    setOv((o) => ({ ...o, area: null }));
+                    backToText();
+                  }}
+                >
+                  No area
+                </button>
+              </div>
+            ) : null
+          }
+        />
       )}
       <div className="quick-foot">
         <button type="button" className="quick-more" onClick={more}>
@@ -953,11 +1199,11 @@ function NewEvent() {
   const [f, setF] = useState({
     title: params.get('title') ?? '',
     date: params.get('date') ?? today(),
-    allDay: false,
+    allDay: params.get('allDay') === '1',
     startTime: start0,
-    endTime: plusHour(start0),
+    endTime: params.get('end') ?? plusHour(start0),
     /** A moment, like "Leave for work": a start time and no end. */
-    noEnd: false,
+    noEnd: params.get('noEnd') === '1',
     recurrence: '',
     area: params.get('area') ?? '',
   });
