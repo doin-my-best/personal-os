@@ -12,6 +12,7 @@ import { useSettings } from '../../settings';
 import { useDismiss } from '../../ui';
 import { PRESETS } from '../looks/themes';
 import { STYLES } from '../timeline/registry';
+import { LineThumb } from './LineThumb';
 import { COLLECTION_KEY, type CollectionItem, type Section, accentId, lineId, useCollection } from './useUnlocked';
 import './collection.css';
 
@@ -50,7 +51,7 @@ const THEME_SWATCH: Record<string, [string, string, string]> = Object.fromEntrie
   PRESETS.map((p) => [p.id, [p.light?.bg ?? '#F7F6F3', p.accent, p.light?.text ?? '#2C2C2A']]),
 );
 
-const DOT_ICON: Record<string, IconName> = { star: 'star', sun: 'sun', heart: 'heart', plane: 'plane' };
+const DOT_ICON: Record<string, IconName> = { star: 'star', sun: 'sun', heart: 'heart', plane: 'arrowhead' };
 const FINISH_ICON: Record<string, IconName> = { pop: 'check', confetti: 'sparkle', ripple: 'droplet', bloom: 'leaf' };
 const PLAY_ICON: Record<string, IconName> = {
   bubbles: 'droplet',
@@ -95,7 +96,7 @@ const DOT_LINE: Record<string, string> = {
   star: 'A little star marks right now on your line.',
   sun: 'A tiny sun marks right now on your line.',
   heart: 'A heart marks right now on your line.',
-  plane: 'A tiny plane marks right now on your line.',
+  plane: 'An arrow points the way along your line.',
 };
 const FINISH_LINE: Record<string, string> = {
   pop: 'Checking something off fills it with a pop.',
@@ -211,12 +212,7 @@ export function Emblem({ item }: { item: CollectionItem }) {
   if (item.surprise && !item.unlocked) return <span className="med-q">?</span>;
   switch (item.section) {
     case 'line':
-      return (
-        <span className="coll-line" data-style={k}>
-          <i />
-          <b />
-        </span>
-      );
+      return <LineThumb id={k} />;
     case 'theme': {
       const [bg, accent, text] = THEME_SWATCH[k] ?? THEME_SWATCH.paper;
       return (

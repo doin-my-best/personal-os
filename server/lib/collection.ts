@@ -121,7 +121,7 @@ export const CATALOG: Item[] = [
   // Dots
   { id: 'dot:classic', section: 'dot', name: 'Classic', hint: '', free: true },
   { id: 'dot:heart', section: 'dot', name: 'Heart', ...days_(14) },
-  { id: 'dot:plane', section: 'dot', name: 'Tiny plane', ...tasks_(75) },
+  { id: 'dot:plane', section: 'dot', name: 'Arrow', ...tasks_(75) },
   { id: 'dot:sun', section: 'dot', name: 'Sun', hint: 'A surprise unlocks this one', by: 'surprise:early-bird' },
   { id: 'dot:star', section: 'dot', name: 'Star', hint: 'A surprise unlocks this one', by: 'surprise:night-owl' },
 

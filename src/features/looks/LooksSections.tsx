@@ -112,7 +112,7 @@ export const DOTS: { id: DotStyle; name: string }[] = [
   { id: 'star', name: 'Star' },
   { id: 'sun', name: 'Sun' },
   { id: 'heart', name: 'Heart' },
-  { id: 'plane', name: 'Paper plane' },
+  { id: 'plane', name: 'Arrow' },
 ];
 
 export function DotsSection({ value, save }: { value: DotStyle; save: Save }) {

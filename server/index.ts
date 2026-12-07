@@ -18,7 +18,7 @@ import { daysApi } from './api/days.js';
 import { messagesApi } from './api/messages.js';
 import { collectionApi } from './api/collection.js';
 import { recapApi } from './api/recap.js';
-import { seed } from './lib/seed.js';
+import { mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
 
 export const app = new Hono();
@@ -91,6 +91,7 @@ server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 
 await seed();
+await mergePlayLists();
 await adoptOldAreaIcons();
 
 if (process.env.NO_LISTEN !== '1') {
