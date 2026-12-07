@@ -20507,8 +20507,8 @@ var init_foreign_keys = __esm({
       _onDelete = "no action";
       constructor(config3, actions) {
         this.reference = () => {
-          const { name: name2, columns, foreignColumns } = config3();
-          return { name: name2, columns, foreignTable: foreignColumns[0].table, foreignColumns };
+          const { name: name2, columns: columns2, foreignColumns } = config3();
+          return { name: name2, columns: columns2, foreignTable: foreignColumns[0].table, foreignColumns };
         };
         if (actions) {
           this._onUpdate = actions.onUpdate;
@@ -20540,8 +20540,8 @@ var init_foreign_keys = __esm({
       onUpdate;
       onDelete;
       getName() {
-        const { name: name2, columns, foreignColumns } = this.reference();
-        const columnNames = columns.map((column) => column.name);
+        const { name: name2, columns: columns2, foreignColumns } = this.reference();
+        const columnNames = columns2.map((column) => column.name);
         const foreignColumnNames = foreignColumns.map((column) => column.name);
         const chunks = [
           this.table[TableName],
@@ -20565,8 +20565,8 @@ var init_tracing_utils = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/unique-constraint.js
-function uniqueKeyName(table, columns) {
-  return `${table[TableName]}_${columns.join("_")}_unique`;
+function uniqueKeyName(table, columns2) {
+  return `${table[TableName]}_${columns2.join("_")}_unique`;
 }
 var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
 var init_unique_constraint = __esm({
@@ -20574,9 +20574,9 @@ var init_unique_constraint = __esm({
     init_entity();
     init_table_utils();
     UniqueConstraintBuilder = class {
-      constructor(columns, name2) {
+      constructor(columns2, name2) {
         this.name = name2;
-        this.columns = columns;
+        this.columns = columns2;
       }
       static [entityKind] = "PgUniqueConstraintBuilder";
       /** @internal */
@@ -20599,14 +20599,14 @@ var init_unique_constraint = __esm({
       constructor(name2) {
         this.name = name2;
       }
-      on(...columns) {
-        return new UniqueConstraintBuilder(columns, this.name);
+      on(...columns2) {
+        return new UniqueConstraintBuilder(columns2, this.name);
       }
     };
     UniqueConstraint = class {
-      constructor(table, columns, nullsNotDistinct, name2) {
+      constructor(table, columns2, nullsNotDistinct, name2) {
         this.table = table;
-        this.columns = columns;
+        this.columns = columns2;
         this.name = name2 ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
         this.nullsNotDistinct = nullsNotDistinct;
       }
@@ -21618,14 +21618,14 @@ var init_alias = __esm({
           };
         }
         if (prop === Table.Symbol.Columns) {
-          const columns = target[Table.Symbol.Columns];
-          if (!columns) {
-            return columns;
+          const columns2 = target[Table.Symbol.Columns];
+          if (!columns2) {
+            return columns2;
           }
           const proxiedColumns = {};
-          Object.keys(columns).map((key) => {
+          Object.keys(columns2).map((key) => {
             proxiedColumns[key] = new Proxy(
-              columns[key],
+              columns2[key],
               new ColumnAliasProxyHandler(new Proxy(target, this))
             );
           });
@@ -21754,9 +21754,9 @@ var init_query_promise = __esm({
 });
 
 // node_modules/drizzle-orm/utils.js
-function mapResultRow(columns, row, joinsNotNullableMap) {
+function mapResultRow(columns2, row, joinsNotNullableMap) {
   const nullifyMap = {};
-  const result = columns.reduce(
+  const result = columns2.reduce(
     (result2, { path: path3, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
@@ -23577,9 +23577,9 @@ var init_all = __esm({
 });
 
 // node_modules/drizzle-orm/pg-core/table.js
-function pgTableWithSchema(name2, columns, extraConfig, schema, baseName = name2) {
+function pgTableWithSchema(name2, columns2, extraConfig, schema, baseName = name2) {
   const rawTable = new PgTable(name2, schema, baseName);
-  const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
+  const parsedColumns = typeof columns2 === "function" ? columns2(getPgColumnBuilders()) : columns2;
   const builtColumns = Object.fromEntries(
     Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
       const colBuilder = colBuilderBase;
@@ -23634,8 +23634,8 @@ var init_table2 = __esm({
       /** @internal */
       [Table.Symbol.ExtraConfigColumns] = {};
     };
-    pgTable = (name2, columns, extraConfig) => {
-      return pgTableWithSchema(name2, columns, extraConfig, void 0);
+    pgTable = (name2, columns2, extraConfig) => {
+      return pgTableWithSchema(name2, columns2, extraConfig, void 0);
     };
   }
 });
@@ -23658,8 +23658,8 @@ var init_primary_keys = __esm({
       columns;
       /** @internal */
       name;
-      constructor(columns, name2) {
-        this.columns = columns;
+      constructor(columns2, name2) {
+        this.columns = columns2;
         this.name = name2;
       }
       /** @internal */
@@ -23668,9 +23668,9 @@ var init_primary_keys = __esm({
       }
     };
     PrimaryKey = class {
-      constructor(table, columns, name2) {
+      constructor(table, columns2, name2) {
         this.table = table;
-        this.columns = columns;
+        this.columns = columns2;
         this.name = name2;
       }
       static [entityKind] = "PgPrimaryKey";
@@ -24248,8 +24248,8 @@ var init_selection_proxy = __esm({
         if (typeof prop === "symbol") {
           return subquery[prop];
         }
-        const columns = is(subquery, Subquery) ? subquery._.selectedFields : is(subquery, View) ? subquery[ViewBaseConfig].selectedFields : subquery;
-        const value = columns[prop];
+        const columns2 = is(subquery, Subquery) ? subquery._.selectedFields : is(subquery, View) ? subquery[ViewBaseConfig].selectedFields : subquery;
+        const value = columns2[prop];
         if (is(value, SQL.Aliased)) {
           if (this.config.sqlAliasedBehavior === "sql" && !value.isSelectionField) {
             return value.sql;
@@ -24308,9 +24308,9 @@ var init_indexes = __esm({
         this.name = name2;
       }
       static [entityKind] = "PgIndexBuilderOn";
-      on(...columns) {
+      on(...columns2) {
         return new IndexBuilder(
-          columns.map((it) => {
+          columns2.map((it) => {
             if (is(it, SQL)) {
               return it;
             }
@@ -24324,9 +24324,9 @@ var init_indexes = __esm({
           this.name
         );
       }
-      onOnly(...columns) {
+      onOnly(...columns2) {
         return new IndexBuilder(
-          columns.map((it) => {
+          columns2.map((it) => {
             if (is(it, SQL)) {
               return it;
             }
@@ -24351,9 +24351,9 @@ var init_indexes = __esm({
        * @param columns
        * @returns
        */
-      using(method, ...columns) {
+      using(method, ...columns2) {
         return new IndexBuilder(
-          columns.map((it) => {
+          columns2.map((it) => {
             if (is(it, SQL)) {
               return it;
             }
@@ -24373,10 +24373,10 @@ var init_indexes = __esm({
       static [entityKind] = "PgIndexBuilder";
       /** @internal */
       config;
-      constructor(columns, unique, only, name2, method = "btree") {
+      constructor(columns2, unique, only, name2, method = "btree") {
         this.config = {
           name: name2,
-          columns,
+          columns: columns2,
           unique,
           only,
           method
@@ -24860,8 +24860,8 @@ var init_dialect = __esm({
       }
       buildInsertQuery({ table, values: valuesOrSelect, onConflict, returning, withList, select, overridingSystemValue_ }) {
         const valuesSqlList = [];
-        const columns = table[Table.Symbol.Columns];
-        const colEntries = Object.entries(columns).filter(([_, col]) => !col.shouldDisableInsert());
+        const columns2 = table[Table.Symbol.Columns];
+        const colEntries = Object.entries(columns2).filter(([_, col]) => !col.shouldDisableInsert());
         const insertOrder = colEntries.map(
           ([, column]) => sql.identifier(this.casing.getColumnCasing(column))
         );
@@ -26301,9 +26301,9 @@ var init_select2 = __esm({
         this.config.having = having;
         return this;
       }
-      groupBy(...columns) {
-        if (typeof columns[0] === "function") {
-          const groupBy = columns[0](
+      groupBy(...columns2) {
+        if (typeof columns2[0] === "function") {
+          const groupBy = columns2[0](
             new Proxy(
               this.config.fields,
               new SelectionProxyHandler({ sqlAliasedBehavior: "alias", sqlBehavior: "sql" })
@@ -26311,13 +26311,13 @@ var init_select2 = __esm({
           );
           this.config.groupBy = Array.isArray(groupBy) ? groupBy : [groupBy];
         } else {
-          this.config.groupBy = columns;
+          this.config.groupBy = columns2;
         }
         return this;
       }
-      orderBy(...columns) {
-        if (typeof columns[0] === "function") {
-          const orderBy = columns[0](
+      orderBy(...columns2) {
+        if (typeof columns2[0] === "function") {
+          const orderBy = columns2[0](
             new Proxy(
               this.config.fields,
               new SelectionProxyHandler({ sqlAliasedBehavior: "alias", sqlBehavior: "sql" })
@@ -26330,7 +26330,7 @@ var init_select2 = __esm({
             this.config.orderBy = orderByArray;
           }
         } else {
-          const orderByArray = columns;
+          const orderByArray = columns2;
           if (this.config.setOperators.length > 0) {
             this.config.setOperators.at(-1).orderBy = orderByArray;
           } else {
@@ -26656,9 +26656,9 @@ var init_view = __esm({
     ManualViewBuilder = class extends DefaultViewBuilderCore {
       static [entityKind] = "PgManualViewBuilder";
       columns;
-      constructor(name2, columns, schema) {
+      constructor(name2, columns2, schema) {
         super(name2, schema);
-        this.columns = getTableColumns(pgTable(name2, columns));
+        this.columns = getTableColumns(pgTable(name2, columns2));
       }
       existing() {
         return new Proxy(
@@ -26758,9 +26758,9 @@ var init_view = __esm({
     ManualMaterializedViewBuilder = class extends MaterializedViewBuilderCore {
       static [entityKind] = "PgManualMaterializedViewBuilder";
       columns;
-      constructor(name2, columns, schema) {
+      constructor(name2, columns2, schema) {
         super(name2, schema);
-        this.columns = getTableColumns(pgTable(name2, columns));
+        this.columns = getTableColumns(pgTable(name2, columns2));
       }
       existing() {
         return new Proxy(
@@ -27732,13 +27732,13 @@ var init_db = __esm({
         };
         this.query = {};
         if (this._.schema) {
-          for (const [tableName, columns] of Object.entries(this._.schema)) {
+          for (const [tableName, columns2] of Object.entries(this._.schema)) {
             this.query[tableName] = new RelationalQueryBuilder(
               schema.fullSchema,
               this._.schema,
               this._.tableNamesMap,
               schema.fullSchema[tableName],
-              columns,
+              columns2,
               dialect,
               session
             );
@@ -28060,14 +28060,14 @@ var init_schema = __esm({
         this.schemaName = schemaName;
       }
       static [entityKind] = "PgSchema";
-      table = (name2, columns, extraConfig) => {
-        return pgTableWithSchema(name2, columns, extraConfig, this.schemaName);
+      table = (name2, columns2, extraConfig) => {
+        return pgTableWithSchema(name2, columns2, extraConfig, this.schemaName);
       };
-      view = (name2, columns) => {
-        return pgViewWithSchema(name2, columns, this.schemaName);
+      view = (name2, columns2) => {
+        return pgViewWithSchema(name2, columns2, this.schemaName);
       };
-      materializedView = (name2, columns) => {
-        return pgMaterializedViewWithSchema(name2, columns, this.schemaName);
+      materializedView = (name2, columns2) => {
+        return pgMaterializedViewWithSchema(name2, columns2, this.schemaName);
       };
       enum(enumName, input2) {
         return Array.isArray(input2) ? pgEnumWithSchema(
@@ -61732,12 +61732,21 @@ var notes = pgTable(
 var people = pgTable("people", {
   id: uuid3("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
+  firstName: text("first_name").notNull().default(""),
+  lastName: text("last_name"),
+  area: text("area").references(() => areas.id, { onDelete: "set null" }),
   kind: text("kind").notNull().default("work"),
   body: text("body").notNull().default(""),
   /** YYYY-MM-DD, or --MM-DD when the year isn't known (the ISO 8601 form for a date without a year). */
   birthday: text("birthday"),
   title: text("title"),
+  /** Shown as "Organization". */
   company: text("company"),
+  fields: jsonb("fields").$type().notNull().default({}),
+  /** Keep in touch: a gentle nudge after this many weeks without catching up. Null is off. */
+  keepInTouchWeeks: integer2("keep_in_touch_weeks"),
+  /** YYYY-MM-DD of the last "We caught up" tap. */
+  lastCaughtUp: text("last_caught_up"),
   ...stamps
 });
 var meetingPeople = pgTable(
@@ -62128,6 +62137,9 @@ function todayIn(tz = APP_TZ) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(
     /* @__PURE__ */ new Date()
   );
+}
+function dayOf(at, tz = APP_TZ) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 }
 function clientDate(q) {
   return isDate(q) ? q : todayIn();
@@ -62743,6 +62755,40 @@ items.delete("/tasks/:id", async (c) => {
   return c.json({ ok: true });
 });
 
+// server/lib/people.ts
+var PERSON_FIELDS = [
+  "email",
+  "phone",
+  "title",
+  "organization",
+  "address",
+  "nickname",
+  "pronouns",
+  "howMet",
+  "website",
+  "partner",
+  "kids",
+  "dates"
+];
+var displayName = (first, last) => [first.trim(), (last ?? "").trim()].filter(Boolean).join(" ");
+function splitName(name2) {
+  const n = name2.trim().replace(/\s+/g, " ");
+  const at = n.lastIndexOf(" ");
+  return at < 0 ? { firstName: n, lastName: null } : { firstName: n.slice(0, at), lastName: n.slice(at + 1) };
+}
+var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+function dueToCatchUp(people2, today) {
+  const out = [];
+  for (const p of people2) {
+    if (!p.keepInTouchWeeks) continue;
+    const pastEvent = p.lastEvent && p.lastEvent <= today ? p.lastEvent : null;
+    const lastContact = [p.lastCaughtUp, pastEvent].filter((d) => !!d).sort().pop() ?? p.addedOn;
+    const daysSince = daysBetween(lastContact, today);
+    if (lastContact <= addDays(today, -p.keepInTouchWeeks * 7)) out.push({ ...p, lastContact, daysSince });
+  }
+  return out.sort((a, b) => b.daysSince - a.daysSince);
+}
+
 // server/lib/capture.ts
 function addDays3(d, n) {
   const [y, m, day3] = d.split("-").map(Number);
@@ -62997,8 +63043,30 @@ ${fixLinks(n.body)}
   }
   for (const p of allPeople) {
     const meetings = allNotes.filter((n) => n.kind === "meeting" && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
-    let md = `${frontmatter({ title: p.title, company: p.company, birthday: p.birthday })}
+    const f = p.fields ?? {};
+    const fm = frontmatter({
+      first_name: p.firstName,
+      last_name: p.lastName,
+      area: p.area,
+      title: p.title,
+      organization: p.company,
+      birthday: p.birthday,
+      email: f.email,
+      phone: f.phone,
+      address: f.address,
+      nickname: f.nickname,
+      pronouns: f.pronouns,
+      how_met: f.howMet,
+      website: f.website,
+      partner: f.partner,
+      kids: f.kids,
+      keep_in_touch_weeks: p.keepInTouchWeeks
+    });
+    let md = `${fm}
 # ${p.name}
+
+`;
+    if (f.dates?.length) md += `${f.dates.map((d) => `- ${d.label}: ${d.date}`).join("\n")}
 
 `;
     if (p.body.trim()) md += `${fixLinks(p.body.trim())}
@@ -63272,23 +63340,108 @@ var birthday = external_exports.string().regex(/^(\d{4}|-)-(\d{2})-(\d{2})$/).re
   return m >= 1 && m <= 12 && d >= 1 && d <= last;
 }, "Not a real date");
 var optionalText = external_exports.string().trim().max(200).nullable().transform((s) => s || null);
+var shortText = (max) => external_exports.string().trim().max(max);
+var FieldsInput = external_exports.object({
+  email: shortText(200),
+  phone: shortText(60),
+  address: shortText(400),
+  nickname: shortText(80),
+  pronouns: shortText(40),
+  howMet: shortText(400),
+  website: shortText(400),
+  partner: shortText(120),
+  kids: shortText(300),
+  dates: external_exports.array(external_exports.object({ label: external_exports.string().trim().min(1).max(60), date: birthday })).max(20)
+}).partial();
 var PersonInput = external_exports.object({
+  firstName: external_exports.string().trim().max(120),
+  lastName: external_exports.string().trim().max(120).nullable(),
+  /** From before first and last names: split on the last space. */
   name: external_exports.string().trim().min(1).max(200),
-  kind: external_exports.enum(["work", "personal"]).optional(),
-  body: external_exports.string().max(2e5).optional(),
-  birthday: birthday.nullable().optional(),
-  title: optionalText.optional(),
-  company: optionalText.optional()
+  area: external_exports.string().max(60),
+  body: external_exports.string().max(2e5),
+  birthday: birthday.nullable(),
+  title: optionalText,
+  /** "Organization" in the app. */
+  company: optionalText,
+  organization: optionalText,
+  fields: FieldsInput,
+  keepInTouchWeeks: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(4), external_exports.literal(8), external_exports.literal(12)]).nullable(),
+  lastCaughtUp: dateStr2.nullable()
 });
-notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.name))));
+function bad(message) {
+  throw new HTTPException(400, { message });
+}
+function parsePerson(raw2) {
+  const r = PersonInput.partial().safeParse(raw2);
+  if (r.success) return r.data;
+  const issue2 = r.error.issues[0];
+  const field = String(issue2?.path[0] ?? "");
+  const label = { email: "That email", phone: "That phone number", birthday: "That birthday", dates: "One of those dates" };
+  bad(`${label[String(issue2?.path.at(-1) ?? field)] ?? "Something there"} doesn\u2019t look right. Check it and try again.`);
+}
+function mergeFields(cur, patch) {
+  if (!patch) return cur;
+  const out = { ...cur };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === void 0) continue;
+    if (v === "" || Array.isArray(v) && !v.length) delete out[k];
+    else out[k] = v;
+  }
+  return out;
+}
+function columns(input2, cur) {
+  const out = {};
+  let first = input2.firstName;
+  let last = input2.lastName;
+  if (first === void 0 && input2.name !== void 0) ({ firstName: first, lastName: last } = splitName(input2.name));
+  if (first !== void 0) {
+    if (!first) bad("Add a first name.");
+    out.firstName = first;
+  }
+  if (last !== void 0) out.lastName = last || null;
+  if (first !== void 0 || last !== void 0) out.name = displayName(first ?? cur?.firstName ?? "", last !== void 0 ? last : cur?.lastName);
+  for (const k of ["body", "birthday", "title", "company", "keepInTouchWeeks", "lastCaughtUp"]) if (input2[k] !== void 0) out[k] = input2[k];
+  if (input2.organization !== void 0) out.company = input2.organization;
+  if (input2.fields) out.fields = mergeFields(cur?.fields ?? {}, input2.fields);
+  return out;
+}
+notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.firstName), asc(people.lastName))));
 notesApi.post("/people", async (c) => {
   const raw2 = await c.req.json();
   const id = clientId(raw2);
   const prev = await already(people, id);
   if (prev) return c.json(prev);
-  const input2 = PersonInput.parse(raw2);
-  const [row] = await db.insert(people).values({ ...input2, ...id ? { id } : {} }).returning();
+  const input2 = parsePerson(raw2);
+  if (!(input2.firstName ?? input2.name ?? "").trim()) bad("Add a first name.");
+  let area2 = input2.area;
+  if (!area2 && input2.name && input2.firstName === void 0) area2 = (await listAreas())[0]?.id;
+  if (!area2) bad("Pick an area for this person.");
+  await requireArea(area2);
+  const [row] = await db.insert(people).values({ name: "", ...columns(input2), area: area2, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
+});
+notesApi.get("/people/keep-in-touch", async (c) => {
+  const rows = await db.select({
+    id: people.id,
+    name: people.name,
+    firstName: people.firstName,
+    area: people.area,
+    keepInTouchWeeks: people.keepInTouchWeeks,
+    lastCaughtUp: people.lastCaughtUp,
+    createdAt: people.createdAt,
+    lastEvent: sql`(select max(e.date) from ${eventPeople} ep join ${events} e on e.id = ep.event_id where ep.person_id = ${people.id} and e.date <= ${todayIn()})`
+  }).from(people).where(isNotNull(people.keepInTouchWeeks));
+  const due = dueToCatchUp(
+    rows.map((r) => ({ ...r, addedOn: dayOf(r.createdAt) })),
+    todayIn()
+  );
+  return c.json(due.map(({ createdAt: _, ...p }) => p));
+});
+notesApi.post("/people/:id/caught-up", async (c) => {
+  const [row] = await db.update(people).set({ lastCaughtUp: todayIn(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  return c.json(row);
 });
 notesApi.get("/people/:id", async (c) => {
   const id = c.req.param("id");
@@ -63307,10 +63460,16 @@ notesApi.get("/people/:id", async (c) => {
   });
 });
 notesApi.patch("/people/:id", async (c) => {
-  const input2 = PersonInput.partial().parse(await c.req.json());
-  const [row] = await db.update(people).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
-  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  if (input2.name) await relabelMentions(db, "person", row.id, row.name);
+  const input2 = parsePerson(await c.req.json());
+  const [cur] = await db.select().from(people).where(eq(people.id, c.req.param("id")));
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  if (input2.area !== void 0) {
+    if (!input2.area) bad("Pick an area for this person.");
+    await requireArea(input2.area);
+  }
+  const set2 = { ...columns(input2, cur), ...input2.area ? { area: input2.area } : {} };
+  const [row] = await db.update(people).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, cur.id)).returning();
+  if (set2.name && set2.name !== cur.name) await relabelMentions(db, "person", row.id, row.name);
   return c.json(row);
 });
 notesApi.delete("/people/:id", async (c) => {
@@ -63425,7 +63584,7 @@ misc.get("/search", requireAuth, async (c) => {
   const [t, n, ppl, li] = await Promise.all([
     db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
     db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
-    db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2))).limit(6),
+    db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2), ilike(sql`${people.fields}->>'nickname'`, like2), ilike(sql`${people.fields}->>'email'`, like2))).limit(6),
     db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), eq(listItems.done, false), inArray(lists.section, ["hobbies", "home"]))).limit(6)
   ]);
   return c.json([
@@ -63590,14 +63749,14 @@ var PRESET_IDS = [
 ];
 var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
-var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming"];
+var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
 var DAY_START = "06:00";
 var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -63622,7 +63781,9 @@ misc.get("/settings", requireAuth, async (c) => {
     getSetting("themePreset", "paper"),
     getSetting("dotStyle", "classic"),
     getSetting("finishStyle", "pop"),
-    getSetting("recapLook", "classic")
+    getSetting("recapLook", "classic"),
+    // Which optional details show for people in each area; an area not listed uses the defaults.
+    getSetting("peopleFields", {})
   ]);
   return c.json({
     accent,
@@ -63646,7 +63807,8 @@ misc.get("/settings", requireAuth, async (c) => {
     themePreset,
     dotStyle,
     finishStyle,
-    recapLook
+    recapLook,
+    peopleFields
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -63674,7 +63836,8 @@ misc.patch("/settings", requireAuth, async (c) => {
     themePreset: external_exports.enum(PRESET_IDS).optional(),
     dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane"]).optional(),
     finishStyle: external_exports.enum(["pop", "confetti", "ripple", "bloom"]).optional(),
-    recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional()
+    recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
+    peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional()
   }).parse(await c.req.json());
   if (input2.dayStart || input2.dayEnd) {
     const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
@@ -65117,8 +65280,8 @@ var Time = class _Time {
         week1 = _Time.weekOneStarts(--isoyear, aWeekStart);
       }
     }
-    let daysBetween = dt.subtractDate(week1).toSeconds() / 86400;
-    let answer = trunc(daysBetween / 7) + 1;
+    let daysBetween2 = dt.subtractDate(week1).toSeconds() / 86400;
+    let answer = trunc(daysBetween2 / 7) + 1;
     _Time._wnCache[wnCacheKey] = answer;
     return answer;
   }
@@ -65548,12 +65711,12 @@ parse4._handleContentLine = function(line2, state) {
   let multiValue = false;
   let structuredValue = false;
   let propertyDetails;
-  let splitName;
+  let splitName2;
   let ungroupedName;
   if (state.designSet.propertyGroups && name2.indexOf(".") !== -1) {
-    splitName = name2.split(".");
-    params.group = splitName[0];
-    ungroupedName = splitName[1];
+    splitName2 = name2.split(".");
+    params.group = splitName2[0];
+    ungroupedName = splitName2[1];
   } else {
     ungroupedName = name2;
   }
@@ -71652,9 +71815,9 @@ async function recapFor(weekEnd, today = todayIn()) {
   const areaStats = areaRows.map((a) => ({ id: a.id, name: a.name, color: a.color, icon: a.icon, done: byArea.get(a.id) ?? 0 })).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
   const busiest = days2.reduce((best, d) => d.done && (!best || d.done > best.done) ? d : best, null);
   const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
-  const dayOf = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
   const occ = (await ownOccurrences(start, end)).filter((o) => {
-    const day3 = o.allDay ? o.start.slice(0, 10) : dayOf.format(new Date(o.start));
+    const day3 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
     return day3 >= start && day3 <= end;
   });
   const seen = /* @__PURE__ */ new Map();
@@ -72145,6 +72308,26 @@ async function seedAreas() {
   const [a] = await db.select({ n: sql`count(*)::int` }).from(areas);
   if (a.n === 0) await db.insert(areas).values(DEFAULT_AREAS);
 }
+async function backfillPeople() {
+  const rows = await db.select({ id: people.id, name: people.name, kind: people.kind, firstName: people.firstName, area: people.area }).from(people);
+  const todo = rows.filter((r) => !r.firstName || !r.area);
+  if (!todo.length) return;
+  const all = await db.select({ id: areas.id }).from(areas).orderBy(asc(areas.sort), asc(areas.name));
+  const ids = new Set(all.map((a) => a.id));
+  for (const r of todo) {
+    const set2 = {};
+    if (!r.firstName) {
+      const parts2 = splitName(r.name);
+      Object.assign(set2, parts2, { name: displayName(parts2.firstName, parts2.lastName) });
+    }
+    if (!r.area) {
+      const want = r.kind === "personal" ? "personal" : "work";
+      const area2 = ids.has(want) ? want : all[0]?.id;
+      if (area2) set2.area = area2;
+    }
+    if (Object.keys(set2).length) await db.update(people).set(set2).where(eq(people.id, r.id));
+  }
+}
 
 // server/api/data.ts
 var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError"];
@@ -72290,6 +72473,7 @@ server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await seed();
 await mergePlayLists();
+await backfillPeople();
 await adoptOldAreaIcons();
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
