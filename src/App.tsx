@@ -125,8 +125,10 @@ function Shell() {
 
   const openItem = useCallback((i: Item) => setItem(i), []);
   const openCapture = useCallback(
-    (k: CaptureKind = 'task') => {
-      setKind(k);
+    (k?: CaptureKind) => {
+      setKind(k ?? 'task');
+      // Opened for something specific (the + rings, the New menu, a page's + button): no Task, Note, Jot tabs.
+      setPreset((p) => ({ area: k ? (p?.area ?? null) : null, seed: Date.now(), locked: k !== undefined }));
       // On iPhone the keyboard only opens if focus happens during the tap itself.
       if (mobile) sheetInput.current?.focus();
       setCapture(true);
@@ -137,8 +139,8 @@ function Shell() {
   const choose = useChoose(
     useCallback(
       (area: string | null) => {
-        setPreset({ area, seed: Date.now() });
         openCapture('task');
+        setPreset({ area, seed: Date.now(), locked: true });
       },
       [openCapture],
     ),

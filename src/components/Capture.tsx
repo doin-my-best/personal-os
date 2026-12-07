@@ -27,7 +27,7 @@ function nextHour() {
  * In Task, the shorthand still works: "watch: …", "g: milk", "#home", "tomorrow", "!".
  */
 /** An area to start the form in, from the + rings or New menu; `seed` changes each time it's handed over. */
-export type CapturePreset = { area: string | null; seed: number };
+export type CapturePreset = { area: string | null; seed: number; /** What to make was already chosen, so the Task, Note, and Jot tabs stay hidden. */ locked?: boolean };
 
 export const CaptureForm = forwardRef<
   HTMLInputElement,
@@ -103,6 +103,9 @@ export const CaptureForm = forwardRef<
           void submit();
         }}
       >
+        {preset?.locked ? (
+          <p className="eyebrow capture-locked">New {meta.label.toLowerCase()}</p>
+        ) : (
         <div className="seg capture-kinds" role="tablist" aria-label="What to add">
           {KINDS.map((k) => (
             <button
@@ -118,6 +121,7 @@ export const CaptureForm = forwardRef<
             </button>
           ))}
         </div>
+        )}
         <input
           ref={ref}
           className="capture-input"

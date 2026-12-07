@@ -1835,6 +1835,9 @@ button.chip.num {
   flex-direction: column;
   gap: 12px;
 }
+.capture-locked {
+  margin: 2px 2px 0;
+}
 .capture-kinds {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
