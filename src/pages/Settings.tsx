@@ -145,7 +145,6 @@ function SettingsMenu({ current }: { current: string | null }) {
             <Icon name={x.icon} size={18} />
             <span className="person-main">
               <span className="row-title">{x.label}</span>
-              <span className="small faint">{x.hint}</span>
             </span>
             <Icon name="chevron" size={14} className="faint" />
           </Link>
