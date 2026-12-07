@@ -1,0 +1,20 @@
+/* Groceries: the add box sits up top, like a list on paper. */
+.grocery-add {
+  margin: 4px 0 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 14px;
+}
+.groceries .h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.groceries .h2 .grow {
+  flex: 1;
+}
+.groceries .is-done .row-title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}

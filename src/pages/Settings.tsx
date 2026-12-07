@@ -5,16 +5,15 @@ import { BASE, api, clearOutbox, useAct, useApi } from '../api';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
 import { DEFAULT_DAY, DaySpanSection } from '../features/dayspan/DaySpan';
-import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
+import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import '../features/weather/weather.css';
-import type { ListT } from './Hobbies';
 import { AreasSection, PeopleSettingsSection } from './SettingsAreas';
+import { HobbyListsSection } from './SettingsHobbies';
 import { HabitsSection } from '../features/habits/HabitSettings';
 import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
@@ -41,7 +40,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'habits', label: 'Habits', icon: 'flame', hint: 'What you track, which days, and your streaks' },
-  { id: 'lists', label: 'Lists', icon: 'list', hint: 'List icons' },
+  { id: 'lists', label: 'Hobbies', icon: 'hobbies', hint: 'Your hobby lists' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
@@ -157,8 +156,6 @@ function SettingsMenu({ current }: { current: string | null }) {
 function SettingsSection({ id, sub }: { id: string; sub?: string }) {
   const { data } = useApi<Settings>('/api/settings');
   useJumpToHash(!!data, `${id}/${sub ?? ''}`);
-  const { data: lists } = useApi<ListT[]>('/api/lists');
-  const icons = useIcons();
   const act = useAct();
   const ui = useUI();
   const [syncing, setSyncing] = useState(false);
@@ -324,23 +321,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('habits') && <HabitsSection />}
 
-      {show('lists') && (
-      <>
-      <section className="section">
-        <h2 className="h2">List icons</h2>
-        <ul className="rows">
-          {(lists ?? []).map((l) => (
-            <li key={l.id} className="row">
-              <IconPicker value={icons.list(l)} label={l.name} onPick={(n) => set({ listIcons: { ...data.listIcons, [l.id]: n } })} />
-              <span className="row-title">{l.name}</span>
-              <span className="small faint">{l.section === 'home' ? 'Home list' : 'Hobbies'}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      </>
-      )}
+      {show('lists') && <HobbyListsSection />}
 
       {show('backup') && (
       <section className="section" style={{ gap: 10 }}>

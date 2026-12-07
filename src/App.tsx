@@ -12,7 +12,9 @@ import { LoginPage } from './pages/Login';
 import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
-import { AreaTasksPage, ListPage, TaskPage, TasksPage } from './pages/Tasks';
+import { AreaTasksPage, TaskPage, TasksPage } from './pages/Tasks';
+import { GroceriesPage, ListRedirect, groceriesNote } from './pages/Groceries';
+import type { ListT } from './pages/Hobbies';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
@@ -229,7 +231,8 @@ function Shell() {
             <Route path="/review" element={<Navigate to="/catch-up" replace />} />
             <Route path="/numbers" element={<Navigate to="/tasks" replace />} />
             <Route path="/projects/:id" element={<OldProjectLink />} />
-            <Route path="/lists/:id" element={<ListPage />} />
+            <Route path="/lists/:id" element={<ListRedirect />} />
+            <Route path="/groceries" element={<GroceriesPage />} />
             <Route path="/notes" element={<NotesPage />} />
             <Route path="/notes/new" element={<NewNotePage />} />
             <Route path="/notes/:id" element={<NotePage />} />
@@ -259,14 +262,14 @@ function Shell() {
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/lists', '/catch-up'].some(isActive)} />
+          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
           <Tab
             to="/more"
             icon="moreCircle"
             label="More"
-            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings', '/weather', '/export', '/messages'].some(isActive)}
+            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/groceries', '/lists', '/settings', '/weather', '/export', '/messages'].some(isActive)}
             dot={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : undefined}
           />
         </nav>
@@ -315,6 +318,7 @@ function MorePage() {
   const { data: wx } = useForecast(settings);
   const { data: inbox } = useMessages();
   const { data: coll } = useCollection();
+  const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
   const dev = useDevMode();
   const place = settings?.weatherLocation;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -337,6 +341,12 @@ function MorePage() {
       label: 'Weather',
       icon: 'cloudSun',
       note: !place ? 'Set a location' : wx ? `${Math.round(wx.temp)}° · ${conditions(wx.code, wx.day).label}` : `Forecast for ${place.name}`,
+    },
+    {
+      to: '/groceries',
+      label: 'Groceries',
+      icon: 'cart',
+      note: groceriesNote(homeLists),
     },
     {
       to: '/hobbies',
