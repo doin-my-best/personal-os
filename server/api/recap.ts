@@ -7,6 +7,7 @@ import { db } from '../db/client.js';
 import { areas, habitLogs, habits, notes, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, isDate, todayIn, weekday } from '../lib/dates.js';
 import { ownOccurrences } from '../lib/events.js';
+import { markRecapRead } from '../lib/messages.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 
 export const recapApi = new Hono();
@@ -26,7 +27,7 @@ export function weekEndFor(d: string, day: number) {
 }
 
 /** The hour now in the app's time zone. */
-function hourIn(tz = APP_TZ) {
+export function hourIn(tz = APP_TZ) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 }
 
@@ -166,6 +167,7 @@ recapApi.patch('/recap/settings', async (c) => {
     })
     .parse(await c.req.json());
   for (const [k, v] of Object.entries(body)) await setSetting(k, v);
+  if (body.recapSeen) await markRecapRead(db, body.recapSeen);
   return c.json({ ok: true });
 });
 

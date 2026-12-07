@@ -19,6 +19,7 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile, useUI } from './ui';
+import { MessagesPage, useMessages, useUnread } from './features/messages';
 import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast } from './features/weather/Weather';
@@ -150,6 +151,7 @@ function Shell() {
   }, []);
 
   const isActive = (to: string) => (to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(to));
+  const unread = useUnread();
 
   return (
     <UIProvider onOpenItem={openItem} onOpenCapture={openCapture} onOpenPalette={() => setPalette(true)}>
@@ -179,6 +181,15 @@ function Shell() {
             <span style={{ flex: 1 }}>Search</span>
             <kbd>⌘K</kbd>
           </button>
+          <NavLink to="/messages" className={`nav-link${isActive('/messages') ? ' active' : ''}`}>
+            <Icon name="inbox" />
+            <span className="label">Messages</span>
+            {unread > 0 && (
+              <span className="nav-count" aria-label={`${unread} new`}>
+                {unread}
+              </span>
+            )}
+          </NavLink>
           <NavLink to="/settings" className={`nav-link${isActive('/settings') ? ' active' : ''}`}>
             <Icon name="settings" />
             <span className="label">Settings</span>
@@ -217,6 +228,7 @@ function Shell() {
             <Route path="/weather" element={<WeatherPage />} />
             <Route path="/export" element={<ExportPage />} />
             <Route path="/habits" element={<HabitsPage />} />
+            <Route path="/messages" element={<MessagesPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
@@ -227,7 +239,13 @@ function Shell() {
           <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/lists', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
-          <Tab to="/more" icon="moreCircle" label="More" active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings', '/weather', '/export'].some(isActive)} />
+          <Tab
+            to="/more"
+            icon="moreCircle"
+            label="More"
+            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/settings', '/weather', '/export', '/messages'].some(isActive)}
+            dot={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : undefined}
+          />
         </nav>
       </div>
 
@@ -256,10 +274,11 @@ function OldProjectLink() {
   return <Navigate to={`/t/${id}`} replace />;
 }
 
-function Tab({ to, icon, label, active }: { to: string; icon: IconName; label: string; active: boolean }) {
+function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; label: string; active: boolean; dot?: string }) {
   return (
-    <Link to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined}>
+    <Link to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={dot ? `${label}, ${dot}` : undefined}>
       <Icon name={icon} size={24} />
+      {dot && <span className="dot" aria-hidden="true" />}
       {label}
     </Link>
   );
@@ -271,6 +290,7 @@ function MorePage() {
   const { data: recap } = useRecapSettings();
   const { data: settings } = useSettings();
   const { data: wx } = useForecast(settings);
+  const { data: inbox } = useMessages();
   const place = settings?.weatherLocation;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const hour = (h: number) => (h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? 'noon' : `${h - 12} PM`);
@@ -296,6 +316,12 @@ function MorePage() {
       note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
     },
     { to: '/breather', label: 'Breather', icon: 'leaf', note: 'Fidgets and tiny puzzles' },
+    {
+      to: '/messages',
+      label: 'Messages',
+      icon: 'inbox',
+      note: !inbox ? 'Notes from the app' : inbox.unread ? `${inbox.unread} new` : 'All caught up',
+    },
   ];
   // Small icon-only tiles, a few to one card's space.
   const minis: { to: string; label: string; icon: IconName }[] = [

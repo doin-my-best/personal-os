@@ -254,3 +254,20 @@ export const days = pgTable('days', {
   wentWell: text('went_well').notNull().default(''),
   doneCount: integer('done_count').notNull().default(0),
 });
+
+/**
+ * The message center: notes from the app to you, like "Your week is ready". A `key` keeps one-time
+ * messages one-time (welcome, one recap per week, one per unlock), even after they're deleted.
+ */
+export const messages = pgTable('messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind').notNull(),
+  title: text('title').notNull(),
+  body: text('body'),
+  link: text('link'),
+  key: text('key').unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp('read_at', { withTimezone: true }),
+  /** Deleted, but kept so a one-time message (by key) can't come back. */
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+});

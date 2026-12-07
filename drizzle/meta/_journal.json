@@ -50,6 +50,13 @@
       "when": 1796564149446,
       "tag": "0006_habits_more",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796602934323,
+      "tag": "0007_messages",
+      "breakpoints": true
     }
   ]
 }
