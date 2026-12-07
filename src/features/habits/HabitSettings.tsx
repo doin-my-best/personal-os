@@ -1,10 +1,10 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { type Habit, today, useAct, useApi, useRemove, newId } from '../../api';
 import { useAreas } from '../../areas';
 import { Icon } from '../../components/Icon';
+import { SortableList } from '../../components/SortableList';
 import { useUI } from '../../ui';
-import { Link } from 'react-router-dom';
-import { HistoryGrid, monthRate } from './HistoryGrid';
 import './habits.css';
 
 const EVERY_DAY = 127;
@@ -24,31 +24,32 @@ export function daysLabel(days: number) {
     .join(', ');
 }
 
-/** Days of history the Habits page shows: 16 weeks. */
-export const HISTORY = 112;
-
-/** Settings → Habits: everything lives on the Habits page now, so this points there. */
+/**
+ * Settings → Habits: where habits are managed. Drag to reorder, add a new one, and tap a habit to edit its name,
+ * how it's tracked, its days, area, and note, or to archive or delete it. Doing them lives on the Habits page.
+ */
 export function HabitsSection() {
-  return (
-    <section className="section">
-      <p className="small muted">Your habits, their history, and their settings all live on the Habits page.</p>
-      <Link className="btn" to="/habits">
-        <Icon name="flame" size={16} /> Open Habits
-      </Link>
-    </section>
-  );
-}
-
-/** The Habits page's list of habits: each with its history and streaks, editable in place. Plus add and archived. */
-export function HabitManager() {
-  const { data } = useApi<Habit[]>(`/api/habits?date=${today()}&history=${HISTORY}`, ['habits-settings']);
+  const { data } = useApi<Habit[]>(`/api/habits?date=${today()}`, ['habits-settings']);
   const act = useAct();
   const ui = useUI();
+  const [params, setParams] = useSearchParams();
   const [name, setName] = useState('');
+  const [adding, setAdding] = useState(params.get('new') === '1');
   const [open, setOpen] = useState<string | null>(null);
   const [showHidden, setShowHidden] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const active = (data ?? []).filter((h) => !h.archived);
   const hidden = (data ?? []).filter((h) => h.archived);
+
+  useEffect(() => {
+    if (params.get('new') !== '1') return;
+    setAdding(true);
+    params.delete('new');
+    setParams(params, { replace: true });
+  }, [params, setParams]);
+  useEffect(() => {
+    if (adding) input.current?.focus();
+  }, [adding]);
 
   const run = async (v: Parameters<typeof act>[0]) => {
     try {
@@ -57,56 +58,79 @@ export function HabitManager() {
       ui.toast((e as Error).message);
     }
   };
-  const move = (i: number, by: number) => {
-    const ids = active.map((h) => h.id);
-    const [m] = ids.splice(i, 1);
-    ids.splice(i + by, 0, m);
-    void run({ path: '/api/habits/reorder', body: { ids: [...ids, ...hidden.map((h) => h.id)] } });
-  };
-  const add = async () => {
+  const reorder = (next: Habit[]) => void run({ path: '/api/habits/reorder', body: { ids: [...next, ...hidden].map((h) => h.id) } });
+  const add = () => {
     const n = name.trim();
     if (!n) return;
     const id = newId();
     setName('');
+    setAdding(false);
     setOpen(id);
     void run({ path: '/api/habits', body: { id, name: n, sort: active.length } });
+  };
+  const archive = (h: Habit) => {
+    void run({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { archived: true } });
+    ui.toast(`Archived ${h.name}`, { label: 'Undo', run: () => void run({ path: `/api/habits/${h.id}`, method: 'PATCH', body: { archived: false } }) });
   };
 
   return (
     <>
       <section className="section">
-        <h2 className="h2">Your habits</h2>
-        {data && !active.length && <p className="muted">No habits yet. Add one below, like drinking water or a walk.</p>}
-        <ul className="hs-list">
-          {active.map((h, i) => (
-            <HabitItem
-              key={h.id}
-              h={h}
-              open={open === h.id}
-              onToggle={() => setOpen((o) => (o === h.id ? null : h.id))}
-              first={i === 0}
-              last={i === active.length - 1}
-              onMove={(by) => move(i, by)}
-              onPatch={(body) => run({ path: `/api/habits/${h.id}`, method: 'PATCH', body })}
+        <p className="small muted">
+          Add, edit, and order your habits here. Checking them off and seeing how they've gone lives on the <Link to="/habits">Habits page</Link>.
+        </p>
+        {data && !active.length && !adding && <p className="muted">No habits yet. Start with one, like a walk or a glass of water.</p>}
+        {active.length > 0 && (
+          <SortableList
+            items={active}
+            keyOf={(h) => h.id}
+            labelOf={(h) => h.name}
+            onReorder={reorder}
+            className="rows hs-list"
+            itemClassName={(h) => `row hs-item${open === h.id ? ' open' : ''}`}
+            render={(h, grip) => (
+              <HabitItem
+                h={h}
+                grip={grip}
+                open={open === h.id}
+                onToggle={() => setOpen((o) => (o === h.id ? null : h.id))}
+                onPatch={(body) => run({ path: `/api/habits/${h.id}`, method: 'PATCH', body })}
+                onArchive={() => archive(h)}
+              />
+            )}
+          />
+        )}
+        {adding ? (
+          <form
+            className="field-row hs-new"
+            onSubmit={(e) => {
+              e.preventDefault();
+              add();
+            }}
+          >
+            <input
+              ref={input}
+              className="input"
+              style={{ flex: '1 1 200px' }}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && (setAdding(false), setName(''))}
+              placeholder="Name, like Stretch"
+              aria-label="New habit name"
+              maxLength={60}
             />
-          ))}
-        </ul>
-      </section>
-
-      <section className="section">
-        <h2 className="h2">Add a habit</h2>
-        <form
-          className="field-row"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void add();
-          }}
-        >
-          <input className="input" style={{ flex: '1 1 200px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, like Stretch" aria-label="New habit name" maxLength={60} />
-          <button className="btn primary" disabled={!name.trim()}>
-            <Icon name="plus" size={16} /> Add
+            <button className="btn primary" disabled={!name.trim()}>
+              Add
+            </button>
+            <button type="button" className="btn ghost" onClick={() => (setAdding(false), setName(''))}>
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <button type="button" className="btn hs-add" onClick={() => setAdding(true)}>
+            <Icon name="plus" size={16} /> New habit
           </button>
-        </form>
+        )}
       </section>
 
       {hidden.length > 0 && (
@@ -149,27 +173,24 @@ function HiddenList({ habits, onRestore }: { habits: Habit[]; onRestore: (h: Hab
 
 function HabitItem({
   h,
+  grip,
   open,
   onToggle,
-  first,
-  last,
-  onMove,
   onPatch,
+  onArchive,
 }: {
   h: Habit;
+  grip: ReactNode;
   open: boolean;
   onToggle: () => void;
-  first: boolean;
-  last: boolean;
-  onMove: (by: number) => void;
   onPatch: (body: Partial<Habit>) => unknown;
+  onArchive: () => void;
 }) {
   const areas = useAreas();
   const remove = useRemove();
   const ui = useUI();
   const color = h.area ? areas.color(h.area) : undefined;
   const days = h.days || EVERY_DAY;
-  const { current, best } = h.streak;
   const kindLabel = h.kind === 'check' ? 'Once a day' : `${h.target}${h.unit ? ` ${h.unit}` : ''} a day`;
 
   const text = (field: 'name' | 'unit' | 'note', v: string, max: number) => {
@@ -183,67 +204,39 @@ function HabitItem({
   };
 
   return (
-    <li className="hs-item" style={color ? ({ '--hb': color } as CSSProperties) : undefined}>
+    <div className="hs-wrap" style={color ? ({ '--hb': color } as CSSProperties) : undefined}>
       <div className="hs-top">
+        {grip}
         <span className="hs-dot" aria-hidden="true" />
-        <input
-          key={h.name}
-          className="input bare hs-name"
-          defaultValue={h.name}
-          aria-label={`Name of ${h.name}`}
-          maxLength={60}
-          onBlur={(e) => text('name', e.target.value, 60)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-            if (e.key === 'Escape') {
-              e.currentTarget.value = h.name;
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        <button type="button" className="icon-btn" aria-label={`Move ${h.name} up`} style={{ visibility: first ? 'hidden' : undefined }} onClick={() => onMove(-1)}>
-          <Icon name="chevron" size={16} className="up" />
+        <button type="button" className="hs-open" onClick={onToggle} aria-expanded={open} aria-label={open ? `Close ${h.name}` : `Edit ${h.name}`}>
+          <span className="hs-title">{h.name}</span>
+          <span className="hs-summary">
+            {daysLabel(days)} · {kindLabel}
+          </span>
         </button>
-        <button type="button" className="icon-btn" aria-label={`Move ${h.name} down`} style={{ visibility: last ? 'hidden' : undefined }} onClick={() => onMove(1)}>
-          <Icon name="chevron" size={16} className="rot" />
-        </button>
-        <button type="button" className="icon-btn" aria-label={open ? `Close ${h.name} settings` : `Edit ${h.name}`} aria-expanded={open} onClick={onToggle}>
-          <Icon name={open ? 'x' : 'edit'} size={16} />
-        </button>
+        <Icon name="chevron" size={14} className={`faint hs-chev${open ? ' rot' : ''}`} />
       </div>
-      <p className="hs-summary">
-        {kindLabel} · {daysLabel(days)}
-        {!h.history && current >= 2 && (
-          <>
-            {' · '}
-            <span className="hot">{current}-day streak</span>
-          </>
-        )}
-        {!h.history && best >= 2 && ` · Best ${best}`}
-        {h.note && ` · ${h.note}`}
-      </p>
-      {h.history && (
-        <div className="hs-history">
-          <HistoryGrid h={h} />
-          <dl className="hs-stats">
-            <div>
-              <dt>Streak</dt>
-              <dd>{current === 1 ? '1 day' : `${current} days`}</dd>
-            </div>
-            <div>
-              <dt>Best</dt>
-              <dd>{best === 1 ? '1 day' : `${best} days`}</dd>
-            </div>
-            <div>
-              <dt>This month</dt>
-              <dd>{monthRate(h)}</dd>
-            </div>
-          </dl>
-        </div>
-      )}
 
       {open && (
         <div className="hs-body">
+          <div className="hs-field">
+            <span className="label">Name</span>
+            <input
+              key={h.name}
+              className="input"
+              defaultValue={h.name}
+              aria-label="Name"
+              maxLength={60}
+              onBlur={(e) => text('name', e.target.value, 60)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.currentTarget.blur();
+                if (e.key === 'Escape') {
+                  e.currentTarget.value = h.name;
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+          </div>
           <div className="hs-field">
             <span className="label">How it's tracked</span>
             <div className="seg" role="radiogroup" aria-label="How it's tracked">
@@ -310,7 +303,7 @@ function HabitItem({
           </div>
 
           <div className="hs-actions">
-            <button type="button" className="btn ghost sm" onClick={() => onPatch({ archived: true })}>
+            <button type="button" className="btn ghost sm" onClick={onArchive}>
               Archive
             </button>
             <button
@@ -323,6 +316,6 @@ function HabitItem({
           </div>
         </div>
       )}
-    </li>
+    </div>
   );
 }

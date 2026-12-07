@@ -57,7 +57,12 @@ export type Habit = {
   streak: { current: number; best: number; atRisk: boolean };
   /** Only from /api/habits?history=N: the last N days, oldest first. */
   history?: { date: string; value: number; scheduled: boolean }[];
+  /** How it's gone: this month, the last six months (oldest first), and every day ever met. */
+  summary?: { month: HabitMonth; months: HabitMonth[]; allTime: number };
 };
+
+/** Of the days a habit was scheduled in a month (since it began), how many met the goal. */
+export type HabitMonth = { month: string; done: number; scheduled: number };
 
 export type Meeting = {
   id: string;

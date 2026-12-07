@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { habitLogs, habits } from '../db/schema.js';
 
@@ -54,6 +54,50 @@ export function streakOf(met: Set<string>, days: number, today: string, from: st
   return { current, best: Math.max(best, current), atRisk };
 }
 
+/* ---------- A simple summary: this month, the last six months, and all time ---------- */
+
+export type MonthShare = { month: string; done: number; scheduled: number };
+
+export type Summary = {
+  /** Scheduled days met so far this month, out of scheduled days so far (from when the habit began). */
+  month: MonthShare;
+  /** The last six months, oldest first, ending with this one. */
+  months: MonthShare[];
+  /** Every day the goal was met, ever. */
+  allTime: number;
+};
+
+const monthOf = (date: string) => date.slice(0, 7);
+const addMonths = (month: string, n: number) => {
+  const d = new Date(`${month}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+const lastDayOf = (month: string) => shift(`${addMonths(month, 1)}-01`, -1);
+
+/**
+ * How a habit has gone month by month: of the days it was scheduled (counting from `since`, the first day it was
+ * ever logged, so a habit started mid-month isn't held to the whole month), how many met the goal. Days after
+ * today don't count yet.
+ */
+export function summaryOf(met: Set<string>, days: number, today: string, since: string, allTime: number): Summary {
+  const share = (month: string): MonthShare => {
+    let done = 0;
+    let scheduled = 0;
+    const start = `${month}-01` > since ? `${month}-01` : since;
+    const end = lastDayOf(month) < today ? lastDayOf(month) : today;
+    for (let d = start; d <= end; d = shift(d, 1)) {
+      if (!scheduledOn(days, d)) continue;
+      scheduled++;
+      if (met.has(d)) done++;
+    }
+    return { month, done, scheduled };
+  };
+  const now = monthOf(today);
+  const months = Array.from({ length: 6 }, (_, i) => share(addMonths(now, i - 5)));
+  return { month: months[5], months, allTime };
+}
+
 /* ---------- Loading habits with today's value, the last 7 days, and streaks ---------- */
 
 
@@ -67,6 +111,7 @@ export type HabitView = typeof habits.$inferSelect & {
   scheduledToday: boolean;
   week: HabitDay[];
   streak: Streak;
+  summary: Summary;
   /** Only when asked for: the last `history` days, oldest first, ending on the date asked about. */
   history?: HabitDay[];
 };
@@ -90,6 +135,13 @@ export async function habitViews(d: string, { includeArchived = false, history =
     .select()
     .from(habitLogs)
     .where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
+  // All time: how many days met, and the first day ever logged (where a habit's months start counting).
+  const totals = await db
+    .select({ habitId: habitLogs.habitId, first: sql<string>`min(${habitLogs.date})`, met: sql<number>`count(*) filter (where ${habitLogs.value} >= ${habits.target})` })
+    .from(habitLogs)
+    .innerJoin(habits, eq(habits.id, habitLogs.habitId))
+    .groupBy(habitLogs.habitId);
+  const total = new Map(totals.map((t) => [t.habitId, { first: t.first, met: Number(t.met) }]));
   const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
   const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
   const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
@@ -109,6 +161,7 @@ export async function habitViews(d: string, { includeArchived = false, history =
       scheduledToday: scheduledOn(h.days, d),
       week: week.map((date) => ({ date, value: value(date), scheduled: scheduledOn(h.days, date) })),
       streak: streakOf(met, h.days, d, from),
+      summary: summaryOf(met, h.days, d, total.get(h.id)?.first ?? d, total.get(h.id)?.met ?? 0),
       ...(span ? { history: back.map((date) => ({ date, value: value(date), scheduled: scheduledOn(h.days, date) })) } : {}),
     };
   });
