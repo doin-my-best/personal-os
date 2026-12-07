@@ -18,6 +18,7 @@ import { markDirty, startVaultSchedule } from './export/vault.js';
 import { adoptOldAreaIcons } from './lib/areas.js';
 import { areasApi } from './api/areas.js';
 import { daysApi } from './api/days.js';
+import { messagesApi } from './api/messages.js';
 import { recapApi } from './api/recap.js';
 import { getSetting, setSetting } from './lib/settings.js';
 
@@ -74,6 +75,7 @@ app.route('/api', eventsApi);
 app.route('/api', areasApi);
 app.route('/api', daysApi);
 app.route('/api', recapApi);
+app.route('/api', messagesApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
