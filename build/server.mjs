@@ -48,3849 +48,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// node_modules/drizzle-orm/entity.js
-function is(value, type) {
-  if (!value || typeof value !== "object") {
-    return false;
-  }
-  if (value instanceof type) {
-    return true;
-  }
-  if (!Object.prototype.hasOwnProperty.call(type, entityKind)) {
-    throw new Error(
-      `Class "${type.name ?? "<unknown>"}" doesn't look like a Drizzle entity. If this is incorrect and the class is provided by Drizzle, please report this as a bug.`
-    );
-  }
-  let cls = Object.getPrototypeOf(value).constructor;
-  if (cls) {
-    while (cls) {
-      if (entityKind in cls && cls[entityKind] === type[entityKind]) {
-        return true;
-      }
-      cls = Object.getPrototypeOf(cls);
-    }
-  }
-  return false;
-}
-var entityKind;
-var init_entity = __esm({
-  "node_modules/drizzle-orm/entity.js"() {
-    entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
-  }
-});
-
-// node_modules/drizzle-orm/column.js
-var Column;
-var init_column = __esm({
-  "node_modules/drizzle-orm/column.js"() {
-    init_entity();
-    Column = class {
-      constructor(table, config3) {
-        this.table = table;
-        this.config = config3;
-        this.name = config3.name;
-        this.keyAsName = config3.keyAsName;
-        this.notNull = config3.notNull;
-        this.default = config3.default;
-        this.defaultFn = config3.defaultFn;
-        this.onUpdateFn = config3.onUpdateFn;
-        this.hasDefault = config3.hasDefault;
-        this.primary = config3.primaryKey;
-        this.isUnique = config3.isUnique;
-        this.uniqueName = config3.uniqueName;
-        this.uniqueType = config3.uniqueType;
-        this.dataType = config3.dataType;
-        this.columnType = config3.columnType;
-        this.generated = config3.generated;
-        this.generatedIdentity = config3.generatedIdentity;
-      }
-      static [entityKind] = "Column";
-      name;
-      keyAsName;
-      primary;
-      notNull;
-      default;
-      defaultFn;
-      onUpdateFn;
-      hasDefault;
-      isUnique;
-      uniqueName;
-      uniqueType;
-      dataType;
-      columnType;
-      enumValues = void 0;
-      generated = void 0;
-      generatedIdentity = void 0;
-      config;
-      mapFromDriverValue(value) {
-        return value;
-      }
-      mapToDriverValue(value) {
-        return value;
-      }
-      // ** @internal */
-      shouldDisableInsert() {
-        return this.config.generated !== void 0 && this.config.generated.type !== "byDefault";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/column-builder.js
-var ColumnBuilder;
-var init_column_builder = __esm({
-  "node_modules/drizzle-orm/column-builder.js"() {
-    init_entity();
-    ColumnBuilder = class {
-      static [entityKind] = "ColumnBuilder";
-      config;
-      constructor(name2, dataType, columnType) {
-        this.config = {
-          name: name2,
-          keyAsName: name2 === "",
-          notNull: false,
-          default: void 0,
-          hasDefault: false,
-          primaryKey: false,
-          isUnique: false,
-          uniqueName: void 0,
-          uniqueType: void 0,
-          dataType,
-          columnType,
-          generated: void 0
-        };
-      }
-      /**
-       * Changes the data type of the column. Commonly used with `json` columns. Also, useful for branded types.
-       *
-       * @example
-       * ```ts
-       * const users = pgTable('users', {
-       * 	id: integer('id').$type<UserId>().primaryKey(),
-       * 	details: json('details').$type<UserDetails>().notNull(),
-       * });
-       * ```
-       */
-      $type() {
-        return this;
-      }
-      /**
-       * Adds a `not null` clause to the column definition.
-       *
-       * Affects the `select` model of the table - columns *without* `not null` will be nullable on select.
-       */
-      notNull() {
-        this.config.notNull = true;
-        return this;
-      }
-      /**
-       * Adds a `default <value>` clause to the column definition.
-       *
-       * Affects the `insert` model of the table - columns *with* `default` are optional on insert.
-       *
-       * If you need to set a dynamic default value, use {@link $defaultFn} instead.
-       */
-      default(value) {
-        this.config.default = value;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Adds a dynamic default value to the column.
-       * The function will be called when the row is inserted, and the returned value will be used as the column value.
-       *
-       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
-       */
-      $defaultFn(fn) {
-        this.config.defaultFn = fn;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Alias for {@link $defaultFn}.
-       */
-      $default = this.$defaultFn;
-      /**
-       * Adds a dynamic update value to the column.
-       * The function will be called when the row is updated, and the returned value will be used as the column value if none is provided.
-       * If no `default` (or `$defaultFn`) value is provided, the function will be called when the row is inserted as well, and the returned value will be used as the column value.
-       *
-       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
-       */
-      $onUpdateFn(fn) {
-        this.config.onUpdateFn = fn;
-        this.config.hasDefault = true;
-        return this;
-      }
-      /**
-       * Alias for {@link $onUpdateFn}.
-       */
-      $onUpdate = this.$onUpdateFn;
-      /**
-       * Adds a `primary key` clause to the column definition. This implicitly makes the column `not null`.
-       *
-       * In SQLite, `integer primary key` implicitly makes the column auto-incrementing.
-       */
-      primaryKey() {
-        this.config.primaryKey = true;
-        this.config.notNull = true;
-        return this;
-      }
-      /** @internal Sets the name of the column to the key within the table definition if a name was not given. */
-      setName(name2) {
-        if (this.config.name !== "") return;
-        this.config.name = name2;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/table.utils.js
-var TableName;
-var init_table_utils = __esm({
-  "node_modules/drizzle-orm/table.utils.js"() {
-    TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/foreign-keys.js
-var ForeignKeyBuilder, ForeignKey;
-var init_foreign_keys = __esm({
-  "node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
-    init_entity();
-    init_table_utils();
-    ForeignKeyBuilder = class {
-      static [entityKind] = "PgForeignKeyBuilder";
-      /** @internal */
-      reference;
-      /** @internal */
-      _onUpdate = "no action";
-      /** @internal */
-      _onDelete = "no action";
-      constructor(config3, actions) {
-        this.reference = () => {
-          const { name: name2, columns, foreignColumns } = config3();
-          return { name: name2, columns, foreignTable: foreignColumns[0].table, foreignColumns };
-        };
-        if (actions) {
-          this._onUpdate = actions.onUpdate;
-          this._onDelete = actions.onDelete;
-        }
-      }
-      onUpdate(action) {
-        this._onUpdate = action === void 0 ? "no action" : action;
-        return this;
-      }
-      onDelete(action) {
-        this._onDelete = action === void 0 ? "no action" : action;
-        return this;
-      }
-      /** @internal */
-      build(table) {
-        return new ForeignKey(table, this);
-      }
-    };
-    ForeignKey = class {
-      constructor(table, builder) {
-        this.table = table;
-        this.reference = builder.reference;
-        this.onUpdate = builder._onUpdate;
-        this.onDelete = builder._onDelete;
-      }
-      static [entityKind] = "PgForeignKey";
-      reference;
-      onUpdate;
-      onDelete;
-      getName() {
-        const { name: name2, columns, foreignColumns } = this.reference();
-        const columnNames = columns.map((column) => column.name);
-        const foreignColumnNames = foreignColumns.map((column) => column.name);
-        const chunks = [
-          this.table[TableName],
-          ...columnNames,
-          foreignColumns[0].table[TableName],
-          ...foreignColumnNames
-        ];
-        return name2 ?? `${chunks.join("_")}_fk`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/tracing-utils.js
-function iife(fn, ...args) {
-  return fn(...args);
-}
-var init_tracing_utils = __esm({
-  "node_modules/drizzle-orm/tracing-utils.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/unique-constraint.js
-function uniqueKeyName(table, columns) {
-  return `${table[TableName]}_${columns.join("_")}_unique`;
-}
-var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
-var init_unique_constraint = __esm({
-  "node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
-    init_entity();
-    init_table_utils();
-    UniqueConstraintBuilder = class {
-      constructor(columns, name2) {
-        this.name = name2;
-        this.columns = columns;
-      }
-      static [entityKind] = "PgUniqueConstraintBuilder";
-      /** @internal */
-      columns;
-      /** @internal */
-      nullsNotDistinctConfig = false;
-      nullsNotDistinct() {
-        this.nullsNotDistinctConfig = true;
-        return this;
-      }
-      /** @internal */
-      build(table) {
-        return new UniqueConstraint(table, this.columns, this.nullsNotDistinctConfig, this.name);
-      }
-    };
-    UniqueOnConstraintBuilder = class {
-      static [entityKind] = "PgUniqueOnConstraintBuilder";
-      /** @internal */
-      name;
-      constructor(name2) {
-        this.name = name2;
-      }
-      on(...columns) {
-        return new UniqueConstraintBuilder(columns, this.name);
-      }
-    };
-    UniqueConstraint = class {
-      constructor(table, columns, nullsNotDistinct, name2) {
-        this.table = table;
-        this.columns = columns;
-        this.name = name2 ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
-        this.nullsNotDistinct = nullsNotDistinct;
-      }
-      static [entityKind] = "PgUniqueConstraint";
-      columns;
-      name;
-      nullsNotDistinct = false;
-      getName() {
-        return this.name;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/utils/array.js
-function parsePgArrayValue(arrayString, startFrom, inQuotes) {
-  for (let i = startFrom; i < arrayString.length; i++) {
-    const char2 = arrayString[i];
-    if (char2 === "\\") {
-      i++;
-      continue;
-    }
-    if (char2 === '"') {
-      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i + 1];
-    }
-    if (inQuotes) {
-      continue;
-    }
-    if (char2 === "," || char2 === "}") {
-      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i];
-    }
-  }
-  return [arrayString.slice(startFrom).replace(/\\/g, ""), arrayString.length];
-}
-function parsePgNestedArray(arrayString, startFrom = 0) {
-  const result = [];
-  let i = startFrom;
-  let lastCharIsComma = false;
-  while (i < arrayString.length) {
-    const char2 = arrayString[i];
-    if (char2 === ",") {
-      if (lastCharIsComma || i === startFrom) {
-        result.push("");
-      }
-      lastCharIsComma = true;
-      i++;
-      continue;
-    }
-    lastCharIsComma = false;
-    if (char2 === "\\") {
-      i += 2;
-      continue;
-    }
-    if (char2 === '"') {
-      const [value2, startFrom2] = parsePgArrayValue(arrayString, i + 1, true);
-      result.push(value2);
-      i = startFrom2;
-      continue;
-    }
-    if (char2 === "}") {
-      return [result, i + 1];
-    }
-    if (char2 === "{") {
-      const [value2, startFrom2] = parsePgNestedArray(arrayString, i + 1);
-      result.push(value2);
-      i = startFrom2;
-      continue;
-    }
-    const [value, newStartFrom] = parsePgArrayValue(arrayString, i, false);
-    result.push(value);
-    i = newStartFrom;
-  }
-  return [result, i];
-}
-function parsePgArray(arrayString) {
-  const [result] = parsePgNestedArray(arrayString, 1);
-  return result;
-}
-function makePgArray(array2) {
-  return `{${array2.map((item) => {
-    if (Array.isArray(item)) {
-      return makePgArray(item);
-    }
-    if (typeof item === "string") {
-      return `"${item.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
-    }
-    return `${item}`;
-  }).join(",")}}`;
-}
-var init_array = __esm({
-  "node_modules/drizzle-orm/pg-core/utils/array.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/common.js
-var PgColumnBuilder, PgColumn, ExtraConfigColumn, IndexedColumn, PgArrayBuilder, PgArray;
-var init_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/common.js"() {
-    init_column_builder();
-    init_column();
-    init_entity();
-    init_foreign_keys();
-    init_tracing_utils();
-    init_unique_constraint();
-    init_array();
-    PgColumnBuilder = class extends ColumnBuilder {
-      foreignKeyConfigs = [];
-      static [entityKind] = "PgColumnBuilder";
-      array(size) {
-        return new PgArrayBuilder(this.config.name, this, size);
-      }
-      references(ref, actions = {}) {
-        this.foreignKeyConfigs.push({ ref, actions });
-        return this;
-      }
-      unique(name2, config3) {
-        this.config.isUnique = true;
-        this.config.uniqueName = name2;
-        this.config.uniqueType = config3?.nulls;
-        return this;
-      }
-      generatedAlwaysAs(as) {
-        this.config.generated = {
-          as,
-          type: "always",
-          mode: "stored"
-        };
-        return this;
-      }
-      /** @internal */
-      buildForeignKeys(column, table) {
-        return this.foreignKeyConfigs.map(({ ref, actions }) => {
-          return iife(
-            (ref2, actions2) => {
-              const builder = new ForeignKeyBuilder(() => {
-                const foreignColumn = ref2();
-                return { columns: [column], foreignColumns: [foreignColumn] };
-              });
-              if (actions2.onUpdate) {
-                builder.onUpdate(actions2.onUpdate);
-              }
-              if (actions2.onDelete) {
-                builder.onDelete(actions2.onDelete);
-              }
-              return builder.build(table);
-            },
-            ref,
-            actions
-          );
-        });
-      }
-      /** @internal */
-      buildExtraConfigColumn(table) {
-        return new ExtraConfigColumn(table, this.config);
-      }
-    };
-    PgColumn = class extends Column {
-      constructor(table, config3) {
-        if (!config3.uniqueName) {
-          config3.uniqueName = uniqueKeyName(table, [config3.name]);
-        }
-        super(table, config3);
-        this.table = table;
-      }
-      static [entityKind] = "PgColumn";
-    };
-    ExtraConfigColumn = class extends PgColumn {
-      static [entityKind] = "ExtraConfigColumn";
-      getSQLType() {
-        return this.getSQLType();
-      }
-      indexConfig = {
-        order: this.config.order ?? "asc",
-        nulls: this.config.nulls ?? "last",
-        opClass: this.config.opClass
-      };
-      defaultConfig = {
-        order: "asc",
-        nulls: "last",
-        opClass: void 0
-      };
-      asc() {
-        this.indexConfig.order = "asc";
-        return this;
-      }
-      desc() {
-        this.indexConfig.order = "desc";
-        return this;
-      }
-      nullsFirst() {
-        this.indexConfig.nulls = "first";
-        return this;
-      }
-      nullsLast() {
-        this.indexConfig.nulls = "last";
-        return this;
-      }
-      /**
-       * ### PostgreSQL documentation quote
-       *
-       * > An operator class with optional parameters can be specified for each column of an index.
-       * The operator class identifies the operators to be used by the index for that column.
-       * For example, a B-tree index on four-byte integers would use the int4_ops class;
-       * this operator class includes comparison functions for four-byte integers.
-       * In practice the default operator class for the column's data type is usually sufficient.
-       * The main point of having operator classes is that for some data types, there could be more than one meaningful ordering.
-       * For example, we might want to sort a complex-number data type either by absolute value or by real part.
-       * We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index.
-       * More information about operator classes check:
-       *
-       * ### Useful links
-       * https://www.postgresql.org/docs/current/sql-createindex.html
-       *
-       * https://www.postgresql.org/docs/current/indexes-opclass.html
-       *
-       * https://www.postgresql.org/docs/current/xindex.html
-       *
-       * ### Additional types
-       * If you have the `pg_vector` extension installed in your database, you can use the
-       * `vector_l2_ops`, `vector_ip_ops`, `vector_cosine_ops`, `vector_l1_ops`, `bit_hamming_ops`, `bit_jaccard_ops`, `halfvec_l2_ops`, `sparsevec_l2_ops` options, which are predefined types.
-       *
-       * **You can always specify any string you want in the operator class, in case Drizzle doesn't have it natively in its types**
-       *
-       * @param opClass
-       * @returns
-       */
-      op(opClass) {
-        this.indexConfig.opClass = opClass;
-        return this;
-      }
-    };
-    IndexedColumn = class {
-      static [entityKind] = "IndexedColumn";
-      constructor(name2, keyAsName, type, indexConfig) {
-        this.name = name2;
-        this.keyAsName = keyAsName;
-        this.type = type;
-        this.indexConfig = indexConfig;
-      }
-      name;
-      keyAsName;
-      type;
-      indexConfig;
-    };
-    PgArrayBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgArrayBuilder";
-      constructor(name2, baseBuilder, size) {
-        super(name2, "array", "PgArray");
-        this.config.baseBuilder = baseBuilder;
-        this.config.size = size;
-      }
-      /** @internal */
-      build(table) {
-        const baseColumn = this.config.baseBuilder.build(table);
-        return new PgArray(
-          table,
-          this.config,
-          baseColumn
-        );
-      }
-    };
-    PgArray = class _PgArray extends PgColumn {
-      constructor(table, config3, baseColumn, range) {
-        super(table, config3);
-        this.baseColumn = baseColumn;
-        this.range = range;
-        this.size = config3.size;
-      }
-      size;
-      static [entityKind] = "PgArray";
-      getSQLType() {
-        return `${this.baseColumn.getSQLType()}[${typeof this.size === "number" ? this.size : ""}]`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          value = parsePgArray(value);
-        }
-        return value.map((v) => this.baseColumn.mapFromDriverValue(v));
-      }
-      mapToDriverValue(value, isNestedArray = false) {
-        const a = value.map(
-          (v) => v === null ? null : is(this.baseColumn, _PgArray) ? this.baseColumn.mapToDriverValue(v, true) : this.baseColumn.mapToDriverValue(v)
-        );
-        if (isNestedArray) return a;
-        return makePgArray(a);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/enum.js
-function isPgEnum(obj) {
-  return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
-}
-function pgEnum(enumName, input2) {
-  return Array.isArray(input2) ? pgEnumWithSchema(enumName, [...input2], void 0) : pgEnumObjectWithSchema(enumName, input2, void 0);
-}
-function pgEnumWithSchema(enumName, values, schema) {
-  const enumInstance = Object.assign(
-    (name2) => new PgEnumColumnBuilder(name2 ?? "", enumInstance),
-    {
-      enumName,
-      enumValues: values,
-      schema,
-      [isPgEnumSym]: true
-    }
-  );
-  return enumInstance;
-}
-function pgEnumObjectWithSchema(enumName, values, schema) {
-  const enumInstance = Object.assign(
-    (name2) => new PgEnumObjectColumnBuilder(name2 ?? "", enumInstance),
-    {
-      enumName,
-      enumValues: Object.values(values),
-      schema,
-      [isPgEnumSym]: true
-    }
-  );
-  return enumInstance;
-}
-var PgEnumObjectColumnBuilder, PgEnumObjectColumn, isPgEnumSym, PgEnumColumnBuilder, PgEnumColumn;
-var init_enum = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/enum.js"() {
-    init_entity();
-    init_common();
-    PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgEnumObjectColumnBuilder";
-      constructor(name2, enumInstance) {
-        super(name2, "string", "PgEnumObjectColumn");
-        this.config.enum = enumInstance;
-      }
-      /** @internal */
-      build(table) {
-        return new PgEnumObjectColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgEnumObjectColumn = class extends PgColumn {
-      static [entityKind] = "PgEnumObjectColumn";
-      enum;
-      enumValues = this.config.enum.enumValues;
-      constructor(table, config3) {
-        super(table, config3);
-        this.enum = config3.enum;
-      }
-      getSQLType() {
-        return this.enum.enumName;
-      }
-    };
-    isPgEnumSym = /* @__PURE__ */ Symbol.for("drizzle:isPgEnum");
-    PgEnumColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgEnumColumnBuilder";
-      constructor(name2, enumInstance) {
-        super(name2, "string", "PgEnumColumn");
-        this.config.enum = enumInstance;
-      }
-      /** @internal */
-      build(table) {
-        return new PgEnumColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgEnumColumn = class extends PgColumn {
-      static [entityKind] = "PgEnumColumn";
-      enum = this.config.enum;
-      enumValues = this.config.enum.enumValues;
-      constructor(table, config3) {
-        super(table, config3);
-        this.enum = config3.enum;
-      }
-      getSQLType() {
-        return this.enum.enumName;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/subquery.js
-var Subquery, WithSubquery;
-var init_subquery = __esm({
-  "node_modules/drizzle-orm/subquery.js"() {
-    init_entity();
-    Subquery = class {
-      static [entityKind] = "Subquery";
-      constructor(sql2, fields, alias2, isWith = false, usedTables = []) {
-        this._ = {
-          brand: "Subquery",
-          sql: sql2,
-          selectedFields: fields,
-          alias: alias2,
-          isWith,
-          usedTables
-        };
-      }
-      // getSQL(): SQL<unknown> {
-      // 	return new SQL([this]);
-      // }
-    };
-    WithSubquery = class extends Subquery {
-      static [entityKind] = "WithSubquery";
-    };
-  }
-});
-
-// node_modules/drizzle-orm/version.js
-var version;
-var init_version = __esm({
-  "node_modules/drizzle-orm/version.js"() {
-    version = "0.45.4";
-  }
-});
-
-// node_modules/drizzle-orm/tracing.js
-var otel, rawTracer, tracer;
-var init_tracing = __esm({
-  "node_modules/drizzle-orm/tracing.js"() {
-    init_tracing_utils();
-    init_version();
-    tracer = {
-      startActiveSpan(name2, fn) {
-        if (!otel) {
-          return fn();
-        }
-        if (!rawTracer) {
-          rawTracer = otel.trace.getTracer("drizzle-orm", version);
-        }
-        return iife(
-          (otel2, rawTracer2) => rawTracer2.startActiveSpan(
-            name2,
-            (span) => {
-              try {
-                return fn(span);
-              } catch (e) {
-                span.setStatus({
-                  code: otel2.SpanStatusCode.ERROR,
-                  message: e instanceof Error ? e.message : "Unknown error"
-                  // eslint-disable-line no-instanceof/no-instanceof
-                });
-                throw e;
-              } finally {
-                span.end();
-              }
-            }
-          ),
-          otel,
-          rawTracer
-        );
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/view-common.js
-var ViewBaseConfig;
-var init_view_common = __esm({
-  "node_modules/drizzle-orm/view-common.js"() {
-    ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
-  }
-});
-
-// node_modules/drizzle-orm/table.js
-function getTableName(table) {
-  return table[TableName];
-}
-function getTableUniqueName(table) {
-  return `${table[Schema] ?? "public"}.${table[TableName]}`;
-}
-var Schema, Columns, ExtraConfigColumns, OriginalName, BaseName, IsAlias, ExtraConfigBuilder, IsDrizzleTable, Table;
-var init_table = __esm({
-  "node_modules/drizzle-orm/table.js"() {
-    init_entity();
-    init_table_utils();
-    Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
-    Columns = /* @__PURE__ */ Symbol.for("drizzle:Columns");
-    ExtraConfigColumns = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigColumns");
-    OriginalName = /* @__PURE__ */ Symbol.for("drizzle:OriginalName");
-    BaseName = /* @__PURE__ */ Symbol.for("drizzle:BaseName");
-    IsAlias = /* @__PURE__ */ Symbol.for("drizzle:IsAlias");
-    ExtraConfigBuilder = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigBuilder");
-    IsDrizzleTable = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleTable");
-    Table = class {
-      static [entityKind] = "Table";
-      /** @internal */
-      static Symbol = {
-        Name: TableName,
-        Schema,
-        OriginalName,
-        Columns,
-        ExtraConfigColumns,
-        BaseName,
-        IsAlias,
-        ExtraConfigBuilder
-      };
-      /**
-       * @internal
-       * Can be changed if the table is aliased.
-       */
-      [TableName];
-      /**
-       * @internal
-       * Used to store the original name of the table, before any aliasing.
-       */
-      [OriginalName];
-      /** @internal */
-      [Schema];
-      /** @internal */
-      [Columns];
-      /** @internal */
-      [ExtraConfigColumns];
-      /**
-       *  @internal
-       * Used to store the table name before the transformation via the `tableCreator` functions.
-       */
-      [BaseName];
-      /** @internal */
-      [IsAlias] = false;
-      /** @internal */
-      [IsDrizzleTable] = true;
-      /** @internal */
-      [ExtraConfigBuilder] = void 0;
-      constructor(name2, schema, baseName) {
-        this[TableName] = this[OriginalName] = name2;
-        this[Schema] = schema;
-        this[BaseName] = baseName;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/sql/sql.js
-function isSQLWrapper(value) {
-  return value !== null && value !== void 0 && typeof value.getSQL === "function";
-}
-function mergeQueries(queries) {
-  const result = { sql: "", params: [] };
-  for (const query of queries) {
-    result.sql += query.sql;
-    result.params.push(...query.params);
-    if (query.typings?.length) {
-      if (!result.typings) {
-        result.typings = [];
-      }
-      result.typings.push(...query.typings);
-    }
-  }
-  return result;
-}
-function isDriverValueEncoder(value) {
-  return typeof value === "object" && value !== null && "mapToDriverValue" in value && typeof value.mapToDriverValue === "function";
-}
-function sql(strings, ...params) {
-  const queryChunks = [];
-  if (params.length > 0 || strings.length > 0 && strings[0] !== "") {
-    queryChunks.push(new StringChunk(strings[0]));
-  }
-  for (const [paramIndex, param2] of params.entries()) {
-    queryChunks.push(param2, new StringChunk(strings[paramIndex + 1]));
-  }
-  return new SQL(queryChunks);
-}
-function fillPlaceholders(params, values) {
-  return params.map((p) => {
-    if (is(p, Placeholder)) {
-      if (!(p.name in values)) {
-        throw new Error(`No value for placeholder "${p.name}" was provided`);
-      }
-      return values[p.name];
-    }
-    if (is(p, Param) && is(p.value, Placeholder)) {
-      if (!(p.value.name in values)) {
-        throw new Error(`No value for placeholder "${p.value.name}" was provided`);
-      }
-      return p.encoder.mapToDriverValue(values[p.value.name]);
-    }
-    return p;
-  });
-}
-var FakePrimitiveParam, StringChunk, SQL, Name, noopDecoder, noopEncoder, noopMapper, Param, Placeholder, IsDrizzleView, View;
-var init_sql = __esm({
-  "node_modules/drizzle-orm/sql/sql.js"() {
-    init_entity();
-    init_enum();
-    init_subquery();
-    init_tracing();
-    init_view_common();
-    init_column();
-    init_table();
-    FakePrimitiveParam = class {
-      static [entityKind] = "FakePrimitiveParam";
-    };
-    StringChunk = class {
-      static [entityKind] = "StringChunk";
-      value;
-      constructor(value) {
-        this.value = Array.isArray(value) ? value : [value];
-      }
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    SQL = class _SQL {
-      constructor(queryChunks) {
-        this.queryChunks = queryChunks;
-        for (const chunk of queryChunks) {
-          if (is(chunk, Table)) {
-            const schemaName = chunk[Table.Symbol.Schema];
-            this.usedTables.push(
-              schemaName === void 0 ? chunk[Table.Symbol.Name] : schemaName + "." + chunk[Table.Symbol.Name]
-            );
-          }
-        }
-      }
-      static [entityKind] = "SQL";
-      /** @internal */
-      decoder = noopDecoder;
-      shouldInlineParams = false;
-      /** @internal */
-      usedTables = [];
-      append(query) {
-        this.queryChunks.push(...query.queryChunks);
-        return this;
-      }
-      toQuery(config3) {
-        return tracer.startActiveSpan("drizzle.buildSQL", (span) => {
-          const query = this.buildQueryFromSourceParams(this.queryChunks, config3);
-          span?.setAttributes({
-            "drizzle.query.text": query.sql,
-            "drizzle.query.params": JSON.stringify(query.params)
-          });
-          return query;
-        });
-      }
-      buildQueryFromSourceParams(chunks, _config) {
-        const config3 = Object.assign({}, _config, {
-          inlineParams: _config.inlineParams || this.shouldInlineParams,
-          paramStartIndex: _config.paramStartIndex || { value: 0 }
-        });
-        const {
-          casing,
-          escapeName,
-          escapeParam,
-          prepareTyping,
-          inlineParams,
-          paramStartIndex
-        } = config3;
-        return mergeQueries(chunks.map((chunk) => {
-          if (is(chunk, StringChunk)) {
-            return { sql: chunk.value.join(""), params: [] };
-          }
-          if (is(chunk, Name)) {
-            return { sql: escapeName(chunk.value), params: [] };
-          }
-          if (chunk === void 0) {
-            return { sql: "", params: [] };
-          }
-          if (Array.isArray(chunk)) {
-            const result = [new StringChunk("(")];
-            for (const [i, p] of chunk.entries()) {
-              result.push(p);
-              if (i < chunk.length - 1) {
-                result.push(new StringChunk(", "));
-              }
-            }
-            result.push(new StringChunk(")"));
-            return this.buildQueryFromSourceParams(result, config3);
-          }
-          if (is(chunk, _SQL)) {
-            return this.buildQueryFromSourceParams(chunk.queryChunks, {
-              ...config3,
-              inlineParams: inlineParams || chunk.shouldInlineParams
-            });
-          }
-          if (is(chunk, Table)) {
-            const schemaName = chunk[Table.Symbol.Schema];
-            const tableName = chunk[Table.Symbol.Name];
-            return {
-              sql: schemaName === void 0 || chunk[IsAlias] ? escapeName(tableName) : escapeName(schemaName) + "." + escapeName(tableName),
-              params: []
-            };
-          }
-          if (is(chunk, Column)) {
-            const columnName = casing.getColumnCasing(chunk);
-            if (_config.invokeSource === "indexes") {
-              return { sql: escapeName(columnName), params: [] };
-            }
-            const schemaName = chunk.table[Table.Symbol.Schema];
-            return {
-              sql: chunk.table[IsAlias] || schemaName === void 0 ? escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName) : escapeName(schemaName) + "." + escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName),
-              params: []
-            };
-          }
-          if (is(chunk, View)) {
-            const schemaName = chunk[ViewBaseConfig].schema;
-            const viewName = chunk[ViewBaseConfig].name;
-            return {
-              sql: schemaName === void 0 || chunk[ViewBaseConfig].isAlias ? escapeName(viewName) : escapeName(schemaName) + "." + escapeName(viewName),
-              params: []
-            };
-          }
-          if (is(chunk, Param)) {
-            if (is(chunk.value, Placeholder)) {
-              return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-            }
-            const mappedValue = chunk.value === null ? null : chunk.encoder.mapToDriverValue(chunk.value);
-            if (is(mappedValue, _SQL)) {
-              return this.buildQueryFromSourceParams([mappedValue], config3);
-            }
-            if (inlineParams) {
-              return { sql: this.mapInlineParam(mappedValue, config3), params: [] };
-            }
-            let typings = ["none"];
-            if (prepareTyping) {
-              typings = [prepareTyping(chunk.encoder)];
-            }
-            return { sql: escapeParam(paramStartIndex.value++, mappedValue), params: [mappedValue], typings };
-          }
-          if (is(chunk, Placeholder)) {
-            return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-          }
-          if (is(chunk, _SQL.Aliased) && chunk.fieldAlias !== void 0) {
-            return { sql: escapeName(chunk.fieldAlias), params: [] };
-          }
-          if (is(chunk, Subquery)) {
-            if (chunk._.isWith) {
-              return { sql: escapeName(chunk._.alias), params: [] };
-            }
-            return this.buildQueryFromSourceParams([
-              new StringChunk("("),
-              chunk._.sql,
-              new StringChunk(") "),
-              new Name(chunk._.alias)
-            ], config3);
-          }
-          if (isPgEnum(chunk)) {
-            if (chunk.schema) {
-              return { sql: escapeName(chunk.schema) + "." + escapeName(chunk.enumName), params: [] };
-            }
-            return { sql: escapeName(chunk.enumName), params: [] };
-          }
-          if (isSQLWrapper(chunk)) {
-            if (chunk.shouldOmitSQLParens?.()) {
-              return this.buildQueryFromSourceParams([chunk.getSQL()], config3);
-            }
-            return this.buildQueryFromSourceParams([
-              new StringChunk("("),
-              chunk.getSQL(),
-              new StringChunk(")")
-            ], config3);
-          }
-          if (inlineParams) {
-            return { sql: this.mapInlineParam(chunk, config3), params: [] };
-          }
-          return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
-        }));
-      }
-      mapInlineParam(chunk, { escapeString }) {
-        if (chunk === null) {
-          return "null";
-        }
-        if (typeof chunk === "number" || typeof chunk === "boolean") {
-          return chunk.toString();
-        }
-        if (typeof chunk === "string") {
-          return escapeString(chunk);
-        }
-        if (typeof chunk === "object") {
-          const mappedValueAsString = chunk.toString();
-          if (mappedValueAsString === "[object Object]") {
-            return escapeString(JSON.stringify(chunk));
-          }
-          return escapeString(mappedValueAsString);
-        }
-        throw new Error("Unexpected param value: " + chunk);
-      }
-      getSQL() {
-        return this;
-      }
-      as(alias2) {
-        if (alias2 === void 0) {
-          return this;
-        }
-        return new _SQL.Aliased(this, alias2);
-      }
-      mapWith(decoder) {
-        this.decoder = typeof decoder === "function" ? { mapFromDriverValue: decoder } : decoder;
-        return this;
-      }
-      inlineParams() {
-        this.shouldInlineParams = true;
-        return this;
-      }
-      /**
-       * This method is used to conditionally include a part of the query.
-       *
-       * @param condition - Condition to check
-       * @returns itself if the condition is `true`, otherwise `undefined`
-       */
-      if(condition) {
-        return condition ? this : void 0;
-      }
-    };
-    Name = class {
-      constructor(value) {
-        this.value = value;
-      }
-      static [entityKind] = "Name";
-      brand;
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    noopDecoder = {
-      mapFromDriverValue: (value) => value
-    };
-    noopEncoder = {
-      mapToDriverValue: (value) => value
-    };
-    noopMapper = {
-      ...noopDecoder,
-      ...noopEncoder
-    };
-    Param = class {
-      /**
-       * @param value - Parameter value
-       * @param encoder - Encoder to convert the value to a driver parameter
-       */
-      constructor(value, encoder = noopEncoder) {
-        this.value = value;
-        this.encoder = encoder;
-      }
-      static [entityKind] = "Param";
-      brand;
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    ((sql2) => {
-      function empty() {
-        return new SQL([]);
-      }
-      sql2.empty = empty;
-      function fromList(list) {
-        return new SQL(list);
-      }
-      sql2.fromList = fromList;
-      function raw2(str) {
-        return new SQL([new StringChunk(str)]);
-      }
-      sql2.raw = raw2;
-      function join2(chunks, separator) {
-        const result = [];
-        for (const [i, chunk] of chunks.entries()) {
-          if (i > 0 && separator !== void 0) {
-            result.push(separator);
-          }
-          result.push(chunk);
-        }
-        return new SQL(result);
-      }
-      sql2.join = join2;
-      function identifier(value) {
-        return new Name(value);
-      }
-      sql2.identifier = identifier;
-      function placeholder2(name2) {
-        return new Placeholder(name2);
-      }
-      sql2.placeholder = placeholder2;
-      function param2(value, encoder) {
-        return new Param(value, encoder);
-      }
-      sql2.param = param2;
-    })(sql || (sql = {}));
-    ((SQL2) => {
-      class Aliased {
-        constructor(sql2, fieldAlias) {
-          this.sql = sql2;
-          this.fieldAlias = fieldAlias;
-        }
-        static [entityKind] = "SQL.Aliased";
-        /** @internal */
-        isSelectionField = false;
-        getSQL() {
-          return this.sql;
-        }
-        /** @internal */
-        clone() {
-          return new Aliased(this.sql, this.fieldAlias);
-        }
-      }
-      SQL2.Aliased = Aliased;
-    })(SQL || (SQL = {}));
-    Placeholder = class {
-      constructor(name2) {
-        this.name = name2;
-      }
-      static [entityKind] = "Placeholder";
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    IsDrizzleView = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleView");
-    View = class {
-      static [entityKind] = "View";
-      /** @internal */
-      [ViewBaseConfig];
-      /** @internal */
-      [IsDrizzleView] = true;
-      constructor({ name: name2, schema, selectedFields, query }) {
-        this[ViewBaseConfig] = {
-          name: name2,
-          originalName: name2,
-          schema,
-          selectedFields,
-          query,
-          isExisting: !query,
-          isAlias: false
-        };
-      }
-      getSQL() {
-        return new SQL([this]);
-      }
-    };
-    Column.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-    Table.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-    Subquery.prototype.getSQL = function() {
-      return new SQL([this]);
-    };
-  }
-});
-
-// node_modules/drizzle-orm/alias.js
-function aliasedTable(table, tableAlias) {
-  return new Proxy(table, new TableAliasProxyHandler(tableAlias, false));
-}
-function aliasedTableColumn(column, tableAlias) {
-  return new Proxy(
-    column,
-    new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
-  );
-}
-function mapColumnsInAliasedSQLToAlias(query, alias2) {
-  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias2), query.fieldAlias);
-}
-function mapColumnsInSQLToAlias(query, alias2) {
-  return sql.join(query.queryChunks.map((c) => {
-    if (is(c, Column)) {
-      return aliasedTableColumn(c, alias2);
-    }
-    if (is(c, SQL)) {
-      return mapColumnsInSQLToAlias(c, alias2);
-    }
-    if (is(c, SQL.Aliased)) {
-      return mapColumnsInAliasedSQLToAlias(c, alias2);
-    }
-    return c;
-  }));
-}
-var ColumnAliasProxyHandler, TableAliasProxyHandler, RelationTableAliasProxyHandler;
-var init_alias = __esm({
-  "node_modules/drizzle-orm/alias.js"() {
-    init_column();
-    init_entity();
-    init_sql();
-    init_table();
-    init_view_common();
-    ColumnAliasProxyHandler = class {
-      constructor(table) {
-        this.table = table;
-      }
-      static [entityKind] = "ColumnAliasProxyHandler";
-      get(columnObj, prop) {
-        if (prop === "table") {
-          return this.table;
-        }
-        return columnObj[prop];
-      }
-    };
-    TableAliasProxyHandler = class {
-      constructor(alias2, replaceOriginalName) {
-        this.alias = alias2;
-        this.replaceOriginalName = replaceOriginalName;
-      }
-      static [entityKind] = "TableAliasProxyHandler";
-      get(target, prop) {
-        if (prop === Table.Symbol.IsAlias) {
-          return true;
-        }
-        if (prop === Table.Symbol.Name) {
-          return this.alias;
-        }
-        if (this.replaceOriginalName && prop === Table.Symbol.OriginalName) {
-          return this.alias;
-        }
-        if (prop === ViewBaseConfig) {
-          return {
-            ...target[ViewBaseConfig],
-            name: this.alias,
-            isAlias: true
-          };
-        }
-        if (prop === Table.Symbol.Columns) {
-          const columns = target[Table.Symbol.Columns];
-          if (!columns) {
-            return columns;
-          }
-          const proxiedColumns = {};
-          Object.keys(columns).map((key) => {
-            proxiedColumns[key] = new Proxy(
-              columns[key],
-              new ColumnAliasProxyHandler(new Proxy(target, this))
-            );
-          });
-          return proxiedColumns;
-        }
-        const value = target[prop];
-        if (is(value, Column)) {
-          return new Proxy(value, new ColumnAliasProxyHandler(new Proxy(target, this)));
-        }
-        return value;
-      }
-    };
-    RelationTableAliasProxyHandler = class {
-      constructor(alias2) {
-        this.alias = alias2;
-      }
-      static [entityKind] = "RelationTableAliasProxyHandler";
-      get(target, prop) {
-        if (prop === "sourceTable") {
-          return aliasedTable(target.sourceTable, this.alias);
-        }
-        return target[prop];
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/errors.js
-var DrizzleError, DrizzleQueryError, TransactionRollbackError;
-var init_errors = __esm({
-  "node_modules/drizzle-orm/errors.js"() {
-    init_entity();
-    DrizzleError = class extends Error {
-      static [entityKind] = "DrizzleError";
-      constructor({ message, cause }) {
-        super(message);
-        this.name = "DrizzleError";
-        this.cause = cause;
-      }
-    };
-    DrizzleQueryError = class _DrizzleQueryError extends Error {
-      constructor(query, params, cause) {
-        super(`Failed query: ${query}
-params: ${params}`);
-        this.query = query;
-        this.params = params;
-        this.cause = cause;
-        Error.captureStackTrace(this, _DrizzleQueryError);
-        if (cause) this.cause = cause;
-      }
-    };
-    TransactionRollbackError = class extends DrizzleError {
-      static [entityKind] = "TransactionRollbackError";
-      constructor() {
-        super({ message: "Rollback" });
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/logger.js
-var ConsoleLogWriter, DefaultLogger, NoopLogger;
-var init_logger = __esm({
-  "node_modules/drizzle-orm/logger.js"() {
-    init_entity();
-    ConsoleLogWriter = class {
-      static [entityKind] = "ConsoleLogWriter";
-      write(message) {
-        console.log(message);
-      }
-    };
-    DefaultLogger = class {
-      static [entityKind] = "DefaultLogger";
-      writer;
-      constructor(config3) {
-        this.writer = config3?.writer ?? new ConsoleLogWriter();
-      }
-      logQuery(query, params) {
-        const stringifiedParams = params.map((p) => {
-          try {
-            return JSON.stringify(p);
-          } catch {
-            return String(p);
-          }
-        });
-        const paramsStr = stringifiedParams.length ? ` -- params: [${stringifiedParams.join(", ")}]` : "";
-        this.writer.write(`Query: ${query}${paramsStr}`);
-      }
-    };
-    NoopLogger = class {
-      static [entityKind] = "NoopLogger";
-      logQuery() {
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/query-promise.js
-var QueryPromise;
-var init_query_promise = __esm({
-  "node_modules/drizzle-orm/query-promise.js"() {
-    init_entity();
-    QueryPromise = class {
-      static [entityKind] = "QueryPromise";
-      [Symbol.toStringTag] = "QueryPromise";
-      catch(onRejected) {
-        return this.then(void 0, onRejected);
-      }
-      finally(onFinally) {
-        return this.then(
-          (value) => {
-            onFinally?.();
-            return value;
-          },
-          (reason) => {
-            onFinally?.();
-            throw reason;
-          }
-        );
-      }
-      then(onFulfilled, onRejected) {
-        return this.execute().then(onFulfilled, onRejected);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/utils.js
-function mapResultRow(columns, row, joinsNotNullableMap) {
-  const nullifyMap = {};
-  const result = columns.reduce(
-    (result2, { path: path3, field }, columnIndex) => {
-      let decoder;
-      if (is(field, Column)) {
-        decoder = field;
-      } else if (is(field, SQL)) {
-        decoder = field.decoder;
-      } else if (is(field, Subquery)) {
-        decoder = field._.sql.decoder;
-      } else {
-        decoder = field.sql.decoder;
-      }
-      let node2 = result2;
-      for (const [pathChunkIndex, pathChunk] of path3.entries()) {
-        if (pathChunkIndex < path3.length - 1) {
-          if (!(pathChunk in node2)) {
-            node2[pathChunk] = {};
-          }
-          node2 = node2[pathChunk];
-        } else {
-          const rawValue = row[columnIndex];
-          const value = node2[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path3.length === 2) {
-            const objectName = path3[0];
-            if (!(objectName in nullifyMap)) {
-              nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
-            } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
-              nullifyMap[objectName] = false;
-            }
-          }
-        }
-      }
-      return result2;
-    },
-    {}
-  );
-  if (joinsNotNullableMap && Object.keys(nullifyMap).length > 0) {
-    for (const [objectName, tableName] of Object.entries(nullifyMap)) {
-      if (typeof tableName === "string" && !joinsNotNullableMap[tableName]) {
-        result[objectName] = null;
-      }
-    }
-  }
-  return result;
-}
-function orderSelectedFields(fields, pathPrefix) {
-  return Object.entries(fields).reduce((result, [name2, field]) => {
-    if (typeof name2 !== "string") {
-      return result;
-    }
-    const newPath = pathPrefix ? [...pathPrefix, name2] : [name2];
-    if (is(field, Column) || is(field, SQL) || is(field, SQL.Aliased) || is(field, Subquery)) {
-      result.push({ path: newPath, field });
-    } else if (is(field, Table)) {
-      result.push(...orderSelectedFields(field[Table.Symbol.Columns], newPath));
-    } else {
-      result.push(...orderSelectedFields(field, newPath));
-    }
-    return result;
-  }, []);
-}
-function haveSameKeys(left, right) {
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  if (leftKeys.length !== rightKeys.length) {
-    return false;
-  }
-  for (const [index2, key] of leftKeys.entries()) {
-    if (key !== rightKeys[index2]) {
-      return false;
-    }
-  }
-  return true;
-}
-function mapUpdateSet(table, values) {
-  const entries = Object.entries(values).filter(([, value]) => value !== void 0).map(([key, value]) => {
-    if (is(value, SQL) || is(value, Column)) {
-      return [key, value];
-    } else {
-      return [key, new Param(value, table[Table.Symbol.Columns][key])];
-    }
-  });
-  if (entries.length === 0) {
-    throw new Error("No values to set");
-  }
-  return Object.fromEntries(entries);
-}
-function applyMixins(baseClass, extendedClasses) {
-  for (const extendedClass of extendedClasses) {
-    for (const name2 of Object.getOwnPropertyNames(extendedClass.prototype)) {
-      if (name2 === "constructor") continue;
-      Object.defineProperty(
-        baseClass.prototype,
-        name2,
-        Object.getOwnPropertyDescriptor(extendedClass.prototype, name2) || /* @__PURE__ */ Object.create(null)
-      );
-    }
-  }
-}
-function getTableColumns(table) {
-  return table[Table.Symbol.Columns];
-}
-function getTableLikeName(table) {
-  return is(table, Subquery) ? table._.alias : is(table, View) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : table[Table.Symbol.IsAlias] ? table[Table.Symbol.Name] : table[Table.Symbol.BaseName];
-}
-function getColumnNameAndConfig(a, b) {
-  return {
-    name: typeof a === "string" && a.length > 0 ? a : "",
-    config: typeof a === "object" ? a : b
-  };
-}
-function isConfig(data) {
-  if (typeof data !== "object" || data === null) return false;
-  if (data.constructor.name !== "Object") return false;
-  if ("logger" in data) {
-    const type = typeof data["logger"];
-    if (type !== "boolean" && (type !== "object" || typeof data["logger"]["logQuery"] !== "function") && type !== "undefined") return false;
-    return true;
-  }
-  if ("schema" in data) {
-    const type = typeof data["schema"];
-    if (type !== "object" && type !== "undefined") return false;
-    return true;
-  }
-  if ("casing" in data) {
-    const type = typeof data["casing"];
-    if (type !== "string" && type !== "undefined") return false;
-    return true;
-  }
-  if ("mode" in data) {
-    if (data["mode"] !== "default" || data["mode"] !== "planetscale" || data["mode"] !== void 0) return false;
-    return true;
-  }
-  if ("connection" in data) {
-    const type = typeof data["connection"];
-    if (type !== "string" && type !== "object" && type !== "undefined") return false;
-    return true;
-  }
-  if ("client" in data) {
-    const type = typeof data["client"];
-    if (type !== "object" && type !== "function" && type !== "undefined") return false;
-    return true;
-  }
-  if (Object.keys(data).length === 0) return true;
-  return false;
-}
-var textDecoder2;
-var init_utils = __esm({
-  "node_modules/drizzle-orm/utils.js"() {
-    init_column();
-    init_entity();
-    init_sql();
-    init_subquery();
-    init_table();
-    init_view_common();
-    textDecoder2 = typeof TextDecoder === "undefined" ? null : new TextDecoder();
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/int.common.js
-var PgIntColumnBaseBuilder;
-var init_int_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
-    init_entity();
-    init_common();
-    PgIntColumnBaseBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgIntColumnBaseBuilder";
-      generatedAlwaysAsIdentity(sequence) {
-        if (sequence) {
-          const { name: name2, ...options } = sequence;
-          this.config.generatedIdentity = {
-            type: "always",
-            sequenceName: name2,
-            sequenceOptions: options
-          };
-        } else {
-          this.config.generatedIdentity = {
-            type: "always"
-          };
-        }
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-        return this;
-      }
-      generatedByDefaultAsIdentity(sequence) {
-        if (sequence) {
-          const { name: name2, ...options } = sequence;
-          this.config.generatedIdentity = {
-            type: "byDefault",
-            sequenceName: name2,
-            sequenceOptions: options
-          };
-        } else {
-          this.config.generatedIdentity = {
-            type: "byDefault"
-          };
-        }
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-        return this;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/bigint.js
-function bigint(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (config3.mode === "number") {
-    return new PgBigInt53Builder(name2);
-  }
-  return new PgBigInt64Builder(name2);
-}
-var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
-var init_bigint = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_int_common();
-    PgBigInt53Builder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgBigInt53Builder";
-      constructor(name2) {
-        super(name2, "number", "PgBigInt53");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigInt53(table, this.config);
-      }
-    };
-    PgBigInt53 = class extends PgColumn {
-      static [entityKind] = "PgBigInt53";
-      getSQLType() {
-        return "bigint";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") {
-          return value;
-        }
-        return Number(value);
-      }
-    };
-    PgBigInt64Builder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgBigInt64Builder";
-      constructor(name2) {
-        super(name2, "bigint", "PgBigInt64");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigInt64(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigInt64 = class extends PgColumn {
-      static [entityKind] = "PgBigInt64";
-      getSQLType() {
-        return "bigint";
-      }
-      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
-      mapFromDriverValue(value) {
-        return BigInt(value);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/bigserial.js
-function bigserial(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (config3.mode === "number") {
-    return new PgBigSerial53Builder(name2);
-  }
-  return new PgBigSerial64Builder(name2);
-}
-var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
-var init_bigserial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgBigSerial53Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBigSerial53Builder";
-      constructor(name2) {
-        super(name2, "number", "PgBigSerial53");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigSerial53(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigSerial53 = class extends PgColumn {
-      static [entityKind] = "PgBigSerial53";
-      getSQLType() {
-        return "bigserial";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") {
-          return value;
-        }
-        return Number(value);
-      }
-    };
-    PgBigSerial64Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBigSerial64Builder";
-      constructor(name2) {
-        super(name2, "bigint", "PgBigSerial64");
-        this.config.hasDefault = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBigSerial64(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBigSerial64 = class extends PgColumn {
-      static [entityKind] = "PgBigSerial64";
-      getSQLType() {
-        return "bigserial";
-      }
-      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
-      mapFromDriverValue(value) {
-        return BigInt(value);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/boolean.js
-function boolean(name2) {
-  return new PgBooleanBuilder(name2 ?? "");
-}
-var PgBooleanBuilder, PgBoolean;
-var init_boolean = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
-    init_entity();
-    init_common();
-    PgBooleanBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBooleanBuilder";
-      constructor(name2) {
-        super(name2, "boolean", "PgBoolean");
-      }
-      /** @internal */
-      build(table) {
-        return new PgBoolean(table, this.config);
-      }
-    };
-    PgBoolean = class extends PgColumn {
-      static [entityKind] = "PgBoolean";
-      getSQLType() {
-        return "boolean";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/char.js
-function char(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgCharBuilder(name2, config3);
-}
-var PgCharBuilder, PgChar;
-var init_char = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/char.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgCharBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCharBuilder";
-      constructor(name2, config3) {
-        super(name2, "string", "PgChar");
-        this.config.length = config3.length;
-        this.config.enumValues = config3.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgChar(
-          table,
-          this.config
-        );
-      }
-    };
-    PgChar = class extends PgColumn {
-      static [entityKind] = "PgChar";
-      length = this.config.length;
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return this.length === void 0 ? `char` : `char(${this.length})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/cidr.js
-function cidr(name2) {
-  return new PgCidrBuilder(name2 ?? "");
-}
-var PgCidrBuilder, PgCidr;
-var init_cidr = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
-    init_entity();
-    init_common();
-    PgCidrBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCidrBuilder";
-      constructor(name2) {
-        super(name2, "string", "PgCidr");
-      }
-      /** @internal */
-      build(table) {
-        return new PgCidr(table, this.config);
-      }
-    };
-    PgCidr = class extends PgColumn {
-      static [entityKind] = "PgCidr";
-      getSQLType() {
-        return "cidr";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/custom.js
-function customType(customTypeParams) {
-  return (a, b) => {
-    const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-    return new PgCustomColumnBuilder(name2, config3, customTypeParams);
-  };
-}
-var PgCustomColumnBuilder, PgCustomColumn;
-var init_custom = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/custom.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgCustomColumnBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgCustomColumnBuilder";
-      constructor(name2, fieldConfig, customTypeParams) {
-        super(name2, "custom", "PgCustomColumn");
-        this.config.fieldConfig = fieldConfig;
-        this.config.customTypeParams = customTypeParams;
-      }
-      /** @internal */
-      build(table) {
-        return new PgCustomColumn(
-          table,
-          this.config
-        );
-      }
-    };
-    PgCustomColumn = class extends PgColumn {
-      static [entityKind] = "PgCustomColumn";
-      sqlName;
-      mapTo;
-      mapFrom;
-      constructor(table, config3) {
-        super(table, config3);
-        this.sqlName = config3.customTypeParams.dataType(config3.fieldConfig);
-        this.mapTo = config3.customTypeParams.toDriver;
-        this.mapFrom = config3.customTypeParams.fromDriver;
-      }
-      getSQLType() {
-        return this.sqlName;
-      }
-      mapFromDriverValue(value) {
-        return typeof this.mapFrom === "function" ? this.mapFrom(value) : value;
-      }
-      mapToDriverValue(value) {
-        return typeof this.mapTo === "function" ? this.mapTo(value) : value;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/date.common.js
-var PgDateColumnBaseBuilder;
-var init_date_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
-    init_entity();
-    init_sql();
-    init_common();
-    PgDateColumnBaseBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgDateColumnBaseBuilder";
-      defaultNow() {
-        return this.default(sql`now()`);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/date.js
-function date(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (config3?.mode === "date") {
-    return new PgDateBuilder(name2);
-  }
-  return new PgDateStringBuilder(name2);
-}
-var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
-var init_date = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/date.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgDateBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgDateBuilder";
-      constructor(name2) {
-        super(name2, "date", "PgDate");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDate(table, this.config);
-      }
-    };
-    PgDate = class extends PgColumn {
-      static [entityKind] = "PgDate";
-      getSQLType() {
-        return "date";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return new Date(value);
-        return value;
-      }
-      mapToDriverValue(value) {
-        return value.toISOString();
-      }
-    };
-    PgDateStringBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgDateStringBuilder";
-      constructor(name2) {
-        super(name2, "string", "PgDateString");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDateString(
-          table,
-          this.config
-        );
-      }
-    };
-    PgDateString = class extends PgColumn {
-      static [entityKind] = "PgDateString";
-      getSQLType() {
-        return "date";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        return value.toISOString().slice(0, -14);
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/double-precision.js
-function doublePrecision(name2) {
-  return new PgDoublePrecisionBuilder(name2 ?? "");
-}
-var PgDoublePrecisionBuilder, PgDoublePrecision;
-var init_double_precision = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
-    init_entity();
-    init_common();
-    PgDoublePrecisionBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgDoublePrecisionBuilder";
-      constructor(name2) {
-        super(name2, "number", "PgDoublePrecision");
-      }
-      /** @internal */
-      build(table) {
-        return new PgDoublePrecision(
-          table,
-          this.config
-        );
-      }
-    };
-    PgDoublePrecision = class extends PgColumn {
-      static [entityKind] = "PgDoublePrecision";
-      getSQLType() {
-        return "double precision";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          return Number.parseFloat(value);
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/inet.js
-function inet(name2) {
-  return new PgInetBuilder(name2 ?? "");
-}
-var PgInetBuilder, PgInet;
-var init_inet = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/inet.js"() {
-    init_entity();
-    init_common();
-    PgInetBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgInetBuilder";
-      constructor(name2) {
-        super(name2, "string", "PgInet");
-      }
-      /** @internal */
-      build(table) {
-        return new PgInet(table, this.config);
-      }
-    };
-    PgInet = class extends PgColumn {
-      static [entityKind] = "PgInet";
-      getSQLType() {
-        return "inet";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/integer.js
-function integer(name2) {
-  return new PgIntegerBuilder(name2 ?? "");
-}
-var PgIntegerBuilder, PgInteger;
-var init_integer = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/integer.js"() {
-    init_entity();
-    init_common();
-    init_int_common();
-    PgIntegerBuilder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgIntegerBuilder";
-      constructor(name2) {
-        super(name2, "number", "PgInteger");
-      }
-      /** @internal */
-      build(table) {
-        return new PgInteger(table, this.config);
-      }
-    };
-    PgInteger = class extends PgColumn {
-      static [entityKind] = "PgInteger";
-      getSQLType() {
-        return "integer";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          return Number.parseInt(value);
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/interval.js
-function interval(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgIntervalBuilder(name2, config3);
-}
-var PgIntervalBuilder, PgInterval;
-var init_interval = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/interval.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgIntervalBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgIntervalBuilder";
-      constructor(name2, intervalConfig) {
-        super(name2, "string", "PgInterval");
-        this.config.intervalConfig = intervalConfig;
-      }
-      /** @internal */
-      build(table) {
-        return new PgInterval(table, this.config);
-      }
-    };
-    PgInterval = class extends PgColumn {
-      static [entityKind] = "PgInterval";
-      fields = this.config.intervalConfig.fields;
-      precision = this.config.intervalConfig.precision;
-      getSQLType() {
-        const fields = this.fields ? ` ${this.fields}` : "";
-        const precision = this.precision ? `(${this.precision})` : "";
-        return `interval${fields}${precision}`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/json.js
-function json2(name2) {
-  return new PgJsonBuilder(name2 ?? "");
-}
-var PgJsonBuilder, PgJson;
-var init_json = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/json.js"() {
-    init_entity();
-    init_common();
-    PgJsonBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgJsonBuilder";
-      constructor(name2) {
-        super(name2, "json", "PgJson");
-      }
-      /** @internal */
-      build(table) {
-        return new PgJson(table, this.config);
-      }
-    };
-    PgJson = class extends PgColumn {
-      static [entityKind] = "PgJson";
-      constructor(table, config3) {
-        super(table, config3);
-      }
-      getSQLType() {
-        return "json";
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          try {
-            return JSON.parse(value);
-          } catch {
-            return value;
-          }
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/jsonb.js
-function jsonb(name2) {
-  return new PgJsonbBuilder(name2 ?? "");
-}
-var PgJsonbBuilder, PgJsonb;
-var init_jsonb = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
-    init_entity();
-    init_common();
-    PgJsonbBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgJsonbBuilder";
-      constructor(name2) {
-        super(name2, "json", "PgJsonb");
-      }
-      /** @internal */
-      build(table) {
-        return new PgJsonb(table, this.config);
-      }
-    };
-    PgJsonb = class extends PgColumn {
-      static [entityKind] = "PgJsonb";
-      constructor(table, config3) {
-        super(table, config3);
-      }
-      getSQLType() {
-        return "jsonb";
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          try {
-            return JSON.parse(value);
-          } catch {
-            return value;
-          }
-        }
-        return value;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/line.js
-function line(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (!config3?.mode || config3.mode === "tuple") {
-    return new PgLineBuilder(name2);
-  }
-  return new PgLineABCBuilder(name2);
-}
-var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
-var init_line = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/line.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgLineBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgLineBuilder";
-      constructor(name2) {
-        super(name2, "array", "PgLine");
-      }
-      /** @internal */
-      build(table) {
-        return new PgLineTuple(
-          table,
-          this.config
-        );
-      }
-    };
-    PgLineTuple = class extends PgColumn {
-      static [entityKind] = "PgLine";
-      getSQLType() {
-        return "line";
-      }
-      mapFromDriverValue(value) {
-        const [a, b, c] = value.slice(1, -1).split(",");
-        return [Number.parseFloat(a), Number.parseFloat(b), Number.parseFloat(c)];
-      }
-      mapToDriverValue(value) {
-        return `{${value[0]},${value[1]},${value[2]}}`;
-      }
-    };
-    PgLineABCBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgLineABCBuilder";
-      constructor(name2) {
-        super(name2, "json", "PgLineABC");
-      }
-      /** @internal */
-      build(table) {
-        return new PgLineABC(
-          table,
-          this.config
-        );
-      }
-    };
-    PgLineABC = class extends PgColumn {
-      static [entityKind] = "PgLineABC";
-      getSQLType() {
-        return "line";
-      }
-      mapFromDriverValue(value) {
-        const [a, b, c] = value.slice(1, -1).split(",");
-        return { a: Number.parseFloat(a), b: Number.parseFloat(b), c: Number.parseFloat(c) };
-      }
-      mapToDriverValue(value) {
-        return `{${value.a},${value.b},${value.c}}`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/macaddr.js
-function macaddr(name2) {
-  return new PgMacaddrBuilder(name2 ?? "");
-}
-var PgMacaddrBuilder, PgMacaddr;
-var init_macaddr = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
-    init_entity();
-    init_common();
-    PgMacaddrBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgMacaddrBuilder";
-      constructor(name2) {
-        super(name2, "string", "PgMacaddr");
-      }
-      /** @internal */
-      build(table) {
-        return new PgMacaddr(table, this.config);
-      }
-    };
-    PgMacaddr = class extends PgColumn {
-      static [entityKind] = "PgMacaddr";
-      getSQLType() {
-        return "macaddr";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/macaddr8.js
-function macaddr8(name2) {
-  return new PgMacaddr8Builder(name2 ?? "");
-}
-var PgMacaddr8Builder, PgMacaddr8;
-var init_macaddr8 = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
-    init_entity();
-    init_common();
-    PgMacaddr8Builder = class extends PgColumnBuilder {
-      static [entityKind] = "PgMacaddr8Builder";
-      constructor(name2) {
-        super(name2, "string", "PgMacaddr8");
-      }
-      /** @internal */
-      build(table) {
-        return new PgMacaddr8(table, this.config);
-      }
-    };
-    PgMacaddr8 = class extends PgColumn {
-      static [entityKind] = "PgMacaddr8";
-      getSQLType() {
-        return "macaddr8";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/numeric.js
-function numeric(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  const mode = config3?.mode;
-  return mode === "number" ? new PgNumericNumberBuilder(name2, config3?.precision, config3?.scale) : mode === "bigint" ? new PgNumericBigIntBuilder(name2, config3?.precision, config3?.scale) : new PgNumericBuilder(name2, config3?.precision, config3?.scale);
-}
-var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
-var init_numeric = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgNumericBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericBuilder";
-      constructor(name2, precision, scale) {
-        super(name2, "string", "PgNumeric");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumeric(table, this.config);
-      }
-    };
-    PgNumeric = class extends PgColumn {
-      static [entityKind] = "PgNumeric";
-      precision;
-      scale;
-      constructor(table, config3) {
-        super(table, config3);
-        this.precision = config3.precision;
-        this.scale = config3.scale;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        return String(value);
-      }
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-    PgNumericNumberBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericNumberBuilder";
-      constructor(name2, precision, scale) {
-        super(name2, "number", "PgNumericNumber");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumericNumber(
-          table,
-          this.config
-        );
-      }
-    };
-    PgNumericNumber = class extends PgColumn {
-      static [entityKind] = "PgNumericNumber";
-      precision;
-      scale;
-      constructor(table, config3) {
-        super(table, config3);
-        this.precision = config3.precision;
-        this.scale = config3.scale;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "number") return value;
-        return Number(value);
-      }
-      mapToDriverValue = String;
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-    PgNumericBigIntBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgNumericBigIntBuilder";
-      constructor(name2, precision, scale) {
-        super(name2, "bigint", "PgNumericBigInt");
-        this.config.precision = precision;
-        this.config.scale = scale;
-      }
-      /** @internal */
-      build(table) {
-        return new PgNumericBigInt(
-          table,
-          this.config
-        );
-      }
-    };
-    PgNumericBigInt = class extends PgColumn {
-      static [entityKind] = "PgNumericBigInt";
-      precision;
-      scale;
-      constructor(table, config3) {
-        super(table, config3);
-        this.precision = config3.precision;
-        this.scale = config3.scale;
-      }
-      mapFromDriverValue = BigInt;
-      mapToDriverValue = String;
-      getSQLType() {
-        if (this.precision !== void 0 && this.scale !== void 0) {
-          return `numeric(${this.precision}, ${this.scale})`;
-        } else if (this.precision === void 0) {
-          return "numeric";
-        } else {
-          return `numeric(${this.precision})`;
-        }
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/point.js
-function point(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (!config3?.mode || config3.mode === "tuple") {
-    return new PgPointTupleBuilder(name2);
-  }
-  return new PgPointObjectBuilder(name2);
-}
-var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
-var init_point = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/point.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgPointTupleBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgPointTupleBuilder";
-      constructor(name2) {
-        super(name2, "array", "PgPointTuple");
-      }
-      /** @internal */
-      build(table) {
-        return new PgPointTuple(
-          table,
-          this.config
-        );
-      }
-    };
-    PgPointTuple = class extends PgColumn {
-      static [entityKind] = "PgPointTuple";
-      getSQLType() {
-        return "point";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          const [x, y] = value.slice(1, -1).split(",");
-          return [Number.parseFloat(x), Number.parseFloat(y)];
-        }
-        return [value.x, value.y];
-      }
-      mapToDriverValue(value) {
-        return `(${value[0]},${value[1]})`;
-      }
-    };
-    PgPointObjectBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgPointObjectBuilder";
-      constructor(name2) {
-        super(name2, "json", "PgPointObject");
-      }
-      /** @internal */
-      build(table) {
-        return new PgPointObject(
-          table,
-          this.config
-        );
-      }
-    };
-    PgPointObject = class extends PgColumn {
-      static [entityKind] = "PgPointObject";
-      getSQLType() {
-        return "point";
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") {
-          const [x, y] = value.slice(1, -1).split(",");
-          return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
-        }
-        return value;
-      }
-      mapToDriverValue(value) {
-        return `(${value.x},${value.y})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
-function hexToBytes(hex3) {
-  const bytes = [];
-  for (let c = 0; c < hex3.length; c += 2) {
-    bytes.push(Number.parseInt(hex3.slice(c, c + 2), 16));
-  }
-  return new Uint8Array(bytes);
-}
-function bytesToFloat64(bytes, offset) {
-  const buffer = new ArrayBuffer(8);
-  const view = new DataView(buffer);
-  for (let i = 0; i < 8; i++) {
-    view.setUint8(i, bytes[offset + i]);
-  }
-  return view.getFloat64(0, true);
-}
-function parseEWKB(hex3) {
-  const bytes = hexToBytes(hex3);
-  let offset = 0;
-  const byteOrder = bytes[offset];
-  offset += 1;
-  const view = new DataView(bytes.buffer);
-  const geomType = view.getUint32(offset, byteOrder === 1);
-  offset += 4;
-  let _srid;
-  if (geomType & 536870912) {
-    _srid = view.getUint32(offset, byteOrder === 1);
-    offset += 4;
-  }
-  if ((geomType & 65535) === 1) {
-    const x = bytesToFloat64(bytes, offset);
-    offset += 8;
-    const y = bytesToFloat64(bytes, offset);
-    offset += 8;
-    return [x, y];
-  }
-  throw new Error("Unsupported geometry type");
-}
-var init_utils2 = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
-function geometry(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (!config3?.mode || config3.mode === "tuple") {
-    return new PgGeometryBuilder(name2);
-  }
-  return new PgGeometryObjectBuilder(name2);
-}
-var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
-var init_geometry = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_utils2();
-    PgGeometryBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgGeometryBuilder";
-      constructor(name2) {
-        super(name2, "array", "PgGeometry");
-      }
-      /** @internal */
-      build(table) {
-        return new PgGeometry(
-          table,
-          this.config
-        );
-      }
-    };
-    PgGeometry = class extends PgColumn {
-      static [entityKind] = "PgGeometry";
-      getSQLType() {
-        return "geometry(point)";
-      }
-      mapFromDriverValue(value) {
-        return parseEWKB(value);
-      }
-      mapToDriverValue(value) {
-        return `point(${value[0]} ${value[1]})`;
-      }
-    };
-    PgGeometryObjectBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgGeometryObjectBuilder";
-      constructor(name2) {
-        super(name2, "json", "PgGeometryObject");
-      }
-      /** @internal */
-      build(table) {
-        return new PgGeometryObject(
-          table,
-          this.config
-        );
-      }
-    };
-    PgGeometryObject = class extends PgColumn {
-      static [entityKind] = "PgGeometryObject";
-      getSQLType() {
-        return "geometry(point)";
-      }
-      mapFromDriverValue(value) {
-        const parsed = parseEWKB(value);
-        return { x: parsed[0], y: parsed[1] };
-      }
-      mapToDriverValue(value) {
-        return `point(${value.x} ${value.y})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/real.js
-function real(name2) {
-  return new PgRealBuilder(name2 ?? "");
-}
-var PgRealBuilder, PgReal;
-var init_real = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/real.js"() {
-    init_entity();
-    init_common();
-    PgRealBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgRealBuilder";
-      constructor(name2, length) {
-        super(name2, "number", "PgReal");
-        this.config.length = length;
-      }
-      /** @internal */
-      build(table) {
-        return new PgReal(table, this.config);
-      }
-    };
-    PgReal = class extends PgColumn {
-      static [entityKind] = "PgReal";
-      constructor(table, config3) {
-        super(table, config3);
-      }
-      getSQLType() {
-        return "real";
-      }
-      mapFromDriverValue = (value) => {
-        if (typeof value === "string") {
-          return Number.parseFloat(value);
-        }
-        return value;
-      };
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/serial.js
-function serial(name2) {
-  return new PgSerialBuilder(name2 ?? "");
-}
-var PgSerialBuilder, PgSerial;
-var init_serial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/serial.js"() {
-    init_entity();
-    init_common();
-    PgSerialBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSerialBuilder";
-      constructor(name2) {
-        super(name2, "number", "PgSerial");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSerial(table, this.config);
-      }
-    };
-    PgSerial = class extends PgColumn {
-      static [entityKind] = "PgSerial";
-      getSQLType() {
-        return "serial";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/smallint.js
-function smallint(name2) {
-  return new PgSmallIntBuilder(name2 ?? "");
-}
-var PgSmallIntBuilder, PgSmallInt;
-var init_smallint = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
-    init_entity();
-    init_common();
-    init_int_common();
-    PgSmallIntBuilder = class extends PgIntColumnBaseBuilder {
-      static [entityKind] = "PgSmallIntBuilder";
-      constructor(name2) {
-        super(name2, "number", "PgSmallInt");
-      }
-      /** @internal */
-      build(table) {
-        return new PgSmallInt(table, this.config);
-      }
-    };
-    PgSmallInt = class extends PgColumn {
-      static [entityKind] = "PgSmallInt";
-      getSQLType() {
-        return "smallint";
-      }
-      mapFromDriverValue = (value) => {
-        if (typeof value === "string") {
-          return Number(value);
-        }
-        return value;
-      };
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/smallserial.js
-function smallserial(name2) {
-  return new PgSmallSerialBuilder(name2 ?? "");
-}
-var PgSmallSerialBuilder, PgSmallSerial;
-var init_smallserial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
-    init_entity();
-    init_common();
-    PgSmallSerialBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSmallSerialBuilder";
-      constructor(name2) {
-        super(name2, "number", "PgSmallSerial");
-        this.config.hasDefault = true;
-        this.config.notNull = true;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSmallSerial(
-          table,
-          this.config
-        );
-      }
-    };
-    PgSmallSerial = class extends PgColumn {
-      static [entityKind] = "PgSmallSerial";
-      getSQLType() {
-        return "smallserial";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/text.js
-function text(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgTextBuilder(name2, config3);
-}
-var PgTextBuilder, PgText;
-var init_text = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/text.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgTextBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgTextBuilder";
-      constructor(name2, config3) {
-        super(name2, "string", "PgText");
-        this.config.enumValues = config3.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgText(table, this.config);
-      }
-    };
-    PgText = class extends PgColumn {
-      static [entityKind] = "PgText";
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return "text";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/time.js
-function time(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgTimeBuilder(name2, config3.withTimezone ?? false, config3.precision);
-}
-var PgTimeBuilder, PgTime;
-var init_time = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/time.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgTimeBuilder = class extends PgDateColumnBaseBuilder {
-      constructor(name2, withTimezone, precision) {
-        super(name2, "string", "PgTime");
-        this.withTimezone = withTimezone;
-        this.precision = precision;
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      static [entityKind] = "PgTimeBuilder";
-      /** @internal */
-      build(table) {
-        return new PgTime(table, this.config);
-      }
-    };
-    PgTime = class extends PgColumn {
-      static [entityKind] = "PgTime";
-      withTimezone;
-      precision;
-      constructor(table, config3) {
-        super(table, config3);
-        this.withTimezone = config3.withTimezone;
-        this.precision = config3.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
-        return `time${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/timestamp.js
-function timestamp(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  if (config3?.mode === "string") {
-    return new PgTimestampStringBuilder(name2, config3.withTimezone ?? false, config3.precision);
-  }
-  return new PgTimestampBuilder(name2, config3?.withTimezone ?? false, config3?.precision);
-}
-var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
-var init_timestamp = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    init_date_common();
-    PgTimestampBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgTimestampBuilder";
-      constructor(name2, withTimezone, precision) {
-        super(name2, "date", "PgTimestamp");
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      /** @internal */
-      build(table) {
-        return new PgTimestamp(table, this.config);
-      }
-    };
-    PgTimestamp = class extends PgColumn {
-      static [entityKind] = "PgTimestamp";
-      withTimezone;
-      precision;
-      constructor(table, config3) {
-        super(table, config3);
-        this.withTimezone = config3.withTimezone;
-        this.precision = config3.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : ` (${this.precision})`;
-        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return new Date(this.withTimezone ? value : value + "+0000");
-        return value;
-      }
-      mapToDriverValue = (value) => {
-        return value.toISOString();
-      };
-    };
-    PgTimestampStringBuilder = class extends PgDateColumnBaseBuilder {
-      static [entityKind] = "PgTimestampStringBuilder";
-      constructor(name2, withTimezone, precision) {
-        super(name2, "string", "PgTimestampString");
-        this.config.withTimezone = withTimezone;
-        this.config.precision = precision;
-      }
-      /** @internal */
-      build(table) {
-        return new PgTimestampString(
-          table,
-          this.config
-        );
-      }
-    };
-    PgTimestampString = class extends PgColumn {
-      static [entityKind] = "PgTimestampString";
-      withTimezone;
-      precision;
-      constructor(table, config3) {
-        super(table, config3);
-        this.withTimezone = config3.withTimezone;
-        this.precision = config3.precision;
-      }
-      getSQLType() {
-        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
-        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
-      }
-      mapFromDriverValue(value) {
-        if (typeof value === "string") return value;
-        const shortened = value.toISOString().slice(0, -1).replace("T", " ");
-        if (this.withTimezone) {
-          const offset = value.getTimezoneOffset();
-          const sign = offset <= 0 ? "+" : "-";
-          return `${shortened}${sign}${Math.floor(Math.abs(offset) / 60).toString().padStart(2, "0")}`;
-        }
-        return shortened;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/uuid.js
-function uuid(name2) {
-  return new PgUUIDBuilder(name2 ?? "");
-}
-var PgUUIDBuilder, PgUUID;
-var init_uuid = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
-    init_entity();
-    init_sql();
-    init_common();
-    PgUUIDBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgUUIDBuilder";
-      constructor(name2) {
-        super(name2, "string", "PgUUID");
-      }
-      /**
-       * Adds `default gen_random_uuid()` to the column definition.
-       */
-      defaultRandom() {
-        return this.default(sql`gen_random_uuid()`);
-      }
-      /** @internal */
-      build(table) {
-        return new PgUUID(table, this.config);
-      }
-    };
-    PgUUID = class extends PgColumn {
-      static [entityKind] = "PgUUID";
-      getSQLType() {
-        return "uuid";
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/varchar.js
-function varchar(a, b = {}) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgVarcharBuilder(name2, config3);
-}
-var PgVarcharBuilder, PgVarchar;
-var init_varchar = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgVarcharBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgVarcharBuilder";
-      constructor(name2, config3) {
-        super(name2, "string", "PgVarchar");
-        this.config.length = config3.length;
-        this.config.enumValues = config3.enum;
-      }
-      /** @internal */
-      build(table) {
-        return new PgVarchar(
-          table,
-          this.config
-        );
-      }
-    };
-    PgVarchar = class extends PgColumn {
-      static [entityKind] = "PgVarchar";
-      length = this.config.length;
-      enumValues = this.config.enumValues;
-      getSQLType() {
-        return this.length === void 0 ? `varchar` : `varchar(${this.length})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
-function bit(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgBinaryVectorBuilder(name2, config3);
-}
-var PgBinaryVectorBuilder, PgBinaryVector;
-var init_bit = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgBinaryVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgBinaryVectorBuilder";
-      constructor(name2, config3) {
-        super(name2, "string", "PgBinaryVector");
-        this.config.dimensions = config3.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgBinaryVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgBinaryVector = class extends PgColumn {
-      static [entityKind] = "PgBinaryVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `bit(${this.dimensions})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
-function halfvec(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgHalfVectorBuilder(name2, config3);
-}
-var PgHalfVectorBuilder, PgHalfVector;
-var init_halfvec = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgHalfVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgHalfVectorBuilder";
-      constructor(name2, config3) {
-        super(name2, "array", "PgHalfVector");
-        this.config.dimensions = config3.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgHalfVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgHalfVector = class extends PgColumn {
-      static [entityKind] = "PgHalfVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `halfvec(${this.dimensions})`;
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
-function sparsevec(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgSparseVectorBuilder(name2, config3);
-}
-var PgSparseVectorBuilder, PgSparseVector;
-var init_sparsevec = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgSparseVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgSparseVectorBuilder";
-      constructor(name2, config3) {
-        super(name2, "string", "PgSparseVector");
-        this.config.dimensions = config3.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgSparseVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgSparseVector = class extends PgColumn {
-      static [entityKind] = "PgSparseVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `sparsevec(${this.dimensions})`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
-function vector(a, b) {
-  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
-  return new PgVectorBuilder(name2, config3);
-}
-var PgVectorBuilder, PgVector;
-var init_vector = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
-    init_entity();
-    init_utils();
-    init_common();
-    PgVectorBuilder = class extends PgColumnBuilder {
-      static [entityKind] = "PgVectorBuilder";
-      constructor(name2, config3) {
-        super(name2, "array", "PgVector");
-        this.config.dimensions = config3.dimensions;
-      }
-      /** @internal */
-      build(table) {
-        return new PgVector(
-          table,
-          this.config
-        );
-      }
-    };
-    PgVector = class extends PgColumn {
-      static [entityKind] = "PgVector";
-      dimensions = this.config.dimensions;
-      getSQLType() {
-        return `vector(${this.dimensions})`;
-      }
-      mapToDriverValue(value) {
-        return JSON.stringify(value);
-      }
-      mapFromDriverValue(value) {
-        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/columns/all.js
-function getPgColumnBuilders() {
-  return {
-    bigint,
-    bigserial,
-    boolean,
-    char,
-    cidr,
-    customType,
-    date,
-    doublePrecision,
-    inet,
-    integer,
-    interval,
-    json: json2,
-    jsonb,
-    line,
-    macaddr,
-    macaddr8,
-    numeric,
-    point,
-    geometry,
-    real,
-    serial,
-    smallint,
-    smallserial,
-    text,
-    time,
-    timestamp,
-    uuid,
-    varchar,
-    bit,
-    halfvec,
-    sparsevec,
-    vector
-  };
-}
-var init_all = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/all.js"() {
-    init_bigint();
-    init_bigserial();
-    init_boolean();
-    init_char();
-    init_cidr();
-    init_custom();
-    init_date();
-    init_double_precision();
-    init_inet();
-    init_integer();
-    init_interval();
-    init_json();
-    init_jsonb();
-    init_line();
-    init_macaddr();
-    init_macaddr8();
-    init_numeric();
-    init_point();
-    init_geometry();
-    init_real();
-    init_serial();
-    init_smallint();
-    init_smallserial();
-    init_text();
-    init_time();
-    init_timestamp();
-    init_uuid();
-    init_varchar();
-    init_bit();
-    init_halfvec();
-    init_sparsevec();
-    init_vector();
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/table.js
-function pgTableWithSchema(name2, columns, extraConfig, schema, baseName = name2) {
-  const rawTable = new PgTable(name2, schema, baseName);
-  const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
-  const builtColumns = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
-      const colBuilder = colBuilderBase;
-      colBuilder.setName(name22);
-      const column = colBuilder.build(rawTable);
-      rawTable[InlineForeignKeys].push(...colBuilder.buildForeignKeys(column, rawTable));
-      return [name22, column];
-    })
-  );
-  const builtColumnsForExtraConfig = Object.fromEntries(
-    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
-      const colBuilder = colBuilderBase;
-      colBuilder.setName(name22);
-      const column = colBuilder.buildExtraConfigColumn(rawTable);
-      return [name22, column];
-    })
-  );
-  const table = Object.assign(rawTable, builtColumns);
-  table[Table.Symbol.Columns] = builtColumns;
-  table[Table.Symbol.ExtraConfigColumns] = builtColumnsForExtraConfig;
-  if (extraConfig) {
-    table[PgTable.Symbol.ExtraConfigBuilder] = extraConfig;
-  }
-  return Object.assign(table, {
-    enableRLS: () => {
-      table[PgTable.Symbol.EnableRLS] = true;
-      return table;
-    }
-  });
-}
-var InlineForeignKeys, EnableRLS, PgTable, pgTable;
-var init_table2 = __esm({
-  "node_modules/drizzle-orm/pg-core/table.js"() {
-    init_entity();
-    init_table();
-    init_all();
-    InlineForeignKeys = /* @__PURE__ */ Symbol.for("drizzle:PgInlineForeignKeys");
-    EnableRLS = /* @__PURE__ */ Symbol.for("drizzle:EnableRLS");
-    PgTable = class extends Table {
-      static [entityKind] = "PgTable";
-      /** @internal */
-      static Symbol = Object.assign({}, Table.Symbol, {
-        InlineForeignKeys,
-        EnableRLS
-      });
-      /**@internal */
-      [InlineForeignKeys] = [];
-      /** @internal */
-      [EnableRLS] = false;
-      /** @internal */
-      [Table.Symbol.ExtraConfigBuilder] = void 0;
-      /** @internal */
-      [Table.Symbol.ExtraConfigColumns] = {};
-    };
-    pgTable = (name2, columns, extraConfig) => {
-      return pgTableWithSchema(name2, columns, extraConfig, void 0);
-    };
-  }
-});
-
-// node_modules/drizzle-orm/pg-core/primary-keys.js
-function primaryKey(...config3) {
-  if (config3[0].columns) {
-    return new PrimaryKeyBuilder(config3[0].columns, config3[0].name);
-  }
-  return new PrimaryKeyBuilder(config3);
-}
-var PrimaryKeyBuilder, PrimaryKey;
-var init_primary_keys = __esm({
-  "node_modules/drizzle-orm/pg-core/primary-keys.js"() {
-    init_entity();
-    init_table2();
-    PrimaryKeyBuilder = class {
-      static [entityKind] = "PgPrimaryKeyBuilder";
-      /** @internal */
-      columns;
-      /** @internal */
-      name;
-      constructor(columns, name2) {
-        this.columns = columns;
-        this.name = name2;
-      }
-      /** @internal */
-      build(table) {
-        return new PrimaryKey(table, this.columns, this.name);
-      }
-    };
-    PrimaryKey = class {
-      constructor(table, columns, name2) {
-        this.table = table;
-        this.columns = columns;
-        this.name = name2;
-      }
-      static [entityKind] = "PgPrimaryKey";
-      columns;
-      name;
-      getName() {
-        return this.name ?? `${this.table[PgTable.Symbol.Name]}_${this.columns.map((column) => column.name).join("_")}_pk`;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/sql/expressions/conditions.js
-function bindIfParam(value, column) {
-  if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
-    return new Param(value, column);
-  }
-  return value;
-}
-function and(...unfilteredConditions) {
-  const conditions = unfilteredConditions.filter(
-    (c) => c !== void 0
-  );
-  if (conditions.length === 0) {
-    return void 0;
-  }
-  if (conditions.length === 1) {
-    return new SQL(conditions);
-  }
-  return new SQL([
-    new StringChunk("("),
-    sql.join(conditions, new StringChunk(" and ")),
-    new StringChunk(")")
-  ]);
-}
-function or(...unfilteredConditions) {
-  const conditions = unfilteredConditions.filter(
-    (c) => c !== void 0
-  );
-  if (conditions.length === 0) {
-    return void 0;
-  }
-  if (conditions.length === 1) {
-    return new SQL(conditions);
-  }
-  return new SQL([
-    new StringChunk("("),
-    sql.join(conditions, new StringChunk(" or ")),
-    new StringChunk(")")
-  ]);
-}
-function not(condition) {
-  return sql`not ${condition}`;
-}
-function inArray(column, values) {
-  if (Array.isArray(values)) {
-    if (values.length === 0) {
-      return sql`false`;
-    }
-    return sql`${column} in ${values.map((v) => bindIfParam(v, column))}`;
-  }
-  return sql`${column} in ${bindIfParam(values, column)}`;
-}
-function notInArray(column, values) {
-  if (Array.isArray(values)) {
-    if (values.length === 0) {
-      return sql`true`;
-    }
-    return sql`${column} not in ${values.map((v) => bindIfParam(v, column))}`;
-  }
-  return sql`${column} not in ${bindIfParam(values, column)}`;
-}
-function isNull(value) {
-  return sql`${value} is null`;
-}
-function isNotNull(value) {
-  return sql`${value} is not null`;
-}
-function exists(subquery) {
-  return sql`exists ${subquery}`;
-}
-function notExists(subquery) {
-  return sql`not exists ${subquery}`;
-}
-function between(column, min, max) {
-  return sql`${column} between ${bindIfParam(min, column)} and ${bindIfParam(
-    max,
-    column
-  )}`;
-}
-function notBetween(column, min, max) {
-  return sql`${column} not between ${bindIfParam(
-    min,
-    column
-  )} and ${bindIfParam(max, column)}`;
-}
-function like(column, value) {
-  return sql`${column} like ${value}`;
-}
-function notLike(column, value) {
-  return sql`${column} not like ${value}`;
-}
-function ilike(column, value) {
-  return sql`${column} ilike ${value}`;
-}
-function notIlike(column, value) {
-  return sql`${column} not ilike ${value}`;
-}
-var eq, ne, gt, gte, lt, lte;
-var init_conditions = __esm({
-  "node_modules/drizzle-orm/sql/expressions/conditions.js"() {
-    init_column();
-    init_entity();
-    init_table();
-    init_sql();
-    eq = (left, right) => {
-      return sql`${left} = ${bindIfParam(right, left)}`;
-    };
-    ne = (left, right) => {
-      return sql`${left} <> ${bindIfParam(right, left)}`;
-    };
-    gt = (left, right) => {
-      return sql`${left} > ${bindIfParam(right, left)}`;
-    };
-    gte = (left, right) => {
-      return sql`${left} >= ${bindIfParam(right, left)}`;
-    };
-    lt = (left, right) => {
-      return sql`${left} < ${bindIfParam(right, left)}`;
-    };
-    lte = (left, right) => {
-      return sql`${left} <= ${bindIfParam(right, left)}`;
-    };
-  }
-});
-
-// node_modules/drizzle-orm/sql/expressions/select.js
-function asc(column) {
-  return sql`${column} asc`;
-}
-function desc(column) {
-  return sql`${column} desc`;
-}
-var init_select = __esm({
-  "node_modules/drizzle-orm/sql/expressions/select.js"() {
-    init_sql();
-  }
-});
-
-// node_modules/drizzle-orm/sql/expressions/index.js
-var init_expressions = __esm({
-  "node_modules/drizzle-orm/sql/expressions/index.js"() {
-    init_conditions();
-    init_select();
-  }
-});
-
-// node_modules/drizzle-orm/relations.js
-function getOperators() {
-  return {
-    and,
-    between,
-    eq,
-    exists,
-    gt,
-    gte,
-    ilike,
-    inArray,
-    isNull,
-    isNotNull,
-    like,
-    lt,
-    lte,
-    ne,
-    not,
-    notBetween,
-    notExists,
-    notLike,
-    notIlike,
-    notInArray,
-    or,
-    sql
-  };
-}
-function getOrderByOperators() {
-  return {
-    sql,
-    asc,
-    desc
-  };
-}
-function extractTablesRelationalConfig(schema, configHelpers) {
-  if (Object.keys(schema).length === 1 && "default" in schema && !is(schema["default"], Table)) {
-    schema = schema["default"];
-  }
-  const tableNamesMap = {};
-  const relationsBuffer = {};
-  const tablesConfig = {};
-  for (const [key, value] of Object.entries(schema)) {
-    if (is(value, Table)) {
-      const dbName = getTableUniqueName(value);
-      const bufferedRelations = relationsBuffer[dbName];
-      tableNamesMap[dbName] = key;
-      tablesConfig[key] = {
-        tsName: key,
-        dbName: value[Table.Symbol.Name],
-        schema: value[Table.Symbol.Schema],
-        columns: value[Table.Symbol.Columns],
-        relations: bufferedRelations?.relations ?? {},
-        primaryKey: bufferedRelations?.primaryKey ?? []
-      };
-      for (const column of Object.values(
-        value[Table.Symbol.Columns]
-      )) {
-        if (column.primary) {
-          tablesConfig[key].primaryKey.push(column);
-        }
-      }
-      const extraConfig = value[Table.Symbol.ExtraConfigBuilder]?.(value[Table.Symbol.ExtraConfigColumns]);
-      if (extraConfig) {
-        for (const configEntry of Object.values(extraConfig)) {
-          if (is(configEntry, PrimaryKeyBuilder)) {
-            tablesConfig[key].primaryKey.push(...configEntry.columns);
-          }
-        }
-      }
-    } else if (is(value, Relations)) {
-      const dbName = getTableUniqueName(value.table);
-      const tableName = tableNamesMap[dbName];
-      const relations2 = value.config(
-        configHelpers(value.table)
-      );
-      let primaryKey2;
-      for (const [relationName, relation] of Object.entries(relations2)) {
-        if (tableName) {
-          const tableConfig = tablesConfig[tableName];
-          tableConfig.relations[relationName] = relation;
-          if (primaryKey2) {
-            tableConfig.primaryKey.push(...primaryKey2);
-          }
-        } else {
-          if (!(dbName in relationsBuffer)) {
-            relationsBuffer[dbName] = {
-              relations: {},
-              primaryKey: primaryKey2
-            };
-          }
-          relationsBuffer[dbName].relations[relationName] = relation;
-        }
-      }
-    }
-  }
-  return { tables: tablesConfig, tableNamesMap };
-}
-function createOne(sourceTable) {
-  return function one(table, config3) {
-    return new One(
-      sourceTable,
-      table,
-      config3,
-      config3?.fields.reduce((res, f) => res && f.notNull, true) ?? false
-    );
-  };
-}
-function createMany(sourceTable) {
-  return function many(referencedTable, config3) {
-    return new Many(sourceTable, referencedTable, config3);
-  };
-}
-function normalizeRelation(schema, tableNamesMap, relation) {
-  if (is(relation, One) && relation.config) {
-    return {
-      fields: relation.config.fields,
-      references: relation.config.references
-    };
-  }
-  const referencedTableTsName = tableNamesMap[getTableUniqueName(relation.referencedTable)];
-  if (!referencedTableTsName) {
-    throw new Error(
-      `Table "${relation.referencedTable[Table.Symbol.Name]}" not found in schema`
-    );
-  }
-  const referencedTableConfig = schema[referencedTableTsName];
-  if (!referencedTableConfig) {
-    throw new Error(`Table "${referencedTableTsName}" not found in schema`);
-  }
-  const sourceTable = relation.sourceTable;
-  const sourceTableTsName = tableNamesMap[getTableUniqueName(sourceTable)];
-  if (!sourceTableTsName) {
-    throw new Error(
-      `Table "${sourceTable[Table.Symbol.Name]}" not found in schema`
-    );
-  }
-  const reverseRelations = [];
-  for (const referencedTableRelation of Object.values(
-    referencedTableConfig.relations
-  )) {
-    if (relation.relationName && relation !== referencedTableRelation && referencedTableRelation.relationName === relation.relationName || !relation.relationName && referencedTableRelation.referencedTable === relation.sourceTable) {
-      reverseRelations.push(referencedTableRelation);
-    }
-  }
-  if (reverseRelations.length > 1) {
-    throw relation.relationName ? new Error(
-      `There are multiple relations with name "${relation.relationName}" in table "${referencedTableTsName}"`
-    ) : new Error(
-      `There are multiple relations between "${referencedTableTsName}" and "${relation.sourceTable[Table.Symbol.Name]}". Please specify relation name`
-    );
-  }
-  if (reverseRelations[0] && is(reverseRelations[0], One) && reverseRelations[0].config) {
-    return {
-      fields: reverseRelations[0].config.references,
-      references: reverseRelations[0].config.fields
-    };
-  }
-  throw new Error(
-    `There is not enough information to infer relation "${sourceTableTsName}.${relation.fieldName}"`
-  );
-}
-function createTableRelationsHelpers(sourceTable) {
-  return {
-    one: createOne(sourceTable),
-    many: createMany(sourceTable)
-  };
-}
-function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelection, mapColumnValue = (value) => value) {
-  const result = {};
-  for (const [
-    selectionItemIndex,
-    selectionItem
-  ] of buildQueryResultSelection.entries()) {
-    if (selectionItem.isJson) {
-      const relation = tableConfig.relations[selectionItem.tsKey];
-      const rawSubRows = row[selectionItemIndex];
-      const subRows = typeof rawSubRows === "string" ? JSON.parse(rawSubRows) : rawSubRows;
-      result[selectionItem.tsKey] = is(relation, One) ? subRows && mapRelationalRow(
-        tablesConfig,
-        tablesConfig[selectionItem.relationTableTsKey],
-        subRows,
-        selectionItem.selection,
-        mapColumnValue
-      ) : subRows.map(
-        (subRow) => mapRelationalRow(
-          tablesConfig,
-          tablesConfig[selectionItem.relationTableTsKey],
-          subRow,
-          selectionItem.selection,
-          mapColumnValue
-        )
-      );
-    } else {
-      const value = mapColumnValue(row[selectionItemIndex]);
-      const field = selectionItem.field;
-      let decoder;
-      if (is(field, Column)) {
-        decoder = field;
-      } else if (is(field, SQL)) {
-        decoder = field.decoder;
-      } else {
-        decoder = field.sql.decoder;
-      }
-      result[selectionItem.tsKey] = value === null ? null : decoder.mapFromDriverValue(value);
-    }
-  }
-  return result;
-}
-var Relation, Relations, One, Many;
-var init_relations = __esm({
-  "node_modules/drizzle-orm/relations.js"() {
-    init_table();
-    init_column();
-    init_entity();
-    init_primary_keys();
-    init_expressions();
-    init_sql();
-    Relation = class {
-      constructor(sourceTable, referencedTable, relationName) {
-        this.sourceTable = sourceTable;
-        this.referencedTable = referencedTable;
-        this.relationName = relationName;
-        this.referencedTableName = referencedTable[Table.Symbol.Name];
-      }
-      static [entityKind] = "Relation";
-      referencedTableName;
-      fieldName;
-    };
-    Relations = class {
-      constructor(table, config3) {
-        this.table = table;
-        this.config = config3;
-      }
-      static [entityKind] = "Relations";
-    };
-    One = class _One extends Relation {
-      constructor(sourceTable, referencedTable, config3, isNullable) {
-        super(sourceTable, referencedTable, config3?.relationName);
-        this.config = config3;
-        this.isNullable = isNullable;
-      }
-      static [entityKind] = "One";
-      withFieldName(fieldName) {
-        const relation = new _One(
-          this.sourceTable,
-          this.referencedTable,
-          this.config,
-          this.isNullable
-        );
-        relation.fieldName = fieldName;
-        return relation;
-      }
-    };
-    Many = class _Many extends Relation {
-      constructor(sourceTable, referencedTable, config3) {
-        super(sourceTable, referencedTable, config3?.relationName);
-        this.config = config3;
-      }
-      static [entityKind] = "Many";
-      withFieldName(fieldName) {
-        const relation = new _Many(
-          this.sourceTable,
-          this.referencedTable,
-          this.config
-        );
-        relation.fieldName = fieldName;
-        return relation;
-      }
-    };
-  }
-});
-
-// node_modules/drizzle-orm/sql/functions/aggregate.js
-var init_aggregate = __esm({
-  "node_modules/drizzle-orm/sql/functions/aggregate.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/sql/functions/vector.js
-var init_vector2 = __esm({
-  "node_modules/drizzle-orm/sql/functions/vector.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/sql/functions/index.js
-var init_functions = __esm({
-  "node_modules/drizzle-orm/sql/functions/index.js"() {
-    init_aggregate();
-    init_vector2();
-  }
-});
-
-// node_modules/drizzle-orm/sql/index.js
-var init_sql2 = __esm({
-  "node_modules/drizzle-orm/sql/index.js"() {
-    init_expressions();
-    init_functions();
-    init_sql();
-  }
-});
-
 // node_modules/tslib/tslib.es6.mjs
 var tslib_es6_exports = {};
 __export(tslib_es6_exports, {
@@ -24129,6 +20286,3849 @@ var require_cjs15 = __commonJS({
   }
 });
 
+// node_modules/drizzle-orm/entity.js
+function is(value, type) {
+  if (!value || typeof value !== "object") {
+    return false;
+  }
+  if (value instanceof type) {
+    return true;
+  }
+  if (!Object.prototype.hasOwnProperty.call(type, entityKind)) {
+    throw new Error(
+      `Class "${type.name ?? "<unknown>"}" doesn't look like a Drizzle entity. If this is incorrect and the class is provided by Drizzle, please report this as a bug.`
+    );
+  }
+  let cls = Object.getPrototypeOf(value).constructor;
+  if (cls) {
+    while (cls) {
+      if (entityKind in cls && cls[entityKind] === type[entityKind]) {
+        return true;
+      }
+      cls = Object.getPrototypeOf(cls);
+    }
+  }
+  return false;
+}
+var entityKind;
+var init_entity = __esm({
+  "node_modules/drizzle-orm/entity.js"() {
+    entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
+  }
+});
+
+// node_modules/drizzle-orm/column.js
+var Column;
+var init_column = __esm({
+  "node_modules/drizzle-orm/column.js"() {
+    init_entity();
+    Column = class {
+      constructor(table, config3) {
+        this.table = table;
+        this.config = config3;
+        this.name = config3.name;
+        this.keyAsName = config3.keyAsName;
+        this.notNull = config3.notNull;
+        this.default = config3.default;
+        this.defaultFn = config3.defaultFn;
+        this.onUpdateFn = config3.onUpdateFn;
+        this.hasDefault = config3.hasDefault;
+        this.primary = config3.primaryKey;
+        this.isUnique = config3.isUnique;
+        this.uniqueName = config3.uniqueName;
+        this.uniqueType = config3.uniqueType;
+        this.dataType = config3.dataType;
+        this.columnType = config3.columnType;
+        this.generated = config3.generated;
+        this.generatedIdentity = config3.generatedIdentity;
+      }
+      static [entityKind] = "Column";
+      name;
+      keyAsName;
+      primary;
+      notNull;
+      default;
+      defaultFn;
+      onUpdateFn;
+      hasDefault;
+      isUnique;
+      uniqueName;
+      uniqueType;
+      dataType;
+      columnType;
+      enumValues = void 0;
+      generated = void 0;
+      generatedIdentity = void 0;
+      config;
+      mapFromDriverValue(value) {
+        return value;
+      }
+      mapToDriverValue(value) {
+        return value;
+      }
+      // ** @internal */
+      shouldDisableInsert() {
+        return this.config.generated !== void 0 && this.config.generated.type !== "byDefault";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/column-builder.js
+var ColumnBuilder;
+var init_column_builder = __esm({
+  "node_modules/drizzle-orm/column-builder.js"() {
+    init_entity();
+    ColumnBuilder = class {
+      static [entityKind] = "ColumnBuilder";
+      config;
+      constructor(name2, dataType, columnType) {
+        this.config = {
+          name: name2,
+          keyAsName: name2 === "",
+          notNull: false,
+          default: void 0,
+          hasDefault: false,
+          primaryKey: false,
+          isUnique: false,
+          uniqueName: void 0,
+          uniqueType: void 0,
+          dataType,
+          columnType,
+          generated: void 0
+        };
+      }
+      /**
+       * Changes the data type of the column. Commonly used with `json` columns. Also, useful for branded types.
+       *
+       * @example
+       * ```ts
+       * const users = pgTable('users', {
+       * 	id: integer('id').$type<UserId>().primaryKey(),
+       * 	details: json('details').$type<UserDetails>().notNull(),
+       * });
+       * ```
+       */
+      $type() {
+        return this;
+      }
+      /**
+       * Adds a `not null` clause to the column definition.
+       *
+       * Affects the `select` model of the table - columns *without* `not null` will be nullable on select.
+       */
+      notNull() {
+        this.config.notNull = true;
+        return this;
+      }
+      /**
+       * Adds a `default <value>` clause to the column definition.
+       *
+       * Affects the `insert` model of the table - columns *with* `default` are optional on insert.
+       *
+       * If you need to set a dynamic default value, use {@link $defaultFn} instead.
+       */
+      default(value) {
+        this.config.default = value;
+        this.config.hasDefault = true;
+        return this;
+      }
+      /**
+       * Adds a dynamic default value to the column.
+       * The function will be called when the row is inserted, and the returned value will be used as the column value.
+       *
+       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
+       */
+      $defaultFn(fn) {
+        this.config.defaultFn = fn;
+        this.config.hasDefault = true;
+        return this;
+      }
+      /**
+       * Alias for {@link $defaultFn}.
+       */
+      $default = this.$defaultFn;
+      /**
+       * Adds a dynamic update value to the column.
+       * The function will be called when the row is updated, and the returned value will be used as the column value if none is provided.
+       * If no `default` (or `$defaultFn`) value is provided, the function will be called when the row is inserted as well, and the returned value will be used as the column value.
+       *
+       * **Note:** This value does not affect the `drizzle-kit` behavior, it is only used at runtime in `drizzle-orm`.
+       */
+      $onUpdateFn(fn) {
+        this.config.onUpdateFn = fn;
+        this.config.hasDefault = true;
+        return this;
+      }
+      /**
+       * Alias for {@link $onUpdateFn}.
+       */
+      $onUpdate = this.$onUpdateFn;
+      /**
+       * Adds a `primary key` clause to the column definition. This implicitly makes the column `not null`.
+       *
+       * In SQLite, `integer primary key` implicitly makes the column auto-incrementing.
+       */
+      primaryKey() {
+        this.config.primaryKey = true;
+        this.config.notNull = true;
+        return this;
+      }
+      /** @internal Sets the name of the column to the key within the table definition if a name was not given. */
+      setName(name2) {
+        if (this.config.name !== "") return;
+        this.config.name = name2;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/table.utils.js
+var TableName;
+var init_table_utils = __esm({
+  "node_modules/drizzle-orm/table.utils.js"() {
+    TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/foreign-keys.js
+var ForeignKeyBuilder, ForeignKey;
+var init_foreign_keys = __esm({
+  "node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
+    init_entity();
+    init_table_utils();
+    ForeignKeyBuilder = class {
+      static [entityKind] = "PgForeignKeyBuilder";
+      /** @internal */
+      reference;
+      /** @internal */
+      _onUpdate = "no action";
+      /** @internal */
+      _onDelete = "no action";
+      constructor(config3, actions) {
+        this.reference = () => {
+          const { name: name2, columns, foreignColumns } = config3();
+          return { name: name2, columns, foreignTable: foreignColumns[0].table, foreignColumns };
+        };
+        if (actions) {
+          this._onUpdate = actions.onUpdate;
+          this._onDelete = actions.onDelete;
+        }
+      }
+      onUpdate(action) {
+        this._onUpdate = action === void 0 ? "no action" : action;
+        return this;
+      }
+      onDelete(action) {
+        this._onDelete = action === void 0 ? "no action" : action;
+        return this;
+      }
+      /** @internal */
+      build(table) {
+        return new ForeignKey(table, this);
+      }
+    };
+    ForeignKey = class {
+      constructor(table, builder) {
+        this.table = table;
+        this.reference = builder.reference;
+        this.onUpdate = builder._onUpdate;
+        this.onDelete = builder._onDelete;
+      }
+      static [entityKind] = "PgForeignKey";
+      reference;
+      onUpdate;
+      onDelete;
+      getName() {
+        const { name: name2, columns, foreignColumns } = this.reference();
+        const columnNames = columns.map((column) => column.name);
+        const foreignColumnNames = foreignColumns.map((column) => column.name);
+        const chunks = [
+          this.table[TableName],
+          ...columnNames,
+          foreignColumns[0].table[TableName],
+          ...foreignColumnNames
+        ];
+        return name2 ?? `${chunks.join("_")}_fk`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/tracing-utils.js
+function iife(fn, ...args) {
+  return fn(...args);
+}
+var init_tracing_utils = __esm({
+  "node_modules/drizzle-orm/tracing-utils.js"() {
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/unique-constraint.js
+function uniqueKeyName(table, columns) {
+  return `${table[TableName]}_${columns.join("_")}_unique`;
+}
+var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
+var init_unique_constraint = __esm({
+  "node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
+    init_entity();
+    init_table_utils();
+    UniqueConstraintBuilder = class {
+      constructor(columns, name2) {
+        this.name = name2;
+        this.columns = columns;
+      }
+      static [entityKind] = "PgUniqueConstraintBuilder";
+      /** @internal */
+      columns;
+      /** @internal */
+      nullsNotDistinctConfig = false;
+      nullsNotDistinct() {
+        this.nullsNotDistinctConfig = true;
+        return this;
+      }
+      /** @internal */
+      build(table) {
+        return new UniqueConstraint(table, this.columns, this.nullsNotDistinctConfig, this.name);
+      }
+    };
+    UniqueOnConstraintBuilder = class {
+      static [entityKind] = "PgUniqueOnConstraintBuilder";
+      /** @internal */
+      name;
+      constructor(name2) {
+        this.name = name2;
+      }
+      on(...columns) {
+        return new UniqueConstraintBuilder(columns, this.name);
+      }
+    };
+    UniqueConstraint = class {
+      constructor(table, columns, nullsNotDistinct, name2) {
+        this.table = table;
+        this.columns = columns;
+        this.name = name2 ?? uniqueKeyName(this.table, this.columns.map((column) => column.name));
+        this.nullsNotDistinct = nullsNotDistinct;
+      }
+      static [entityKind] = "PgUniqueConstraint";
+      columns;
+      name;
+      nullsNotDistinct = false;
+      getName() {
+        return this.name;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/utils/array.js
+function parsePgArrayValue(arrayString, startFrom, inQuotes) {
+  for (let i = startFrom; i < arrayString.length; i++) {
+    const char2 = arrayString[i];
+    if (char2 === "\\") {
+      i++;
+      continue;
+    }
+    if (char2 === '"') {
+      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i + 1];
+    }
+    if (inQuotes) {
+      continue;
+    }
+    if (char2 === "," || char2 === "}") {
+      return [arrayString.slice(startFrom, i).replace(/\\/g, ""), i];
+    }
+  }
+  return [arrayString.slice(startFrom).replace(/\\/g, ""), arrayString.length];
+}
+function parsePgNestedArray(arrayString, startFrom = 0) {
+  const result = [];
+  let i = startFrom;
+  let lastCharIsComma = false;
+  while (i < arrayString.length) {
+    const char2 = arrayString[i];
+    if (char2 === ",") {
+      if (lastCharIsComma || i === startFrom) {
+        result.push("");
+      }
+      lastCharIsComma = true;
+      i++;
+      continue;
+    }
+    lastCharIsComma = false;
+    if (char2 === "\\") {
+      i += 2;
+      continue;
+    }
+    if (char2 === '"') {
+      const [value2, startFrom2] = parsePgArrayValue(arrayString, i + 1, true);
+      result.push(value2);
+      i = startFrom2;
+      continue;
+    }
+    if (char2 === "}") {
+      return [result, i + 1];
+    }
+    if (char2 === "{") {
+      const [value2, startFrom2] = parsePgNestedArray(arrayString, i + 1);
+      result.push(value2);
+      i = startFrom2;
+      continue;
+    }
+    const [value, newStartFrom] = parsePgArrayValue(arrayString, i, false);
+    result.push(value);
+    i = newStartFrom;
+  }
+  return [result, i];
+}
+function parsePgArray(arrayString) {
+  const [result] = parsePgNestedArray(arrayString, 1);
+  return result;
+}
+function makePgArray(array2) {
+  return `{${array2.map((item) => {
+    if (Array.isArray(item)) {
+      return makePgArray(item);
+    }
+    if (typeof item === "string") {
+      return `"${item.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+    }
+    return `${item}`;
+  }).join(",")}}`;
+}
+var init_array = __esm({
+  "node_modules/drizzle-orm/pg-core/utils/array.js"() {
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/common.js
+var PgColumnBuilder, PgColumn, ExtraConfigColumn, IndexedColumn, PgArrayBuilder, PgArray;
+var init_common = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/common.js"() {
+    init_column_builder();
+    init_column();
+    init_entity();
+    init_foreign_keys();
+    init_tracing_utils();
+    init_unique_constraint();
+    init_array();
+    PgColumnBuilder = class extends ColumnBuilder {
+      foreignKeyConfigs = [];
+      static [entityKind] = "PgColumnBuilder";
+      array(size) {
+        return new PgArrayBuilder(this.config.name, this, size);
+      }
+      references(ref, actions = {}) {
+        this.foreignKeyConfigs.push({ ref, actions });
+        return this;
+      }
+      unique(name2, config3) {
+        this.config.isUnique = true;
+        this.config.uniqueName = name2;
+        this.config.uniqueType = config3?.nulls;
+        return this;
+      }
+      generatedAlwaysAs(as) {
+        this.config.generated = {
+          as,
+          type: "always",
+          mode: "stored"
+        };
+        return this;
+      }
+      /** @internal */
+      buildForeignKeys(column, table) {
+        return this.foreignKeyConfigs.map(({ ref, actions }) => {
+          return iife(
+            (ref2, actions2) => {
+              const builder = new ForeignKeyBuilder(() => {
+                const foreignColumn = ref2();
+                return { columns: [column], foreignColumns: [foreignColumn] };
+              });
+              if (actions2.onUpdate) {
+                builder.onUpdate(actions2.onUpdate);
+              }
+              if (actions2.onDelete) {
+                builder.onDelete(actions2.onDelete);
+              }
+              return builder.build(table);
+            },
+            ref,
+            actions
+          );
+        });
+      }
+      /** @internal */
+      buildExtraConfigColumn(table) {
+        return new ExtraConfigColumn(table, this.config);
+      }
+    };
+    PgColumn = class extends Column {
+      constructor(table, config3) {
+        if (!config3.uniqueName) {
+          config3.uniqueName = uniqueKeyName(table, [config3.name]);
+        }
+        super(table, config3);
+        this.table = table;
+      }
+      static [entityKind] = "PgColumn";
+    };
+    ExtraConfigColumn = class extends PgColumn {
+      static [entityKind] = "ExtraConfigColumn";
+      getSQLType() {
+        return this.getSQLType();
+      }
+      indexConfig = {
+        order: this.config.order ?? "asc",
+        nulls: this.config.nulls ?? "last",
+        opClass: this.config.opClass
+      };
+      defaultConfig = {
+        order: "asc",
+        nulls: "last",
+        opClass: void 0
+      };
+      asc() {
+        this.indexConfig.order = "asc";
+        return this;
+      }
+      desc() {
+        this.indexConfig.order = "desc";
+        return this;
+      }
+      nullsFirst() {
+        this.indexConfig.nulls = "first";
+        return this;
+      }
+      nullsLast() {
+        this.indexConfig.nulls = "last";
+        return this;
+      }
+      /**
+       * ### PostgreSQL documentation quote
+       *
+       * > An operator class with optional parameters can be specified for each column of an index.
+       * The operator class identifies the operators to be used by the index for that column.
+       * For example, a B-tree index on four-byte integers would use the int4_ops class;
+       * this operator class includes comparison functions for four-byte integers.
+       * In practice the default operator class for the column's data type is usually sufficient.
+       * The main point of having operator classes is that for some data types, there could be more than one meaningful ordering.
+       * For example, we might want to sort a complex-number data type either by absolute value or by real part.
+       * We could do this by defining two operator classes for the data type and then selecting the proper class when creating an index.
+       * More information about operator classes check:
+       *
+       * ### Useful links
+       * https://www.postgresql.org/docs/current/sql-createindex.html
+       *
+       * https://www.postgresql.org/docs/current/indexes-opclass.html
+       *
+       * https://www.postgresql.org/docs/current/xindex.html
+       *
+       * ### Additional types
+       * If you have the `pg_vector` extension installed in your database, you can use the
+       * `vector_l2_ops`, `vector_ip_ops`, `vector_cosine_ops`, `vector_l1_ops`, `bit_hamming_ops`, `bit_jaccard_ops`, `halfvec_l2_ops`, `sparsevec_l2_ops` options, which are predefined types.
+       *
+       * **You can always specify any string you want in the operator class, in case Drizzle doesn't have it natively in its types**
+       *
+       * @param opClass
+       * @returns
+       */
+      op(opClass) {
+        this.indexConfig.opClass = opClass;
+        return this;
+      }
+    };
+    IndexedColumn = class {
+      static [entityKind] = "IndexedColumn";
+      constructor(name2, keyAsName, type, indexConfig) {
+        this.name = name2;
+        this.keyAsName = keyAsName;
+        this.type = type;
+        this.indexConfig = indexConfig;
+      }
+      name;
+      keyAsName;
+      type;
+      indexConfig;
+    };
+    PgArrayBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgArrayBuilder";
+      constructor(name2, baseBuilder, size) {
+        super(name2, "array", "PgArray");
+        this.config.baseBuilder = baseBuilder;
+        this.config.size = size;
+      }
+      /** @internal */
+      build(table) {
+        const baseColumn = this.config.baseBuilder.build(table);
+        return new PgArray(
+          table,
+          this.config,
+          baseColumn
+        );
+      }
+    };
+    PgArray = class _PgArray extends PgColumn {
+      constructor(table, config3, baseColumn, range) {
+        super(table, config3);
+        this.baseColumn = baseColumn;
+        this.range = range;
+        this.size = config3.size;
+      }
+      size;
+      static [entityKind] = "PgArray";
+      getSQLType() {
+        return `${this.baseColumn.getSQLType()}[${typeof this.size === "number" ? this.size : ""}]`;
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          value = parsePgArray(value);
+        }
+        return value.map((v) => this.baseColumn.mapFromDriverValue(v));
+      }
+      mapToDriverValue(value, isNestedArray = false) {
+        const a = value.map(
+          (v) => v === null ? null : is(this.baseColumn, _PgArray) ? this.baseColumn.mapToDriverValue(v, true) : this.baseColumn.mapToDriverValue(v)
+        );
+        if (isNestedArray) return a;
+        return makePgArray(a);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/enum.js
+function isPgEnum(obj) {
+  return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
+}
+function pgEnum(enumName, input2) {
+  return Array.isArray(input2) ? pgEnumWithSchema(enumName, [...input2], void 0) : pgEnumObjectWithSchema(enumName, input2, void 0);
+}
+function pgEnumWithSchema(enumName, values, schema) {
+  const enumInstance = Object.assign(
+    (name2) => new PgEnumColumnBuilder(name2 ?? "", enumInstance),
+    {
+      enumName,
+      enumValues: values,
+      schema,
+      [isPgEnumSym]: true
+    }
+  );
+  return enumInstance;
+}
+function pgEnumObjectWithSchema(enumName, values, schema) {
+  const enumInstance = Object.assign(
+    (name2) => new PgEnumObjectColumnBuilder(name2 ?? "", enumInstance),
+    {
+      enumName,
+      enumValues: Object.values(values),
+      schema,
+      [isPgEnumSym]: true
+    }
+  );
+  return enumInstance;
+}
+var PgEnumObjectColumnBuilder, PgEnumObjectColumn, isPgEnumSym, PgEnumColumnBuilder, PgEnumColumn;
+var init_enum = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/enum.js"() {
+    init_entity();
+    init_common();
+    PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgEnumObjectColumnBuilder";
+      constructor(name2, enumInstance) {
+        super(name2, "string", "PgEnumObjectColumn");
+        this.config.enum = enumInstance;
+      }
+      /** @internal */
+      build(table) {
+        return new PgEnumObjectColumn(
+          table,
+          this.config
+        );
+      }
+    };
+    PgEnumObjectColumn = class extends PgColumn {
+      static [entityKind] = "PgEnumObjectColumn";
+      enum;
+      enumValues = this.config.enum.enumValues;
+      constructor(table, config3) {
+        super(table, config3);
+        this.enum = config3.enum;
+      }
+      getSQLType() {
+        return this.enum.enumName;
+      }
+    };
+    isPgEnumSym = /* @__PURE__ */ Symbol.for("drizzle:isPgEnum");
+    PgEnumColumnBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgEnumColumnBuilder";
+      constructor(name2, enumInstance) {
+        super(name2, "string", "PgEnumColumn");
+        this.config.enum = enumInstance;
+      }
+      /** @internal */
+      build(table) {
+        return new PgEnumColumn(
+          table,
+          this.config
+        );
+      }
+    };
+    PgEnumColumn = class extends PgColumn {
+      static [entityKind] = "PgEnumColumn";
+      enum = this.config.enum;
+      enumValues = this.config.enum.enumValues;
+      constructor(table, config3) {
+        super(table, config3);
+        this.enum = config3.enum;
+      }
+      getSQLType() {
+        return this.enum.enumName;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/subquery.js
+var Subquery, WithSubquery;
+var init_subquery = __esm({
+  "node_modules/drizzle-orm/subquery.js"() {
+    init_entity();
+    Subquery = class {
+      static [entityKind] = "Subquery";
+      constructor(sql2, fields, alias2, isWith = false, usedTables = []) {
+        this._ = {
+          brand: "Subquery",
+          sql: sql2,
+          selectedFields: fields,
+          alias: alias2,
+          isWith,
+          usedTables
+        };
+      }
+      // getSQL(): SQL<unknown> {
+      // 	return new SQL([this]);
+      // }
+    };
+    WithSubquery = class extends Subquery {
+      static [entityKind] = "WithSubquery";
+    };
+  }
+});
+
+// node_modules/drizzle-orm/version.js
+var version2;
+var init_version = __esm({
+  "node_modules/drizzle-orm/version.js"() {
+    version2 = "0.45.4";
+  }
+});
+
+// node_modules/drizzle-orm/tracing.js
+var otel, rawTracer, tracer;
+var init_tracing = __esm({
+  "node_modules/drizzle-orm/tracing.js"() {
+    init_tracing_utils();
+    init_version();
+    tracer = {
+      startActiveSpan(name2, fn) {
+        if (!otel) {
+          return fn();
+        }
+        if (!rawTracer) {
+          rawTracer = otel.trace.getTracer("drizzle-orm", version2);
+        }
+        return iife(
+          (otel2, rawTracer2) => rawTracer2.startActiveSpan(
+            name2,
+            (span) => {
+              try {
+                return fn(span);
+              } catch (e) {
+                span.setStatus({
+                  code: otel2.SpanStatusCode.ERROR,
+                  message: e instanceof Error ? e.message : "Unknown error"
+                  // eslint-disable-line no-instanceof/no-instanceof
+                });
+                throw e;
+              } finally {
+                span.end();
+              }
+            }
+          ),
+          otel,
+          rawTracer
+        );
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/view-common.js
+var ViewBaseConfig;
+var init_view_common = __esm({
+  "node_modules/drizzle-orm/view-common.js"() {
+    ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
+  }
+});
+
+// node_modules/drizzle-orm/table.js
+function getTableName(table) {
+  return table[TableName];
+}
+function getTableUniqueName(table) {
+  return `${table[Schema] ?? "public"}.${table[TableName]}`;
+}
+var Schema, Columns, ExtraConfigColumns, OriginalName, BaseName, IsAlias, ExtraConfigBuilder, IsDrizzleTable, Table;
+var init_table = __esm({
+  "node_modules/drizzle-orm/table.js"() {
+    init_entity();
+    init_table_utils();
+    Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
+    Columns = /* @__PURE__ */ Symbol.for("drizzle:Columns");
+    ExtraConfigColumns = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigColumns");
+    OriginalName = /* @__PURE__ */ Symbol.for("drizzle:OriginalName");
+    BaseName = /* @__PURE__ */ Symbol.for("drizzle:BaseName");
+    IsAlias = /* @__PURE__ */ Symbol.for("drizzle:IsAlias");
+    ExtraConfigBuilder = /* @__PURE__ */ Symbol.for("drizzle:ExtraConfigBuilder");
+    IsDrizzleTable = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleTable");
+    Table = class {
+      static [entityKind] = "Table";
+      /** @internal */
+      static Symbol = {
+        Name: TableName,
+        Schema,
+        OriginalName,
+        Columns,
+        ExtraConfigColumns,
+        BaseName,
+        IsAlias,
+        ExtraConfigBuilder
+      };
+      /**
+       * @internal
+       * Can be changed if the table is aliased.
+       */
+      [TableName];
+      /**
+       * @internal
+       * Used to store the original name of the table, before any aliasing.
+       */
+      [OriginalName];
+      /** @internal */
+      [Schema];
+      /** @internal */
+      [Columns];
+      /** @internal */
+      [ExtraConfigColumns];
+      /**
+       *  @internal
+       * Used to store the table name before the transformation via the `tableCreator` functions.
+       */
+      [BaseName];
+      /** @internal */
+      [IsAlias] = false;
+      /** @internal */
+      [IsDrizzleTable] = true;
+      /** @internal */
+      [ExtraConfigBuilder] = void 0;
+      constructor(name2, schema, baseName) {
+        this[TableName] = this[OriginalName] = name2;
+        this[Schema] = schema;
+        this[BaseName] = baseName;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/sql/sql.js
+function isSQLWrapper(value) {
+  return value !== null && value !== void 0 && typeof value.getSQL === "function";
+}
+function mergeQueries(queries) {
+  const result = { sql: "", params: [] };
+  for (const query of queries) {
+    result.sql += query.sql;
+    result.params.push(...query.params);
+    if (query.typings?.length) {
+      if (!result.typings) {
+        result.typings = [];
+      }
+      result.typings.push(...query.typings);
+    }
+  }
+  return result;
+}
+function isDriverValueEncoder(value) {
+  return typeof value === "object" && value !== null && "mapToDriverValue" in value && typeof value.mapToDriverValue === "function";
+}
+function sql(strings, ...params) {
+  const queryChunks = [];
+  if (params.length > 0 || strings.length > 0 && strings[0] !== "") {
+    queryChunks.push(new StringChunk(strings[0]));
+  }
+  for (const [paramIndex, param2] of params.entries()) {
+    queryChunks.push(param2, new StringChunk(strings[paramIndex + 1]));
+  }
+  return new SQL(queryChunks);
+}
+function fillPlaceholders(params, values) {
+  return params.map((p) => {
+    if (is(p, Placeholder)) {
+      if (!(p.name in values)) {
+        throw new Error(`No value for placeholder "${p.name}" was provided`);
+      }
+      return values[p.name];
+    }
+    if (is(p, Param) && is(p.value, Placeholder)) {
+      if (!(p.value.name in values)) {
+        throw new Error(`No value for placeholder "${p.value.name}" was provided`);
+      }
+      return p.encoder.mapToDriverValue(values[p.value.name]);
+    }
+    return p;
+  });
+}
+var FakePrimitiveParam, StringChunk, SQL, Name, noopDecoder, noopEncoder, noopMapper, Param, Placeholder, IsDrizzleView, View;
+var init_sql = __esm({
+  "node_modules/drizzle-orm/sql/sql.js"() {
+    init_entity();
+    init_enum();
+    init_subquery();
+    init_tracing();
+    init_view_common();
+    init_column();
+    init_table();
+    FakePrimitiveParam = class {
+      static [entityKind] = "FakePrimitiveParam";
+    };
+    StringChunk = class {
+      static [entityKind] = "StringChunk";
+      value;
+      constructor(value) {
+        this.value = Array.isArray(value) ? value : [value];
+      }
+      getSQL() {
+        return new SQL([this]);
+      }
+    };
+    SQL = class _SQL {
+      constructor(queryChunks) {
+        this.queryChunks = queryChunks;
+        for (const chunk of queryChunks) {
+          if (is(chunk, Table)) {
+            const schemaName = chunk[Table.Symbol.Schema];
+            this.usedTables.push(
+              schemaName === void 0 ? chunk[Table.Symbol.Name] : schemaName + "." + chunk[Table.Symbol.Name]
+            );
+          }
+        }
+      }
+      static [entityKind] = "SQL";
+      /** @internal */
+      decoder = noopDecoder;
+      shouldInlineParams = false;
+      /** @internal */
+      usedTables = [];
+      append(query) {
+        this.queryChunks.push(...query.queryChunks);
+        return this;
+      }
+      toQuery(config3) {
+        return tracer.startActiveSpan("drizzle.buildSQL", (span) => {
+          const query = this.buildQueryFromSourceParams(this.queryChunks, config3);
+          span?.setAttributes({
+            "drizzle.query.text": query.sql,
+            "drizzle.query.params": JSON.stringify(query.params)
+          });
+          return query;
+        });
+      }
+      buildQueryFromSourceParams(chunks, _config) {
+        const config3 = Object.assign({}, _config, {
+          inlineParams: _config.inlineParams || this.shouldInlineParams,
+          paramStartIndex: _config.paramStartIndex || { value: 0 }
+        });
+        const {
+          casing,
+          escapeName,
+          escapeParam,
+          prepareTyping,
+          inlineParams,
+          paramStartIndex
+        } = config3;
+        return mergeQueries(chunks.map((chunk) => {
+          if (is(chunk, StringChunk)) {
+            return { sql: chunk.value.join(""), params: [] };
+          }
+          if (is(chunk, Name)) {
+            return { sql: escapeName(chunk.value), params: [] };
+          }
+          if (chunk === void 0) {
+            return { sql: "", params: [] };
+          }
+          if (Array.isArray(chunk)) {
+            const result = [new StringChunk("(")];
+            for (const [i, p] of chunk.entries()) {
+              result.push(p);
+              if (i < chunk.length - 1) {
+                result.push(new StringChunk(", "));
+              }
+            }
+            result.push(new StringChunk(")"));
+            return this.buildQueryFromSourceParams(result, config3);
+          }
+          if (is(chunk, _SQL)) {
+            return this.buildQueryFromSourceParams(chunk.queryChunks, {
+              ...config3,
+              inlineParams: inlineParams || chunk.shouldInlineParams
+            });
+          }
+          if (is(chunk, Table)) {
+            const schemaName = chunk[Table.Symbol.Schema];
+            const tableName = chunk[Table.Symbol.Name];
+            return {
+              sql: schemaName === void 0 || chunk[IsAlias] ? escapeName(tableName) : escapeName(schemaName) + "." + escapeName(tableName),
+              params: []
+            };
+          }
+          if (is(chunk, Column)) {
+            const columnName = casing.getColumnCasing(chunk);
+            if (_config.invokeSource === "indexes") {
+              return { sql: escapeName(columnName), params: [] };
+            }
+            const schemaName = chunk.table[Table.Symbol.Schema];
+            return {
+              sql: chunk.table[IsAlias] || schemaName === void 0 ? escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName) : escapeName(schemaName) + "." + escapeName(chunk.table[Table.Symbol.Name]) + "." + escapeName(columnName),
+              params: []
+            };
+          }
+          if (is(chunk, View)) {
+            const schemaName = chunk[ViewBaseConfig].schema;
+            const viewName = chunk[ViewBaseConfig].name;
+            return {
+              sql: schemaName === void 0 || chunk[ViewBaseConfig].isAlias ? escapeName(viewName) : escapeName(schemaName) + "." + escapeName(viewName),
+              params: []
+            };
+          }
+          if (is(chunk, Param)) {
+            if (is(chunk.value, Placeholder)) {
+              return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
+            }
+            const mappedValue = chunk.value === null ? null : chunk.encoder.mapToDriverValue(chunk.value);
+            if (is(mappedValue, _SQL)) {
+              return this.buildQueryFromSourceParams([mappedValue], config3);
+            }
+            if (inlineParams) {
+              return { sql: this.mapInlineParam(mappedValue, config3), params: [] };
+            }
+            let typings = ["none"];
+            if (prepareTyping) {
+              typings = [prepareTyping(chunk.encoder)];
+            }
+            return { sql: escapeParam(paramStartIndex.value++, mappedValue), params: [mappedValue], typings };
+          }
+          if (is(chunk, Placeholder)) {
+            return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
+          }
+          if (is(chunk, _SQL.Aliased) && chunk.fieldAlias !== void 0) {
+            return { sql: escapeName(chunk.fieldAlias), params: [] };
+          }
+          if (is(chunk, Subquery)) {
+            if (chunk._.isWith) {
+              return { sql: escapeName(chunk._.alias), params: [] };
+            }
+            return this.buildQueryFromSourceParams([
+              new StringChunk("("),
+              chunk._.sql,
+              new StringChunk(") "),
+              new Name(chunk._.alias)
+            ], config3);
+          }
+          if (isPgEnum(chunk)) {
+            if (chunk.schema) {
+              return { sql: escapeName(chunk.schema) + "." + escapeName(chunk.enumName), params: [] };
+            }
+            return { sql: escapeName(chunk.enumName), params: [] };
+          }
+          if (isSQLWrapper(chunk)) {
+            if (chunk.shouldOmitSQLParens?.()) {
+              return this.buildQueryFromSourceParams([chunk.getSQL()], config3);
+            }
+            return this.buildQueryFromSourceParams([
+              new StringChunk("("),
+              chunk.getSQL(),
+              new StringChunk(")")
+            ], config3);
+          }
+          if (inlineParams) {
+            return { sql: this.mapInlineParam(chunk, config3), params: [] };
+          }
+          return { sql: escapeParam(paramStartIndex.value++, chunk), params: [chunk], typings: ["none"] };
+        }));
+      }
+      mapInlineParam(chunk, { escapeString }) {
+        if (chunk === null) {
+          return "null";
+        }
+        if (typeof chunk === "number" || typeof chunk === "boolean") {
+          return chunk.toString();
+        }
+        if (typeof chunk === "string") {
+          return escapeString(chunk);
+        }
+        if (typeof chunk === "object") {
+          const mappedValueAsString = chunk.toString();
+          if (mappedValueAsString === "[object Object]") {
+            return escapeString(JSON.stringify(chunk));
+          }
+          return escapeString(mappedValueAsString);
+        }
+        throw new Error("Unexpected param value: " + chunk);
+      }
+      getSQL() {
+        return this;
+      }
+      as(alias2) {
+        if (alias2 === void 0) {
+          return this;
+        }
+        return new _SQL.Aliased(this, alias2);
+      }
+      mapWith(decoder) {
+        this.decoder = typeof decoder === "function" ? { mapFromDriverValue: decoder } : decoder;
+        return this;
+      }
+      inlineParams() {
+        this.shouldInlineParams = true;
+        return this;
+      }
+      /**
+       * This method is used to conditionally include a part of the query.
+       *
+       * @param condition - Condition to check
+       * @returns itself if the condition is `true`, otherwise `undefined`
+       */
+      if(condition) {
+        return condition ? this : void 0;
+      }
+    };
+    Name = class {
+      constructor(value) {
+        this.value = value;
+      }
+      static [entityKind] = "Name";
+      brand;
+      getSQL() {
+        return new SQL([this]);
+      }
+    };
+    noopDecoder = {
+      mapFromDriverValue: (value) => value
+    };
+    noopEncoder = {
+      mapToDriverValue: (value) => value
+    };
+    noopMapper = {
+      ...noopDecoder,
+      ...noopEncoder
+    };
+    Param = class {
+      /**
+       * @param value - Parameter value
+       * @param encoder - Encoder to convert the value to a driver parameter
+       */
+      constructor(value, encoder = noopEncoder) {
+        this.value = value;
+        this.encoder = encoder;
+      }
+      static [entityKind] = "Param";
+      brand;
+      getSQL() {
+        return new SQL([this]);
+      }
+    };
+    ((sql2) => {
+      function empty() {
+        return new SQL([]);
+      }
+      sql2.empty = empty;
+      function fromList(list) {
+        return new SQL(list);
+      }
+      sql2.fromList = fromList;
+      function raw2(str) {
+        return new SQL([new StringChunk(str)]);
+      }
+      sql2.raw = raw2;
+      function join2(chunks, separator) {
+        const result = [];
+        for (const [i, chunk] of chunks.entries()) {
+          if (i > 0 && separator !== void 0) {
+            result.push(separator);
+          }
+          result.push(chunk);
+        }
+        return new SQL(result);
+      }
+      sql2.join = join2;
+      function identifier(value) {
+        return new Name(value);
+      }
+      sql2.identifier = identifier;
+      function placeholder2(name2) {
+        return new Placeholder(name2);
+      }
+      sql2.placeholder = placeholder2;
+      function param2(value, encoder) {
+        return new Param(value, encoder);
+      }
+      sql2.param = param2;
+    })(sql || (sql = {}));
+    ((SQL2) => {
+      class Aliased {
+        constructor(sql2, fieldAlias) {
+          this.sql = sql2;
+          this.fieldAlias = fieldAlias;
+        }
+        static [entityKind] = "SQL.Aliased";
+        /** @internal */
+        isSelectionField = false;
+        getSQL() {
+          return this.sql;
+        }
+        /** @internal */
+        clone() {
+          return new Aliased(this.sql, this.fieldAlias);
+        }
+      }
+      SQL2.Aliased = Aliased;
+    })(SQL || (SQL = {}));
+    Placeholder = class {
+      constructor(name2) {
+        this.name = name2;
+      }
+      static [entityKind] = "Placeholder";
+      getSQL() {
+        return new SQL([this]);
+      }
+    };
+    IsDrizzleView = /* @__PURE__ */ Symbol.for("drizzle:IsDrizzleView");
+    View = class {
+      static [entityKind] = "View";
+      /** @internal */
+      [ViewBaseConfig];
+      /** @internal */
+      [IsDrizzleView] = true;
+      constructor({ name: name2, schema, selectedFields, query }) {
+        this[ViewBaseConfig] = {
+          name: name2,
+          originalName: name2,
+          schema,
+          selectedFields,
+          query,
+          isExisting: !query,
+          isAlias: false
+        };
+      }
+      getSQL() {
+        return new SQL([this]);
+      }
+    };
+    Column.prototype.getSQL = function() {
+      return new SQL([this]);
+    };
+    Table.prototype.getSQL = function() {
+      return new SQL([this]);
+    };
+    Subquery.prototype.getSQL = function() {
+      return new SQL([this]);
+    };
+  }
+});
+
+// node_modules/drizzle-orm/alias.js
+function aliasedTable(table, tableAlias) {
+  return new Proxy(table, new TableAliasProxyHandler(tableAlias, false));
+}
+function aliasedTableColumn(column, tableAlias) {
+  return new Proxy(
+    column,
+    new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
+  );
+}
+function mapColumnsInAliasedSQLToAlias(query, alias2) {
+  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias2), query.fieldAlias);
+}
+function mapColumnsInSQLToAlias(query, alias2) {
+  return sql.join(query.queryChunks.map((c) => {
+    if (is(c, Column)) {
+      return aliasedTableColumn(c, alias2);
+    }
+    if (is(c, SQL)) {
+      return mapColumnsInSQLToAlias(c, alias2);
+    }
+    if (is(c, SQL.Aliased)) {
+      return mapColumnsInAliasedSQLToAlias(c, alias2);
+    }
+    return c;
+  }));
+}
+var ColumnAliasProxyHandler, TableAliasProxyHandler, RelationTableAliasProxyHandler;
+var init_alias = __esm({
+  "node_modules/drizzle-orm/alias.js"() {
+    init_column();
+    init_entity();
+    init_sql();
+    init_table();
+    init_view_common();
+    ColumnAliasProxyHandler = class {
+      constructor(table) {
+        this.table = table;
+      }
+      static [entityKind] = "ColumnAliasProxyHandler";
+      get(columnObj, prop) {
+        if (prop === "table") {
+          return this.table;
+        }
+        return columnObj[prop];
+      }
+    };
+    TableAliasProxyHandler = class {
+      constructor(alias2, replaceOriginalName) {
+        this.alias = alias2;
+        this.replaceOriginalName = replaceOriginalName;
+      }
+      static [entityKind] = "TableAliasProxyHandler";
+      get(target, prop) {
+        if (prop === Table.Symbol.IsAlias) {
+          return true;
+        }
+        if (prop === Table.Symbol.Name) {
+          return this.alias;
+        }
+        if (this.replaceOriginalName && prop === Table.Symbol.OriginalName) {
+          return this.alias;
+        }
+        if (prop === ViewBaseConfig) {
+          return {
+            ...target[ViewBaseConfig],
+            name: this.alias,
+            isAlias: true
+          };
+        }
+        if (prop === Table.Symbol.Columns) {
+          const columns = target[Table.Symbol.Columns];
+          if (!columns) {
+            return columns;
+          }
+          const proxiedColumns = {};
+          Object.keys(columns).map((key) => {
+            proxiedColumns[key] = new Proxy(
+              columns[key],
+              new ColumnAliasProxyHandler(new Proxy(target, this))
+            );
+          });
+          return proxiedColumns;
+        }
+        const value = target[prop];
+        if (is(value, Column)) {
+          return new Proxy(value, new ColumnAliasProxyHandler(new Proxy(target, this)));
+        }
+        return value;
+      }
+    };
+    RelationTableAliasProxyHandler = class {
+      constructor(alias2) {
+        this.alias = alias2;
+      }
+      static [entityKind] = "RelationTableAliasProxyHandler";
+      get(target, prop) {
+        if (prop === "sourceTable") {
+          return aliasedTable(target.sourceTable, this.alias);
+        }
+        return target[prop];
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/errors.js
+var DrizzleError, DrizzleQueryError, TransactionRollbackError;
+var init_errors = __esm({
+  "node_modules/drizzle-orm/errors.js"() {
+    init_entity();
+    DrizzleError = class extends Error {
+      static [entityKind] = "DrizzleError";
+      constructor({ message, cause }) {
+        super(message);
+        this.name = "DrizzleError";
+        this.cause = cause;
+      }
+    };
+    DrizzleQueryError = class _DrizzleQueryError extends Error {
+      constructor(query, params, cause) {
+        super(`Failed query: ${query}
+params: ${params}`);
+        this.query = query;
+        this.params = params;
+        this.cause = cause;
+        Error.captureStackTrace(this, _DrizzleQueryError);
+        if (cause) this.cause = cause;
+      }
+    };
+    TransactionRollbackError = class extends DrizzleError {
+      static [entityKind] = "TransactionRollbackError";
+      constructor() {
+        super({ message: "Rollback" });
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/logger.js
+var ConsoleLogWriter, DefaultLogger, NoopLogger;
+var init_logger = __esm({
+  "node_modules/drizzle-orm/logger.js"() {
+    init_entity();
+    ConsoleLogWriter = class {
+      static [entityKind] = "ConsoleLogWriter";
+      write(message) {
+        console.log(message);
+      }
+    };
+    DefaultLogger = class {
+      static [entityKind] = "DefaultLogger";
+      writer;
+      constructor(config3) {
+        this.writer = config3?.writer ?? new ConsoleLogWriter();
+      }
+      logQuery(query, params) {
+        const stringifiedParams = params.map((p) => {
+          try {
+            return JSON.stringify(p);
+          } catch {
+            return String(p);
+          }
+        });
+        const paramsStr = stringifiedParams.length ? ` -- params: [${stringifiedParams.join(", ")}]` : "";
+        this.writer.write(`Query: ${query}${paramsStr}`);
+      }
+    };
+    NoopLogger = class {
+      static [entityKind] = "NoopLogger";
+      logQuery() {
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/query-promise.js
+var QueryPromise;
+var init_query_promise = __esm({
+  "node_modules/drizzle-orm/query-promise.js"() {
+    init_entity();
+    QueryPromise = class {
+      static [entityKind] = "QueryPromise";
+      [Symbol.toStringTag] = "QueryPromise";
+      catch(onRejected) {
+        return this.then(void 0, onRejected);
+      }
+      finally(onFinally) {
+        return this.then(
+          (value) => {
+            onFinally?.();
+            return value;
+          },
+          (reason) => {
+            onFinally?.();
+            throw reason;
+          }
+        );
+      }
+      then(onFulfilled, onRejected) {
+        return this.execute().then(onFulfilled, onRejected);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/utils.js
+function mapResultRow(columns, row, joinsNotNullableMap) {
+  const nullifyMap = {};
+  const result = columns.reduce(
+    (result2, { path: path3, field }, columnIndex) => {
+      let decoder;
+      if (is(field, Column)) {
+        decoder = field;
+      } else if (is(field, SQL)) {
+        decoder = field.decoder;
+      } else if (is(field, Subquery)) {
+        decoder = field._.sql.decoder;
+      } else {
+        decoder = field.sql.decoder;
+      }
+      let node2 = result2;
+      for (const [pathChunkIndex, pathChunk] of path3.entries()) {
+        if (pathChunkIndex < path3.length - 1) {
+          if (!(pathChunk in node2)) {
+            node2[pathChunk] = {};
+          }
+          node2 = node2[pathChunk];
+        } else {
+          const rawValue = row[columnIndex];
+          const value = node2[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
+          if (joinsNotNullableMap && is(field, Column) && path3.length === 2) {
+            const objectName = path3[0];
+            if (!(objectName in nullifyMap)) {
+              nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
+            } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
+              nullifyMap[objectName] = false;
+            }
+          }
+        }
+      }
+      return result2;
+    },
+    {}
+  );
+  if (joinsNotNullableMap && Object.keys(nullifyMap).length > 0) {
+    for (const [objectName, tableName] of Object.entries(nullifyMap)) {
+      if (typeof tableName === "string" && !joinsNotNullableMap[tableName]) {
+        result[objectName] = null;
+      }
+    }
+  }
+  return result;
+}
+function orderSelectedFields(fields, pathPrefix) {
+  return Object.entries(fields).reduce((result, [name2, field]) => {
+    if (typeof name2 !== "string") {
+      return result;
+    }
+    const newPath = pathPrefix ? [...pathPrefix, name2] : [name2];
+    if (is(field, Column) || is(field, SQL) || is(field, SQL.Aliased) || is(field, Subquery)) {
+      result.push({ path: newPath, field });
+    } else if (is(field, Table)) {
+      result.push(...orderSelectedFields(field[Table.Symbol.Columns], newPath));
+    } else {
+      result.push(...orderSelectedFields(field, newPath));
+    }
+    return result;
+  }, []);
+}
+function haveSameKeys(left, right) {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  if (leftKeys.length !== rightKeys.length) {
+    return false;
+  }
+  for (const [index2, key] of leftKeys.entries()) {
+    if (key !== rightKeys[index2]) {
+      return false;
+    }
+  }
+  return true;
+}
+function mapUpdateSet(table, values) {
+  const entries = Object.entries(values).filter(([, value]) => value !== void 0).map(([key, value]) => {
+    if (is(value, SQL) || is(value, Column)) {
+      return [key, value];
+    } else {
+      return [key, new Param(value, table[Table.Symbol.Columns][key])];
+    }
+  });
+  if (entries.length === 0) {
+    throw new Error("No values to set");
+  }
+  return Object.fromEntries(entries);
+}
+function applyMixins(baseClass, extendedClasses) {
+  for (const extendedClass of extendedClasses) {
+    for (const name2 of Object.getOwnPropertyNames(extendedClass.prototype)) {
+      if (name2 === "constructor") continue;
+      Object.defineProperty(
+        baseClass.prototype,
+        name2,
+        Object.getOwnPropertyDescriptor(extendedClass.prototype, name2) || /* @__PURE__ */ Object.create(null)
+      );
+    }
+  }
+}
+function getTableColumns(table) {
+  return table[Table.Symbol.Columns];
+}
+function getTableLikeName(table) {
+  return is(table, Subquery) ? table._.alias : is(table, View) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : table[Table.Symbol.IsAlias] ? table[Table.Symbol.Name] : table[Table.Symbol.BaseName];
+}
+function getColumnNameAndConfig(a, b) {
+  return {
+    name: typeof a === "string" && a.length > 0 ? a : "",
+    config: typeof a === "object" ? a : b
+  };
+}
+function isConfig(data) {
+  if (typeof data !== "object" || data === null) return false;
+  if (data.constructor.name !== "Object") return false;
+  if ("logger" in data) {
+    const type = typeof data["logger"];
+    if (type !== "boolean" && (type !== "object" || typeof data["logger"]["logQuery"] !== "function") && type !== "undefined") return false;
+    return true;
+  }
+  if ("schema" in data) {
+    const type = typeof data["schema"];
+    if (type !== "object" && type !== "undefined") return false;
+    return true;
+  }
+  if ("casing" in data) {
+    const type = typeof data["casing"];
+    if (type !== "string" && type !== "undefined") return false;
+    return true;
+  }
+  if ("mode" in data) {
+    if (data["mode"] !== "default" || data["mode"] !== "planetscale" || data["mode"] !== void 0) return false;
+    return true;
+  }
+  if ("connection" in data) {
+    const type = typeof data["connection"];
+    if (type !== "string" && type !== "object" && type !== "undefined") return false;
+    return true;
+  }
+  if ("client" in data) {
+    const type = typeof data["client"];
+    if (type !== "object" && type !== "function" && type !== "undefined") return false;
+    return true;
+  }
+  if (Object.keys(data).length === 0) return true;
+  return false;
+}
+var textDecoder2;
+var init_utils = __esm({
+  "node_modules/drizzle-orm/utils.js"() {
+    init_column();
+    init_entity();
+    init_sql();
+    init_subquery();
+    init_table();
+    init_view_common();
+    textDecoder2 = typeof TextDecoder === "undefined" ? null : new TextDecoder();
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/int.common.js
+var PgIntColumnBaseBuilder;
+var init_int_common = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
+    init_entity();
+    init_common();
+    PgIntColumnBaseBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgIntColumnBaseBuilder";
+      generatedAlwaysAsIdentity(sequence) {
+        if (sequence) {
+          const { name: name2, ...options } = sequence;
+          this.config.generatedIdentity = {
+            type: "always",
+            sequenceName: name2,
+            sequenceOptions: options
+          };
+        } else {
+          this.config.generatedIdentity = {
+            type: "always"
+          };
+        }
+        this.config.hasDefault = true;
+        this.config.notNull = true;
+        return this;
+      }
+      generatedByDefaultAsIdentity(sequence) {
+        if (sequence) {
+          const { name: name2, ...options } = sequence;
+          this.config.generatedIdentity = {
+            type: "byDefault",
+            sequenceName: name2,
+            sequenceOptions: options
+          };
+        } else {
+          this.config.generatedIdentity = {
+            type: "byDefault"
+          };
+        }
+        this.config.hasDefault = true;
+        this.config.notNull = true;
+        return this;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/bigint.js
+function bigint4(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (config3.mode === "number") {
+    return new PgBigInt53Builder(name2);
+  }
+  return new PgBigInt64Builder(name2);
+}
+var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
+var init_bigint = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    init_int_common();
+    PgBigInt53Builder = class extends PgIntColumnBaseBuilder {
+      static [entityKind] = "PgBigInt53Builder";
+      constructor(name2) {
+        super(name2, "number", "PgBigInt53");
+      }
+      /** @internal */
+      build(table) {
+        return new PgBigInt53(table, this.config);
+      }
+    };
+    PgBigInt53 = class extends PgColumn {
+      static [entityKind] = "PgBigInt53";
+      getSQLType() {
+        return "bigint";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "number") {
+          return value;
+        }
+        return Number(value);
+      }
+    };
+    PgBigInt64Builder = class extends PgIntColumnBaseBuilder {
+      static [entityKind] = "PgBigInt64Builder";
+      constructor(name2) {
+        super(name2, "bigint", "PgBigInt64");
+      }
+      /** @internal */
+      build(table) {
+        return new PgBigInt64(
+          table,
+          this.config
+        );
+      }
+    };
+    PgBigInt64 = class extends PgColumn {
+      static [entityKind] = "PgBigInt64";
+      getSQLType() {
+        return "bigint";
+      }
+      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
+      mapFromDriverValue(value) {
+        return BigInt(value);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/bigserial.js
+function bigserial(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (config3.mode === "number") {
+    return new PgBigSerial53Builder(name2);
+  }
+  return new PgBigSerial64Builder(name2);
+}
+var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
+var init_bigserial = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgBigSerial53Builder = class extends PgColumnBuilder {
+      static [entityKind] = "PgBigSerial53Builder";
+      constructor(name2) {
+        super(name2, "number", "PgBigSerial53");
+        this.config.hasDefault = true;
+        this.config.notNull = true;
+      }
+      /** @internal */
+      build(table) {
+        return new PgBigSerial53(
+          table,
+          this.config
+        );
+      }
+    };
+    PgBigSerial53 = class extends PgColumn {
+      static [entityKind] = "PgBigSerial53";
+      getSQLType() {
+        return "bigserial";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "number") {
+          return value;
+        }
+        return Number(value);
+      }
+    };
+    PgBigSerial64Builder = class extends PgColumnBuilder {
+      static [entityKind] = "PgBigSerial64Builder";
+      constructor(name2) {
+        super(name2, "bigint", "PgBigSerial64");
+        this.config.hasDefault = true;
+      }
+      /** @internal */
+      build(table) {
+        return new PgBigSerial64(
+          table,
+          this.config
+        );
+      }
+    };
+    PgBigSerial64 = class extends PgColumn {
+      static [entityKind] = "PgBigSerial64";
+      getSQLType() {
+        return "bigserial";
+      }
+      // eslint-disable-next-line unicorn/prefer-native-coercion-functions
+      mapFromDriverValue(value) {
+        return BigInt(value);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/boolean.js
+function boolean4(name2) {
+  return new PgBooleanBuilder(name2 ?? "");
+}
+var PgBooleanBuilder, PgBoolean;
+var init_boolean = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
+    init_entity();
+    init_common();
+    PgBooleanBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgBooleanBuilder";
+      constructor(name2) {
+        super(name2, "boolean", "PgBoolean");
+      }
+      /** @internal */
+      build(table) {
+        return new PgBoolean(table, this.config);
+      }
+    };
+    PgBoolean = class extends PgColumn {
+      static [entityKind] = "PgBoolean";
+      getSQLType() {
+        return "boolean";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/char.js
+function char(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgCharBuilder(name2, config3);
+}
+var PgCharBuilder, PgChar;
+var init_char = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/char.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgCharBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgCharBuilder";
+      constructor(name2, config3) {
+        super(name2, "string", "PgChar");
+        this.config.length = config3.length;
+        this.config.enumValues = config3.enum;
+      }
+      /** @internal */
+      build(table) {
+        return new PgChar(
+          table,
+          this.config
+        );
+      }
+    };
+    PgChar = class extends PgColumn {
+      static [entityKind] = "PgChar";
+      length = this.config.length;
+      enumValues = this.config.enumValues;
+      getSQLType() {
+        return this.length === void 0 ? `char` : `char(${this.length})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/cidr.js
+function cidr(name2) {
+  return new PgCidrBuilder(name2 ?? "");
+}
+var PgCidrBuilder, PgCidr;
+var init_cidr = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
+    init_entity();
+    init_common();
+    PgCidrBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgCidrBuilder";
+      constructor(name2) {
+        super(name2, "string", "PgCidr");
+      }
+      /** @internal */
+      build(table) {
+        return new PgCidr(table, this.config);
+      }
+    };
+    PgCidr = class extends PgColumn {
+      static [entityKind] = "PgCidr";
+      getSQLType() {
+        return "cidr";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/custom.js
+function customType(customTypeParams) {
+  return (a, b) => {
+    const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+    return new PgCustomColumnBuilder(name2, config3, customTypeParams);
+  };
+}
+var PgCustomColumnBuilder, PgCustomColumn;
+var init_custom = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/custom.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgCustomColumnBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgCustomColumnBuilder";
+      constructor(name2, fieldConfig, customTypeParams) {
+        super(name2, "custom", "PgCustomColumn");
+        this.config.fieldConfig = fieldConfig;
+        this.config.customTypeParams = customTypeParams;
+      }
+      /** @internal */
+      build(table) {
+        return new PgCustomColumn(
+          table,
+          this.config
+        );
+      }
+    };
+    PgCustomColumn = class extends PgColumn {
+      static [entityKind] = "PgCustomColumn";
+      sqlName;
+      mapTo;
+      mapFrom;
+      constructor(table, config3) {
+        super(table, config3);
+        this.sqlName = config3.customTypeParams.dataType(config3.fieldConfig);
+        this.mapTo = config3.customTypeParams.toDriver;
+        this.mapFrom = config3.customTypeParams.fromDriver;
+      }
+      getSQLType() {
+        return this.sqlName;
+      }
+      mapFromDriverValue(value) {
+        return typeof this.mapFrom === "function" ? this.mapFrom(value) : value;
+      }
+      mapToDriverValue(value) {
+        return typeof this.mapTo === "function" ? this.mapTo(value) : value;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/date.common.js
+var PgDateColumnBaseBuilder;
+var init_date_common = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
+    init_entity();
+    init_sql();
+    init_common();
+    PgDateColumnBaseBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgDateColumnBaseBuilder";
+      defaultNow() {
+        return this.default(sql`now()`);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/date.js
+function date5(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (config3?.mode === "date") {
+    return new PgDateBuilder(name2);
+  }
+  return new PgDateStringBuilder(name2);
+}
+var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
+var init_date = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/date.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    init_date_common();
+    PgDateBuilder = class extends PgDateColumnBaseBuilder {
+      static [entityKind] = "PgDateBuilder";
+      constructor(name2) {
+        super(name2, "date", "PgDate");
+      }
+      /** @internal */
+      build(table) {
+        return new PgDate(table, this.config);
+      }
+    };
+    PgDate = class extends PgColumn {
+      static [entityKind] = "PgDate";
+      getSQLType() {
+        return "date";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") return new Date(value);
+        return value;
+      }
+      mapToDriverValue(value) {
+        return value.toISOString();
+      }
+    };
+    PgDateStringBuilder = class extends PgDateColumnBaseBuilder {
+      static [entityKind] = "PgDateStringBuilder";
+      constructor(name2) {
+        super(name2, "string", "PgDateString");
+      }
+      /** @internal */
+      build(table) {
+        return new PgDateString(
+          table,
+          this.config
+        );
+      }
+    };
+    PgDateString = class extends PgColumn {
+      static [entityKind] = "PgDateString";
+      getSQLType() {
+        return "date";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") return value;
+        return value.toISOString().slice(0, -14);
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/double-precision.js
+function doublePrecision(name2) {
+  return new PgDoublePrecisionBuilder(name2 ?? "");
+}
+var PgDoublePrecisionBuilder, PgDoublePrecision;
+var init_double_precision = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
+    init_entity();
+    init_common();
+    PgDoublePrecisionBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgDoublePrecisionBuilder";
+      constructor(name2) {
+        super(name2, "number", "PgDoublePrecision");
+      }
+      /** @internal */
+      build(table) {
+        return new PgDoublePrecision(
+          table,
+          this.config
+        );
+      }
+    };
+    PgDoublePrecision = class extends PgColumn {
+      static [entityKind] = "PgDoublePrecision";
+      getSQLType() {
+        return "double precision";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          return Number.parseFloat(value);
+        }
+        return value;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/inet.js
+function inet(name2) {
+  return new PgInetBuilder(name2 ?? "");
+}
+var PgInetBuilder, PgInet;
+var init_inet = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/inet.js"() {
+    init_entity();
+    init_common();
+    PgInetBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgInetBuilder";
+      constructor(name2) {
+        super(name2, "string", "PgInet");
+      }
+      /** @internal */
+      build(table) {
+        return new PgInet(table, this.config);
+      }
+    };
+    PgInet = class extends PgColumn {
+      static [entityKind] = "PgInet";
+      getSQLType() {
+        return "inet";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/integer.js
+function integer2(name2) {
+  return new PgIntegerBuilder(name2 ?? "");
+}
+var PgIntegerBuilder, PgInteger;
+var init_integer = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/integer.js"() {
+    init_entity();
+    init_common();
+    init_int_common();
+    PgIntegerBuilder = class extends PgIntColumnBaseBuilder {
+      static [entityKind] = "PgIntegerBuilder";
+      constructor(name2) {
+        super(name2, "number", "PgInteger");
+      }
+      /** @internal */
+      build(table) {
+        return new PgInteger(table, this.config);
+      }
+    };
+    PgInteger = class extends PgColumn {
+      static [entityKind] = "PgInteger";
+      getSQLType() {
+        return "integer";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          return Number.parseInt(value);
+        }
+        return value;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/interval.js
+function interval(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgIntervalBuilder(name2, config3);
+}
+var PgIntervalBuilder, PgInterval;
+var init_interval = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/interval.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgIntervalBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgIntervalBuilder";
+      constructor(name2, intervalConfig) {
+        super(name2, "string", "PgInterval");
+        this.config.intervalConfig = intervalConfig;
+      }
+      /** @internal */
+      build(table) {
+        return new PgInterval(table, this.config);
+      }
+    };
+    PgInterval = class extends PgColumn {
+      static [entityKind] = "PgInterval";
+      fields = this.config.intervalConfig.fields;
+      precision = this.config.intervalConfig.precision;
+      getSQLType() {
+        const fields = this.fields ? ` ${this.fields}` : "";
+        const precision = this.precision ? `(${this.precision})` : "";
+        return `interval${fields}${precision}`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/json.js
+function json3(name2) {
+  return new PgJsonBuilder(name2 ?? "");
+}
+var PgJsonBuilder, PgJson;
+var init_json = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/json.js"() {
+    init_entity();
+    init_common();
+    PgJsonBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgJsonBuilder";
+      constructor(name2) {
+        super(name2, "json", "PgJson");
+      }
+      /** @internal */
+      build(table) {
+        return new PgJson(table, this.config);
+      }
+    };
+    PgJson = class extends PgColumn {
+      static [entityKind] = "PgJson";
+      constructor(table, config3) {
+        super(table, config3);
+      }
+      getSQLType() {
+        return "json";
+      }
+      mapToDriverValue(value) {
+        return JSON.stringify(value);
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          try {
+            return JSON.parse(value);
+          } catch {
+            return value;
+          }
+        }
+        return value;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/jsonb.js
+function jsonb(name2) {
+  return new PgJsonbBuilder(name2 ?? "");
+}
+var PgJsonbBuilder, PgJsonb;
+var init_jsonb = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
+    init_entity();
+    init_common();
+    PgJsonbBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgJsonbBuilder";
+      constructor(name2) {
+        super(name2, "json", "PgJsonb");
+      }
+      /** @internal */
+      build(table) {
+        return new PgJsonb(table, this.config);
+      }
+    };
+    PgJsonb = class extends PgColumn {
+      static [entityKind] = "PgJsonb";
+      constructor(table, config3) {
+        super(table, config3);
+      }
+      getSQLType() {
+        return "jsonb";
+      }
+      mapToDriverValue(value) {
+        return JSON.stringify(value);
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          try {
+            return JSON.parse(value);
+          } catch {
+            return value;
+          }
+        }
+        return value;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/line.js
+function line(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (!config3?.mode || config3.mode === "tuple") {
+    return new PgLineBuilder(name2);
+  }
+  return new PgLineABCBuilder(name2);
+}
+var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
+var init_line = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/line.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgLineBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgLineBuilder";
+      constructor(name2) {
+        super(name2, "array", "PgLine");
+      }
+      /** @internal */
+      build(table) {
+        return new PgLineTuple(
+          table,
+          this.config
+        );
+      }
+    };
+    PgLineTuple = class extends PgColumn {
+      static [entityKind] = "PgLine";
+      getSQLType() {
+        return "line";
+      }
+      mapFromDriverValue(value) {
+        const [a, b, c] = value.slice(1, -1).split(",");
+        return [Number.parseFloat(a), Number.parseFloat(b), Number.parseFloat(c)];
+      }
+      mapToDriverValue(value) {
+        return `{${value[0]},${value[1]},${value[2]}}`;
+      }
+    };
+    PgLineABCBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgLineABCBuilder";
+      constructor(name2) {
+        super(name2, "json", "PgLineABC");
+      }
+      /** @internal */
+      build(table) {
+        return new PgLineABC(
+          table,
+          this.config
+        );
+      }
+    };
+    PgLineABC = class extends PgColumn {
+      static [entityKind] = "PgLineABC";
+      getSQLType() {
+        return "line";
+      }
+      mapFromDriverValue(value) {
+        const [a, b, c] = value.slice(1, -1).split(",");
+        return { a: Number.parseFloat(a), b: Number.parseFloat(b), c: Number.parseFloat(c) };
+      }
+      mapToDriverValue(value) {
+        return `{${value.a},${value.b},${value.c}}`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/macaddr.js
+function macaddr(name2) {
+  return new PgMacaddrBuilder(name2 ?? "");
+}
+var PgMacaddrBuilder, PgMacaddr;
+var init_macaddr = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
+    init_entity();
+    init_common();
+    PgMacaddrBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgMacaddrBuilder";
+      constructor(name2) {
+        super(name2, "string", "PgMacaddr");
+      }
+      /** @internal */
+      build(table) {
+        return new PgMacaddr(table, this.config);
+      }
+    };
+    PgMacaddr = class extends PgColumn {
+      static [entityKind] = "PgMacaddr";
+      getSQLType() {
+        return "macaddr";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/macaddr8.js
+function macaddr8(name2) {
+  return new PgMacaddr8Builder(name2 ?? "");
+}
+var PgMacaddr8Builder, PgMacaddr8;
+var init_macaddr8 = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
+    init_entity();
+    init_common();
+    PgMacaddr8Builder = class extends PgColumnBuilder {
+      static [entityKind] = "PgMacaddr8Builder";
+      constructor(name2) {
+        super(name2, "string", "PgMacaddr8");
+      }
+      /** @internal */
+      build(table) {
+        return new PgMacaddr8(table, this.config);
+      }
+    };
+    PgMacaddr8 = class extends PgColumn {
+      static [entityKind] = "PgMacaddr8";
+      getSQLType() {
+        return "macaddr8";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/numeric.js
+function numeric(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  const mode = config3?.mode;
+  return mode === "number" ? new PgNumericNumberBuilder(name2, config3?.precision, config3?.scale) : mode === "bigint" ? new PgNumericBigIntBuilder(name2, config3?.precision, config3?.scale) : new PgNumericBuilder(name2, config3?.precision, config3?.scale);
+}
+var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
+var init_numeric = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgNumericBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgNumericBuilder";
+      constructor(name2, precision, scale) {
+        super(name2, "string", "PgNumeric");
+        this.config.precision = precision;
+        this.config.scale = scale;
+      }
+      /** @internal */
+      build(table) {
+        return new PgNumeric(table, this.config);
+      }
+    };
+    PgNumeric = class extends PgColumn {
+      static [entityKind] = "PgNumeric";
+      precision;
+      scale;
+      constructor(table, config3) {
+        super(table, config3);
+        this.precision = config3.precision;
+        this.scale = config3.scale;
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") return value;
+        return String(value);
+      }
+      getSQLType() {
+        if (this.precision !== void 0 && this.scale !== void 0) {
+          return `numeric(${this.precision}, ${this.scale})`;
+        } else if (this.precision === void 0) {
+          return "numeric";
+        } else {
+          return `numeric(${this.precision})`;
+        }
+      }
+    };
+    PgNumericNumberBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgNumericNumberBuilder";
+      constructor(name2, precision, scale) {
+        super(name2, "number", "PgNumericNumber");
+        this.config.precision = precision;
+        this.config.scale = scale;
+      }
+      /** @internal */
+      build(table) {
+        return new PgNumericNumber(
+          table,
+          this.config
+        );
+      }
+    };
+    PgNumericNumber = class extends PgColumn {
+      static [entityKind] = "PgNumericNumber";
+      precision;
+      scale;
+      constructor(table, config3) {
+        super(table, config3);
+        this.precision = config3.precision;
+        this.scale = config3.scale;
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "number") return value;
+        return Number(value);
+      }
+      mapToDriverValue = String;
+      getSQLType() {
+        if (this.precision !== void 0 && this.scale !== void 0) {
+          return `numeric(${this.precision}, ${this.scale})`;
+        } else if (this.precision === void 0) {
+          return "numeric";
+        } else {
+          return `numeric(${this.precision})`;
+        }
+      }
+    };
+    PgNumericBigIntBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgNumericBigIntBuilder";
+      constructor(name2, precision, scale) {
+        super(name2, "bigint", "PgNumericBigInt");
+        this.config.precision = precision;
+        this.config.scale = scale;
+      }
+      /** @internal */
+      build(table) {
+        return new PgNumericBigInt(
+          table,
+          this.config
+        );
+      }
+    };
+    PgNumericBigInt = class extends PgColumn {
+      static [entityKind] = "PgNumericBigInt";
+      precision;
+      scale;
+      constructor(table, config3) {
+        super(table, config3);
+        this.precision = config3.precision;
+        this.scale = config3.scale;
+      }
+      mapFromDriverValue = BigInt;
+      mapToDriverValue = String;
+      getSQLType() {
+        if (this.precision !== void 0 && this.scale !== void 0) {
+          return `numeric(${this.precision}, ${this.scale})`;
+        } else if (this.precision === void 0) {
+          return "numeric";
+        } else {
+          return `numeric(${this.precision})`;
+        }
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/point.js
+function point(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (!config3?.mode || config3.mode === "tuple") {
+    return new PgPointTupleBuilder(name2);
+  }
+  return new PgPointObjectBuilder(name2);
+}
+var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
+var init_point = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/point.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgPointTupleBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgPointTupleBuilder";
+      constructor(name2) {
+        super(name2, "array", "PgPointTuple");
+      }
+      /** @internal */
+      build(table) {
+        return new PgPointTuple(
+          table,
+          this.config
+        );
+      }
+    };
+    PgPointTuple = class extends PgColumn {
+      static [entityKind] = "PgPointTuple";
+      getSQLType() {
+        return "point";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          const [x, y] = value.slice(1, -1).split(",");
+          return [Number.parseFloat(x), Number.parseFloat(y)];
+        }
+        return [value.x, value.y];
+      }
+      mapToDriverValue(value) {
+        return `(${value[0]},${value[1]})`;
+      }
+    };
+    PgPointObjectBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgPointObjectBuilder";
+      constructor(name2) {
+        super(name2, "json", "PgPointObject");
+      }
+      /** @internal */
+      build(table) {
+        return new PgPointObject(
+          table,
+          this.config
+        );
+      }
+    };
+    PgPointObject = class extends PgColumn {
+      static [entityKind] = "PgPointObject";
+      getSQLType() {
+        return "point";
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") {
+          const [x, y] = value.slice(1, -1).split(",");
+          return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
+        }
+        return value;
+      }
+      mapToDriverValue(value) {
+        return `(${value.x},${value.y})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
+function hexToBytes(hex3) {
+  const bytes = [];
+  for (let c = 0; c < hex3.length; c += 2) {
+    bytes.push(Number.parseInt(hex3.slice(c, c + 2), 16));
+  }
+  return new Uint8Array(bytes);
+}
+function bytesToFloat64(bytes, offset) {
+  const buffer = new ArrayBuffer(8);
+  const view = new DataView(buffer);
+  for (let i = 0; i < 8; i++) {
+    view.setUint8(i, bytes[offset + i]);
+  }
+  return view.getFloat64(0, true);
+}
+function parseEWKB(hex3) {
+  const bytes = hexToBytes(hex3);
+  let offset = 0;
+  const byteOrder = bytes[offset];
+  offset += 1;
+  const view = new DataView(bytes.buffer);
+  const geomType = view.getUint32(offset, byteOrder === 1);
+  offset += 4;
+  let _srid;
+  if (geomType & 536870912) {
+    _srid = view.getUint32(offset, byteOrder === 1);
+    offset += 4;
+  }
+  if ((geomType & 65535) === 1) {
+    const x = bytesToFloat64(bytes, offset);
+    offset += 8;
+    const y = bytesToFloat64(bytes, offset);
+    offset += 8;
+    return [x, y];
+  }
+  throw new Error("Unsupported geometry type");
+}
+var init_utils2 = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
+function geometry(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (!config3?.mode || config3.mode === "tuple") {
+    return new PgGeometryBuilder(name2);
+  }
+  return new PgGeometryObjectBuilder(name2);
+}
+var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
+var init_geometry = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    init_utils2();
+    PgGeometryBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgGeometryBuilder";
+      constructor(name2) {
+        super(name2, "array", "PgGeometry");
+      }
+      /** @internal */
+      build(table) {
+        return new PgGeometry(
+          table,
+          this.config
+        );
+      }
+    };
+    PgGeometry = class extends PgColumn {
+      static [entityKind] = "PgGeometry";
+      getSQLType() {
+        return "geometry(point)";
+      }
+      mapFromDriverValue(value) {
+        return parseEWKB(value);
+      }
+      mapToDriverValue(value) {
+        return `point(${value[0]} ${value[1]})`;
+      }
+    };
+    PgGeometryObjectBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgGeometryObjectBuilder";
+      constructor(name2) {
+        super(name2, "json", "PgGeometryObject");
+      }
+      /** @internal */
+      build(table) {
+        return new PgGeometryObject(
+          table,
+          this.config
+        );
+      }
+    };
+    PgGeometryObject = class extends PgColumn {
+      static [entityKind] = "PgGeometryObject";
+      getSQLType() {
+        return "geometry(point)";
+      }
+      mapFromDriverValue(value) {
+        const parsed = parseEWKB(value);
+        return { x: parsed[0], y: parsed[1] };
+      }
+      mapToDriverValue(value) {
+        return `point(${value.x} ${value.y})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/real.js
+function real(name2) {
+  return new PgRealBuilder(name2 ?? "");
+}
+var PgRealBuilder, PgReal;
+var init_real = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/real.js"() {
+    init_entity();
+    init_common();
+    PgRealBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgRealBuilder";
+      constructor(name2, length) {
+        super(name2, "number", "PgReal");
+        this.config.length = length;
+      }
+      /** @internal */
+      build(table) {
+        return new PgReal(table, this.config);
+      }
+    };
+    PgReal = class extends PgColumn {
+      static [entityKind] = "PgReal";
+      constructor(table, config3) {
+        super(table, config3);
+      }
+      getSQLType() {
+        return "real";
+      }
+      mapFromDriverValue = (value) => {
+        if (typeof value === "string") {
+          return Number.parseFloat(value);
+        }
+        return value;
+      };
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/serial.js
+function serial(name2) {
+  return new PgSerialBuilder(name2 ?? "");
+}
+var PgSerialBuilder, PgSerial;
+var init_serial = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/serial.js"() {
+    init_entity();
+    init_common();
+    PgSerialBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgSerialBuilder";
+      constructor(name2) {
+        super(name2, "number", "PgSerial");
+        this.config.hasDefault = true;
+        this.config.notNull = true;
+      }
+      /** @internal */
+      build(table) {
+        return new PgSerial(table, this.config);
+      }
+    };
+    PgSerial = class extends PgColumn {
+      static [entityKind] = "PgSerial";
+      getSQLType() {
+        return "serial";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/smallint.js
+function smallint(name2) {
+  return new PgSmallIntBuilder(name2 ?? "");
+}
+var PgSmallIntBuilder, PgSmallInt;
+var init_smallint = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
+    init_entity();
+    init_common();
+    init_int_common();
+    PgSmallIntBuilder = class extends PgIntColumnBaseBuilder {
+      static [entityKind] = "PgSmallIntBuilder";
+      constructor(name2) {
+        super(name2, "number", "PgSmallInt");
+      }
+      /** @internal */
+      build(table) {
+        return new PgSmallInt(table, this.config);
+      }
+    };
+    PgSmallInt = class extends PgColumn {
+      static [entityKind] = "PgSmallInt";
+      getSQLType() {
+        return "smallint";
+      }
+      mapFromDriverValue = (value) => {
+        if (typeof value === "string") {
+          return Number(value);
+        }
+        return value;
+      };
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/smallserial.js
+function smallserial(name2) {
+  return new PgSmallSerialBuilder(name2 ?? "");
+}
+var PgSmallSerialBuilder, PgSmallSerial;
+var init_smallserial = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
+    init_entity();
+    init_common();
+    PgSmallSerialBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgSmallSerialBuilder";
+      constructor(name2) {
+        super(name2, "number", "PgSmallSerial");
+        this.config.hasDefault = true;
+        this.config.notNull = true;
+      }
+      /** @internal */
+      build(table) {
+        return new PgSmallSerial(
+          table,
+          this.config
+        );
+      }
+    };
+    PgSmallSerial = class extends PgColumn {
+      static [entityKind] = "PgSmallSerial";
+      getSQLType() {
+        return "smallserial";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/text.js
+function text(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgTextBuilder(name2, config3);
+}
+var PgTextBuilder, PgText;
+var init_text = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/text.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgTextBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgTextBuilder";
+      constructor(name2, config3) {
+        super(name2, "string", "PgText");
+        this.config.enumValues = config3.enum;
+      }
+      /** @internal */
+      build(table) {
+        return new PgText(table, this.config);
+      }
+    };
+    PgText = class extends PgColumn {
+      static [entityKind] = "PgText";
+      enumValues = this.config.enumValues;
+      getSQLType() {
+        return "text";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/time.js
+function time3(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgTimeBuilder(name2, config3.withTimezone ?? false, config3.precision);
+}
+var PgTimeBuilder, PgTime;
+var init_time = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/time.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    init_date_common();
+    PgTimeBuilder = class extends PgDateColumnBaseBuilder {
+      constructor(name2, withTimezone, precision) {
+        super(name2, "string", "PgTime");
+        this.withTimezone = withTimezone;
+        this.precision = precision;
+        this.config.withTimezone = withTimezone;
+        this.config.precision = precision;
+      }
+      static [entityKind] = "PgTimeBuilder";
+      /** @internal */
+      build(table) {
+        return new PgTime(table, this.config);
+      }
+    };
+    PgTime = class extends PgColumn {
+      static [entityKind] = "PgTime";
+      withTimezone;
+      precision;
+      constructor(table, config3) {
+        super(table, config3);
+        this.withTimezone = config3.withTimezone;
+        this.precision = config3.precision;
+      }
+      getSQLType() {
+        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
+        return `time${precision}${this.withTimezone ? " with time zone" : ""}`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/timestamp.js
+function timestamp(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  if (config3?.mode === "string") {
+    return new PgTimestampStringBuilder(name2, config3.withTimezone ?? false, config3.precision);
+  }
+  return new PgTimestampBuilder(name2, config3?.withTimezone ?? false, config3?.precision);
+}
+var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
+var init_timestamp = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    init_date_common();
+    PgTimestampBuilder = class extends PgDateColumnBaseBuilder {
+      static [entityKind] = "PgTimestampBuilder";
+      constructor(name2, withTimezone, precision) {
+        super(name2, "date", "PgTimestamp");
+        this.config.withTimezone = withTimezone;
+        this.config.precision = precision;
+      }
+      /** @internal */
+      build(table) {
+        return new PgTimestamp(table, this.config);
+      }
+    };
+    PgTimestamp = class extends PgColumn {
+      static [entityKind] = "PgTimestamp";
+      withTimezone;
+      precision;
+      constructor(table, config3) {
+        super(table, config3);
+        this.withTimezone = config3.withTimezone;
+        this.precision = config3.precision;
+      }
+      getSQLType() {
+        const precision = this.precision === void 0 ? "" : ` (${this.precision})`;
+        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") return new Date(this.withTimezone ? value : value + "+0000");
+        return value;
+      }
+      mapToDriverValue = (value) => {
+        return value.toISOString();
+      };
+    };
+    PgTimestampStringBuilder = class extends PgDateColumnBaseBuilder {
+      static [entityKind] = "PgTimestampStringBuilder";
+      constructor(name2, withTimezone, precision) {
+        super(name2, "string", "PgTimestampString");
+        this.config.withTimezone = withTimezone;
+        this.config.precision = precision;
+      }
+      /** @internal */
+      build(table) {
+        return new PgTimestampString(
+          table,
+          this.config
+        );
+      }
+    };
+    PgTimestampString = class extends PgColumn {
+      static [entityKind] = "PgTimestampString";
+      withTimezone;
+      precision;
+      constructor(table, config3) {
+        super(table, config3);
+        this.withTimezone = config3.withTimezone;
+        this.precision = config3.precision;
+      }
+      getSQLType() {
+        const precision = this.precision === void 0 ? "" : `(${this.precision})`;
+        return `timestamp${precision}${this.withTimezone ? " with time zone" : ""}`;
+      }
+      mapFromDriverValue(value) {
+        if (typeof value === "string") return value;
+        const shortened = value.toISOString().slice(0, -1).replace("T", " ");
+        if (this.withTimezone) {
+          const offset = value.getTimezoneOffset();
+          const sign = offset <= 0 ? "+" : "-";
+          return `${shortened}${sign}${Math.floor(Math.abs(offset) / 60).toString().padStart(2, "0")}`;
+        }
+        return shortened;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/uuid.js
+function uuid3(name2) {
+  return new PgUUIDBuilder(name2 ?? "");
+}
+var PgUUIDBuilder, PgUUID;
+var init_uuid = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
+    init_entity();
+    init_sql();
+    init_common();
+    PgUUIDBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgUUIDBuilder";
+      constructor(name2) {
+        super(name2, "string", "PgUUID");
+      }
+      /**
+       * Adds `default gen_random_uuid()` to the column definition.
+       */
+      defaultRandom() {
+        return this.default(sql`gen_random_uuid()`);
+      }
+      /** @internal */
+      build(table) {
+        return new PgUUID(table, this.config);
+      }
+    };
+    PgUUID = class extends PgColumn {
+      static [entityKind] = "PgUUID";
+      getSQLType() {
+        return "uuid";
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/varchar.js
+function varchar(a, b = {}) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgVarcharBuilder(name2, config3);
+}
+var PgVarcharBuilder, PgVarchar;
+var init_varchar = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgVarcharBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgVarcharBuilder";
+      constructor(name2, config3) {
+        super(name2, "string", "PgVarchar");
+        this.config.length = config3.length;
+        this.config.enumValues = config3.enum;
+      }
+      /** @internal */
+      build(table) {
+        return new PgVarchar(
+          table,
+          this.config
+        );
+      }
+    };
+    PgVarchar = class extends PgColumn {
+      static [entityKind] = "PgVarchar";
+      length = this.config.length;
+      enumValues = this.config.enumValues;
+      getSQLType() {
+        return this.length === void 0 ? `varchar` : `varchar(${this.length})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
+function bit(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgBinaryVectorBuilder(name2, config3);
+}
+var PgBinaryVectorBuilder, PgBinaryVector;
+var init_bit = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgBinaryVectorBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgBinaryVectorBuilder";
+      constructor(name2, config3) {
+        super(name2, "string", "PgBinaryVector");
+        this.config.dimensions = config3.dimensions;
+      }
+      /** @internal */
+      build(table) {
+        return new PgBinaryVector(
+          table,
+          this.config
+        );
+      }
+    };
+    PgBinaryVector = class extends PgColumn {
+      static [entityKind] = "PgBinaryVector";
+      dimensions = this.config.dimensions;
+      getSQLType() {
+        return `bit(${this.dimensions})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
+function halfvec(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgHalfVectorBuilder(name2, config3);
+}
+var PgHalfVectorBuilder, PgHalfVector;
+var init_halfvec = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgHalfVectorBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgHalfVectorBuilder";
+      constructor(name2, config3) {
+        super(name2, "array", "PgHalfVector");
+        this.config.dimensions = config3.dimensions;
+      }
+      /** @internal */
+      build(table) {
+        return new PgHalfVector(
+          table,
+          this.config
+        );
+      }
+    };
+    PgHalfVector = class extends PgColumn {
+      static [entityKind] = "PgHalfVector";
+      dimensions = this.config.dimensions;
+      getSQLType() {
+        return `halfvec(${this.dimensions})`;
+      }
+      mapToDriverValue(value) {
+        return JSON.stringify(value);
+      }
+      mapFromDriverValue(value) {
+        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
+function sparsevec(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgSparseVectorBuilder(name2, config3);
+}
+var PgSparseVectorBuilder, PgSparseVector;
+var init_sparsevec = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgSparseVectorBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgSparseVectorBuilder";
+      constructor(name2, config3) {
+        super(name2, "string", "PgSparseVector");
+        this.config.dimensions = config3.dimensions;
+      }
+      /** @internal */
+      build(table) {
+        return new PgSparseVector(
+          table,
+          this.config
+        );
+      }
+    };
+    PgSparseVector = class extends PgColumn {
+      static [entityKind] = "PgSparseVector";
+      dimensions = this.config.dimensions;
+      getSQLType() {
+        return `sparsevec(${this.dimensions})`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
+function vector(a, b) {
+  const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
+  return new PgVectorBuilder(name2, config3);
+}
+var PgVectorBuilder, PgVector;
+var init_vector = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
+    init_entity();
+    init_utils();
+    init_common();
+    PgVectorBuilder = class extends PgColumnBuilder {
+      static [entityKind] = "PgVectorBuilder";
+      constructor(name2, config3) {
+        super(name2, "array", "PgVector");
+        this.config.dimensions = config3.dimensions;
+      }
+      /** @internal */
+      build(table) {
+        return new PgVector(
+          table,
+          this.config
+        );
+      }
+    };
+    PgVector = class extends PgColumn {
+      static [entityKind] = "PgVector";
+      dimensions = this.config.dimensions;
+      getSQLType() {
+        return `vector(${this.dimensions})`;
+      }
+      mapToDriverValue(value) {
+        return JSON.stringify(value);
+      }
+      mapFromDriverValue(value) {
+        return value.slice(1, -1).split(",").map((v) => Number.parseFloat(v));
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/columns/all.js
+function getPgColumnBuilders() {
+  return {
+    bigint: bigint4,
+    bigserial,
+    boolean: boolean4,
+    char,
+    cidr,
+    customType,
+    date: date5,
+    doublePrecision,
+    inet,
+    integer: integer2,
+    interval,
+    json: json3,
+    jsonb,
+    line,
+    macaddr,
+    macaddr8,
+    numeric,
+    point,
+    geometry,
+    real,
+    serial,
+    smallint,
+    smallserial,
+    text,
+    time: time3,
+    timestamp,
+    uuid: uuid3,
+    varchar,
+    bit,
+    halfvec,
+    sparsevec,
+    vector
+  };
+}
+var init_all = __esm({
+  "node_modules/drizzle-orm/pg-core/columns/all.js"() {
+    init_bigint();
+    init_bigserial();
+    init_boolean();
+    init_char();
+    init_cidr();
+    init_custom();
+    init_date();
+    init_double_precision();
+    init_inet();
+    init_integer();
+    init_interval();
+    init_json();
+    init_jsonb();
+    init_line();
+    init_macaddr();
+    init_macaddr8();
+    init_numeric();
+    init_point();
+    init_geometry();
+    init_real();
+    init_serial();
+    init_smallint();
+    init_smallserial();
+    init_text();
+    init_time();
+    init_timestamp();
+    init_uuid();
+    init_varchar();
+    init_bit();
+    init_halfvec();
+    init_sparsevec();
+    init_vector();
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/table.js
+function pgTableWithSchema(name2, columns, extraConfig, schema, baseName = name2) {
+  const rawTable = new PgTable(name2, schema, baseName);
+  const parsedColumns = typeof columns === "function" ? columns(getPgColumnBuilders()) : columns;
+  const builtColumns = Object.fromEntries(
+    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
+      const colBuilder = colBuilderBase;
+      colBuilder.setName(name22);
+      const column = colBuilder.build(rawTable);
+      rawTable[InlineForeignKeys].push(...colBuilder.buildForeignKeys(column, rawTable));
+      return [name22, column];
+    })
+  );
+  const builtColumnsForExtraConfig = Object.fromEntries(
+    Object.entries(parsedColumns).map(([name22, colBuilderBase]) => {
+      const colBuilder = colBuilderBase;
+      colBuilder.setName(name22);
+      const column = colBuilder.buildExtraConfigColumn(rawTable);
+      return [name22, column];
+    })
+  );
+  const table = Object.assign(rawTable, builtColumns);
+  table[Table.Symbol.Columns] = builtColumns;
+  table[Table.Symbol.ExtraConfigColumns] = builtColumnsForExtraConfig;
+  if (extraConfig) {
+    table[PgTable.Symbol.ExtraConfigBuilder] = extraConfig;
+  }
+  return Object.assign(table, {
+    enableRLS: () => {
+      table[PgTable.Symbol.EnableRLS] = true;
+      return table;
+    }
+  });
+}
+var InlineForeignKeys, EnableRLS, PgTable, pgTable;
+var init_table2 = __esm({
+  "node_modules/drizzle-orm/pg-core/table.js"() {
+    init_entity();
+    init_table();
+    init_all();
+    InlineForeignKeys = /* @__PURE__ */ Symbol.for("drizzle:PgInlineForeignKeys");
+    EnableRLS = /* @__PURE__ */ Symbol.for("drizzle:EnableRLS");
+    PgTable = class extends Table {
+      static [entityKind] = "PgTable";
+      /** @internal */
+      static Symbol = Object.assign({}, Table.Symbol, {
+        InlineForeignKeys,
+        EnableRLS
+      });
+      /**@internal */
+      [InlineForeignKeys] = [];
+      /** @internal */
+      [EnableRLS] = false;
+      /** @internal */
+      [Table.Symbol.ExtraConfigBuilder] = void 0;
+      /** @internal */
+      [Table.Symbol.ExtraConfigColumns] = {};
+    };
+    pgTable = (name2, columns, extraConfig) => {
+      return pgTableWithSchema(name2, columns, extraConfig, void 0);
+    };
+  }
+});
+
+// node_modules/drizzle-orm/pg-core/primary-keys.js
+function primaryKey(...config3) {
+  if (config3[0].columns) {
+    return new PrimaryKeyBuilder(config3[0].columns, config3[0].name);
+  }
+  return new PrimaryKeyBuilder(config3);
+}
+var PrimaryKeyBuilder, PrimaryKey;
+var init_primary_keys = __esm({
+  "node_modules/drizzle-orm/pg-core/primary-keys.js"() {
+    init_entity();
+    init_table2();
+    PrimaryKeyBuilder = class {
+      static [entityKind] = "PgPrimaryKeyBuilder";
+      /** @internal */
+      columns;
+      /** @internal */
+      name;
+      constructor(columns, name2) {
+        this.columns = columns;
+        this.name = name2;
+      }
+      /** @internal */
+      build(table) {
+        return new PrimaryKey(table, this.columns, this.name);
+      }
+    };
+    PrimaryKey = class {
+      constructor(table, columns, name2) {
+        this.table = table;
+        this.columns = columns;
+        this.name = name2;
+      }
+      static [entityKind] = "PgPrimaryKey";
+      columns;
+      name;
+      getName() {
+        return this.name ?? `${this.table[PgTable.Symbol.Name]}_${this.columns.map((column) => column.name).join("_")}_pk`;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/sql/expressions/conditions.js
+function bindIfParam(value, column) {
+  if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
+    return new Param(value, column);
+  }
+  return value;
+}
+function and(...unfilteredConditions) {
+  const conditions = unfilteredConditions.filter(
+    (c) => c !== void 0
+  );
+  if (conditions.length === 0) {
+    return void 0;
+  }
+  if (conditions.length === 1) {
+    return new SQL(conditions);
+  }
+  return new SQL([
+    new StringChunk("("),
+    sql.join(conditions, new StringChunk(" and ")),
+    new StringChunk(")")
+  ]);
+}
+function or(...unfilteredConditions) {
+  const conditions = unfilteredConditions.filter(
+    (c) => c !== void 0
+  );
+  if (conditions.length === 0) {
+    return void 0;
+  }
+  if (conditions.length === 1) {
+    return new SQL(conditions);
+  }
+  return new SQL([
+    new StringChunk("("),
+    sql.join(conditions, new StringChunk(" or ")),
+    new StringChunk(")")
+  ]);
+}
+function not(condition) {
+  return sql`not ${condition}`;
+}
+function inArray(column, values) {
+  if (Array.isArray(values)) {
+    if (values.length === 0) {
+      return sql`false`;
+    }
+    return sql`${column} in ${values.map((v) => bindIfParam(v, column))}`;
+  }
+  return sql`${column} in ${bindIfParam(values, column)}`;
+}
+function notInArray(column, values) {
+  if (Array.isArray(values)) {
+    if (values.length === 0) {
+      return sql`true`;
+    }
+    return sql`${column} not in ${values.map((v) => bindIfParam(v, column))}`;
+  }
+  return sql`${column} not in ${bindIfParam(values, column)}`;
+}
+function isNull(value) {
+  return sql`${value} is null`;
+}
+function isNotNull(value) {
+  return sql`${value} is not null`;
+}
+function exists(subquery) {
+  return sql`exists ${subquery}`;
+}
+function notExists(subquery) {
+  return sql`not exists ${subquery}`;
+}
+function between(column, min, max) {
+  return sql`${column} between ${bindIfParam(min, column)} and ${bindIfParam(
+    max,
+    column
+  )}`;
+}
+function notBetween(column, min, max) {
+  return sql`${column} not between ${bindIfParam(
+    min,
+    column
+  )} and ${bindIfParam(max, column)}`;
+}
+function like(column, value) {
+  return sql`${column} like ${value}`;
+}
+function notLike(column, value) {
+  return sql`${column} not like ${value}`;
+}
+function ilike(column, value) {
+  return sql`${column} ilike ${value}`;
+}
+function notIlike(column, value) {
+  return sql`${column} not ilike ${value}`;
+}
+var eq, ne, gt, gte, lt, lte;
+var init_conditions = __esm({
+  "node_modules/drizzle-orm/sql/expressions/conditions.js"() {
+    init_column();
+    init_entity();
+    init_table();
+    init_sql();
+    eq = (left, right) => {
+      return sql`${left} = ${bindIfParam(right, left)}`;
+    };
+    ne = (left, right) => {
+      return sql`${left} <> ${bindIfParam(right, left)}`;
+    };
+    gt = (left, right) => {
+      return sql`${left} > ${bindIfParam(right, left)}`;
+    };
+    gte = (left, right) => {
+      return sql`${left} >= ${bindIfParam(right, left)}`;
+    };
+    lt = (left, right) => {
+      return sql`${left} < ${bindIfParam(right, left)}`;
+    };
+    lte = (left, right) => {
+      return sql`${left} <= ${bindIfParam(right, left)}`;
+    };
+  }
+});
+
+// node_modules/drizzle-orm/sql/expressions/select.js
+function asc(column) {
+  return sql`${column} asc`;
+}
+function desc(column) {
+  return sql`${column} desc`;
+}
+var init_select = __esm({
+  "node_modules/drizzle-orm/sql/expressions/select.js"() {
+    init_sql();
+  }
+});
+
+// node_modules/drizzle-orm/sql/expressions/index.js
+var init_expressions = __esm({
+  "node_modules/drizzle-orm/sql/expressions/index.js"() {
+    init_conditions();
+    init_select();
+  }
+});
+
+// node_modules/drizzle-orm/relations.js
+function getOperators() {
+  return {
+    and,
+    between,
+    eq,
+    exists,
+    gt,
+    gte,
+    ilike,
+    inArray,
+    isNull,
+    isNotNull,
+    like,
+    lt,
+    lte,
+    ne,
+    not,
+    notBetween,
+    notExists,
+    notLike,
+    notIlike,
+    notInArray,
+    or,
+    sql
+  };
+}
+function getOrderByOperators() {
+  return {
+    sql,
+    asc,
+    desc
+  };
+}
+function extractTablesRelationalConfig(schema, configHelpers) {
+  if (Object.keys(schema).length === 1 && "default" in schema && !is(schema["default"], Table)) {
+    schema = schema["default"];
+  }
+  const tableNamesMap = {};
+  const relationsBuffer = {};
+  const tablesConfig = {};
+  for (const [key, value] of Object.entries(schema)) {
+    if (is(value, Table)) {
+      const dbName = getTableUniqueName(value);
+      const bufferedRelations = relationsBuffer[dbName];
+      tableNamesMap[dbName] = key;
+      tablesConfig[key] = {
+        tsName: key,
+        dbName: value[Table.Symbol.Name],
+        schema: value[Table.Symbol.Schema],
+        columns: value[Table.Symbol.Columns],
+        relations: bufferedRelations?.relations ?? {},
+        primaryKey: bufferedRelations?.primaryKey ?? []
+      };
+      for (const column of Object.values(
+        value[Table.Symbol.Columns]
+      )) {
+        if (column.primary) {
+          tablesConfig[key].primaryKey.push(column);
+        }
+      }
+      const extraConfig = value[Table.Symbol.ExtraConfigBuilder]?.(value[Table.Symbol.ExtraConfigColumns]);
+      if (extraConfig) {
+        for (const configEntry of Object.values(extraConfig)) {
+          if (is(configEntry, PrimaryKeyBuilder)) {
+            tablesConfig[key].primaryKey.push(...configEntry.columns);
+          }
+        }
+      }
+    } else if (is(value, Relations)) {
+      const dbName = getTableUniqueName(value.table);
+      const tableName = tableNamesMap[dbName];
+      const relations2 = value.config(
+        configHelpers(value.table)
+      );
+      let primaryKey2;
+      for (const [relationName, relation] of Object.entries(relations2)) {
+        if (tableName) {
+          const tableConfig = tablesConfig[tableName];
+          tableConfig.relations[relationName] = relation;
+          if (primaryKey2) {
+            tableConfig.primaryKey.push(...primaryKey2);
+          }
+        } else {
+          if (!(dbName in relationsBuffer)) {
+            relationsBuffer[dbName] = {
+              relations: {},
+              primaryKey: primaryKey2
+            };
+          }
+          relationsBuffer[dbName].relations[relationName] = relation;
+        }
+      }
+    }
+  }
+  return { tables: tablesConfig, tableNamesMap };
+}
+function createOne(sourceTable) {
+  return function one(table, config3) {
+    return new One(
+      sourceTable,
+      table,
+      config3,
+      config3?.fields.reduce((res, f) => res && f.notNull, true) ?? false
+    );
+  };
+}
+function createMany(sourceTable) {
+  return function many(referencedTable, config3) {
+    return new Many(sourceTable, referencedTable, config3);
+  };
+}
+function normalizeRelation(schema, tableNamesMap, relation) {
+  if (is(relation, One) && relation.config) {
+    return {
+      fields: relation.config.fields,
+      references: relation.config.references
+    };
+  }
+  const referencedTableTsName = tableNamesMap[getTableUniqueName(relation.referencedTable)];
+  if (!referencedTableTsName) {
+    throw new Error(
+      `Table "${relation.referencedTable[Table.Symbol.Name]}" not found in schema`
+    );
+  }
+  const referencedTableConfig = schema[referencedTableTsName];
+  if (!referencedTableConfig) {
+    throw new Error(`Table "${referencedTableTsName}" not found in schema`);
+  }
+  const sourceTable = relation.sourceTable;
+  const sourceTableTsName = tableNamesMap[getTableUniqueName(sourceTable)];
+  if (!sourceTableTsName) {
+    throw new Error(
+      `Table "${sourceTable[Table.Symbol.Name]}" not found in schema`
+    );
+  }
+  const reverseRelations = [];
+  for (const referencedTableRelation of Object.values(
+    referencedTableConfig.relations
+  )) {
+    if (relation.relationName && relation !== referencedTableRelation && referencedTableRelation.relationName === relation.relationName || !relation.relationName && referencedTableRelation.referencedTable === relation.sourceTable) {
+      reverseRelations.push(referencedTableRelation);
+    }
+  }
+  if (reverseRelations.length > 1) {
+    throw relation.relationName ? new Error(
+      `There are multiple relations with name "${relation.relationName}" in table "${referencedTableTsName}"`
+    ) : new Error(
+      `There are multiple relations between "${referencedTableTsName}" and "${relation.sourceTable[Table.Symbol.Name]}". Please specify relation name`
+    );
+  }
+  if (reverseRelations[0] && is(reverseRelations[0], One) && reverseRelations[0].config) {
+    return {
+      fields: reverseRelations[0].config.references,
+      references: reverseRelations[0].config.fields
+    };
+  }
+  throw new Error(
+    `There is not enough information to infer relation "${sourceTableTsName}.${relation.fieldName}"`
+  );
+}
+function createTableRelationsHelpers(sourceTable) {
+  return {
+    one: createOne(sourceTable),
+    many: createMany(sourceTable)
+  };
+}
+function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelection, mapColumnValue = (value) => value) {
+  const result = {};
+  for (const [
+    selectionItemIndex,
+    selectionItem
+  ] of buildQueryResultSelection.entries()) {
+    if (selectionItem.isJson) {
+      const relation = tableConfig.relations[selectionItem.tsKey];
+      const rawSubRows = row[selectionItemIndex];
+      const subRows = typeof rawSubRows === "string" ? JSON.parse(rawSubRows) : rawSubRows;
+      result[selectionItem.tsKey] = is(relation, One) ? subRows && mapRelationalRow(
+        tablesConfig,
+        tablesConfig[selectionItem.relationTableTsKey],
+        subRows,
+        selectionItem.selection,
+        mapColumnValue
+      ) : subRows.map(
+        (subRow) => mapRelationalRow(
+          tablesConfig,
+          tablesConfig[selectionItem.relationTableTsKey],
+          subRow,
+          selectionItem.selection,
+          mapColumnValue
+        )
+      );
+    } else {
+      const value = mapColumnValue(row[selectionItemIndex]);
+      const field = selectionItem.field;
+      let decoder;
+      if (is(field, Column)) {
+        decoder = field;
+      } else if (is(field, SQL)) {
+        decoder = field.decoder;
+      } else {
+        decoder = field.sql.decoder;
+      }
+      result[selectionItem.tsKey] = value === null ? null : decoder.mapFromDriverValue(value);
+    }
+  }
+  return result;
+}
+var Relation, Relations, One, Many;
+var init_relations = __esm({
+  "node_modules/drizzle-orm/relations.js"() {
+    init_table();
+    init_column();
+    init_entity();
+    init_primary_keys();
+    init_expressions();
+    init_sql();
+    Relation = class {
+      constructor(sourceTable, referencedTable, relationName) {
+        this.sourceTable = sourceTable;
+        this.referencedTable = referencedTable;
+        this.relationName = relationName;
+        this.referencedTableName = referencedTable[Table.Symbol.Name];
+      }
+      static [entityKind] = "Relation";
+      referencedTableName;
+      fieldName;
+    };
+    Relations = class {
+      constructor(table, config3) {
+        this.table = table;
+        this.config = config3;
+      }
+      static [entityKind] = "Relations";
+    };
+    One = class _One extends Relation {
+      constructor(sourceTable, referencedTable, config3, isNullable) {
+        super(sourceTable, referencedTable, config3?.relationName);
+        this.config = config3;
+        this.isNullable = isNullable;
+      }
+      static [entityKind] = "One";
+      withFieldName(fieldName) {
+        const relation = new _One(
+          this.sourceTable,
+          this.referencedTable,
+          this.config,
+          this.isNullable
+        );
+        relation.fieldName = fieldName;
+        return relation;
+      }
+    };
+    Many = class _Many extends Relation {
+      constructor(sourceTable, referencedTable, config3) {
+        super(sourceTable, referencedTable, config3?.relationName);
+        this.config = config3;
+      }
+      static [entityKind] = "Many";
+      withFieldName(fieldName) {
+        const relation = new _Many(
+          this.sourceTable,
+          this.referencedTable,
+          this.config
+        );
+        relation.fieldName = fieldName;
+        return relation;
+      }
+    };
+  }
+});
+
+// node_modules/drizzle-orm/sql/functions/aggregate.js
+var init_aggregate = __esm({
+  "node_modules/drizzle-orm/sql/functions/aggregate.js"() {
+  }
+});
+
+// node_modules/drizzle-orm/sql/functions/vector.js
+var init_vector2 = __esm({
+  "node_modules/drizzle-orm/sql/functions/vector.js"() {
+  }
+});
+
+// node_modules/drizzle-orm/sql/functions/index.js
+var init_functions = __esm({
+  "node_modules/drizzle-orm/sql/functions/index.js"() {
+    init_aggregate();
+    init_vector2();
+  }
+});
+
+// node_modules/drizzle-orm/sql/index.js
+var init_sql2 = __esm({
+  "node_modules/drizzle-orm/sql/index.js"() {
+    init_expressions();
+    init_functions();
+    init_sql();
+  }
+});
+
 // node_modules/drizzle-orm/pg-core/alias.js
 function alias(table, alias2) {
   return new Proxy(table, new TableAliasProxyHandler(alias2, false));
@@ -37698,8 +37698,8 @@ __export(external_exports, {
   array: () => array,
   base64: () => base642,
   base64url: () => base64url2,
-  bigint: () => bigint3,
-  boolean: () => boolean3,
+  bigint: () => bigint2,
+  boolean: () => boolean2,
   catch: () => _catch2,
   check: () => check,
   cidrv4: () => cidrv42,
@@ -37715,7 +37715,7 @@ __export(external_exports, {
   cuid2: () => cuid22,
   currencyCode: () => currencyCode2,
   custom: () => custom,
-  date: () => date3,
+  date: () => date2,
   decode: () => decode2,
   decodeAsync: () => decodeAsync2,
   deepPartial: () => deepPartial,
@@ -37758,7 +37758,7 @@ __export(external_exports, {
   ipv4: () => ipv42,
   ipv6: () => ipv62,
   iso: () => iso_exports,
-  json: () => json3,
+  json: () => json2,
   jwt: () => jwt,
   keyof: () => keyof,
   ksuid: () => ksuid2,
@@ -37851,7 +37851,7 @@ __export(external_exports, {
   uppercase: () => _uppercase,
   url: () => url,
   util: () => util_exports,
-  uuid: () => uuid3,
+  uuid: () => uuid2,
   uuidv4: () => uuidv4,
   uuidv6: () => uuidv6,
   uuidv7: () => uuidv7,
@@ -38176,7 +38176,7 @@ __export(core_exports2, {
   validate: () => validate,
   validateAsync: () => validateAsync,
   validateURL: () => validateURL,
-  version: () => version2,
+  version: () => version,
   withParser: () => withParser
 });
 
@@ -39516,8 +39516,8 @@ __export(regexes_exports, {
   anyString: () => anyString,
   base64: () => base64,
   base64url: () => base64url,
-  bigint: () => bigint2,
-  boolean: () => boolean2,
+  bigint: () => bigint,
+  boolean: () => boolean,
   browserEmail: () => browserEmail,
   cidrv4: () => cidrv4,
   cidrv6: () => cidrv6,
@@ -39525,7 +39525,7 @@ __export(regexes_exports, {
   cuid: () => cuid,
   cuid2: () => cuid2,
   currencyCode: () => currencyCode,
-  date: () => date2,
+  date: () => date,
   datetime: () => datetime,
   domain: () => domain,
   duration: () => duration,
@@ -39540,7 +39540,7 @@ __export(regexes_exports, {
   httpProtocol: () => httpProtocol,
   iban: () => iban,
   idnEmail: () => idnEmail,
-  integer: () => integer2,
+  integer: () => integer,
   ipv4: () => ipv4,
   ipv6: () => ipv6,
   ksuid: () => ksuid,
@@ -39567,12 +39567,12 @@ __export(regexes_exports, {
   sha512_base64url: () => sha512_base64url,
   sha512_hex: () => sha512_hex,
   string: () => string,
-  time: () => time2,
+  time: () => time,
   ulid: () => ulid,
   undefined: () => _undefined,
   unicodeEmail: () => unicodeEmail,
   uppercase: () => uppercase,
-  uuid: () => uuid2,
+  uuid: () => uuid,
   uuid4: () => uuid4,
   uuid6: () => uuid6,
   uuid7: () => uuid7,
@@ -39590,14 +39590,14 @@ function nanoidOfLength(length) {
 var duration = /^P(?:(\d+W)|(?!.*W)(?=\d|T\d)(\d+Y)?(\d+M)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+([.,]\d+)?S)?)?)$/;
 var extendedDuration = /^[-+]?P(?!$)(?:(?:[-+]?\d+Y)|(?:[-+]?\d+[.,]\d+Y$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:(?:[-+]?\d+W)|(?:[-+]?\d+[.,]\d+W$))?(?:(?:[-+]?\d+D)|(?:[-+]?\d+[.,]\d+D$))?(?:T(?=[\d+-])(?:(?:[-+]?\d+H)|(?:[-+]?\d+[.,]\d+H$))?(?:(?:[-+]?\d+M)|(?:[-+]?\d+[.,]\d+M$))?(?:[-+]?\d+(?:[.,]\d+)?S)?)??$/;
 var guid = /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$/;
-var uuid2 = (version3) => {
+var uuid = (version3) => {
   if (!version3)
     return /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
   return new RegExp(`^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-${version3}[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$`);
 };
-var uuid4 = /* @__PURE__ */ uuid2(4);
-var uuid6 = /* @__PURE__ */ uuid2(6);
-var uuid7 = /* @__PURE__ */ uuid2(7);
+var uuid4 = /* @__PURE__ */ uuid(4);
+var uuid6 = /* @__PURE__ */ uuid(6);
+var uuid7 = /* @__PURE__ */ uuid(7);
 var email = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
 var html5Email = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
 var rfc5322Email = /^(([^<>()\[\]\\.,;:\s@"]+(\.[^<>()\[\]\\.,;:\s@"]+)*)|(".+"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,}))$/;
@@ -39629,13 +39629,13 @@ var dateSource = `(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][
 function anchor(source) {
   return new RegExp(`^${source}$`);
 }
-var date2 = /* @__PURE__ */ anchor(dateSource);
+var date = /* @__PURE__ */ anchor(dateSource);
 function timeSource(args) {
   const hhmm = `(?:[01]\\d|2[0-3]):[0-5]\\d`;
   const regex = typeof args.precision === "number" ? args.precision === -1 ? `${hhmm}` : args.precision === 0 ? `${hhmm}:[0-5]\\d` : `${hhmm}:[0-5]\\d\\.\\d{${args.precision}}` : args.seconds ? `${hhmm}:[0-5]\\d(?:\\.\\d+)?` : `${hhmm}(?::[0-5]\\d(?:\\.\\d+)?)?`;
   return regex;
 }
-function time2(args) {
+function time(args) {
   return new RegExp(`^${timeSource(args)}$`);
 }
 function datetime(args) {
@@ -39651,10 +39651,10 @@ var string = (params) => {
   const regex = params ? `[\\s\\S]{${params?.minimum ?? 0},${params?.maximum ?? ""}}` : `[\\s\\S]*`;
   return new RegExp(`^${regex}$`);
 };
-var bigint2 = /^-?\d+n?$/;
-var integer2 = /^-?\d+$/;
+var bigint = /^-?\d+n?$/;
+var integer = /^-?\d+$/;
 var number = /^-?\d+(?:\.\d+)?$/;
-var boolean2 = /^(?:true|false)$/i;
+var boolean = /^(?:true|false)$/i;
 var _null = /^null$/i;
 var _undefined = /^undefined$/i;
 var lowercase = /^[^A-Z]*$/;
@@ -40200,7 +40200,7 @@ ${content.join("\n")}
 };
 
 // node_modules/zod/v4/core/versions.js
-var version2 = {
+var version = {
   major: 4,
   minor: 6,
   patch: 7
@@ -40212,7 +40212,7 @@ var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   inst ?? (inst = {});
   inst._zod.def = def;
   inst._zod.bag = inst._zod.bag || {};
-  inst._zod.version = version2;
+  inst._zod.version = version;
   const defChecks = inst._zod.def.checks;
   const checks = inst._zod.traits.has("$ZodCheck") ? [inst, ...defChecks ?? []] : defChecks?.length ? [...defChecks] : [];
   for (const ch of checks) {
@@ -40380,9 +40380,9 @@ var $ZodUUID = /* @__PURE__ */ $constructor("$ZodUUID", (inst, def) => {
     const v = versionMap[def.version];
     if (v === void 0)
       throw new Error(`Invalid UUID version: "${def.version}"`);
-    def.pattern ?? (def.pattern = uuid2(v));
+    def.pattern ?? (def.pattern = uuid(v));
   } else
-    def.pattern ?? (def.pattern = uuid2());
+    def.pattern ?? (def.pattern = uuid());
   $ZodStringFormat.init(inst, def);
 });
 var $ZodEmail = /* @__PURE__ */ $constructor("$ZodEmail", (inst, def) => {
@@ -40535,11 +40535,11 @@ var $ZodISODateTime = /* @__PURE__ */ $constructor("$ZodISODateTime", (inst, def
   $ZodStringFormat.init(inst, def);
 });
 var $ZodISODate = /* @__PURE__ */ $constructor("$ZodISODate", (inst, def) => {
-  def.pattern ?? (def.pattern = date2);
+  def.pattern ?? (def.pattern = date);
   $ZodStringFormat.init(inst, def);
 });
 var $ZodISOTime = /* @__PURE__ */ $constructor("$ZodISOTime", (inst, def) => {
-  def.pattern ?? (def.pattern = time2(def));
+  def.pattern ?? (def.pattern = time(def));
   $ZodStringFormat.init(inst, def);
 });
 var $ZodISODuration = /* @__PURE__ */ $constructor("$ZodISODuration", (inst, def) => {
@@ -40808,7 +40808,7 @@ var $ZodNumberFormat = /* @__PURE__ */ $constructor("$ZodNumberFormat", (inst, d
 });
 var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.pattern = boolean2;
+  inst._zod.pattern = boolean;
   inst._zod.parse = (payload, _ctx) => {
     if (def.coerce)
       try {
@@ -40829,7 +40829,7 @@ var $ZodBoolean = /* @__PURE__ */ $constructor("$ZodBoolean", (inst, def) => {
 });
 var $ZodBigInt = /* @__PURE__ */ $constructor("$ZodBigInt", (inst, def) => {
   $ZodType.init(inst, def);
-  inst._zod.pattern = bigint2;
+  inst._zod.pattern = bigint;
   inst._zod.parse = (payload, _ctx) => {
     if (def.coerce)
       try {
@@ -42452,7 +42452,7 @@ function leafPattern(schema) {
   if (minimum !== void 0 || maximum !== void 0)
     return string({ minimum, maximum }).source;
   const own2 = schema._zod.pattern;
-  return (isInt && own2 === number ? integer2 : own2)?.source;
+  return (isInt && own2 === number ? integer : own2)?.source;
 }
 function partPattern(schema) {
   const def = schema._zod.def;
@@ -54242,7 +54242,7 @@ function stringifyKeyNames(bySchema, json4, visited) {
     return rest;
   rest.type = "string";
   if (!values)
-    rest.pattern = (types3.includes("number") ? number : integer2).source;
+    rest.pattern = (types3.includes("number") ? number : integer).source;
   return rest;
 }
 var pendingRecords = /* @__PURE__ */ new WeakMap();
@@ -54656,8 +54656,8 @@ __export(schemas_exports2, {
   array: () => array,
   base64: () => base642,
   base64url: () => base64url2,
-  bigint: () => bigint3,
-  boolean: () => boolean3,
+  bigint: () => bigint2,
+  boolean: () => boolean2,
   catch: () => _catch2,
   check: () => check,
   cidrv4: () => cidrv42,
@@ -54668,7 +54668,7 @@ __export(schemas_exports2, {
   cuid2: () => cuid22,
   currencyCode: () => currencyCode2,
   custom: () => custom,
-  date: () => date3,
+  date: () => date2,
   describe: () => describe2,
   discriminatedUnion: () => discriminatedUnion,
   e164: () => e1642,
@@ -54694,7 +54694,7 @@ __export(schemas_exports2, {
   invertCodec: () => invertCodec,
   ipv4: () => ipv42,
   ipv6: () => ipv62,
-  json: () => json3,
+  json: () => json2,
   jwt: () => jwt,
   keyof: () => keyof,
   ksuid: () => ksuid2,
@@ -54742,7 +54742,7 @@ __export(schemas_exports2, {
   union: () => union,
   unknown: () => unknown,
   url: () => url,
-  uuid: () => uuid3,
+  uuid: () => uuid2,
   uuidv4: () => uuidv4,
   uuidv6: () => uuidv6,
   uuidv7: () => uuidv7,
@@ -55213,7 +55213,7 @@ var ZodUUID = /* @__PURE__ */ $constructor("ZodUUID", (inst, def) => {
   $ZodUUID.init(inst, def);
   ZodStringFormat.init(inst, def);
 });
-function uuid3(params) {
+function uuid2(params) {
   return _uuid(ZodUUID, params);
 }
 function uuidv4(params) {
@@ -55486,7 +55486,7 @@ var ZodBoolean = /* @__PURE__ */ $constructor("ZodBoolean", (inst, def) => {
   ZodType.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json4, params) => booleanProcessor(inst, ctx, json4, params);
 });
-function boolean3(params) {
+function boolean2(params) {
   return _boolean(ZodBoolean, params);
 }
 var ZodBigInt = /* @__PURE__ */ $constructor(
@@ -55536,7 +55536,7 @@ var ZodBigInt = /* @__PURE__ */ $constructor(
     }
   })
 );
-function bigint3(params) {
+function bigint2(params) {
   return _bigint(ZodBigInt, params);
 }
 var ZodBigIntFormat = /* @__PURE__ */ $constructor("ZodBigIntFormat", (inst, def) => {
@@ -55625,7 +55625,7 @@ var ZodDate = /* @__PURE__ */ $constructor(
     }
   }, {})
 );
-function date3(params) {
+function date2(params) {
   return _date(ZodDate, params);
 }
 var ZodArray = /* @__PURE__ */ $constructor("ZodArray", (inst, def) => {
@@ -56297,9 +56297,9 @@ var stringbool = (...args) => _stringbool({
   Boolean: ZodBoolean,
   String: ZodString
 }, ...args);
-function json3(params) {
+function json2(params) {
   const jsonSchema = lazy(() => {
-    return union([string2(params), number2(), boolean3(), _null3(), array(jsonSchema), record(string2(), jsonSchema)]);
+    return union([string2(params), number2(), boolean2(), _null3(), array(jsonSchema), record(string2(), jsonSchema)]);
   });
   return jsonSchema;
 }
@@ -56344,18 +56344,18 @@ __export(iso_exports, {
   ZodISODateTime: () => ZodISODateTime,
   ZodISODuration: () => ZodISODuration,
   ZodISOTime: () => ZodISOTime,
-  date: () => date4,
+  date: () => date3,
   datetime: () => datetime2,
   duration: () => duration2,
-  time: () => time3
+  time: () => time2
 });
 function datetime2(params) {
   return _isoDateTime(ZodISODateTime, params);
 }
-function date4(params) {
+function date3(params) {
   return _isoDate(ZodISODate, params);
 }
-function time3(params) {
+function time2(params) {
   return _isoTime(ZodISOTime, params);
 }
 function duration2(params) {
@@ -57295,9 +57295,9 @@ function output(schema) {
 // node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
-  bigint: () => bigint4,
-  boolean: () => boolean4,
-  date: () => date5,
+  bigint: () => bigint3,
+  boolean: () => boolean3,
+  date: () => date4,
   number: () => number3,
   string: () => string3
 });
@@ -57307,13 +57307,13 @@ function string3(params) {
 function number3(params) {
   return _coercedNumber(ZodNumber, params);
 }
-function boolean4(params) {
+function boolean3(params) {
   return _coercedBoolean(ZodBoolean, params);
 }
-function bigint4(params) {
+function bigint3(params) {
   return _coercedBigint(ZodBigInt, params);
 }
-function date5(params) {
+function date4(params) {
   return _coercedDate(ZodDate, params);
 }
 
@@ -61683,24 +61683,24 @@ var areas = pgTable("areas", {
   name: text("name").notNull(),
   icon: text("icon").notNull().default("folder"),
   color: text("color").notNull().default("#6B7280"),
-  sort: integer("sort").notNull().default(0),
-  numbered: boolean("numbered").notNull().default(false),
+  sort: integer2("sort").notNull().default(0),
+  numbered: boolean4("numbered").notNull().default(false),
   ...stamps
 });
 var tasks = pgTable(
   "tasks",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid3("id").primaryKey().defaultRandom(),
     number: text("number").unique(),
     title: text("title").notNull(),
-    parentId: uuid("parent_id").references(() => tasks.id, { onDelete: "cascade" }),
+    parentId: uuid3("parent_id").references(() => tasks.id, { onDelete: "cascade" }),
     area: text("area").references(() => areas.id, { onDelete: "set null" }),
     status: statusEnum("status").notNull().default("open"),
-    dueDate: date("due_date", { mode: "string" }),
-    flagged: boolean("flagged").notNull().default(false),
+    dueDate: date5("due_date", { mode: "string" }),
+    flagged: boolean4("flagged").notNull().default(false),
     recurrence: text("recurrence"),
     body: text("body").notNull().default(""),
-    sort: integer("sort").notNull().default(0),
+    sort: integer2("sort").notNull().default(0),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     ...stamps
   },
@@ -61708,19 +61708,19 @@ var tasks = pgTable(
 );
 var counters = pgTable("counters", {
   key: text("key").primaryKey(),
-  value: integer("value").notNull()
+  value: integer2("value").notNull()
 });
 var notes = pgTable(
   "notes",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid3("id").primaryKey().defaultRandom(),
     kind: text("kind").notNull().default("note"),
     title: text("title").notNull().default(""),
     body: text("body").notNull().default(""),
-    date: date("date", { mode: "string" }),
+    date: date5("date", { mode: "string" }),
     startTime: text("start_time"),
     endTime: text("end_time"),
-    taskId: uuid("task_id").references(() => tasks.id, { onDelete: "set null" }),
+    taskId: uuid3("task_id").references(() => tasks.id, { onDelete: "set null" }),
     area: text("area").references(() => areas.id, { onDelete: "set null" }),
     ...stamps
   },
@@ -61730,7 +61730,7 @@ var notes = pgTable(
   ]
 );
 var people = pgTable("people", {
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: uuid3("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   kind: text("kind").notNull().default("work"),
   body: text("body").notNull().default(""),
@@ -61743,25 +61743,25 @@ var people = pgTable("people", {
 var meetingPeople = pgTable(
   "meeting_people",
   {
-    noteId: uuid("note_id").notNull().references(() => notes.id, { onDelete: "cascade" }),
-    personId: uuid("person_id").notNull().references(() => people.id, { onDelete: "cascade" })
+    noteId: uuid3("note_id").notNull().references(() => notes.id, { onDelete: "cascade" }),
+    personId: uuid3("person_id").notNull().references(() => people.id, { onDelete: "cascade" })
   },
   (t) => [primaryKey({ columns: [t.noteId, t.personId] })]
 );
 var events = pgTable(
   "events",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
+    id: uuid3("id").primaryKey().defaultRandom(),
     title: text("title").notNull(),
-    date: date("date", { mode: "string" }).notNull(),
-    endDate: date("end_date", { mode: "string" }),
+    date: date5("date", { mode: "string" }).notNull(),
+    endDate: date5("end_date", { mode: "string" }),
     startTime: text("start_time"),
     endTime: text("end_time"),
     location: text("location"),
     area: text("area").references(() => areas.id, { onDelete: "set null" }),
     recurrence: text("recurrence"),
     /** Last date a repeating event can occur on, inclusive. */
-    until: date("until", { mode: "string" }),
+    until: date5("until", { mode: "string" }),
     body: text("body").notNull().default(""),
     ...stamps
   },
@@ -61770,66 +61770,66 @@ var events = pgTable(
 var eventPeople = pgTable(
   "event_people",
   {
-    eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
-    personId: uuid("person_id").notNull().references(() => people.id, { onDelete: "cascade" })
+    eventId: uuid3("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+    personId: uuid3("person_id").notNull().references(() => people.id, { onDelete: "cascade" })
   },
   (t) => [primaryKey({ columns: [t.eventId, t.personId] })]
 );
 var links = pgTable(
   "links",
   {
-    fromId: uuid("from_id").notNull(),
+    fromId: uuid3("from_id").notNull(),
     toType: text("to_type").notNull(),
-    toId: uuid("to_id").notNull()
+    toId: uuid3("to_id").notNull()
   },
   (t) => [primaryKey({ columns: [t.fromId, t.toType, t.toId] }), index("links_to").on(t.toId)]
 );
 var lists = pgTable("lists", {
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: uuid3("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   section: text("section").notNull(),
-  personId: uuid("person_id").references(() => people.id, { onDelete: "cascade" }),
-  sort: integer("sort").notNull().default(0),
+  personId: uuid3("person_id").references(() => people.id, { onDelete: "cascade" }),
+  sort: integer2("sort").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 });
 var listItems = pgTable(
   "list_items",
   {
-    id: uuid("id").primaryKey().defaultRandom(),
-    listId: uuid("list_id").notNull().references(() => lists.id, { onDelete: "cascade" }),
+    id: uuid3("id").primaryKey().defaultRandom(),
+    listId: uuid3("list_id").notNull().references(() => lists.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
-    done: boolean("done").notNull().default(false),
-    sort: integer("sort").notNull().default(0),
+    done: boolean4("done").notNull().default(false),
+    sort: integer2("sort").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     doneAt: timestamp("done_at", { withTimezone: true })
   },
   (t) => [index("list_items_list").on(t.listId)]
 );
 var habits = pgTable("habits", {
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: uuid3("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   kind: text("kind").notNull().default("check"),
-  target: integer("target").notNull().default(1),
+  target: integer2("target").notNull().default(1),
   unit: text("unit").notNull().default(""),
-  days: integer("days").notNull().default(127),
+  days: integer2("days").notNull().default(127),
   area: text("area").references(() => areas.id, { onDelete: "set null" }),
   note: text("note").notNull().default(""),
-  sort: integer("sort").notNull().default(0),
-  archived: boolean("archived").notNull().default(false)
+  sort: integer2("sort").notNull().default(0),
+  archived: boolean4("archived").notNull().default(false)
 });
 var habitLogs = pgTable(
   "habit_logs",
   {
-    habitId: uuid("habit_id").notNull().references(() => habits.id, { onDelete: "cascade" }),
-    date: date("date", { mode: "string" }).notNull(),
-    value: integer("value").notNull().default(0)
+    habitId: uuid3("habit_id").notNull().references(() => habits.id, { onDelete: "cascade" }),
+    date: date5("date", { mode: "string" }).notNull(),
+    value: integer2("value").notNull().default(0)
   },
   (t) => [primaryKey({ columns: [t.habitId, t.date] })]
 );
 var credentials = pgTable("credentials", {
   id: text("id").primaryKey(),
   publicKey: text("public_key").notNull(),
-  counter: integer("counter").notNull().default(0),
+  counter: integer2("counter").notNull().default(0),
   transports: text("transports"),
   label: text("label"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
@@ -61849,13 +61849,13 @@ var settings = pgTable("settings", {
   value: jsonb("value").notNull()
 });
 var days = pgTable("days", {
-  date: date("date", { mode: "string" }).primaryKey(),
+  date: date5("date", { mode: "string" }).primaryKey(),
   closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
   wentWell: text("went_well").notNull().default(""),
-  doneCount: integer("done_count").notNull().default(0)
+  doneCount: integer2("done_count").notNull().default(0)
 });
 var messages = pgTable("messages", {
-  id: uuid("id").primaryKey().defaultRandom(),
+  id: uuid3("id").primaryKey().defaultRandom(),
   kind: text("kind").notNull(),
   title: text("title").notNull(),
   body: text("body"),
@@ -62082,6 +62082,18 @@ auth.get("/passkeys", requireAuth, async (c) => {
 
 // server/api/items.ts
 init_pg_core();
+
+// server/lib/clientId.ts
+var ClientId = external_exports.object({ id: external_exports.string().uuid().optional() });
+function clientId(body) {
+  const r = ClientId.safeParse(body);
+  return r.success ? r.data.id : void 0;
+}
+async function already(table, id) {
+  if (!id) return null;
+  const [row] = await db.select().from(table).where(eq(table.id, id));
+  return row ?? null;
+}
 
 // server/lib/dates.ts
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -62639,8 +62651,8 @@ async function checkParent(parentId, selfId) {
     if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
   }
 }
-async function createTask(input2, _today) {
-  const values = { ...input2, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
+async function createTask(input2, _today, id) {
+  const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
   if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
@@ -62650,8 +62662,12 @@ async function createTask(input2, _today) {
   return row;
 }
 items.post("/tasks", async (c) => {
-  const input2 = TaskInput.parse(await c.req.json());
-  return c.json(await createTask(input2, clientDate(c.req.query("date"))), 201);
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(tasks, id);
+  if (prev) return c.json(prev);
+  const input2 = TaskInput.parse(raw2);
+  return c.json(await createTask(input2, clientDate(c.req.query("date")), id), 201);
 });
 items.get("/tasks", async (c) => {
   const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.title));
@@ -62728,6 +62744,11 @@ items.delete("/tasks/:id", async (c) => {
 });
 
 // server/lib/capture.ts
+function addDays3(d, n) {
+  const [y, m, day3] = d.split("-").map(Number);
+  const x = new Date(Date.UTC(y, m - 1, day3 + n));
+  return x.toISOString().slice(0, 10);
+}
 var LIST_PREFIXES = {
   watch: "Watch",
   read: "Read",
@@ -62771,7 +62792,7 @@ function parseCapture(raw2, today, areas2 = []) {
   }
   const when = title.match(/\s(today|tomorrow|tmrw)\s*$/i);
   if (when) {
-    dueDate = when[1].toLowerCase() === "today" ? today : addDays(today, 1);
+    dueDate = when[1].toLowerCase() === "today" ? today : addDays3(today, 1);
     title = title.slice(0, when.index);
   }
   title = title.replace(/\s+/g, " ").trim();
@@ -63177,9 +63198,13 @@ notesApi.get("/notes/calendar", async (c) => {
   return c.json(out);
 });
 notesApi.post("/notes", async (c) => {
-  const { personIds, ...input2 } = NoteInput.parse(await c.req.json());
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(notes, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input2 } = NoteInput.parse(raw2);
   if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(notes).values({ kind: input2.kind ?? "note", ...input2 }).returning();
+  const [row] = await db.insert(notes).values({ kind: input2.kind ?? "note", ...input2, ...id ? { id } : {} }).returning();
   await setPeople(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
   return c.json(row, 201);
@@ -63257,8 +63282,12 @@ var PersonInput = external_exports.object({
 });
 notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.name))));
 notesApi.post("/people", async (c) => {
-  const input2 = PersonInput.parse(await c.req.json());
-  const [row] = await db.insert(people).values(input2).returning();
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(people, id);
+  if (prev) return c.json(prev);
+  const input2 = PersonInput.parse(raw2);
+  const [row] = await db.insert(people).values({ ...input2, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
 });
 notesApi.get("/people/:id", async (c) => {
@@ -63299,8 +63328,12 @@ misc.get("/lists", requireAuth, async (c) => {
   return c.json(rows.map((l) => ({ ...l, items: itemRows.filter((i) => i.listId === l.id) })));
 });
 misc.post("/lists", requireAuth, async (c) => {
-  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100), section: external_exports.enum(["hobbies", "home"]) }).parse(await c.req.json());
-  const [row] = await db.insert(lists).values(input2).returning();
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(lists, id);
+  if (prev) return c.json(prev);
+  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100), section: external_exports.enum(["hobbies", "home"]) }).parse(raw2);
+  const [row] = await db.insert(lists).values({ ...input2, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
 });
 misc.patch("/lists/:id", requireAuth, async (c) => {
@@ -63313,8 +63346,12 @@ misc.delete("/lists/:id", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 misc.post("/lists/:id/items", requireAuth, async (c) => {
-  const { title } = external_exports.object({ title: external_exports.string().trim().min(1).max(300) }).parse(await c.req.json());
-  const [row] = await db.insert(listItems).values({ listId: c.req.param("id"), title }).returning();
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(listItems, id);
+  if (prev) return c.json(prev);
+  const { title } = external_exports.object({ title: external_exports.string().trim().min(1).max(300) }).parse(raw2);
+  const [row] = await db.insert(listItems).values({ listId: c.req.param("id"), title, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
 });
 misc.post("/lists/:id/clear-done", requireAuth, async (c) => {
@@ -63354,9 +63391,13 @@ misc.post("/habits/reorder", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 misc.post("/habits", requireAuth, async (c) => {
-  const input2 = HabitInput.parse(await c.req.json());
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(habits, id);
+  if (prev) return c.json(prev);
+  const input2 = HabitInput.parse(raw2);
   if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(habits).values(input2).returning();
+  const [row] = await db.insert(habits).values({ ...input2, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
 });
 misc.patch("/habits/:id", requireAuth, async (c) => {
@@ -63454,9 +63495,23 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     parentId: external_exports.string().uuid().nullable().optional(),
     meetingDate: external_exports.string().refine(isDate).optional(),
     startTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-    endTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional()
+    endTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+    id: external_exports.string().uuid().optional()
   }).parse(await c.req.json());
   const today = clientDate(body.date ?? c.req.query("date"));
+  const id = body.id;
+  if (id) {
+    const t = await already(tasks, id);
+    if (t) return c.json({ kind: "task", task: t });
+    const n = await already(notes, id);
+    if (n) return c.json({ kind: n.kind, note: n });
+    const li = await already(listItems, id);
+    if (li) {
+      const [l] = await db.select().from(lists).where(eq(lists.id, String(li.listId)));
+      return c.json({ kind: "list", list: l?.name ?? "", listId: li.listId, item: li });
+    }
+  }
+  const withId = id ? { id } : {};
   const kind = body.jot ? "jot" : body.kind;
   if (kind === "jot") {
     await appendJot(today, body.text, body.heading);
@@ -63464,7 +63519,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   }
   if (kind === "note" || kind === "meeting") {
     const [row] = await db.insert(notes).values(
-      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null } : { kind, title: body.text, body: "" }
+      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId } : { kind, title: body.text, body: "", ...withId }
     ).returning();
     return c.json({ kind, note: row }, 201);
   }
@@ -63473,11 +63528,11 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
   if (parsed.kind === "list") {
     let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ["hobbies", "home"])));
     if (!l) [l] = await db.insert(lists).values({ name: parsed.list, section: parsed.list === "Groceries" ? "home" : "hobbies" }).returning();
-    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed.title }).returning();
+    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed.title, ...withId }).returning();
     return c.json({ kind: "list", list: l.name, listId: l.id, item: row }, 201);
   }
   if (parsed.kind === "note") {
-    const [row] = await db.insert(notes).values({ kind: "note", title: parsed.title, body: "" }).returning();
+    const [row] = await db.insert(notes).values({ kind: "note", title: parsed.title, body: "", ...withId }).returning();
     return c.json({ kind: "note", note: row }, 201);
   }
   const task = await createTask(
@@ -63488,7 +63543,8 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
       dueDate: body.dueDate !== void 0 ? body.dueDate : parsed.dueDate,
       flagged: parsed.flagged
     },
-    today
+    today,
+    id
   );
   return c.json({ kind: "task", task }, 201);
 });
@@ -71273,9 +71329,13 @@ async function eventOut(id) {
 }
 var eventsApi = new Hono3();
 eventsApi.post("/events", async (c) => {
-  const { personIds, ...input2 } = tidy(EventInput.parse(await c.req.json()));
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(events, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input2 } = tidy(EventInput.parse(raw2));
   if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(events).values(input2).returning();
+  const [row] = await db.insert(events).values({ ...input2, ...id ? { id } : {} }).returning();
   await setPeople2(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
   return c.json(row, 201);
@@ -71471,7 +71531,7 @@ async function catchUpMessages(db2, ready, recapSeen, today = todayIn()) {
     await notify(db2, {
       kind: "recap",
       key: recapKey(ready),
-      title: "Your week is ready",
+      title: "Your recap is ready",
       body: "Take a minute to look back at everything you got done this week.",
       link: `/recap?week=${ready}`,
       read: recapSeen === ready
@@ -71937,7 +71997,14 @@ collectionApi.post("/collection/flag", async (c) => {
   return c.json({ ok: true });
 });
 
-// server/index.ts
+// server/lib/seed.ts
+var DEFAULT_AREAS = [
+  { id: "work", name: "Work", icon: "briefcase", color: "#3E5FCB", sort: 0, numbered: true },
+  { id: "home", name: "Home", icon: "house", color: "#7A4FB5", sort: 1, numbered: false },
+  { id: "family", name: "Family", icon: "smile", color: "#D9822B", sort: 2, numbered: false },
+  { id: "health", name: "Health", icon: "pulse", color: "#C2417A", sort: 3, numbered: false },
+  { id: "personal", name: "Personal", icon: "user", color: "#1F8A70", sort: 4, numbered: false }
+];
 async function seed() {
   if (await getSetting("seeded", false)) return;
   const [h] = await db.select({ n: sql`count(*)::int` }).from(habits);
@@ -71959,6 +72026,98 @@ async function seed() {
     ]);
   await setSetting("seeded", true);
 }
+async function seedAreas() {
+  const [a] = await db.select({ n: sql`count(*)::int` }).from(areas);
+  if (a.n === 0) await db.insert(areas).values(DEFAULT_AREAS);
+}
+
+// server/api/data.ts
+var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError"];
+function scrub(key, value) {
+  if (key !== "calendars" || !Array.isArray(value)) return value;
+  return value.map((cal) => {
+    if (!cal || typeof cal !== "object") return cal;
+    const { url: _url2, ...rest } = cal;
+    return rest;
+  });
+}
+async function exportAll() {
+  const [a, t, n, p, mp, e, ep, l, ls, li, h, hl, d, m, s] = await Promise.all([
+    db.select().from(areas),
+    db.select().from(tasks),
+    db.select().from(notes),
+    db.select().from(people),
+    db.select().from(meetingPeople),
+    db.select().from(events),
+    db.select().from(eventPeople),
+    db.select().from(links),
+    db.select().from(lists),
+    db.select().from(listItems),
+    db.select().from(habits),
+    db.select().from(habitLogs),
+    db.select().from(days),
+    db.select().from(messages),
+    db.select().from(settings).where(notInArray(settings.key, KEEP))
+  ]);
+  return {
+    app: "Doin\u2019 My Best",
+    version: 1,
+    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    areas: a,
+    tasks: t,
+    notes: n,
+    people: p,
+    events: e,
+    eventPeople: ep,
+    notePeople: mp,
+    links: l,
+    lists: ls,
+    listItems: li,
+    habits: h,
+    habitLogs: hl,
+    days: d,
+    messages: m,
+    settings: Object.fromEntries(s.map((r) => [r.key, scrub(r.key, r.value)]))
+  };
+}
+async function resetAll() {
+  await db.transaction(async (tx) => {
+    await tx.delete(eventPeople);
+    await tx.delete(meetingPeople);
+    await tx.delete(links);
+    await tx.delete(listItems);
+    await tx.delete(habitLogs);
+    await tx.delete(tasks);
+    await tx.delete(notes);
+    await tx.delete(events);
+    await tx.delete(people);
+    await tx.delete(lists);
+    await tx.delete(habits);
+    await tx.delete(days);
+    await tx.delete(messages);
+    await tx.delete(counters);
+    await tx.delete(areas);
+    await tx.delete(settings).where(notInArray(settings.key, KEEP));
+  });
+  await seedAreas();
+  await seed();
+}
+var dataApi = new Hono3();
+dataApi.get("/export", async (c) => {
+  const body = JSON.stringify(await exportAll(), null, 2);
+  c.header("Content-Type", "application/json; charset=utf-8");
+  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.json"`);
+  c.header("Cache-Control", "no-store");
+  return c.body(body);
+});
+dataApi.post("/reset", async (c) => {
+  const { confirm } = await c.req.json().catch(() => ({ confirm: void 0 }));
+  if ((confirm ?? "").trim().toLowerCase() !== "start fresh") throw new HTTPException(400, { message: "Type \u201Cstart fresh\u201D to confirm." });
+  await resetAll();
+  return c.json({ ok: true });
+});
+
+// server/index.ts
 var app = new Hono3();
 app.onError((err, c) => {
   if (err instanceof ZodError) return c.json({ error: err.issues.map((i) => i.message).join("; ") }, 400);
@@ -71987,6 +72146,7 @@ app.route("/api", daysApi);
 app.route("/api", recapApi);
 app.route("/api", messagesApi);
 app.route("/api", collectionApi);
+app.route("/api", dataApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
