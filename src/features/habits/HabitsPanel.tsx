@@ -116,7 +116,7 @@ export function HabitRow({ h, onLog, roomy = false }: { h: Habit; onLog: (value:
   );
 }
 
-function CheckMark({ done }: { done: boolean }) {
+export function CheckMark({ done }: { done: boolean }) {
   return (
     <svg viewBox="0 0 28 28" width="28" height="28">
       <circle cx="14" cy="14" r="12" className="hb-circle" />
@@ -126,7 +126,7 @@ function CheckMark({ done }: { done: boolean }) {
 }
 
 /** A ring that fills toward the goal, with the count in the middle. */
-function Ring({ value, target }: { value: number; target: number }) {
+export function Ring({ value, target }: { value: number; target: number }) {
   const r = 12;
   const c = 2 * Math.PI * r;
   const p = Math.min(1, value / Math.max(1, target));

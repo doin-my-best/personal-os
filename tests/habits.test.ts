@@ -8,7 +8,7 @@ process.env.NODE_ENV = 'test';
 
 const { app } = await import('../server/index.js');
 const { todayIn, addDays } = await import('../server/lib/dates.js');
-const { streakOf, scheduledOn, weekday } = await import('../server/lib/habits.js');
+const { streakOf, scheduledOn, weekday, summaryOf } = await import('../server/lib/habits.js');
 
 const T = todayIn();
 
@@ -105,4 +105,45 @@ test('habits API: ?history=N returns N days per habit, oldest first, ending toda
   const big = (await call('GET', `/api/habits?date=${T}&history=99999`)).data.find((x: any) => x.id === h.id);
   assert.equal(big.history.length, 400);
   await call('DELETE', `/api/habits/${h.id}`);
+});
+
+test('summary: this month counts only scheduled days, from when the habit began, up to today', () => {
+  // Weekdays only (Mon to Fri). Dec 2026: the 1st is a Tuesday; today is Monday the 7th.
+  const WEEKDAYS = 2 | 4 | 8 | 16 | 32;
+  const met = days('2026-12-01', '2026-12-02', '2026-12-04', '2026-12-07');
+  const s = summaryOf(met, WEEKDAYS, '2026-12-07', '2026-11-20', 4);
+  // Scheduled so far: Tue 1, Wed 2, Thu 3, Fri 4, Mon 7 = 5; met 4. The weekend doesn't count.
+  assert.deepEqual(s.month, { month: '2026-12', done: 4, scheduled: 5 });
+  // Six months, oldest first, ending with this one.
+  assert.deepEqual(s.months.map((m) => m.month), ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  // Before the habit began, nothing was scheduled; November counts from the 20th (a Friday): 20, 23 to 27, 30 = 7 weekdays.
+  assert.equal(s.months[3].scheduled, 0);
+  assert.equal(s.months[4].scheduled, 7);
+  assert.equal(s.allTime, 4);
+});
+
+test('summary: a habit started mid-month is not held to the whole month', () => {
+  const s = summaryOf(days('2026-12-05', '2026-12-06'), 127, '2026-12-07', '2026-12-05', 2);
+  // Every day, since the 5th: the 5th, 6th, and 7th scheduled; today (the 7th) not done yet.
+  assert.deepEqual(s.month, { month: '2026-12', done: 2, scheduled: 3 });
+});
+
+test('best streak survives a break, counting only scheduled days', () => {
+  const MWF = 2 | 8 | 32;
+  // Mon 23, Wed 25, Fri 27 Nov met (3 in a row on scheduled days), Mon 30 missed, Wed Dec 2 met.
+  const met = days('2026-11-23', '2026-11-25', '2026-11-27', '2026-12-02');
+  const s = streakOf(met, MWF, '2026-12-03', '2026-11-01');
+  assert.equal(s.best, 3);
+  assert.equal(s.current, 1);
+});
+
+test('the habits list carries a summary with all-time days met', async () => {
+  const h = (await call('POST', '/api/habits', { name: 'Summary check' })).data;
+  await call('PUT', `/api/habits/${h.id}/log`, { date: T, value: 1 });
+  await call('PUT', `/api/habits/${h.id}/log`, { date: addDays(T, -1), value: 1 });
+  const list = (await call('GET', `/api/habits?date=${T}`)).data;
+  const mine = list.find((x: any) => x.id === h.id);
+  assert.equal(mine.summary.allTime, 2);
+  assert.equal(mine.summary.months.length, 6);
+  assert.ok(mine.summary.month.done >= 1);
 });
