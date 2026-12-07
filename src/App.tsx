@@ -19,6 +19,8 @@ import { TodayPage } from './pages/Today';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile, useUI } from './ui';
+import { applyPreset, presetBg } from './features/looks/themes';
+import './features/looks/looks.css';
 import { MessagesPage, useMessages, useUnread } from './features/messages';
 import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
@@ -65,6 +67,15 @@ function useTheme() {
         localStorage.setItem('pos-accent', data.accent);
       } catch {}
     }
+    if (data) {
+      applyPreset(data.themePreset);
+      root.dataset.dot = data.dotStyle ?? 'classic';
+      root.dataset.finish = data.finishStyle ?? 'pop';
+      try {
+        localStorage.setItem('pos-preset', data.themePreset ?? 'paper');
+        localStorage.setItem('pos-dot', data.dotStyle ?? 'classic');
+      } catch {}
+    }
     // Wait for the saved settings. Deciding before they arrive fell back to the device's dark mode,
     // which flashed dark on open and then remembered dark for the next open too.
     if (!data) return;
@@ -72,7 +83,7 @@ function useTheme() {
     const apply = () => {
       const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
       root.dataset.theme = mode;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', mode === 'dark' ? '#131314' : '#FBFAF8');
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', presetBg(data?.themePreset, mode));
       try {
         localStorage.setItem('pos-theme', mode);
       } catch {}

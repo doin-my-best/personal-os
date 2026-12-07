@@ -1,6 +1,6 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { BASE, api, useAct, useApi } from '../api';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
@@ -20,13 +20,14 @@ import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 import { TimelinePicker } from '../features/timeline/TimelinePicker';
+import { AppIconSection, DotsSection, FinishSection, RecapLookSection, ThemesSection } from '../features/looks/LooksSections';
 import { clearCache } from '../lib/cache';
 
-export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E'];
+export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E', '#B8336A', '#C08A1E'];
 
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
-  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Accent color, light or dark, fonts, and the timeline' },
+  { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Themes, colors, fonts, the timeline, and more' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
@@ -67,6 +68,31 @@ export function SettingsPage() {
   );
 }
 
+/**
+ * Opening a section with a hash (like /settings/appearance#themes, from the Collection) scrolls to that part
+ * and gives it a soft flash, so it's easy to spot.
+ */
+function useJumpToHash(ready: boolean, section: string) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!ready || !hash) return;
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)));
+    if (!target) return;
+    const box = target.matches('.section') ? target : (target.querySelector<HTMLElement>('.section') ?? target);
+    const frame = requestAnimationFrame(() => {
+      box.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      box.classList.remove('flash');
+      void box.offsetWidth;
+      box.classList.add('flash');
+    });
+    const done = window.setTimeout(() => box.classList.remove('flash'), 2400);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(done);
+    };
+  }, [ready, hash, section]);
+}
+
 function SettingsMenu({ current }: { current: string | null }) {
   return (
     <ul className="rows settings-list">
@@ -88,6 +114,7 @@ function SettingsMenu({ current }: { current: string | null }) {
 
 function SettingsSection({ id }: { id: string }) {
   const { data } = useApi<Settings>('/api/settings');
+  useJumpToHash(!!data, id);
   const { data: lists } = useApi<ListT[]>('/api/lists');
   const icons = useIcons();
   const act = useAct();
@@ -103,7 +130,9 @@ function SettingsSection({ id }: { id: string }) {
     <div className="settings-sections">
       {show('appearance') && (
       <>
-      <section className="section" style={{ gap: 12 }}>
+      <ThemesSection value={data.themePreset ?? 'paper'} save={set} />
+
+      <section className="section" id="colors" style={{ gap: 12 }}>
         <h2 className="h2">Accent and mode</h2>
         <div className="swatches" role="radiogroup" aria-label="Accent color">
           {ACCENTS.map((c) => (
@@ -131,12 +160,22 @@ function SettingsSection({ id }: { id: string }) {
         </div>
       </section>
 
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="fonts" style={{ gap: 10 }}>
         <h2 className="h2">Fonts</h2>
         <FontPicker heading={data.headerFont} body={data.bodyFont ?? 'inter'} onSave={(v) => set(v)} />
       </section>
 
-      <TimelinePicker value={data.timelineStyle ?? 'comet'} motion={data.timelineMotion ?? 'on'} onSave={(v) => set(v)} />
+      <div id="timeline" className="look-anchor">
+        <TimelinePicker value={data.timelineStyle ?? 'comet'} motion={data.timelineMotion ?? 'on'} onSave={(v) => set(v)} />
+      </div>
+
+      <DotsSection value={data.dotStyle ?? 'classic'} save={set} />
+
+      <FinishSection value={data.finishStyle ?? 'pop'} save={set} />
+
+      <RecapLookSection value={data.recapLook ?? 'classic'} save={set} />
+
+      <AppIconSection />
 
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Opening animation</h2>

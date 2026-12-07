@@ -50,3 +50,18 @@ test('the intro tour is unseen at first, saves as seen, and only takes true or f
   assert.equal((await call('PATCH', '/api/settings', { onboardingSeen: true })).status, 200);
   assert.equal((await call('GET', '/api/settings')).data.onboardingSeen, true);
 });
+
+test('looks start at the originals and only take known values', async () => {
+  const s = (await call('GET', '/api/settings')).data;
+  assert.equal(s.themePreset, 'paper');
+  assert.equal(s.dotStyle, 'classic');
+  assert.equal(s.finishStyle, 'pop');
+  assert.equal(s.recapLook, 'classic');
+  for (const bad of [{ themePreset: 'neon' }, { dotStyle: 'square' }, { finishStyle: 'boom' }, { recapLook: 'sepia' }]) {
+    assert.equal((await call('PATCH', '/api/settings', bad)).status, 400, JSON.stringify(bad));
+  }
+  const good = { themePreset: 'dusk', dotStyle: 'heart', finishStyle: 'bloom', recapLook: 'neon' };
+  assert.equal((await call('PATCH', '/api/settings', good)).status, 200);
+  const after = (await call('GET', '/api/settings')).data;
+  for (const [k, v] of Object.entries(good)) assert.equal(after[k], v);
+});

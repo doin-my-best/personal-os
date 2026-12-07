@@ -346,3 +346,49 @@
     transition: none;
   }
 }
+
+/* ---------- Recap looks ---------- */
+
+/* Polaroid: each card is a snapshot in a white frame, a little crooked, on a warm table. */
+.recap.look-polaroid {
+  background: #e7e0d2;
+}
+.recap.look-polaroid .rc-card {
+  background:
+    linear-gradient(rgba(255, 236, 210, 0.14), rgba(255, 236, 210, 0.14)),
+    var(--rc-bg);
+  border: 12px solid #fbf9f4;
+  border-bottom-width: 56px;
+  box-shadow: 0 18px 40px rgba(60, 45, 25, 0.28);
+  transform: rotate(-1.2deg) scale(0.94);
+}
+@media (min-width: 700px) {
+  .recap.look-polaroid .rc-card {
+    border-radius: 4px;
+  }
+}
+
+/* Neon: night sky, with the week's colors lit up. */
+.recap.look-neon .rc-card {
+  --glow: color-mix(in srgb, var(--rc-bg) 55%, white);
+  background:
+    radial-gradient(120% 70% at 50% 110%, color-mix(in srgb, var(--rc-bg) 35%, transparent), transparent 70%),
+    #0a0a12;
+}
+.recap.look-neon :is(.rc-huge, .rc-big, .rc-number) {
+  color: var(--glow);
+  text-shadow:
+    0 0 6px color-mix(in srgb, var(--rc-bg) 70%, transparent),
+    0 0 22px color-mix(in srgb, var(--rc-bg) 55%, transparent);
+}
+.recap.look-neon .rc-eyebrow {
+  color: var(--glow);
+}
+.recap.look-neon .rc-bar {
+  background: var(--glow);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rc-bg) 70%, transparent);
+}
+.recap.look-neon .rc-cta {
+  border: 1.5px solid var(--glow);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rc-bg) 55%, transparent);
+}

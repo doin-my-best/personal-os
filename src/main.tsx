@@ -7,6 +7,7 @@ import { App } from './App';
 import { AuthError, queryClient } from './api';
 import { clearCache, persistCache, prefetchTabs, restoreCache } from './lib/cache';
 import { type BodyFont, type HeaderFont, applyBodyFont, applyFont } from './settings';
+import { applyPreset } from './features/looks/themes';
 import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-500.css';
 import '@fontsource/inter/latin-600.css';
@@ -80,6 +81,8 @@ try {
   const theme = localStorage.getItem('pos-theme');
   if (accent) document.documentElement.style.setProperty('--accent', accent);
   if (theme) document.documentElement.dataset.theme = theme;
+  applyPreset(localStorage.getItem('pos-preset'));
+  document.documentElement.dataset.dot = localStorage.getItem('pos-dot') || 'classic';
   applyFont((localStorage.getItem('pos-font') as HeaderFont) || 'quicksand');
   applyBodyFont((localStorage.getItem('pos-body-font') as BodyFont) || 'inter');
 } catch {}

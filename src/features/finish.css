@@ -9,9 +9,7 @@
   background: var(--area-c, var(--accent));
   border-color: var(--area-c, var(--accent));
   color: #fff;
-  animation:
-    finish-pop 220ms cubic-bezier(0.3, 0.7, 0.4, 1.5),
-    finish-ripple 520ms ease-out;
+  /* Which moment plays is set per look, in features/looks/looks.css. */
 }
 .row.done-anim .check svg path,
 .row.done-anim .check svg polyline {

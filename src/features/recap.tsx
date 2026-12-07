@@ -7,6 +7,7 @@ import { type CSSProperties, type PointerEvent, type ReactNode, useEffect, useMe
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, parseDate, useApi } from '../api';
 import { Icon, type IconName } from '../components/Icon';
+import { useSettings } from '../settings';
 import './recap.css';
 
 type Recap = {
@@ -270,6 +271,8 @@ export function RecapPage() {
   const qc = useQueryClient();
   const { data } = useApi<Recap>(`/api/recap${week ? `?week=${week}` : ''}`, ['recap', week ?? 'now']);
   const { data: settings } = useRecapSettings();
+  const { data: app } = useSettings();
+  const look = app?.recapLook ?? 'classic';
   const [i, setI] = useState(0);
   const start = useRef<{ x: number; y: number; t: number } | null>(null);
   const close = () => (window.history.length > 1 ? nav(-1) : nav('/'));
@@ -313,7 +316,7 @@ export function RecapPage() {
 
   const card = cards[Math.min(i, last)];
   return (
-    <div className="recap" role="dialog" aria-label="Your weekly recap">
+    <div className={`recap look-${look}`} role="dialog" aria-label="Your weekly recap">
       <div
         className="rc-card"
         style={{ '--rc-bg': card?.bg ?? 'var(--accent)' } as CSSProperties}

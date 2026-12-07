@@ -1,0 +1,400 @@
+/* ---------- Looks: the now-dot's shape ---------- */
+
+/* The shape rides on inherited variables, so a preview can show its own shape inside a page with another. */
+[data-dot='classic'] {
+  --dot-mask: none;
+  --dot-show: none;
+  --dot-fill: var(--accent-text);
+}
+[data-dot='star'] {
+  --dot-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3.1 6.6 7.1.8-5.3 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.8 9.2l7.1-.8z'/%3E%3C/svg%3E");
+}
+[data-dot='sun'] {
+  --dot-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='5.2'/%3E%3Cg stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 1.5v2.6M12 19.9v2.6M1.5 12h2.6M19.9 12h2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8'/%3E%3C/g%3E%3C/svg%3E");
+}
+[data-dot='heart'] {
+  --dot-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.3s-9.3-5.7-9.3-12A5.1 5.1 0 0 1 12 6.1a5.1 5.1 0 0 1 9.3 3.2c0 6.3-9.3 12-9.3 12z'/%3E%3C/svg%3E");
+}
+[data-dot='plane'] {
+  --dot-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M1.5 11.2L22.5 3l-6.8 18-4.1-7.6z'/%3E%3C/svg%3E");
+}
+[data-dot='star'],
+[data-dot='sun'],
+[data-dot='heart'],
+[data-dot='plane'] {
+  --dot-show: block;
+  /* The dot itself becomes a small disc in the page color, so the line doesn't run through the shape. */
+  --dot-fill: var(--dot-ground, var(--bg));
+}
+.day-dot,
+.tl-tile-dot {
+  background: var(--dot-fill, var(--accent-text));
+}
+.tl-tile-track {
+  --dot-ground: var(--surface);
+}
+.day-dot::before,
+.tl-tile-dot::before {
+  content: '';
+  display: var(--dot-show, none);
+  position: absolute;
+  inset: -4px;
+  background: var(--accent-text);
+  -webkit-mask: var(--dot-mask) center / contain no-repeat;
+  mask: var(--dot-mask) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* ---------- Looks: the finish moment ---------- */
+
+/* Like the dot, the moment rides on inherited variables, so a preview row can show its own. */
+[data-finish='pop'] {
+  --fin-check: finish-pop 220ms cubic-bezier(0.3, 0.7, 0.4, 1.5), finish-ripple 520ms ease-out;
+  --fin-burst: none;
+}
+[data-finish='confetti'] {
+  --fin-check: finish-pop 220ms cubic-bezier(0.3, 0.7, 0.4, 1.5);
+  --fin-burst: finish-confetti 620ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+[data-finish='ripple'] {
+  --fin-check: finish-ripple 700ms ease-out;
+  --fin-burst: finish-ring 720ms ease-out forwards;
+}
+[data-finish='bloom'] {
+  --fin-check: finish-bloom 380ms cubic-bezier(0.3, 0.7, 0.4, 1.4);
+  --fin-burst: finish-petals 640ms ease-out forwards;
+}
+.row.done-anim .check.on {
+  animation: var(--fin-check, finish-pop 220ms cubic-bezier(0.3, 0.7, 0.4, 1.5), finish-ripple 520ms ease-out);
+}
+.row.done-anim .check.on::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  animation: var(--fin-burst, none);
+}
+[data-finish='confetti'] .row.done-anim .check.on::before {
+  --c: var(--area-c, var(--accent));
+  --c2: color-mix(in srgb, var(--area-c, var(--accent)) 55%, white);
+  background:
+    radial-gradient(circle, var(--c) 0 2px, transparent 2.5px) 50% 0 / 6px 6px no-repeat,
+    radial-gradient(circle, var(--c2) 0 2px, transparent 2.5px) 93% 25% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--c) 0 1.6px, transparent 2px) 93% 75% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--c2) 0 2px, transparent 2.5px) 50% 100% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--c) 0 1.6px, transparent 2px) 7% 75% / 6px 6px no-repeat,
+    radial-gradient(circle, var(--c2) 0 2px, transparent 2.5px) 7% 25% / 6px 6px no-repeat;
+}
+[data-finish='ripple'] .row.done-anim .check.on::before {
+  border: 2px solid var(--area-c, var(--accent));
+}
+[data-finish='bloom'] .row.done-anim .check.on::before {
+  --p: color-mix(in srgb, var(--area-c, var(--accent)) 45%, transparent);
+  background:
+    radial-gradient(ellipse 5px 8px, var(--p) 0 98%, transparent) 50% 8% / 10px 16px no-repeat,
+    radial-gradient(ellipse 5px 8px, var(--p) 0 98%, transparent) 50% 92% / 10px 16px no-repeat,
+    radial-gradient(ellipse 8px 5px, var(--p) 0 98%, transparent) 8% 50% / 16px 10px no-repeat,
+    radial-gradient(ellipse 8px 5px, var(--p) 0 98%, transparent) 92% 50% / 16px 10px no-repeat;
+}
+@keyframes finish-confetti {
+  0% {
+    opacity: 1;
+    transform: scale(0.35) rotate(0deg);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25) rotate(25deg);
+  }
+}
+@keyframes finish-ring {
+  0% {
+    opacity: 0.8;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes finish-bloom {
+  0% {
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes finish-petals {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0deg);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1) rotate(45deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .row.done-anim .check.on,
+  .row.done-anim .check.on::before {
+    animation: none;
+  }
+}
+
+/* ---------- Settings → Appearance: look pickers ---------- */
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 820px) {
+  .look-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.look-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  overflow: hidden;
+}
+.look-tile.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.look-tile.locked {
+  cursor: default;
+  border-style: dashed;
+  background: transparent;
+}
+.look-tile.locked .look-stage {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.look-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+}
+.look-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.look-note {
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.35;
+}
+.lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-3);
+  line-height: 1.35;
+}
+
+/* Theme: a tiny page in the preset's own tones. */
+.theme-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 9px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+.theme-mini-line {
+  position: relative;
+  flex: none;
+  height: 2px;
+  margin: 4px 0 3px;
+  border-radius: 2px;
+}
+.theme-mini-line i {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.theme-mini-line b {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+}
+.theme-mini-card {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid;
+  border-radius: 5px;
+}
+.theme-mini-card i {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid;
+  border-radius: 50%;
+}
+.theme-mini-card span {
+  height: 3px;
+  width: 55%;
+  border-radius: 2px;
+  opacity: 0.7;
+}
+
+/* Dot: a short line with the dot on it. */
+.look-line {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 6px;
+}
+
+/* Finish: one pretend task. */
+.look-finish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.look-finish .row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 0;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+.look-finish-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-2);
+}
+.look-finish .row.done-anim .look-finish-bar {
+  background: var(--line);
+  transition: background 0.3s ease;
+}
+
+/* Recap: a small story card in each look. */
+.recap-mini {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+}
+.recap-mini-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: 40px;
+  height: 58px;
+  padding: 5px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  line-height: 1;
+}
+.recap-mini-card small {
+  font-size: 5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.recap-mini-card b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.recap-mini.polaroid {
+  background: #e7e0d2;
+}
+.recap-mini.polaroid .recap-mini-card {
+  border: 3px solid #fbf9f4;
+  border-bottom-width: 10px;
+  border-radius: 2px;
+  transform: rotate(-3deg);
+  box-shadow: 0 4px 8px rgba(60, 45, 25, 0.25);
+}
+.recap-mini.neon {
+  background: #0a0a12;
+}
+.recap-mini.neon .recap-mini-card {
+  background: radial-gradient(100% 60% at 50% 110%, color-mix(in srgb, var(--accent) 45%, transparent), transparent), #0a0a12;
+  color: color-mix(in srgb, var(--accent) 55%, white);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.recap-mini.neon .recap-mini-card b {
+  text-shadow: 0 0 6px var(--accent);
+}
+
+/* App icon: a rounded square, like a home screen. */
+.icon-mini {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 13px;
+}
+
+/* Opening Appearance at #section lands on it, clear of the top edge, with a soft flash so the eye finds it. */
+.settings-sections [id] {
+  scroll-margin-top: calc(var(--safe-top) + 24px);
+}
+.settings-sections .section.flash {
+  animation: look-flash 2.2s ease-out;
+  border-radius: 12px;
+}
+@keyframes look-flash {
+  0%,
+  45% {
+    box-shadow: 0 0 0 8px var(--accent-soft);
+    background: var(--accent-soft);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-sections .section.flash {
+    animation: none;
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 6px;
+  }
+}

@@ -6,6 +6,10 @@ export type HeaderFont = 'quicksand' | 'montserrat' | 'nunito' | 'manrope' | 'in
 
 export type IntroMode = 'daily' | 'always' | 'off';
 
+export type DotStyle = 'classic' | 'star' | 'sun' | 'heart' | 'plane';
+export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom';
+export type RecapLook = 'classic' | 'polaroid' | 'neon';
+
 export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif';
 
 export type Settings = {
@@ -31,6 +35,14 @@ export type Settings = {
   captureToken: string;
   /** The intro tour has been seen or skipped, so it won't open on its own again. */
   onboardingSeen?: boolean;
+  /** A whole look: page tones for light and dark, picked from the presets in features/looks/themes. */
+  themePreset?: string;
+  /** The shape of the now-dot on the day line. */
+  dotStyle?: DotStyle;
+  /** What checking something off looks like. */
+  finishStyle?: FinishStyle;
+  /** How the weekly recap's cards are dressed. */
+  recapLook?: RecapLook;
   vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
 

@@ -346,7 +346,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -369,6 +369,10 @@ misc.get('/settings', requireAuth, async (c) => {
       getCaptureToken(),
       vaultStatus(),
       getSetting('onboardingSeen', false),
+      getSetting('themePreset', 'paper'),
+      getSetting('dotStyle', 'classic'),
+      getSetting('finishStyle', 'pop'),
+      getSetting('recapLook', 'classic'),
     ]);
   return c.json({
     accent,
@@ -389,6 +393,10 @@ misc.get('/settings', requireAuth, async (c) => {
     captureToken,
     vault,
     onboardingSeen,
+    themePreset,
+    dotStyle,
+    finishStyle,
+    recapLook,
   });
 });
 
@@ -421,6 +429,11 @@ misc.patch('/settings', requireAuth, async (c) => {
         .optional(),
       // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
       onboardingSeen: z.boolean().optional(),
+      // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
+      themePreset: z.enum(['paper', 'night', 'sage', 'dusk', 'sunrise', 'ocean', 'moss', 'mono']).optional(),
+      dotStyle: z.enum(['classic', 'star', 'sun', 'heart', 'plane']).optional(),
+      finishStyle: z.enum(['pop', 'confetti', 'ripple', 'bloom']).optional(),
+      recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
     })
     .parse(await c.req.json());
   // The day line needs a real span: the day has to end at least 4 hours after it starts.
