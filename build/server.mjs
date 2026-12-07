@@ -61663,6 +61663,7 @@ __export(schema_exports, {
   listItems: () => listItems,
   lists: () => lists,
   meetingPeople: () => meetingPeople,
+  messages: () => messages,
   notes: () => notes,
   people: () => people,
   sessions: () => sessions,
@@ -61852,6 +61853,18 @@ var days = pgTable("days", {
   closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
   wentWell: text("went_well").notNull().default(""),
   doneCount: integer("done_count").notNull().default(0)
+});
+var messages = pgTable("messages", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  kind: text("kind").notNull(),
+  title: text("title").notNull(),
+  body: text("body"),
+  link: text("link"),
+  key: text("key").unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+  /** Deleted, but kept so a one-time message (by key) can't come back. */
+  hiddenAt: timestamp("hidden_at", { withTimezone: true })
 });
 
 // server/db/client.ts
@@ -71422,6 +71435,47 @@ async function progressOn(date6) {
 }
 daysApi.get("/days/:date/progress", async (c) => c.json(await progressOn(dateParam(c.req.param("date")))));
 
+// server/lib/messages.ts
+async function notify(db2, m) {
+  const rows = await db2.insert(messages).values({ kind: m.kind, title: m.title, body: m.body ?? null, link: m.link ?? null, key: m.key ?? null, readAt: m.read ? /* @__PURE__ */ new Date() : null }).onConflictDoNothing({ target: messages.key }).returning({ id: messages.id });
+  return rows.length > 0;
+}
+var recapKey = (weekEnd) => `recap:${addDays(weekEnd, -6)}`;
+async function catchUpMessages(db2, ready, recapSeen, today = todayIn()) {
+  let since = await getSetting("messagesSince", null);
+  if (!since) {
+    since = today;
+    await setSetting("messagesSince", since);
+  }
+  await notify(db2, {
+    kind: "welcome",
+    key: "welcome",
+    title: "Welcome in",
+    body: "Glad you\u2019re here. Take the quick tour any time to see where everything lives.",
+    link: "/tour"
+  });
+  if (ready >= since) {
+    await notify(db2, {
+      kind: "recap",
+      key: recapKey(ready),
+      title: "Your week is ready",
+      body: "Take a minute to look back at everything you got done this week.",
+      link: `/recap?week=${ready}`,
+      read: recapSeen === ready
+    });
+  }
+}
+async function listMessages(db2) {
+  const rows = await db2.select().from(messages).where(isNull(messages.hiddenAt)).orderBy(desc(messages.createdAt), desc(messages.id));
+  return {
+    messages: rows.map(({ hiddenAt: _hidden, ...m }) => ({ ...m, createdAt: m.createdAt.toISOString(), readAt: m.readAt?.toISOString() ?? null })),
+    unread: rows.filter((m) => !m.readAt).length
+  };
+}
+async function markRecapRead(db2, weekEnd) {
+  await db2.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(sql`${messages.key} = ${recapKey(weekEnd)} and ${messages.readAt} is null`);
+}
+
 // server/api/recap.ts
 init_pg_core();
 var recapApi = new Hono3();
@@ -71530,6 +71584,7 @@ recapApi.patch("/recap/settings", async (c) => {
     recapSeen: external_exports.string().refine(isDate).optional()
   }).parse(await c.req.json());
   for (const [k, v] of Object.entries(body)) await setSetting(k, v);
+  if (body.recapSeen) await markRecapRead(db, body.recapSeen);
   return c.json({ ok: true });
 });
 recapApi.get("/recap", async (c) => {
@@ -71538,6 +71593,33 @@ recapApi.get("/recap", async (c) => {
   const { recapDay } = await recapSchedule();
   const today = todayIn();
   return c.json(await recapFor(weekEndFor(q ?? today, recapDay), today));
+});
+
+// server/api/messages.ts
+var messagesApi = new Hono3();
+var isId = (s) => /^[0-9a-f-]{36}$/i.test(s);
+messagesApi.get("/messages", async (c) => {
+  const s = await recapSchedule();
+  const today = todayIn();
+  await catchUpMessages(db, lastReady(today, hourIn(), s.recapDay, s.recapHour), s.recapSeen, today);
+  return c.json(await listMessages(db));
+});
+messagesApi.post("/messages/read-all", async (c) => {
+  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(isNull(messages.readAt));
+  return c.json({ ok: true });
+});
+messagesApi.post("/messages/:id/read", async (c) => {
+  const id = c.req.param("id");
+  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(and(eq(messages.id, id), isNull(messages.readAt)));
+  return c.json({ ok: true });
+});
+messagesApi.delete("/messages/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  const gone = await db.update(messages).set({ hiddenAt: /* @__PURE__ */ new Date(), readAt: sql`coalesce(${messages.readAt}, now())` }).where(and(eq(messages.id, id), isNull(messages.hiddenAt))).returning({ id: messages.id });
+  if (!gone.length) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  return c.json({ ok: true });
 });
 
 // server/index.ts
@@ -71588,6 +71670,7 @@ app.route("/api", eventsApi);
 app.route("/api", areasApi);
 app.route("/api", daysApi);
 app.route("/api", recapApi);
+app.route("/api", messagesApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
