@@ -62440,6 +62440,30 @@ function streakOf(met, days2, today, from) {
   const atRisk = scheduledOn(days2, today) && !met.has(today) && current > 0;
   return { current, best: Math.max(best, current), atRisk };
 }
+var monthOf = (date6) => date6.slice(0, 7);
+var addMonths2 = (month, n) => {
+  const d = /* @__PURE__ */ new Date(`${month}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+var lastDayOf = (month) => shift(`${addMonths2(month, 1)}-01`, -1);
+function summaryOf(met, days2, today, since, allTime) {
+  const share = (month) => {
+    let done = 0;
+    let scheduled = 0;
+    const start = `${month}-01` > since ? `${month}-01` : since;
+    const end = lastDayOf(month) < today ? lastDayOf(month) : today;
+    for (let d = start; d <= end; d = shift(d, 1)) {
+      if (!scheduledOn(days2, d)) continue;
+      scheduled++;
+      if (met.has(d)) done++;
+    }
+    return { month, done, scheduled };
+  };
+  const now = monthOf(today);
+  const months = Array.from({ length: 6 }, (_, i) => share(addMonths2(now, i - 5)));
+  return { month: months[5], months, allTime };
+}
 var HISTORY_DAYS = 400;
 var MAX_HISTORY = HISTORY_DAYS;
 async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
@@ -62447,6 +62471,8 @@ async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
   if (!rows.length) return [];
   const from = shift(d, -HISTORY_DAYS);
   const logs = await db.select().from(habitLogs).where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
+  const totals = await db.select({ habitId: habitLogs.habitId, first: sql`min(${habitLogs.date})`, met: sql`count(*) filter (where ${habitLogs.value} >= ${habits.target})` }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId)).groupBy(habitLogs.habitId);
+  const total = new Map(totals.map((t) => [t.habitId, { first: t.first, met: Number(t.met) }]));
   const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
   const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
   const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
@@ -62466,6 +62492,7 @@ async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
       scheduledToday: scheduledOn(h.days, d),
       week: week.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })),
       streak: streakOf(met, h.days, d, from),
+      summary: summaryOf(met, h.days, d, total.get(h.id)?.first ?? d, total.get(h.id)?.met ?? 0),
       ...span ? { history: back.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })) } : {}
     };
   });
@@ -63494,6 +63521,13 @@ misc.post("/lists", requireAuth, async (c) => {
   const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100), section: external_exports.enum(["hobbies", "home"]) }).parse(raw2);
   const [row] = await db.insert(lists).values({ ...input2, ...id ? { id } : {} }).returning();
   return c.json(row, 201);
+});
+misc.post("/lists/reorder", requireAuth, async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(lists).set({ sort: i }).where(eq(lists.id, id));
+  });
+  return c.json({ ok: true });
 });
 misc.patch("/lists/:id", requireAuth, async (c) => {
   const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100) }).parse(await c.req.json());
