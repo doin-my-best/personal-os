@@ -1,7 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
-import { BASE, api, useAct, useApi } from '../api';
+import { BASE, api, clearOutbox, useAct, useApi } from '../api';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -427,6 +427,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
             className="btn ghost"
             onClick={async () => {
               await api('/api/auth/logout', { method: 'POST' });
+              clearOutbox();
               clearCache();
               location.href = `${BASE}/`;
             }}

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuick } from '../../server/lib/quickadd';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { type EventDetail, type Occurrence, addDays, api, localDate, parseDate, today, useAct, useApi, useRemove } from '../api';
+import { type EventDetail, type Occurrence, addDays, api, localDate, newId, parseDate, today, useAct, useApi, useRemove } from '../api';
 import { useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
@@ -183,7 +183,7 @@ function QuickAdd() {
         : null,
     [text, t, areas.areas, peopleQ.data],
   );
-  const [busy, setBusy] = useState(false);
+  const remove = useRemove();
   const input = useRef<HTMLInputElement>(null);
   // Typing "#" offers your areas, so nobody has to spell one exactly.
   const [tag, setTag] = useState<{ at: number; query: string } | null>(null);
@@ -216,22 +216,17 @@ function QuickAdd() {
   };
   const open = tag !== null && matches.length > 0;
 
-  const submit = async () => {
-    if (!q?.title || busy) return;
-    setBusy(true);
-    try {
-      const made = await act({
-        path: '/api/events',
-        body: { title: q.title, date: q.date, startTime: q.startTime, endTime: q.endTime, area: q.area, personIds: q.people.map((p) => p.id) },
-      });
-      setText('');
-      const when = `${q.date === t ? 'today' : q.date === addDays(t, 1) ? 'tomorrow' : parseDate(q.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${q.startTime ? ` at ${hm(q.startTime)}` : ''}`;
-      ui.toast(`Added ${q.title}, ${when}`, { label: 'Undo', run: () => void act({ path: `/api/events/${made.id}`, method: 'DELETE' }) });
-    } catch (e) {
-      ui.toast((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+  const submit = () => {
+    if (!q?.title) return;
+    // It shows on the calendar right away; the save happens in the background.
+    const id = newId();
+    setText('');
+    act({
+      path: '/api/events',
+      body: { id, title: q.title, date: q.date, startTime: q.startTime, endTime: q.endTime, area: q.area, personIds: q.people.map((p) => p.id) },
+    }).catch((e) => ui.toast((e as Error).message));
+    const when = `${q.date === t ? 'today' : q.date === addDays(t, 1) ? 'tomorrow' : parseDate(q.date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}${q.startTime ? ` at ${hm(q.startTime)}` : ''}`;
+    ui.toast(`Added ${q.title}, ${when}`, { label: 'Undo', run: () => void remove(`/api/events/${id}`, id, 'Removed').catch(() => {}) });
   };
 
   return (
@@ -282,7 +277,7 @@ function QuickAdd() {
           autoComplete="off"
         />
         {q?.title && (
-          <button type="button" className="btn sm" onClick={() => void submit()} disabled={busy}>
+          <button type="button" className="btn sm" onClick={() => submit()}>
             Add
           </button>
         )}
@@ -749,12 +744,14 @@ function NewEvent() {
     area: params.get('area') ?? '',
   });
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const save = async () => {
+  const save = () => {
     if (!f.title.trim()) return;
-    try {
-      const row = await act({
+    const id = newId();
+    {
+      act({
         path: '/api/events',
         body: {
+          id,
           title: f.title.trim(),
           date: f.date,
           startTime: f.allDay ? null : f.startTime,
@@ -764,10 +761,9 @@ function NewEvent() {
           // Started from a person's page: they're on it from the start.
           ...(params.get('person') ? { personIds: [params.get('person')] } : {}),
         },
-      });
-      nav(`/e/${row.id}`, { replace: true });
-    } catch (e) {
-      ui.toast((e as Error).message || 'Couldn’t save that event. Try again.');
+      }).catch((e) => ui.toast((e as Error).message || 'Couldn’t save that event. Try again.'));
+      // The event's page opens at once; it loads as soon as the save lands.
+      nav(`/e/${id}`, { replace: true });
     }
   };
   return (

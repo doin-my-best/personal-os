@@ -31,6 +31,14 @@ export function UIProvider({
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setMsg(null), action ? 5000 : 2200);
   }, []);
+  // A change from earlier (maybe before the app was closed) that the server wouldn't take.
+  useEffect(() => {
+    const failed = () => {
+      toast('That didn’t save. Try again in a moment.');
+    };
+    window.addEventListener('dmb:save-failed', failed);
+    return () => window.removeEventListener('dmb:save-failed', failed);
+  }, [toast]);
   return (
     <Ctx.Provider value={{ toast, openItem: onOpenItem, openCapture: onOpenCapture, openPalette: onOpenPalette }}>
       {children}

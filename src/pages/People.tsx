@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { friendlyDate, today, useAct, useApi, useRemove } from '../api';
+import { friendlyDate, today, useAct, useApi, useRemove, newId } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/OutlineEditor';
@@ -111,6 +111,7 @@ const FILTER_AT = 12;
 export function PeoplePage() {
   const { data } = useApi<Person[]>('/api/people');
   const act = useAct();
+  const ui = useUI();
   const nav = useNavigate();
   const [name, setName] = useState('');
   const [q, setQ] = useState('');
@@ -127,9 +128,10 @@ export function PeoplePage() {
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          const p = await act({ path: '/api/people', body: { name: name.trim() } });
+          const id = newId();
+          act({ path: '/api/people', body: { id, name: name.trim() } }).catch((err) => ui.toast((err as Error).message));
           setName('');
-          nav(`/people/${p.id}`);
+          nav(`/people/${id}`);
         }}
       >
         <input className="input" style={{ flex: '1 1 220px' }} value={name} onChange={(e) => setName(e.target.value)} placeholder="Add someone" aria-label="Name" autoFocus={params.get('new') === '1'} />

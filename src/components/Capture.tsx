@@ -1,6 +1,7 @@
 import { type CSSProperties, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Area, type TaskDetailData, addDays, api, friendlyDate, today, useAct, useApi } from '../api';
+import { type Area, type TaskDetailData, addDays, api, friendlyDate, newId, today, useAct, useApi } from '../api';
+import { parseCapture } from '../../server/lib/capture';
 import { useAreas } from '../areas';
 import { sectionsOf } from '../lib/outline';
 import { useDismiss, useUI } from '../ui';
@@ -45,7 +46,6 @@ export const CaptureForm = forwardRef<
     const [when, setWhen] = useState<string | null>(null);
     const [date, setDate] = useState(today());
     const [{ start, end }, setTimes] = useState(nextHour);
-    const [busy, setBusy] = useState(false);
     const meta = KINDS.find((k) => k.kind === kind) ?? KINDS[0];
     const t = today();
     // Jots go under a heading of today's note; the last one you picked is remembered.
@@ -66,38 +66,33 @@ export const CaptureForm = forwardRef<
       } catch {}
     };
 
-    const submit = async () => {
-      if (!text.trim() || busy) return;
-      setBusy(true);
-      try {
-        const r = await act({
-          path: '/api/capture',
-          body:
-            kind === 'task'
-              ? { kind, text, ...(area ? { area } : {}), ...(when ? { dueDate: when } : {}) }
-              : kind === 'meeting'
-                ? { kind, text, meetingDate: date, startTime: start || null, endTime: end || null }
-                : kind === 'jot'
-                  ? { kind, text, heading: under || null }
-                  : { kind, text },
-        });
-        setText('');
-        setArea(null);
-        setWhen(null);
-        onDone();
-        if (r.kind === 'list') ui.toast(`Added to ${r.list}`);
-        else if (r.kind === 'jot') ui.toast(under ? `Added under ${under}` : 'Added to today’s note');
-        else if (r.kind === 'note' || r.kind === 'meeting') nav(`/notes/${r.note.id}?fresh=1`);
-        else {
-          const task = r.task as { dueDate: string | null; area: Area | null };
-          const where = task.dueDate === t ? 'Today' : task.dueDate ? friendlyDate(task.dueDate) : task.area ? areas.name(task.area) : 'Tasks';
-          ui.toast(`Added to ${where}`);
-        }
-      } catch (e) {
-        ui.toast((e as Error).message);
-      } finally {
-        setBusy(false);
-      }
+    /** Adds it and closes at once; the save happens in the background (and waits out a bad signal). */
+    const submit = () => {
+      if (!text.trim()) return;
+      const id = newId();
+      const body =
+        kind === 'task'
+          ? { id, kind, text, ...(area ? { area } : {}), ...(when ? { dueDate: when } : {}) }
+          : kind === 'meeting'
+            ? { id, kind, text, meetingDate: date, startTime: start || null, endTime: end || null }
+            : kind === 'jot'
+              ? { id, kind, text, heading: under || null }
+              : { id, kind, text };
+      act({ path: '/api/capture', body }).catch((e) => ui.toast((e as Error).message));
+      const typed = text;
+      setText('');
+      setArea(null);
+      setWhen(null);
+      onDone();
+      if (kind === 'jot') return ui.toast(under ? `Added under ${under}` : 'Added to today’s note');
+      if (kind === 'note' || kind === 'meeting') return nav(`/notes/${id}?fresh=1`);
+      // Read it the way the server will, to say where it went.
+      const parsed = parseCapture(typed, t, areas.areas);
+      if (parsed.kind === 'list') return ui.toast(`Added to ${parsed.list}`);
+      if (parsed.kind === 'note') return nav(`/notes/${id}?fresh=1`);
+      const due = when ?? (parsed.kind === 'task' ? parsed.dueDate : null);
+      const inArea = area ?? (parsed.kind === 'task' ? parsed.area : null);
+      ui.toast(`Added to ${due === t ? 'Today' : due ? friendlyDate(due) : inArea ? areas.name(inArea) : 'Tasks'}`);
     };
 
     return (
@@ -181,7 +176,7 @@ export const CaptureForm = forwardRef<
           </div>
         )}
         <div className="field-row" style={{ justifyContent: 'flex-end' }}>
-          <button className="btn primary" type="submit" disabled={!text.trim() || busy}>
+          <button className="btn primary" type="submit" disabled={!text.trim()}>
             {meta.submit}
           </button>
         </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove } from '../api';
+import { type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove, newId } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { AreaTag } from '../components/AreaTag';
@@ -231,9 +231,12 @@ export function NewNotePage() {
     const now = new Date();
     const start = `${String(Math.min(22, now.getHours() + 1)).padStart(2, '0')}:00`;
     const end = `${String(Math.min(23, now.getHours() + 2)).padStart(2, '0')}:00`;
-    void act({
+    // The note opens at once; it loads as soon as the save lands.
+    const id = newId();
+    act({
       path: '/api/notes',
       body: {
+        id,
         kind,
         title: '',
         taskId: params.get('taskId') || null,
@@ -241,7 +244,8 @@ export function NewNotePage() {
         ...(kind === 'meeting' ? { date: params.get('date') || today(), startTime: start, endTime: end } : {}),
         personIds: params.get('personId') ? [params.get('personId')] : undefined,
       },
-    }).then((n) => nav(`/notes/${n.id}?fresh=1`, { replace: true }));
+    }).catch(() => nav('/notes', { replace: true }));
+    nav(`/notes/${id}?fresh=1`, { replace: true });
   }, [act, nav, params]);
   return null;
 }
@@ -400,8 +404,9 @@ export function PeoplePicker({ selected, onChange }: { selected: { id: string; n
             e.preventDefault();
             if (matches[0]) onChange([...ids, matches[0].id]);
             else if (q.trim() && !exact) {
-              const p = await act({ path: '/api/people', body: { name: q.trim(), kind: 'work' } });
-              onChange([...ids, p.id]);
+              const id = newId();
+              void act({ path: '/api/people', body: { id, name: q.trim(), kind: 'work' } }).catch(() => {});
+              onChange([...ids, id]);
             }
             setQ('');
           }}
@@ -424,8 +429,9 @@ export function PeoplePicker({ selected, onChange }: { selected: { id: string; n
               <button
                 onMouseDown={async (e) => {
                   e.preventDefault();
-                  const p = await act({ path: '/api/people', body: { name: q.trim(), kind: 'work' } });
-                  onChange([...ids, p.id]);
+                  const id = newId();
+                  void act({ path: '/api/people', body: { id, name: q.trim(), kind: 'work' } }).catch(() => {});
+                  onChange([...ids, id]);
                   setQ('');
                 }}
               >
@@ -482,6 +488,7 @@ export function DailyPage() {
 export function GoPage() {
   const { text } = useParams();
   const nav = useNavigate();
+  const act = useAct();
   const [missing, setMissing] = useState(false);
   useEffect(() => {
     void resolveTarget(text ?? '').then((to) => (to ? nav(to, { replace: true }) : setMissing(true)));
@@ -494,8 +501,9 @@ export function GoPage() {
         <button
           className="btn primary"
           onClick={async () => {
-            const n = await api('/api/notes', { method: 'POST', body: { kind: 'note', title: text } });
-            nav(`/notes/${n.id}`, { replace: true });
+            const id = newId();
+            void act({ path: '/api/notes', body: { id, kind: 'note', title: text } }).catch(() => {});
+            nav(`/notes/${id}`, { replace: true });
           }}
         >
           Create a note called “{text}”

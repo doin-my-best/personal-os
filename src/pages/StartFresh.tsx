@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BASE, api } from '../api';
+import { BASE, api, clearOutbox } from '../api';
 import { Icon } from '../components/Icon';
 import { clearCache } from '../lib/cache';
 import { useUI } from '../ui';
@@ -9,6 +9,7 @@ const PHRASE = 'start fresh';
 
 /** Everything this browser remembers for first paint (theme, fonts, the intro, the tour, and the rest). */
 function forgetLocal() {
+  clearOutbox();
   try {
     for (const k of Object.keys(localStorage)) if (k.startsWith('pos-')) localStorage.removeItem(k);
   } catch {}
@@ -29,6 +30,8 @@ export function StartFresh() {
     if (!ready || busy) return;
     setBusy(true);
     try {
+      // Drop any saves still waiting, so nothing from before can land after the reset.
+      clearOutbox();
       await api('/api/reset', { method: 'POST', body: { confirm: PHRASE } });
       forgetLocal();
       location.href = `${BASE}/`;

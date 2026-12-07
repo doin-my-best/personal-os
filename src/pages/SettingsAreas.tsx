@@ -29,7 +29,9 @@ export function AreasSection() {
     if (!n || full) return;
     const used = new Set(areas.map((a) => a.color.toUpperCase()));
     const color = AREA_COLORS.find((c) => !used.has(c)) ?? AREA_COLORS[AREA_COLORS.length - 1];
-    if (await run({ path: '/api/areas', body: { name: n, color } })) setName('');
+    // It shows in the list at once; if the server says no (a name that's taken), it's put back and the name stays.
+    setName('');
+    if (!(await run({ path: '/api/areas', body: { name: n, color } }))) setName(n);
   };
 
   return (

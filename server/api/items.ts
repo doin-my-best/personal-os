@@ -4,6 +4,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { db } from '../db/client.js';
+import { already, clientId } from '../lib/clientId.js';
 import { STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
 import { relabelMentions } from '../lib/links.js';
@@ -326,8 +327,8 @@ async function checkParent(parentId: string, selfId?: string) {
   }
 }
 
-export async function createTask(input: z.infer<typeof TaskInput>, _today?: string) {
-  const values: typeof tasks.$inferInsert = { ...input, completedAt: input.status === 'done' ? new Date() : null };
+export async function createTask(input: z.infer<typeof TaskInput>, _today?: string, id?: string) {
+  const values: typeof tasks.$inferInsert = { ...input, ...(id ? { id } : {}), completedAt: input.status === 'done' ? new Date() : null };
   if (input.area && !input.parentId) await requireArea(input.area);
   if (input.parentId) {
     await checkParent(input.parentId);
@@ -338,8 +339,12 @@ export async function createTask(input: z.infer<typeof TaskInput>, _today?: stri
 }
 
 items.post('/tasks', async (c) => {
-  const input = TaskInput.parse(await c.req.json());
-  return c.json(await createTask(input, clientDate(c.req.query('date'))), 201);
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(tasks, id);
+  if (prev) return c.json(prev);
+  const input = TaskInput.parse(raw);
+  return c.json(await createTask(input, clientDate(c.req.query('date')), id), 201);
 });
 
 /** Top-level open tasks, for "Part of" and "Linked task" pickers. */

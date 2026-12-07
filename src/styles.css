@@ -515,6 +515,20 @@ kbd {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.day-saving {
+  color: var(--text-3);
+  animation: day-saving 1.6s ease-in-out infinite;
+}
+@keyframes day-saving {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-saving {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .day-fill,
   .day-dot {

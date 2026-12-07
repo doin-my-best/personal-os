@@ -2,6 +2,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
+import { already, clientId } from '../lib/clientId.js';
 import { eventPeople, events, listItems, lists, meetingPeople, notes, people, tasks } from '../db/schema.js';
 import { isDate } from '../lib/dates.js';
 import { requireArea } from '../lib/areas.js';
@@ -118,9 +119,16 @@ notesApi.get('/notes/calendar', async (c) => {
 });
 
 notesApi.post('/notes', async (c) => {
-  const { personIds, ...input } = NoteInput.parse(await c.req.json());
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(notes, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input } = NoteInput.parse(raw);
   if (input.area) await requireArea(input.area);
-  const [row] = await db.insert(notes).values({ kind: input.kind ?? 'note', ...input }).returning();
+  const [row] = await db
+    .insert(notes)
+    .values({ kind: input.kind ?? 'note', ...input, ...(id ? { id } : {}) })
+    .returning();
   await setPeople(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
   return c.json(row, 201);
@@ -240,8 +248,15 @@ const PersonInput = z.object({
 notesApi.get('/people', async (c) => c.json(await db.select().from(people).orderBy(asc(people.name))));
 
 notesApi.post('/people', async (c) => {
-  const input = PersonInput.parse(await c.req.json());
-  const [row] = await db.insert(people).values(input).returning();
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(people, id);
+  if (prev) return c.json(prev);
+  const input = PersonInput.parse(raw);
+  const [row] = await db
+    .insert(people)
+    .values({ ...input, ...(id ? { id } : {}) })
+    .returning();
   return c.json(row, 201);
 });
 

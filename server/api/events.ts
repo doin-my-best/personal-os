@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
+import { already, clientId } from '../lib/clientId.js';
 import { eventPeople, events, people } from '../db/schema.js';
 import { requireArea } from '../lib/areas.js';
 import { isDate } from '../lib/dates.js';
@@ -70,9 +71,16 @@ async function eventOut(id: string) {
 export const eventsApi = new Hono();
 
 eventsApi.post('/events', async (c) => {
-  const { personIds, ...input } = tidy(EventInput.parse(await c.req.json()));
+  const raw = await c.req.json();
+  const id = clientId(raw);
+  const prev = await already(events, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input } = tidy(EventInput.parse(raw));
   if (input.area) await requireArea(input.area);
-  const [row] = await db.insert(events).values(input).returning();
+  const [row] = await db
+    .insert(events)
+    .values({ ...input, ...(id ? { id } : {}) })
+    .returning();
   await setPeople(row.id, personIds);
   if (row.body) await saveLinks(db, row.id, row.body);
   return c.json(row, 201);

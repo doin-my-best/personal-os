@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { api, today } from '../api';
+import { api, today, useSaving } from '../api';
 import { useAreas } from '../areas';
 import { dayFraction, useDaySpan } from '../settings';
 import { useDayProgress } from '../features/timeline/progress';
@@ -93,6 +93,7 @@ function DoneTip({ nowAt }: { nowAt: number }) {
  */
 export function DayLine() {
   const now = useNow();
+  const saving = useSaving();
   const tl = useTimeline();
   const { progress, mix } = useDayProgress();
   const span = useDaySpan();
@@ -117,10 +118,17 @@ export function DayLine() {
         <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
       </div>
       {/* The weekday rides with the time, now that Today's header shows the app's name instead. */}
-      <time className="day-time" dateTime={`${hh}:${mm}`}>
-        <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
-        {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-      </time>
+      {/* A change that's been waiting a while (a weak signal) shows here, quietly, until it's saved. */}
+      {saving ? (
+        <span className="day-time day-saving" role="status">
+          Saving…
+        </span>
+      ) : (
+        <time className="day-time" dateTime={`${hh}:${mm}`}>
+          <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
+          {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+        </time>
+      )}
     </div>
   );
 }
