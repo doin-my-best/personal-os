@@ -107,7 +107,7 @@ export function ThemesSection({ value, save }: { value: string; save: Save }) {
 
 /* ---------- The now-dot ---------- */
 
-const DOTS: { id: DotStyle; name: string }[] = [
+export const DOTS: { id: DotStyle; name: string }[] = [
   { id: 'classic', name: 'Classic' },
   { id: 'star', name: 'Star' },
   { id: 'sun', name: 'Sun' },
@@ -138,7 +138,7 @@ export function DotsSection({ value, save }: { value: DotStyle; save: Save }) {
 
 /* ---------- The finish moment ---------- */
 
-const FINISHES: { id: FinishStyle; name: string }[] = [
+export const FINISHES: { id: FinishStyle; name: string }[] = [
   { id: 'pop', name: 'Pop' },
   { id: 'confetti', name: 'Confetti' },
   { id: 'ripple', name: 'Ripple' },
@@ -189,7 +189,7 @@ export function FinishSection({ value, save }: { value: FinishStyle; save: Save 
 
 /* ---------- Recap looks ---------- */
 
-const RECAPS: { id: RecapLook; name: string; blurb: string }[] = [
+export const RECAPS: { id: RecapLook; name: string; blurb: string }[] = [
   { id: 'classic', name: 'Classic', blurb: 'Bold color, big numbers.' },
   { id: 'polaroid', name: 'Polaroid', blurb: 'Snapshots on a warm table.' },
   { id: 'neon', name: 'Neon', blurb: 'Your week, lit up at night.' },
