@@ -5436,20 +5436,20 @@ var require_build2 = __commonJS({
           this.tagNumber = tagNumberMask;
           this.blockLength = 1;
         } else {
-          let count = 0;
+          let count2 = 0;
           while (true) {
-            const tagByteIndex = count + 1;
+            const tagByteIndex = count2 + 1;
             if (tagByteIndex >= bufferLength) {
               this.error = "End of input reached before message was fully decoded";
               return -1;
             }
-            count++;
+            count2++;
             if ((intBuffer[baseIndex + tagByteIndex] & 128) === 0)
               break;
           }
-          this.blockLength = count + 1;
-          const intTagNumberBuffer = this.valueHexView = new Uint8Array(count);
-          for (let i = 0; i < count; i++)
+          this.blockLength = count2 + 1;
+          const intTagNumberBuffer = this.valueHexView = new Uint8Array(count2);
+          for (let i = 0; i < count2; i++)
             intTagNumberBuffer[i] = intBuffer[baseIndex + i + 1] & 127;
           if (this.blockLength <= 9)
             this.tagNumber = pvutils__namespace.utilFromBase(intTagNumberBuffer, 7);
@@ -5527,23 +5527,23 @@ var require_build2 = __commonJS({
           this.blockLength = 1;
           return inputOffset + this.blockLength;
         }
-        const count = intBuffer[baseIndex] & 127;
-        if (count > 8) {
+        const count2 = intBuffer[baseIndex] & 127;
+        if (count2 > 8) {
           this.error = "Too big integer";
           return -1;
         }
-        if (count + 1 > bufferLength) {
+        if (count2 + 1 > bufferLength) {
           this.error = "End of input reached before message was fully decoded";
           return -1;
         }
         const lenOffset = inputOffset + 1;
-        const lengthBufferView = view.subarray(lenOffset, lenOffset + count);
-        if (lengthBufferView[count - 1] === 0)
+        const lengthBufferView = view.subarray(lenOffset, lenOffset + count2);
+        if (lengthBufferView[count2 - 1] === 0)
           this.warnings.push("Needlessly long encoded length");
         this.length = pvutils__namespace.utilFromBase(lengthBufferView, 8);
         if (this.longFormUsed && this.length <= 127)
           this.warnings.push("Unnecessary usage of long length form");
-        this.blockLength = count + 1;
+        this.blockLength = count2 + 1;
         return inputOffset + this.blockLength;
       }
       toBER(sizeOnly = false) {
@@ -7367,7 +7367,7 @@ ${values.join("\n")}` : `${blockName} :`;
         let pos1 = 0;
         let pos2 = 0;
         let sid = "";
-        let flag = false;
+        let flag2 = false;
         do {
           pos2 = string4.indexOf(".", pos1);
           if (pos2 === -1)
@@ -7375,7 +7375,7 @@ ${values.join("\n")}` : `${blockName} :`;
           else
             sid = string4.substring(pos1, pos2);
           pos1 = pos2 + 1;
-          if (flag) {
+          if (flag2) {
             const sidBlock = this.value[0];
             let plus = 0;
             switch (sidBlock.valueDec) {
@@ -7395,7 +7395,7 @@ ${values.join("\n")}` : `${blockName} :`;
             if (isNaN(parsedSID))
               return;
             sidBlock.valueDec = parsedSID + plus;
-            flag = false;
+            flag2 = false;
           } else {
             const sidBlock = new LocalSidValueBlock();
             if (sid > Number.MAX_SAFE_INTEGER) {
@@ -7409,7 +7409,7 @@ ${values.join("\n")}` : `${blockName} :`;
             }
             if (!this.value.length) {
               sidBlock.isFirstSid = true;
-              flag = true;
+              flag2 = true;
             }
             this.value.push(sidBlock);
           }
@@ -11520,11 +11520,11 @@ var require_ip_converter = __commonJS({
         return /^(\d{1,3}\.){3}\d{1,3}$/.test(ip);
       }
       static parseIPv4(ip) {
-        const parts = ip.split(".");
-        if (parts.length !== 4) {
+        const parts2 = ip.split(".");
+        if (parts2.length !== 4) {
           throw new Error("Invalid IPv4 address");
         }
-        return parts.map((part) => {
+        return parts2.map((part) => {
           const num = parseInt(part, 10);
           if (isNaN(num) || num < 0 || num > 255) {
             throw new Error("Invalid IPv4 address part");
@@ -11534,11 +11534,11 @@ var require_ip_converter = __commonJS({
       }
       static parseIPv6(ip) {
         const expandedIP = this.expandIPv6(ip);
-        const parts = expandedIP.split(":");
-        if (parts.length !== 8) {
+        const parts2 = expandedIP.split(":");
+        if (parts2.length !== 8) {
           throw new Error("Invalid IPv6 address");
         }
-        return parts.reduce((bytes, part) => {
+        return parts2.reduce((bytes, part) => {
           const num = parseInt(part, 16);
           if (isNaN(num) || num < 0 || num > 65535) {
             throw new Error("Invalid IPv6 address part");
@@ -11552,12 +11552,12 @@ var require_ip_converter = __commonJS({
         if (!ip.includes("::")) {
           return ip;
         }
-        const parts = ip.split("::");
-        if (parts.length > 2) {
+        const parts2 = ip.split("::");
+        if (parts2.length > 2) {
           throw new Error("Invalid IPv6 address");
         }
-        const left = parts[0] ? parts[0].split(":") : [];
-        const right = parts[1] ? parts[1].split(":") : [];
+        const left = parts2[0] ? parts2[0].split(":") : [];
+        const right = parts2[1] ? parts2[1].split(":") : [];
         const missing = 8 - (left.length + right.length);
         if (missing < 0) {
           throw new Error("Invalid IPv6 address");
@@ -11565,20 +11565,20 @@ var require_ip_converter = __commonJS({
         return [...left, ...Array(missing).fill("0"), ...right].join(":");
       }
       static formatIPv6(bytes) {
-        const parts = [];
+        const parts2 = [];
         for (let i = 0; i < 16; i += 2) {
-          parts.push((bytes[i] << 8 | bytes[i + 1]).toString(16));
+          parts2.push((bytes[i] << 8 | bytes[i + 1]).toString(16));
         }
-        return this.compressIPv6(parts.join(":"));
+        return this.compressIPv6(parts2.join(":"));
       }
       static compressIPv6(ip) {
-        const parts = ip.split(":");
+        const parts2 = ip.split(":");
         let longestZeroStart = -1;
         let longestZeroLength = 0;
         let currentZeroStart = -1;
         let currentZeroLength = 0;
-        for (let i = 0; i < parts.length; i++) {
-          if (parts[i] === "0") {
+        for (let i = 0; i < parts2.length; i++) {
+          if (parts2[i] === "0") {
             if (currentZeroStart === -1) {
               currentZeroStart = i;
             }
@@ -11597,8 +11597,8 @@ var require_ip_converter = __commonJS({
           longestZeroLength = currentZeroLength;
         }
         if (longestZeroLength > 1) {
-          const before = parts.slice(0, longestZeroStart).join(":");
-          const after = parts.slice(longestZeroStart + longestZeroLength).join(":");
+          const before = parts2.slice(0, longestZeroStart).join(":");
+          const after = parts2.slice(longestZeroStart + longestZeroLength).join(":");
           return `${before}::${after}`;
         }
         return ip;
@@ -12754,33 +12754,33 @@ var require_key_usage = __commonJS({
     })(KeyUsageFlags || (exports.KeyUsageFlags = KeyUsageFlags = {}));
     var KeyUsage = class extends asn1_schema_1.BitString {
       toJSON() {
-        const flag = this.toNumber();
+        const flag2 = this.toNumber();
         const res = [];
-        if (flag & KeyUsageFlags.cRLSign) {
+        if (flag2 & KeyUsageFlags.cRLSign) {
           res.push("crlSign");
         }
-        if (flag & KeyUsageFlags.dataEncipherment) {
+        if (flag2 & KeyUsageFlags.dataEncipherment) {
           res.push("dataEncipherment");
         }
-        if (flag & KeyUsageFlags.decipherOnly) {
+        if (flag2 & KeyUsageFlags.decipherOnly) {
           res.push("decipherOnly");
         }
-        if (flag & KeyUsageFlags.digitalSignature) {
+        if (flag2 & KeyUsageFlags.digitalSignature) {
           res.push("digitalSignature");
         }
-        if (flag & KeyUsageFlags.encipherOnly) {
+        if (flag2 & KeyUsageFlags.encipherOnly) {
           res.push("encipherOnly");
         }
-        if (flag & KeyUsageFlags.keyAgreement) {
+        if (flag2 & KeyUsageFlags.keyAgreement) {
           res.push("keyAgreement");
         }
-        if (flag & KeyUsageFlags.keyCertSign) {
+        if (flag2 & KeyUsageFlags.keyCertSign) {
           res.push("keyCertSign");
         }
-        if (flag & KeyUsageFlags.keyEncipherment) {
+        if (flag2 & KeyUsageFlags.keyEncipherment) {
           res.push("keyEncipherment");
         }
-        if (flag & KeyUsageFlags.nonRepudiation) {
+        if (flag2 & KeyUsageFlags.nonRepudiation) {
           res.push("nonRepudiation");
         }
         return res;
@@ -29111,11 +29111,11 @@ var require_binaryParsers = __commonJS({
         var array2 = [];
         var i2;
         if (dimension.length > 1) {
-          var count = dimension.shift();
-          for (i2 = 0; i2 < count; i2++) {
+          var count2 = dimension.shift();
+          for (i2 = 0; i2 < count2; i2++) {
             array2[i2] = parse5(dimension, elementType2);
           }
-          dimension.unshift(count);
+          dimension.unshift(count2);
         } else {
           for (i2 = 0; i2 < dimension[0]; i2++) {
             array2[i2] = parseElement(elementType2);
@@ -36574,8 +36574,8 @@ var Context = class {
     }
     if (headers) {
       if (!responseHeaders) {
-        let count = 0;
-        for (const k in headers) if (++count > 1 || typeof headers[k] !== "string") {
+        let count2 = 0;
+        for (const k in headers) if (++count2 > 1 || typeof headers[k] !== "string") {
           responseHeaders = new Headers();
           break;
         }
@@ -37454,11 +37454,11 @@ var Node3 = class Node4 {
   #params = emptyParams;
   insert(method, path3, handler) {
     let curNode = this;
-    const parts = splitRoutingPath(path3);
+    const parts2 = splitRoutingPath(path3);
     const possibleKeys = /* @__PURE__ */ new Set();
     let i = 0;
-    for (const p of parts) {
-      const nextP = parts[++i];
+    for (const p of parts2) {
+      const nextP = parts2[++i];
       const pattern = getPattern(p, nextP) || (nextP === void 0 && p && p.indexOf("*") === p.length - 1 ? p : null);
       const isParam = Array.isArray(pattern);
       const key = isParam ? pattern[0] : pattern || p;
@@ -37496,12 +37496,12 @@ var Node3 = class Node4 {
     const handlerSets = [];
     this.#params = emptyParams;
     let curNodes = [this];
-    const parts = splitPath(path3);
+    const parts2 = splitPath(path3);
     const curNodesQueue = [];
-    const len = parts.length;
+    const len = parts2.length;
     let partOffsets = null;
     for (let i = 0; i < len; i++) {
-      const part = parts[i];
+      const part = parts2[i];
       const isLast = i === len - 1;
       const tempNodes = [];
       for (let j = 0, len2 = curNodes.length; j < len2; j++) {
@@ -37535,7 +37535,7 @@ var Node3 = class Node4 {
               let offset = path3[0] === "/" ? 1 : 0;
               for (let p = 0; p < len; p++) {
                 partOffsets[p] = offset;
-                offset += parts[p].length + 1;
+                offset += parts2[p].length + 1;
               }
             }
             const restPathString = path3.slice(partOffsets[i]);
@@ -38827,14 +38827,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count = units;
+  let count2 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count--;
+      count2--;
       i++;
     }
   }
-  return count;
+  return count2;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -40580,10 +40580,10 @@ var $ZodCIDRv4 = /* @__PURE__ */ $constructor("$ZodCIDRv4", (inst, def) => {
   $ZodStringFormat.init(inst, def);
 });
 function isValidCIDRv6(value) {
-  const parts = value.split("/");
-  if (parts.length !== 2)
+  const parts2 = value.split("/");
+  if (parts2.length !== 2)
     return false;
-  const [address, prefix] = parts;
+  const [address, prefix] = parts2;
   if (!prefix)
     return false;
   const prefixNum = Number(prefix);
@@ -43217,8 +43217,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getBelarusianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -45865,8 +45865,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count, one, many) {
-  return Math.abs(count) === 1 ? one : many;
+function getArmenianPlural(count2, one, many) {
+  return Math.abs(count2) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -48311,8 +48311,8 @@ var error43 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inv\xE1lida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -48456,8 +48456,8 @@ var error44 = () => {
       case "not_multiple_of":
         return `N\xFAmero inv\xE1lido: deve ser m\xFAltiplo de ${issue2.divisor}`;
       case "unrecognized_keys": {
-        const plural2 = issue2.keys.length > 1 ? "s" : "";
-        return `Chave${plural2} inv\xE1lida${plural2}: ${joinValues(issue2.keys, ", ")}`;
+        const plural3 = issue2.keys.length > 1 ? "s" : "";
+        return `Chave${plural3} inv\xE1lida${plural3}: ${joinValues(issue2.keys, ", ")}`;
       }
       case "invalid_key":
         return `Entrada inv\xE1lida n${translateOriginWithArticle(issue2.origin, "definite")}`;
@@ -48604,8 +48604,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count, one, few, many) {
-  const absCount = Math.abs(count);
+function getRussianPlural(count2, one, few, many) {
+  const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -53040,10 +53040,10 @@ function _readonly(Class2, innerType) {
   });
 }
 // @__NO_SIDE_EFFECTS__
-function _templateLiteral(Class2, parts, params) {
+function _templateLiteral(Class2, parts2, params) {
   return new Class2({
     type: "template_literal",
-    parts,
+    parts: parts2,
     ...normalizeParams(params)
   });
 }
@@ -53456,15 +53456,15 @@ function foldObjects(members2) {
     for (const key in object2.properties) {
       if (Object.prototype.hasOwnProperty.call(properties, key))
         continue;
-      const parts = [];
+      const parts2 = [];
       for (const other of objects) {
         const part = other.properties?.[key] ?? undeclaredConstraint(other);
         if (part === null || part === void 0)
           continue;
-        if (!parts.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
-          parts.push(part);
+        if (!parts2.some((seen) => JSON.stringify(seen) === JSON.stringify(part)))
+          parts2.push(part);
       }
-      const merged = parts.length === 1 ? parts[0] : foldObjects(parts) ?? { allOf: parts };
+      const merged = parts2.length === 1 ? parts2[0] : foldObjects(parts2) ?? { allOf: parts2 };
       assignProp(properties, key, merged);
     }
     for (const key of object2.required ?? [])
@@ -56196,10 +56196,10 @@ var ZodTemplateLiteral = /* @__PURE__ */ $constructor("ZodTemplateLiteral", (ins
   ZodType.init(inst, def);
   inst._zod.processJSONSchema = (ctx, json4, params) => templateLiteralProcessor(inst, ctx, json4, params);
 });
-function templateLiteral(parts, params) {
+function templateLiteral(parts2, params) {
   return new ZodTemplateLiteral({
     type: "template_literal",
-    parts,
+    parts: parts2,
     ...util_exports.normalizeParams(params)
   });
 }
@@ -56539,24 +56539,24 @@ function canonicalKey(value, seen) {
   seen.add(value);
   try {
     if (Array.isArray(value)) {
-      const parts2 = [];
+      const parts3 = [];
       for (const item of value) {
         const key = canonicalKey(item, seen);
         if (key === null)
           return null;
-        parts2.push(key);
+        parts3.push(key);
       }
-      return `a${parts2.length}:[${parts2.join(",")}]`;
+      return `a${parts3.length}:[${parts3.join(",")}]`;
     }
     const keys = Object.keys(value).sort();
-    const parts = [];
+    const parts2 = [];
     for (const k of keys) {
       const key = canonicalKey(value[k], seen);
       if (key === null)
         return null;
-      parts.push(`${k.length}:${k}=${key}`);
+      parts2.push(`${k.length}:${k}=${key}`);
     }
-    return `o${parts.length}:{${parts.join(",")}}`;
+    return `o${parts2.length}:{${parts2.join(",")}}`;
   } finally {
     seen.delete(value);
   }
@@ -58170,20 +58170,20 @@ function getCertificateInfo(leafCertBuffer) {
   };
 }
 function issuerSubjectToString(input2) {
-  const parts = [];
+  const parts2 = [];
   if (input2.C) {
-    parts.push(input2.C);
+    parts2.push(input2.C);
   }
   if (input2.O) {
-    parts.push(input2.O);
+    parts2.push(input2.O);
   }
   if (input2.OU) {
-    parts.push(input2.OU);
+    parts2.push(input2.OU);
   }
   if (input2.CN) {
-    parts.push(input2.CN);
+    parts2.push(input2.CN);
   }
-  return parts.join(" : ");
+  return parts2.join(" : ");
 }
 
 // node_modules/@simplewebauthn/server/esm/helpers/isCertRevoked.js
@@ -58710,11 +58710,11 @@ var _verifySignatureInternals = {
 
 // node_modules/@simplewebauthn/server/esm/metadata/parseJWT.js
 function parseJWT(jwt2) {
-  const parts = jwt2.split(".");
+  const parts2 = jwt2.split(".");
   return [
-    JSON.parse(isoBase64URL_exports.toUTF8String(parts[0])),
-    JSON.parse(isoBase64URL_exports.toUTF8String(parts[1])),
-    parts[2]
+    JSON.parse(isoBase64URL_exports.toUTF8String(parts2[0])),
+    JSON.parse(isoBase64URL_exports.toUTF8String(parts2[1])),
+    parts2[2]
   ];
 }
 
@@ -62227,10 +62227,10 @@ function describeRule(rule2) {
 // server/lib/events.ts
 var OWN_COLOR = "#1F6F5C";
 function offsetMinutes(at, tz) {
-  const parts = Object.fromEntries(
+  const parts2 = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
   );
-  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
   return Math.round((asUtc - at.getTime()) / 6e4);
 }
 function instant(date6, time6, tz = APP_TZ) {
@@ -63502,7 +63502,7 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -63523,7 +63523,11 @@ misc.get("/settings", requireAuth, async (c) => {
     ),
     getCaptureToken(),
     vaultStatus(),
-    getSetting("onboardingSeen", false)
+    getSetting("onboardingSeen", false),
+    getSetting("themePreset", "paper"),
+    getSetting("dotStyle", "classic"),
+    getSetting("finishStyle", "pop"),
+    getSetting("recapLook", "classic")
   ]);
   return c.json({
     accent,
@@ -63543,7 +63547,11 @@ misc.get("/settings", requireAuth, async (c) => {
     todayModules,
     captureToken,
     vault,
-    onboardingSeen
+    onboardingSeen,
+    themePreset,
+    dotStyle,
+    finishStyle,
+    recapLook
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -63566,7 +63574,12 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
     todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
     // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
-    onboardingSeen: external_exports.boolean().optional()
+    onboardingSeen: external_exports.boolean().optional(),
+    // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
+    themePreset: external_exports.enum(["paper", "night", "sage", "dusk", "sunrise", "ocean", "moss", "mono"]).optional(),
+    dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane"]).optional(),
+    finishStyle: external_exports.enum(["pop", "confetti", "ripple", "bloom"]).optional(),
+    recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional()
   }).parse(await c.req.json());
   if (input2.dayStart || input2.dayEnd) {
     const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
@@ -64014,16 +64027,16 @@ var Period = class _Period {
    * @return {Period}               The created period instance
    */
   static fromString(str, prop) {
-    let parts = str.split("/");
-    if (parts.length !== 2) {
+    let parts2 = str.split("/");
+    if (parts2.length !== 2) {
       throw new Error(
         'Invalid string value: "' + str + '" must contain a "/" char.'
       );
     }
     let options = {
-      start: Time.fromDateTimeString(parts[0], prop)
+      start: Time.fromDateTimeString(parts2[0], prop)
     };
-    let end = parts[1];
+    let end = parts2[1];
     if (Duration.isValueString(end)) {
       options.duration = Duration.fromString(end);
     } else {
@@ -66490,8 +66503,8 @@ var VCardTime = class _VCardTime extends Time {
     function part(v, s, e) {
       return v ? strictParseInt(v.slice(s, s + e)) : null;
     }
-    let parts = aValue.split("T");
-    let dt = parts[0], tmz = parts[1];
+    let parts2 = aValue.split("T");
+    let dt = parts2[0], tmz = parts2[1];
     let splitzone = tmz ? design.vcard.value.time._splitZone(tmz) : [];
     let zone = splitzone[0], tm = splitzone[1];
     let dtlen = dt ? dt.length : 0;
@@ -66770,25 +66783,25 @@ var RecurIterator = class _RecurIterator {
   init() {
     this.initialized = true;
     this.last = this.dtstart.clone();
-    let parts = this.by_data;
-    if ("BYDAY" in parts) {
-      this.sort_byday_rules(parts.BYDAY);
+    let parts2 = this.by_data;
+    if ("BYDAY" in parts2) {
+      this.sort_byday_rules(parts2.BYDAY);
     }
-    if ("BYYEARDAY" in parts) {
-      if ("BYMONTH" in parts || "BYWEEKNO" in parts || "BYMONTHDAY" in parts) {
+    if ("BYYEARDAY" in parts2) {
+      if ("BYMONTH" in parts2 || "BYWEEKNO" in parts2 || "BYMONTHDAY" in parts2) {
         throw new Error("Invalid BYYEARDAY rule");
       }
     }
-    if ("BYWEEKNO" in parts && "BYMONTHDAY" in parts) {
+    if ("BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) {
       throw new Error("BYWEEKNO does not fit to BYMONTHDAY");
     }
-    if (this.rule.freq == "MONTHLY" && ("BYYEARDAY" in parts || "BYWEEKNO" in parts)) {
+    if (this.rule.freq == "MONTHLY" && ("BYYEARDAY" in parts2 || "BYWEEKNO" in parts2)) {
       throw new Error("For MONTHLY recurrences neither BYYEARDAY nor BYWEEKNO may appear");
     }
-    if (this.rule.freq == "WEEKLY" && ("BYYEARDAY" in parts || "BYMONTHDAY" in parts)) {
+    if (this.rule.freq == "WEEKLY" && ("BYYEARDAY" in parts2 || "BYMONTHDAY" in parts2)) {
       throw new Error("For WEEKLY recurrences neither BYMONTHDAY nor BYYEARDAY may appear");
     }
-    if (this.rule.freq != "YEARLY" && "BYYEARDAY" in parts) {
+    if (this.rule.freq != "YEARLY" && "BYYEARDAY" in parts2) {
       throw new Error("BYYEARDAY may only appear in YEARLY rules");
     }
     this.last.second = this.setup_defaults("BYSECOND", "SECONDLY", this.dtstart.second);
@@ -66797,15 +66810,15 @@ var RecurIterator = class _RecurIterator {
     this.last.day = this.setup_defaults("BYMONTHDAY", "DAILY", this.dtstart.day);
     this.last.month = this.setup_defaults("BYMONTH", "MONTHLY", this.dtstart.month);
     if (this.rule.freq == "WEEKLY") {
-      if ("BYDAY" in parts) {
-        let [, dow] = this.ruleDayOfWeek(parts.BYDAY[0], this.rule.wkst);
+      if ("BYDAY" in parts2) {
+        let [, dow] = this.ruleDayOfWeek(parts2.BYDAY[0], this.rule.wkst);
         let wkdy = dow - this.last.dayOfWeek(this.rule.wkst);
         if (this.last.dayOfWeek(this.rule.wkst) < dow && wkdy >= 0 || wkdy < 0) {
           this.last.day += wkdy;
         }
       } else {
         let dayName = Recur.numericDayToIcalDay(this.dtstart.dayOfWeek());
-        parts.BYDAY = [dayName];
+        parts2.BYDAY = [dayName];
       }
     }
     if (this.rule.freq == "YEARLY") {
@@ -67115,9 +67128,9 @@ var RecurIterator = class _RecurIterator {
         continue;
       }
       for (let dayIdx = 0; dayIdx < dayLen; dayIdx++) {
-        let parts = this.ruleDayOfWeek(byDay[dayIdx]);
-        let pos = parts[0];
-        let dow = parts[1];
+        let parts2 = this.ruleDayOfWeek(byDay[dayIdx]);
+        let pos = parts2[0];
+        let dow = parts2[1];
         this.last.day = lastDay;
         if (this.last.isNthWeekDay(dow, pos)) {
           dataIsValid = 1;
@@ -67227,8 +67240,8 @@ var RecurIterator = class _RecurIterator {
         end_of_data = 1;
       }
       let coded_day = this.by_data.BYDAY[this.by_indices.BYDAY];
-      let parts = this.ruleDayOfWeek(coded_day);
-      let dow = parts[1];
+      let parts2 = this.ruleDayOfWeek(coded_day);
+      let dow = parts2[1];
       dow -= this.rule.wkst;
       if (dow < 0) {
         dow += 7;
@@ -67382,14 +67395,14 @@ var RecurIterator = class _RecurIterator {
   expand_year_days(aYear) {
     let t = new Time();
     this.days = [];
-    let parts = {};
+    let parts2 = {};
     let rules = ["BYDAY", "BYWEEKNO", "BYMONTHDAY", "BYMONTH", "BYYEARDAY"];
     for (let part of rules) {
       if (part in this.rule.parts) {
-        parts[part] = this.rule.parts[part];
+        parts2[part] = this.rule.parts[part];
       }
     }
-    if ("BYMONTH" in parts && "BYWEEKNO" in parts) {
+    if ("BYMONTH" in parts2 && "BYWEEKNO" in parts2) {
       let valid = 1;
       let validWeeks = {};
       t.year = aYear;
@@ -67414,17 +67427,17 @@ var RecurIterator = class _RecurIterator {
         }
       }
       if (valid) {
-        delete parts.BYMONTH;
+        delete parts2.BYMONTH;
       } else {
-        delete parts.BYWEEKNO;
+        delete parts2.BYWEEKNO;
       }
     }
-    let partCount = Object.keys(parts).length;
+    let partCount = Object.keys(parts2).length;
     if (partCount == 0) {
       let t1 = this.dtstart.clone();
       t1.year = this.last.year;
       this.days.push(t1.dayOfYear());
-    } else if (partCount == 1 && "BYMONTH" in parts) {
+    } else if (partCount == 1 && "BYMONTH" in parts2) {
       for (let month of this.by_data.BYMONTH) {
         let t2 = this.dtstart.clone();
         t2.year = aYear;
@@ -67432,7 +67445,7 @@ var RecurIterator = class _RecurIterator {
         t2.isDate = true;
         this.days.push(t2.dayOfYear());
       }
-    } else if (partCount == 1 && "BYMONTHDAY" in parts) {
+    } else if (partCount == 1 && "BYMONTHDAY" in parts2) {
       for (let monthday of this.by_data.BYMONTHDAY) {
         let t3 = this.dtstart.clone();
         if (monthday < 0) {
@@ -67444,7 +67457,7 @@ var RecurIterator = class _RecurIterator {
         t3.isDate = true;
         this.days.push(t3.dayOfYear());
       }
-    } else if (partCount == 2 && "BYMONTHDAY" in parts && "BYMONTH" in parts) {
+    } else if (partCount == 2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
       for (let month of this.by_data.BYMONTH) {
         let daysInMonth = Time.daysInMonth(month, aYear);
         for (let monthday of this.by_data.BYMONTHDAY) {
@@ -67458,11 +67471,11 @@ var RecurIterator = class _RecurIterator {
           this.days.push(t.dayOfYear());
         }
       }
-    } else if (partCount == 1 && "BYWEEKNO" in parts) ;
-    else if (partCount == 2 && "BYWEEKNO" in parts && "BYMONTHDAY" in parts) ;
-    else if (partCount == 1 && "BYDAY" in parts) {
+    } else if (partCount == 1 && "BYWEEKNO" in parts2) ;
+    else if (partCount == 2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
+    else if (partCount == 1 && "BYDAY" in parts2) {
       this.days = this.days.concat(this.expand_by_day(aYear));
-    } else if (partCount == 2 && "BYDAY" in parts && "BYMONTH" in parts) {
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTH" in parts2) {
       for (let month of this.by_data.BYMONTH) {
         let daysInMonth = Time.daysInMonth(month, aYear);
         t.year = aYear;
@@ -67515,7 +67528,7 @@ var RecurIterator = class _RecurIterator {
       this.days.sort(function(a, b) {
         return a - b;
       });
-    } else if (partCount == 2 && "BYDAY" in parts && "BYMONTHDAY" in parts) {
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
       for (let day3 of expandedDays) {
         let tt = Time.fromDayOfYear(day3, aYear);
@@ -67523,7 +67536,7 @@ var RecurIterator = class _RecurIterator {
           this.days.push(day3);
         }
       }
-    } else if (partCount == 3 && "BYDAY" in parts && "BYMONTHDAY" in parts && "BYMONTH" in parts) {
+    } else if (partCount == 3 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
       for (let day3 of expandedDays) {
         let tt = Time.fromDayOfYear(day3, aYear);
@@ -67531,7 +67544,7 @@ var RecurIterator = class _RecurIterator {
           this.days.push(day3);
         }
       }
-    } else if (partCount == 2 && "BYDAY" in parts && "BYWEEKNO" in parts) {
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYWEEKNO" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
       for (let day3 of expandedDays) {
         let tt = Time.fromDayOfYear(day3, aYear);
@@ -67540,10 +67553,10 @@ var RecurIterator = class _RecurIterator {
           this.days.push(day3);
         }
       }
-    } else if (partCount == 3 && "BYDAY" in parts && "BYWEEKNO" in parts && "BYMONTHDAY" in parts) ;
-    else if (partCount == 1 && "BYYEARDAY" in parts) {
+    } else if (partCount == 3 && "BYDAY" in parts2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
+    else if (partCount == 1 && "BYYEARDAY" in parts2) {
       this.days = this.days.concat(this.by_data.BYYEARDAY);
-    } else if (partCount == 2 && "BYYEARDAY" in parts && "BYDAY" in parts) {
+    } else if (partCount == 2 && "BYYEARDAY" in parts2 && "BYDAY" in parts2) {
       let daysInYear2 = Time.isLeapYear(aYear) ? 366 : 365;
       let expandedDays = new Set(this.expand_by_day(aYear));
       for (let doy of this.by_data.BYYEARDAY) {
@@ -67579,9 +67592,9 @@ var RecurIterator = class _RecurIterator {
     let end_dow = tmp.dayOfWeek();
     let end_year_day = tmp.dayOfYear();
     for (let day3 of this.by_data.BYDAY) {
-      let parts = this.ruleDayOfWeek(day3);
-      let pos = parts[0];
-      let dow = parts[1];
+      let parts2 = this.ruleDayOfWeek(day3);
+      let pos = parts2[0];
+      let dow = parts2[1];
       if (pos == 0) {
         let tmp_start_doy = (dow + 7 - start_dow) % 7 + 1;
         for (let doy = tmp_start_doy; doy <= end_year_day; doy += 7) {
@@ -67611,9 +67624,9 @@ var RecurIterator = class _RecurIterator {
   is_day_in_byday(tt) {
     if (this.by_data.BYDAY) {
       for (let day3 of this.by_data.BYDAY) {
-        let parts = this.ruleDayOfWeek(day3);
-        let pos = parts[0];
-        let dow = parts[1];
+        let parts2 = this.ruleDayOfWeek(day3);
+        let pos = parts2[0];
+        let dow = parts2[1];
         let this_dow = tt.dayOfWeek();
         if (pos == 0 && dow == this_dow || tt.nthWeekDay(dow, pos) == tt.day) {
           return 1;
@@ -67780,11 +67793,11 @@ var Recur = class _Recur {
     let values = string4.split(";");
     let len = values.length;
     for (let i = 0; i < len; i++) {
-      let parts = values[i].split("=");
-      let ucname = parts[0].toUpperCase();
-      let lcname = parts[0].toLowerCase();
+      let parts2 = values[i].split("=");
+      let ucname = parts2[0].toUpperCase();
+      let lcname = parts2[0].toLowerCase();
       let name2 = fmtIcal ? lcname : ucname;
-      let value = parts[1];
+      let value = parts2[1];
       if (ucname in partDesign) {
         let partArr = value.split(",");
         let partSet = /* @__PURE__ */ new Set();
@@ -68541,28 +68554,28 @@ var icalValues = extend2(commonValues, {
   },
   period: {
     fromICAL: function(string4) {
-      let parts = string4.split("/");
-      parts[0] = icalValues["date-time"].fromICAL(parts[0]);
-      if (!Duration.isValueString(parts[1])) {
-        parts[1] = icalValues["date-time"].fromICAL(parts[1]);
+      let parts2 = string4.split("/");
+      parts2[0] = icalValues["date-time"].fromICAL(parts2[0]);
+      if (!Duration.isValueString(parts2[1])) {
+        parts2[1] = icalValues["date-time"].fromICAL(parts2[1]);
       }
-      return parts;
+      return parts2;
     },
-    toICAL: function(parts) {
-      parts = parts.slice();
-      if (!design.strict && parts[0].length == 10) {
-        parts[0] = icalValues.date.toICAL(parts[0]);
+    toICAL: function(parts2) {
+      parts2 = parts2.slice();
+      if (!design.strict && parts2[0].length == 10) {
+        parts2[0] = icalValues.date.toICAL(parts2[0]);
       } else {
-        parts[0] = icalValues["date-time"].toICAL(parts[0]);
+        parts2[0] = icalValues["date-time"].toICAL(parts2[0]);
       }
-      if (!Duration.isValueString(parts[1])) {
-        if (!design.strict && parts[1].length == 10) {
-          parts[1] = icalValues.date.toICAL(parts[1]);
+      if (!Duration.isValueString(parts2[1])) {
+        if (!design.strict && parts2[1].length == 10) {
+          parts2[1] = icalValues.date.toICAL(parts2[1]);
         } else {
-          parts[1] = icalValues["date-time"].toICAL(parts[1]);
+          parts2[1] = icalValues["date-time"].toICAL(parts2[1]);
         }
       }
-      return parts.join("/");
+      return parts2.join("/");
     },
     decorate: function(aValue, aProp) {
       return Period.fromJSON(aValue, aProp, !design.strict);
@@ -68790,12 +68803,12 @@ var vcardValues = extend2(commonValues, {
       return aValue.toString();
     },
     fromICAL: function(aValue) {
-      let parts = aValue.split("T");
-      return (parts[0] ? vcardValues.date.fromICAL(parts[0]) : "") + (parts[1] ? "T" + vcardValues.time.fromICAL(parts[1]) : "");
+      let parts2 = aValue.split("T");
+      return (parts2[0] ? vcardValues.date.fromICAL(parts2[0]) : "") + (parts2[1] ? "T" + vcardValues.time.fromICAL(parts2[1]) : "");
     },
     toICAL: function(aValue) {
-      let parts = aValue.split("T");
-      return vcardValues.date.toICAL(parts[0]) + (parts[1] ? "T" + vcardValues.time.toICAL(parts[1]) : "");
+      let parts2 = aValue.split("T");
+      return vcardValues.date.toICAL(parts2[0]) + (parts2[1] ? "T" + vcardValues.time.toICAL(parts2[1]) : "");
     }
   },
   timestamp: icalValues["date-time"],
@@ -70971,10 +70984,10 @@ var ICALmodule = {
 
 // server/lib/calendar.ts
 function offsetMinutes2(at, tz) {
-  const parts = Object.fromEntries(
+  const parts2 = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
   );
-  const asUtc = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second);
+  const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
   return Math.round((asUtc - at.getTime()) / 6e4);
 }
 function startOfDay(date6, tz = APP_TZ) {
@@ -71415,7 +71428,7 @@ async function progressOn(date6) {
   const openIds = new Set(open2.map((r) => r.id));
   const looseSteps = steps.filter((r) => !doneIds.has(r.parentId) && !openIds.has(r.parentId)).length;
   const partial2 = stepCounts.reduce((sum, r) => sum + (r.total ? r.done / r.total * STEP_CAP : 0), 0);
-  const parts = {
+  const parts2 = {
     planned: open2.length + plannedDone,
     credit: plannedDone + partial2 + UNPLANNED_WEIGHT * (unplannedDone + STEP_WEIGHT * looseSteps),
     extra: unplannedDone + STEP_WEIGHT * looseSteps
@@ -71426,8 +71439,8 @@ async function progressOn(date6) {
   const { total, mix } = sharesOf(work);
   const colors = new Map(areaRows.map((a) => [a.id, a.color]));
   return {
-    progress: progressOf(parts),
-    ...parts,
+    progress: progressOf(parts2),
+    ...parts2,
     done: top.length,
     work: total,
     mix: mix.map((m) => ({ id: m.id, color: m.id ? colors.get(m.id) ?? NO_AREA : NO_AREA, share: m.share }))
@@ -71622,6 +71635,308 @@ messagesApi.delete("/messages/:id", async (c) => {
   return c.json({ ok: true });
 });
 
+// server/lib/collection.ts
+var count = (key, target) => (s) => {
+  const current = Math.min(target, Number(s[key]));
+  return { met: current >= target, progress: { current, target } };
+};
+var flag = (key) => (s) => ({ met: Boolean(s[key]) });
+var plural2 = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+var tasks_ = (n) => ({ hint: `Finish ${plural2(n, "task")}`, rule: count("tasksDone", n) });
+var days_ = (n) => ({ hint: `Get something done on ${plural2(n, "different day")}`, rule: count("daysActive", n) });
+var streak_ = (n) => ({ hint: `Keep a habit going ${n} days in a row`, rule: count("bestStreak", n) });
+var CATALOG = [
+  // Day lines
+  { id: "line:none", section: "line", name: "Plain line", hint: "", free: true },
+  { id: "line:comet", section: "line", name: "Comet", hint: "", free: true },
+  { id: "line:garden", section: "line", name: "Garden", ...tasks_(5) },
+  { id: "line:fireflies", section: "line", name: "Fireflies", ...tasks_(25) },
+  { id: "line:bunting", section: "line", name: "Bunting", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
+  { id: "line:paperPlane", section: "line", name: "Paper plane", hint: "Get things done in 3 areas in one day", rule: count("maxAreasInDay", 3) },
+  { id: "line:birds", section: "line", name: "Birds on a wire", ...tasks_(100) },
+  { id: "line:plasma", section: "line", name: "Plasma", ...tasks_(250) },
+  // Themes
+  { id: "theme:paper", section: "theme", name: "Paper", hint: "", free: true },
+  { id: "theme:night", section: "theme", name: "Night", hint: "Add your first event", rule: count("eventsAdded", 1) },
+  { id: "theme:sage", section: "theme", name: "Sage", hint: "Write your first note", rule: count("notesWritten", 1) },
+  { id: "theme:dusk", section: "theme", name: "Dusk", hint: "Open your first weekly recap", rule: flag("recapOpened") },
+  { id: "theme:ocean", section: "theme", name: "Ocean", ...tasks_(50) },
+  { id: "theme:moss", section: "theme", name: "Moss", ...streak_(7) },
+  { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
+  { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
+  // Colors
+  { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
+  { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
+  { id: "accent:#1C1C1E", section: "accent", name: "Ink", hint: "", free: true },
+  { id: "accent:#B4532A", section: "accent", name: "Rust", ...tasks_(10) },
+  { id: "accent:#7A4FB5", section: "accent", name: "Violet", hint: "Add someone to People", rule: count("peopleAdded", 1) },
+  { id: "accent:#2F7D32", section: "accent", name: "Green", hint: "Hit a habit goal", rule: flag("habitMet") },
+  { id: "accent:#B8336A", section: "accent", name: "Rose", ...tasks_(150) },
+  { id: "accent:#C08A1E", section: "accent", name: "Gold", ...streak_(30) },
+  {
+    id: "accent:custom",
+    section: "accent",
+    name: "Any color",
+    hint: "Unlock every other color",
+    rule: () => ({ met: false })
+    // decided after the others, below
+  },
+  // Dots
+  { id: "dot:classic", section: "dot", name: "Classic", hint: "", free: true },
+  { id: "dot:heart", section: "dot", name: "Heart", ...days_(14) },
+  { id: "dot:plane", section: "dot", name: "Tiny plane", ...tasks_(75) },
+  { id: "dot:sun", section: "dot", name: "Sun", hint: "A surprise unlocks this one", by: "surprise:early-bird" },
+  { id: "dot:star", section: "dot", name: "Star", hint: "A surprise unlocks this one", by: "surprise:night-owl" },
+  // Finish moments
+  { id: "finish:pop", section: "finish", name: "Pop", hint: "", free: true },
+  { id: "finish:ripple", section: "finish", name: "Ripple", ...days_(7) },
+  { id: "finish:bloom", section: "finish", name: "Bloom", ...tasks_(200) },
+  { id: "finish:confetti", section: "finish", name: "Confetti", hint: "A surprise unlocks this one", by: "surprise:big-day" },
+  // Breather
+  { id: "play:bubbles", section: "play", name: "Bubble wrap", hint: "", free: true },
+  { id: "play:spinner", section: "play", name: "Spinner", hint: "", free: true },
+  { id: "play:switches", section: "play", name: "Switches", hint: "", free: true },
+  { id: "play:breathe", section: "play", name: "Breathe", hint: "", free: true },
+  { id: "play:lights", section: "play", name: "Lights out", ...days_(2) },
+  { id: "play:ripples", section: "play", name: "Ripples", hint: "Hit a habit goal", rule: flag("habitMet") },
+  { id: "play:tiles", section: "play", name: "Sliding tiles", ...tasks_(20) },
+  { id: "play:sand", section: "play", name: "Zen garden", ...days_(5) },
+  { id: "play:doodle", section: "play", name: "Doodle", hint: "Write your first note", rule: count("notesWritten", 1) },
+  { id: "play:sort", section: "play", name: "Color sort", ...tasks_(60) },
+  { id: "play:popit", section: "play", name: "Pop it", hint: "Clear out Catch up", rule: flag("catchupCleared") },
+  { id: "play:rain", section: "play", name: "Rain", ...days_(10) },
+  // Recap looks
+  { id: "recap:classic", section: "recap", name: "Classic", hint: "", free: true },
+  { id: "recap:polaroid", section: "recap", name: "Polaroid", ...days_(30) },
+  { id: "recap:neon", section: "recap", name: "Neon", ...tasks_(400) },
+  // Badges
+  { id: "badge:tasks-10", section: "badge", name: "10 tasks", ...tasks_(10) },
+  { id: "badge:tasks-100", section: "badge", name: "100 tasks", ...tasks_(100) },
+  { id: "badge:tasks-500", section: "badge", name: "500 tasks", ...tasks_(500) },
+  { id: "badge:tasks-1000", section: "badge", name: "1,000 tasks", ...tasks_(1e3) },
+  { id: "badge:streak-7", section: "badge", name: "7-day streak", ...streak_(7) },
+  { id: "badge:streak-30", section: "badge", name: "30-day streak", ...streak_(30) },
+  { id: "badge:streak-100", section: "badge", name: "100-day streak", ...streak_(100) },
+  { id: "badge:five-of-seven", section: "badge", name: "Five of seven", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
+  { id: "badge:catchup-clear", section: "badge", name: "All caught up", hint: "Clear out Catch up", rule: flag("catchupCleared") },
+  { id: "badge:welcome-back", section: "badge", name: "Welcome back", hint: "Come back after a week away and get something done", rule: flag("cameBack") },
+  // Surprises
+  { id: "surprise:early-bird", section: "surprise", name: "Early bird", hint: "Finished something before 7 AM", surprise: true, rule: flag("earlyBird") },
+  { id: "surprise:night-owl", section: "surprise", name: "Night owl", hint: "Finished something after 11 PM", surprise: true, rule: flag("nightOwl") },
+  { id: "surprise:new-year", section: "surprise", name: "Fresh start", hint: "Got something done on New Year\u2019s Day", surprise: true, rule: flag("newYear") },
+  { id: "surprise:big-day", section: "surprise", name: "Big day", hint: "Finished 15 tasks in one day", surprise: true, rule: count("bestDay", 15) },
+  { id: "surprise:all-areas", section: "surprise", name: "Full spread", hint: "Got something done in every area in one day", surprise: true, rule: flag("allAreas") },
+  // App icons
+  { id: "icon:classic", section: "icon", name: "Classic", hint: "", free: true },
+  { id: "icon:night", section: "icon", name: "Night", hint: "Coming with the iPhone app", placeholder: true },
+  { id: "icon:gold", section: "icon", name: "Gold", hint: "Coming with the iPhone app", placeholder: true }
+];
+var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
+var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
+var FLAGS = ["catchupCleared"];
+var parts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TZ,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "numeric",
+  hourCycle: "h23"
+});
+function localOf(at) {
+  const p = Object.fromEntries(parts.formatToParts(at).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+var dayNum = (d) => Math.round(Date.parse(`${d}T12:00:00Z`) / 864e5);
+function statsFrom(input2) {
+  const byDay = /* @__PURE__ */ new Map();
+  for (const d of input2.done) {
+    const day3 = byDay.get(d.date) ?? { n: 0, areas: /* @__PURE__ */ new Set() };
+    day3.n++;
+    if (d.area) day3.areas.add(d.area);
+    byDay.set(d.date, day3);
+  }
+  const days2 = [...byDay.keys()].map(dayNum).sort((a, b) => a - b);
+  let fiveOfSeven = false;
+  for (let i = 0, j = 0; i < days2.length; i++) {
+    while (days2[i] - days2[j] > 6) j++;
+    if (i - j + 1 >= 5) fiveOfSeven = true;
+  }
+  let cameBack = false;
+  for (let i = 1; i < days2.length; i++) if (days2[i] - days2[i - 1] >= 8) cameBack = true;
+  const dayList = [...byDay.entries()];
+  return {
+    tasksDone: input2.done.length,
+    daysActive: byDay.size,
+    maxAreasInDay: Math.max(0, ...dayList.map(([, d]) => d.areas.size)),
+    fiveOfSeven,
+    cameBack,
+    bestStreak: input2.bestStreak,
+    habitMet: input2.habitMet,
+    notesWritten: input2.notesWritten,
+    eventsAdded: input2.eventsAdded,
+    peopleAdded: input2.peopleAdded,
+    recapOpened: input2.recapOpened,
+    catchupCleared: input2.catchupCleared,
+    earlyBird: input2.done.some((d) => d.hour < 7),
+    nightOwl: input2.done.some((d) => d.hour >= 23),
+    newYear: input2.done.some((d) => d.date.endsWith("-01-01")),
+    bestDay: Math.max(0, ...dayList.map(([, d]) => d.n)),
+    allAreas: input2.areaCount >= 3 && dayList.some(([, d]) => d.areas.size >= input2.areaCount)
+  };
+}
+async function loadStats(db2, state) {
+  const today = todayIn();
+  const [doneRows, areaRows, habitRows, logRows, [noteCount], [eventCount], [peopleCount], recapSeen] = await Promise.all([
+    db2.select({ at: tasks.completedAt, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(eq(tasks.status, "done"), isNotNull(tasks.completedAt))),
+    db2.select({ id: areas.id }).from(areas),
+    db2.select({ id: habits.id, target: habits.target, days: habits.days }).from(habits),
+    db2.select().from(habitLogs),
+    db2.select({ n: sql`count(*)::int` }).from(notes).where(sql`(${notes.kind} = 'note' and (${notes.title} <> '' or ${notes.body} <> '')) or (${notes.kind} = 'daily' and trim(${notes.body}) <> '')`),
+    db2.select({ n: sql`count(*)::int` }).from(events),
+    db2.select({ n: sql`count(*)::int` }).from(people),
+    getSetting("recapSeen", null)
+  ]);
+  const parentArea = /* @__PURE__ */ new Map();
+  const parents = doneRows.filter((r) => r.parentId).map((r) => r.parentId);
+  if (parents.length) {
+    const rows = await db2.select({ id: tasks.id, area: tasks.area }).from(tasks).where(inArray(tasks.id, [...new Set(parents)]));
+    for (const r of rows) parentArea.set(r.id, r.area);
+  }
+  const done = doneRows.map((r) => ({ ...localOf(r.at), area: r.area ?? (r.parentId ? parentArea.get(r.parentId) ?? null : null) }));
+  let bestStreak = 0;
+  let habitMet = false;
+  for (const h of habitRows) {
+    const met = new Set(logRows.filter((l) => l.habitId === h.id && l.value >= h.target).map((l) => l.date));
+    if (!met.size) continue;
+    habitMet = true;
+    const from = [...met].sort()[0];
+    bestStreak = Math.max(bestStreak, streakOf(met, h.days, today, from).best);
+  }
+  return statsFrom({
+    done,
+    areaCount: areaRows.length,
+    bestStreak,
+    habitMet,
+    notesWritten: noteCount?.n ?? 0,
+    eventsAdded: eventCount?.n ?? 0,
+    peopleAdded: peopleCount?.n ?? 0,
+    recapOpened: !!recapSeen,
+    catchupCleared: !!state.flags?.catchupCleared
+  });
+}
+function earnedFrom(s) {
+  const out = /* @__PURE__ */ new Set();
+  for (const i of CATALOG) if (i.rule?.(s).met) out.add(i.id);
+  for (const i of CATALOG) if (i.by && out.has(i.by)) out.add(i.id);
+  if (LOCKED_ACCENTS.every((id) => out.has(id))) out.add("accent:custom");
+  return out;
+}
+var SECTION_WORD = {
+  line: "day line",
+  theme: "theme",
+  accent: "color",
+  dot: "dot",
+  finish: "finish moment",
+  play: "Breather",
+  recap: "recap look",
+  badge: "badge",
+  surprise: "surprise",
+  icon: "app icon"
+};
+function messageFor(i) {
+  if (i.section === "surprise") return { title: `You found a surprise: ${i.name}`, body: `${i.hint}. Look what turned up in your Collection.` };
+  if (i.section === "badge") return { title: `New badge: ${i.name}`, body: "Nicely done. It\u2019s on your shelf in Collection." };
+  if (i.section === "play") return { title: `Unlocked: ${i.name}`, body: "A new Breather is ready whenever you need a minute." };
+  return { title: `Unlocked: ${i.name}`, body: `A new ${SECTION_WORD[i.section]} is yours. Take a look in your Collection.` };
+}
+async function readState() {
+  return getSetting("collection", null);
+}
+async function evaluate(db2, now = /* @__PURE__ */ new Date()) {
+  const prev = await readState();
+  const first = !prev?.started;
+  const state = prev ?? { unlocked: {}, seen: [], flags: {} };
+  if (first) state.started = now.toISOString();
+  const stats = await loadStats(db2, state);
+  const earned = earnedFrom(stats);
+  const fresh = [...earned].filter((id) => !state.unlocked[id]);
+  if (fresh.length || first) {
+    const at = now.toISOString();
+    for (const id of fresh) state.unlocked[id] = at;
+    if (first) state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...fresh])];
+    await setSetting("collection", state);
+    if (first && fresh.length) {
+      await notify(db2, {
+        kind: "unlock",
+        key: "unlock:history",
+        title: "You\u2019ve already earned a few things",
+        body: `Your past work counts: ${plural2(fresh.length, "thing")} unlocked so far. Take a look in your Collection.`,
+        link: "/collection"
+      });
+    } else {
+      for (const id of fresh) {
+        const item = BY_ID.get(id);
+        await notify(db2, { kind: "unlock", key: `unlock:${id}`, link: "/collection", ...messageFor(item) });
+      }
+    }
+  }
+  return { state, stats };
+}
+function viewOf(state, stats) {
+  const seen = new Set(state.seen);
+  const items2 = CATALOG.map((i) => {
+    const unlockedAt = i.free ? null : state.unlocked[i.id] ?? null;
+    const unlocked = !!i.free || !!unlockedAt;
+    const hidden = i.surprise && !unlocked;
+    const progress = !unlocked && !i.placeholder ? i.rule?.(stats).progress : void 0;
+    return {
+      id: i.id,
+      section: i.section,
+      name: hidden ? "? ? ?" : i.name,
+      hint: hidden ? "A surprise. It finds you." : i.hint,
+      free: !!i.free,
+      surprise: !!i.surprise,
+      placeholder: !!i.placeholder,
+      unlocked,
+      unlockedAt,
+      progress: progress ?? null,
+      /** Unlocked but not celebrated yet. */
+      fresh: unlocked && !i.free && !seen.has(i.id)
+    };
+  });
+  const countable = items2.filter((i) => !i.placeholder);
+  return { items: items2, found: countable.filter((i) => i.unlocked).length, total: countable.length };
+}
+async function markSeen(ids) {
+  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
+  state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...ids.filter((id) => BY_ID.has(id))])];
+  await setSetting("collection", state);
+}
+async function setFlag(name2, now = /* @__PURE__ */ new Date()) {
+  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
+  if (state.flags?.[name2]) return false;
+  state.flags = { ...state.flags ?? {}, [name2]: now.toISOString() };
+  await setSetting("collection", state);
+  return true;
+}
+
+// server/api/collection.ts
+var collectionApi = new Hono3();
+collectionApi.get("/collection", async (c) => {
+  const { state, stats } = await evaluate(db);
+  return c.json(viewOf(state, stats));
+});
+collectionApi.post("/collection/seen", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().max(60)).max(200) }).parse(await c.req.json());
+  await markSeen(ids);
+  return c.json({ ok: true });
+});
+collectionApi.post("/collection/flag", async (c) => {
+  const { name: name2 } = external_exports.object({ name: external_exports.enum(FLAGS) }).parse(await c.req.json());
+  await setFlag(name2);
+  return c.json({ ok: true });
+});
+
 // server/index.ts
 async function seed() {
   if (await getSetting("seeded", false)) return;
@@ -71671,6 +71986,7 @@ app.route("/api", areasApi);
 app.route("/api", daysApi);
 app.route("/api", recapApi);
 app.route("/api", messagesApi);
+app.route("/api", collectionApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
