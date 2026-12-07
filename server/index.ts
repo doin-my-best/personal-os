@@ -2,13 +2,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import { auth, requireAuth } from './auth.js';
-import { db } from './db/client.js';
-import { habits, lists } from './db/schema.js';
 import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
@@ -21,29 +18,8 @@ import { daysApi } from './api/days.js';
 import { messagesApi } from './api/messages.js';
 import { collectionApi } from './api/collection.js';
 import { recapApi } from './api/recap.js';
-import { getSetting, setSetting } from './lib/settings.js';
-
-async function seed() {
-  if (await getSetting('seeded', false)) return;
-  const [h] = await db.select({ n: sql<number>`count(*)::int` }).from(habits);
-  if (h.n === 0)
-    await db.insert(habits).values([
-      { name: 'Water', kind: 'count', target: 8, sort: 0 },
-      { name: 'Meditate', kind: 'check', target: 1, sort: 1 },
-      { name: 'Walk', kind: 'check', target: 1, sort: 2 },
-    ]);
-  const [l] = await db.select({ n: sql<number>`count(*)::int` }).from(lists);
-  if (l.n === 0)
-    await db.insert(lists).values([
-      { name: 'Watch', section: 'hobbies', sort: 0 },
-      { name: 'Read', section: 'hobbies', sort: 1 },
-      { name: 'Listen', section: 'hobbies', sort: 2 },
-      { name: 'Play', section: 'hobbies', sort: 3 },
-      { name: 'Games', section: 'hobbies', sort: 4 },
-      { name: 'Groceries', section: 'home', sort: 0 },
-    ]);
-  await setSetting('seeded', true);
-}
+import { seed } from './lib/seed.js';
+import { dataApi } from './api/data.js';
 
 export const app = new Hono();
 
@@ -78,6 +54,7 @@ app.route('/api', daysApi);
 app.route('/api', recapApi);
 app.route('/api', messagesApi);
 app.route('/api', collectionApi);
+app.route('/api', dataApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');

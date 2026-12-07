@@ -1,6 +1,6 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { BASE, api, useAct, useApi } from '../api';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
@@ -8,7 +8,7 @@ import { PageHeader } from '../components/PageHeader';
 import { IconPicker } from '../components/IconPicker';
 import { NoteEditor } from '../components/OutlineEditor';
 import { DEFAULT_DAY, DaySpanSection } from '../features/dayspan/DaySpan';
-import { MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
+import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useIcons } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
@@ -20,7 +20,10 @@ import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 import { TimelinePicker } from '../features/timeline/TimelinePicker';
-import { AppIconSection, DotsSection, FinishSection, RecapLookSection, ThemesSection } from '../features/looks/LooksSections';
+import { AppIconSection, DOTS, DotsSection, FINISHES, FinishSection, RECAPS, RecapLookSection, ThemesSection } from '../features/looks/LooksSections';
+import { presetById } from '../features/looks/themes';
+import { styleById } from '../features/timeline/registry';
+import { StartFresh } from './StartFresh';
 import { LockBadge } from '../features/collection/LockBadge';
 import { useLockHint } from '../features/collection/useUnlocked';
 import { clearCache } from '../lib/cache';
@@ -41,12 +44,42 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
+  { id: 'fresh', label: 'Start fresh', icon: 'sync', hint: 'Clear everything and begin again' },
 ];
 
+/** Appearance is a short menu; each look has its own page. */
+const LOOKS: { id: string; label: string; icon: IconName }[] = [
+  { id: 'theme', label: 'Theme and colors', icon: 'palette' },
+  { id: 'fonts', label: 'Fonts', icon: 'pen' },
+  { id: 'line', label: 'Day line', icon: 'sparkle' },
+  { id: 'finish', label: 'Finish moment', icon: 'check' },
+  { id: 'recap', label: 'Recap look', icon: 'star' },
+  { id: 'intro', label: 'Opening animation', icon: 'rocket' },
+  { id: 'icon', label: 'App icon', icon: 'phone' },
+];
+
+/** Old links (and the Collection) point at /settings/appearance#section; each now has its own page. */
+const HASH_TO_LOOK: Record<string, string> = {
+  themes: 'theme',
+  colors: 'theme',
+  fonts: 'fonts',
+  timeline: 'line',
+  dots: 'line',
+  finish: 'finish',
+  recap: 'recap',
+  icons: 'icon',
+};
+
 export function SettingsPage() {
-  const { section } = useParams();
+  const { section, sub: rawSub } = useParams();
+  const { hash } = useLocation();
   const wide = useMedia('(min-width: 1024px)');
   const current = SECTIONS.find((x) => x.id === section)?.id ?? (wide ? 'appearance' : null);
+  const sub = current === 'appearance' ? LOOKS.find((x) => x.id === rawSub)?.id : undefined;
+  // /settings/appearance#dots and friends go to the page that now holds that look, keeping the hash for the flash.
+  if (current === 'appearance' && !sub && hash && HASH_TO_LOOK[hash.slice(1)]) {
+    return <Navigate to={`/settings/appearance/${HASH_TO_LOOK[hash.slice(1)]}${hash}`} replace />;
+  }
   if (!current) {
     return (
       <div className="page narrow">
@@ -64,8 +97,14 @@ export function SettingsPage() {
         </aside>
       )}
       <div className="settings-body">
-        {wide ? <PageHeader eyebrow="Settings" title={meta.label} /> : <PageHeader back={{ to: '/settings', label: 'Settings' }} title={meta.label} />}
-        <SettingsSection id={current} />
+        {sub ? (
+          <PageHeader back={{ to: '/settings/appearance', label: 'Appearance' }} title={LOOKS.find((x) => x.id === sub)!.label} />
+        ) : wide ? (
+          <PageHeader eyebrow="Settings" title={meta.label} />
+        ) : (
+          <PageHeader back={{ to: '/settings', label: 'Settings' }} title={meta.label} />
+        )}
+        <SettingsSection id={current} sub={sub} />
       </div>
     </div>
   );
@@ -115,9 +154,9 @@ function SettingsMenu({ current }: { current: string | null }) {
   );
 }
 
-function SettingsSection({ id }: { id: string }) {
+function SettingsSection({ id, sub }: { id: string; sub?: string }) {
   const { data } = useApi<Settings>('/api/settings');
-  useJumpToHash(!!data, id);
+  useJumpToHash(!!data, `${id}/${sub ?? ''}`);
   const { data: lists } = useApi<ListT[]>('/api/lists');
   const icons = useIcons();
   const act = useAct();
@@ -134,7 +173,9 @@ function SettingsSection({ id }: { id: string }) {
 
   return (
     <div className="settings-sections">
-      {show('appearance') && (
+      {show('appearance') && !sub && <AppearanceMenu data={data} />}
+
+      {show('appearance') && sub === 'theme' && (
       <>
       <ThemesSection value={data.themePreset ?? 'paper'} save={set} />
 
@@ -187,24 +228,47 @@ function SettingsSection({ id }: { id: string }) {
           ))}
         </div>
       </section>
+      </>
+      )}
 
+      {show('appearance') && sub === 'fonts' && (
+      <>
       <section className="section" id="fonts" style={{ gap: 10 }}>
-        <h2 className="h2">Fonts</h2>
         <FontPicker heading={data.headerFont} body={data.bodyFont ?? 'inter'} onSave={(v) => set(v)} />
       </section>
+      </>
+      )}
 
+      {show('appearance') && sub === 'line' && (
+      <>
       <div id="timeline" className="look-anchor">
         <TimelinePicker value={data.timelineStyle ?? 'comet'} motion={data.timelineMotion ?? 'on'} onSave={(v) => set(v)} />
       </div>
 
       <DotsSection value={data.dotStyle ?? 'classic'} save={set} />
+      </>
+      )}
 
+      {show('appearance') && sub === 'finish' && (
+      <>
       <FinishSection value={data.finishStyle ?? 'pop'} save={set} />
+      </>
+      )}
 
+      {show('appearance') && sub === 'recap' && (
+      <>
       <RecapLookSection value={data.recapLook ?? 'classic'} save={set} />
+      </>
+      )}
 
+      {show('appearance') && sub === 'icon' && (
+      <>
       <AppIconSection />
+      </>
+      )}
 
+      {show('appearance') && sub === 'intro' && (
+      <>
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Opening animation</h2>
         <div className="seg" role="group" aria-label="Opening animation">
@@ -227,15 +291,14 @@ function SettingsSection({ id }: { id: string }) {
           </button>
         </p>
       </section>
-
-      <DaySpanSection start={data.dayStart ?? DEFAULT_DAY.start} end={data.dayEnd ?? DEFAULT_DAY.end} onSave={(v) => set(v)} />
-
       </>
       )}
 
       {show('today') && (
       <>
       <TodaySection saved={data.todayModules} onSave={(todayModules) => set({ todayModules })} />
+
+      <DaySpanSection start={data.dayStart ?? DEFAULT_DAY.start} end={data.dayEnd ?? DEFAULT_DAY.end} onSave={(v) => set(v)} />
 
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Daily note template</h2>
@@ -246,6 +309,8 @@ function SettingsSection({ id }: { id: string }) {
 
       </>
       )}
+
+      {show('fresh') && <StartFresh />}
 
       {show('calendars') && <CalendarsSection />}
 
@@ -736,3 +801,34 @@ function CalendarsSection() {
   );
 }
 
+
+/** Appearance as a short menu: each row says what you've got now. */
+function AppearanceMenu({ data }: { data: Settings }) {
+  const mode = data.theme === 'system' ? 'matches your device' : data.theme === 'dark' ? 'dark' : 'light';
+  const intro = { daily: 'Once a day', always: 'Every open', off: 'Off' }[data.introMode ?? 'daily'];
+  const hints: Record<string, string> = {
+    theme: `${presetById(data.themePreset).name}, ${mode}`,
+    fonts: `${FONTS[data.headerFont]?.label ?? 'Quicksand'} and ${BODY_FONTS[data.bodyFont ?? 'inter']?.label ?? 'Inter'}`,
+    line: `${data.timelineStyle === 'none' ? 'Plain line' : (styleById(data.timelineStyle ?? 'comet')?.name ?? 'Comet')}, ${(DOTS.find((d) => d.id === (data.dotStyle ?? 'classic'))?.name ?? 'Classic').toLowerCase()} dot`,
+    finish: FINISHES.find((d) => d.id === (data.finishStyle ?? 'pop'))?.name ?? 'Pop',
+    recap: RECAPS.find((d) => d.id === (data.recapLook ?? 'classic'))?.name ?? 'Classic',
+    intro,
+    icon: 'Classic',
+  };
+  return (
+    <ul className="rows settings-list">
+      {LOOKS.map((x) => (
+        <li key={x.id}>
+          <Link to={`/settings/appearance/${x.id}`} className="row">
+            <Icon name={x.icon} size={18} />
+            <span className="person-main">
+              <span className="row-title">{x.label}</span>
+              <span className="small faint">{hints[x.id]}</span>
+            </span>
+            <Icon name="chevron" size={14} className="faint" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

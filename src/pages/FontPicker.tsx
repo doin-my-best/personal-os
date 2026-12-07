@@ -29,6 +29,12 @@ export function FontPicker({ heading, body, onSave }: { heading: HeaderFont; bod
     onSave({ bodyFont: k });
   };
 
+  // The preview reads like the top of Today, today: the real weekday, date, and time.
+  const now = new Date();
+  const weekday = now.toLocaleDateString(undefined, { weekday: 'long' });
+  const date = now.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
+  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+
   const hf = FONTS[h] ?? FONTS.quicksand;
   const bf = BODY_FONTS[b] ?? BODY_FONTS.inter;
 
@@ -36,16 +42,16 @@ export function FontPicker({ heading, body, onSave }: { heading: HeaderFont; bod
     <div className="fontpick">
       <div className="fp-preview" aria-label="Preview">
         <div className="fp-eyebrow" style={{ fontFamily: hf.family, fontWeight: hf.small }}>
-          Saturday
+          {weekday}
         </div>
         <div className="fp-title" style={{ fontFamily: hf.family, fontWeight: hf.title }}>
-          December 5
+          {date}
         </div>
         <div className="fp-line" aria-hidden="true">
           <span className="fp-fill" />
           <span className="fp-dot" />
           <span className="fp-time" style={{ fontFamily: hf.family, fontWeight: hf.small }}>
-            2:40 PM
+            {time}
           </span>
         </div>
         <div className="fp-body" style={{ fontFamily: bf.family }}>

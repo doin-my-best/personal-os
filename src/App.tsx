@@ -236,6 +236,7 @@ function Shell() {
             <Route path="/e/:id" element={<EventPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
+            <Route path="/settings/:section/:sub" element={<SettingsPage />} />
             <Route path="/more" element={<MorePage />} />
             <Route path="/recap" element={<RecapPage />} />
             <Route path="/breather" element={<BreatherPage />} />

@@ -1,0 +1,10 @@
+/* Start fresh: the one red button in the app, and only once you've typed the phrase. */
+.btn.danger.fresh-go:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+.btn.danger.fresh-go:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
