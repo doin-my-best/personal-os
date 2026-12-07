@@ -341,6 +341,7 @@ export function NotePage() {
         placeholder={meeting ? 'Notes, decisions, follow-ups' : 'Write something'}
         startEditing={params.get('fresh') === '1' && !!n.title}
         minHeight={260}
+        area={n.area ?? null}
       />
 
       {data.backlinks.length > 0 && (
