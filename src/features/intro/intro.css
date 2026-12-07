@@ -7,13 +7,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #1c1c1e;
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
 }
+/* The dark tile is its own layer, so clearing it is a plain fade. */
+.intro-bg {
+  position: absolute;
+  inset: 0;
+  background: #1c1c1e;
+  will-change: opacity;
+}
 /* The eyebrow's lockup, large: glyph, then the name to its right. */
 .intro-lockup {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -23,35 +30,74 @@
   transition: color 0.6s ease;
   /* A touch above center, where the eye lands on launch. */
   margin-bottom: 6vh;
+  will-change: opacity;
 }
+/*
+ * The glyph, 40 units wide at 2px a unit, built from plain boxes so every move is a transform: the line in two
+ * pieces (units 2 to 14, then 14 to 38), the fill likewise, the dot, and three contrails.
+ */
 .intro-glyph {
-  display: block;
-  height: 24px;
+  position: relative;
+  flex: none;
   width: 80px;
-  overflow: visible;
+  height: 24px;
   transform-origin: 0 0;
   will-change: transform, opacity;
 }
-.intro-track {
-  stroke: currentColor;
-  stroke-opacity: 0.35;
-  stroke-width: 2;
-  stroke-linecap: round;
+.ig-track,
+.ig-fill {
+  position: absolute;
+  top: 10px;
+  height: 4px;
+  border-radius: 2px;
+  background: currentColor;
 }
-.intro-fill {
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
+.ig-track {
+  opacity: 0.35;
 }
-.intro-dot {
-  fill: currentColor;
+.ig-track.ig-lead,
+.ig-fill.ig-lead {
+  left: 4px;
+  width: 24px;
 }
-.intro-trail {
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-dasharray: 5 2;
+.ig-track.ig-main {
+  left: 28px;
+  width: 48px;
+}
+.ig-fill {
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  will-change: transform, opacity;
+}
+.ig-fill.ig-main {
+  left: 28px;
+  width: 30px;
+}
+.ig-dot {
+  position: absolute;
+  left: 0;
+  top: 4.8px;
+  width: 14.4px;
+  height: 14.4px;
+  border-radius: 50%;
+  background: currentColor;
+  will-change: transform;
+}
+.ig-trail {
+  position: absolute;
+  left: -100px;
+  top: 11.1px;
+  width: 100px;
+  height: 1.8px;
+  border-radius: 1px;
+  background: linear-gradient(to right, transparent, currentColor);
+  transform-origin: 100% 50%;
   opacity: 0;
+  will-change: transform, opacity;
+}
+.ig-trail.mid {
+  top: 10.6px;
+  height: 2.8px;
 }
 /* Same type as the eyebrow (font, weight, letterspacing), just bigger, so the hand-off is a pure scale. */
 .intro-word {
@@ -70,6 +116,15 @@
 /* Reduced motion: the finished lockup, a short hold, then a fade. */
 .intro.still .intro-lockup {
   opacity: 1;
+}
+.intro.still .ig-dot {
+  transform: translateX(52.8px);
+}
+.intro.still .ig-fill.ig-main {
+  transform: scaleX(1);
+}
+.intro.still .ig-lead {
+  opacity: 0;
 }
 .intro.still {
   animation: intro-fade 0.3s ease 0.6s forwards;
