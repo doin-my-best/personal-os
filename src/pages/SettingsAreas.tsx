@@ -152,51 +152,79 @@ function AreaRow({
   );
 }
 
+/** The details most people reach for, shown first; the rest sit behind "more". */
+const COMMON_DETAILS: PersonFieldKey[] = ['email', 'phone', 'title', 'organization', 'address', 'partner'];
+
 /**
- * Settings → People: which details each area's people show. Personal contacts rarely need a title or an
- * organization; work contacts might. Name, area, birthday, and notes are always there.
+ * Settings → People: which details each area's people show, as one table. Details run down the side, areas
+ * across the top, and a checkbox sits where they meet. Personal contacts rarely need a title or an organization;
+ * work contacts might. Name, area, birthday, and notes are always there.
  */
 export function PeopleSettingsSection() {
   const { areas } = useAreas();
-  return (
-    <section className="section">
-      <h2 className="h2">Details by area</h2>
-      <p className="muted small">Pick what to keep for the people in each area. Name, birthday, and notes are always there.</p>
-      <ul className="people-settings">
-        {areas.map((a) => (
-          <li key={a.id} className="people-settings-area">
-            <span className="people-settings-name">
-              <i className="dot" style={{ background: a.color }} aria-hidden /> {a.name}
-            </span>
-            <PeopleFields area={a} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-/** The detail switches for one area. */
-function PeopleFields({ area }: { area: AreaInfo }) {
   const { data: settings } = useSettings();
   const act = useAct();
   const ui = useUI();
-  const on = new Set(fieldsForArea(area.id, settings?.peopleFields));
-  const toggle = (key: PersonFieldKey) => {
-    const next = new Set(on);
-    if (next.has(key)) next.delete(key);
-    else next.add(key);
-    const list = PERSON_FIELDS.map((f) => f.key).filter((k) => next.has(k));
-    act({ path: '/api/settings', method: 'PATCH', body: { peopleFields: { ...(settings?.peopleFields ?? {}), [area.id]: list } } }).catch((e) => ui.toast((e as Error).message));
+  const [all, setAll] = useState(false);
+  // Your latest choices show the moment you tap, and quick taps in a row each build on the one before.
+  const [local, setLocal] = useState<Record<string, PersonFieldKey[]>>({});
+  const latest = useRef(local);
+  const saved = settings?.peopleFields ?? {};
+  const current = (id: string): PersonFieldKey[] => latest.current[id] ?? local[id] ?? fieldsForArea(id, saved);
+  const toggle = (areaId: string, key: PersonFieldKey) => {
+    const on = new Set(current(areaId));
+    if (on.has(key)) on.delete(key);
+    else on.add(key);
+    const list = PERSON_FIELDS.map((f) => f.key).filter((k) => on.has(k));
+    latest.current = { ...latest.current, [areaId]: list };
+    setLocal(latest.current);
+    const next = { ...saved, ...latest.current };
+    act({ path: '/api/settings', method: 'PATCH', body: { peopleFields: next } }).catch((e) => ui.toast((e as Error).message));
   };
+  const rows = PERSON_FIELDS.filter((f) => all || COMMON_DETAILS.includes(f.key));
+  const more = PERSON_FIELDS.length - COMMON_DETAILS.length;
   return (
-    <div className="chip-row area-people-chips" role="group" aria-label={`People details for ${area.name}`}>
-      {PERSON_FIELDS.map((f) => (
-        <button key={f.key} type="button" className={`pill${on.has(f.key) ? ' on' : ''}`} aria-pressed={on.has(f.key)} onClick={() => toggle(f.key)}>
-          {on.has(f.key) && <Icon name="check" size={12} />} {f.label}
-        </button>
-      ))}
-    </div>
+    <section className="section">
+      <h2 className="h2">Details by area</h2>
+      <p className="muted small">Check what to keep for the people in each area. Name, birthday, and notes are always there.</p>
+      <div className="people-table-wrap">
+        <table className="people-table">
+          <thead>
+            <tr>
+              <th scope="col" className="pt-detail">
+                <span className="sr-only">Detail</span>
+              </th>
+              {areas.map((a) => (
+                <th key={a.id} scope="col" title={a.name}>
+                  <i className="dot" style={{ background: a.color }} aria-hidden />
+                  <span className="pt-area">{a.name}</span>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((f) => (
+              <tr key={f.key}>
+                <th scope="row" className="pt-detail">
+                  {f.label}
+                </th>
+                {areas.map((a) => {
+                  const on = current(a.id).includes(f.key);
+                  return (
+                    <td key={a.id}>
+                      <input type="checkbox" className="pt-check" checked={on} onChange={() => toggle(a.id, f.key)} aria-label={`${f.label} for ${a.name}`} />
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="link-btn pt-more" aria-expanded={all} onClick={() => setAll((x) => !x)}>
+        {all ? 'Fewer details' : `${more} more details`} <Icon name="chevron" size={12} className={all ? 'turn-up' : 'turn-down'} />
+      </button>
+    </section>
   );
 }
 

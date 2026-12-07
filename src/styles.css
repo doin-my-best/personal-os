@@ -997,6 +997,39 @@ button.chip.num {
   }
 }
 
+/* Today's add line: a small Task / Event switch at the right, and a one-line preview of the event to come. */
+.add-kind {
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.add-kind-pill {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1;
+  padding: 5px 10px;
+  border-radius: 999px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.add-kind-pill.on {
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+}
+.add-kind-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 6px 32px;
+}
+
 /* Area chips: picking an area for a new action on Today, or before finishing one that has none. */
 .area-chips {
   display: flex;

@@ -44,7 +44,7 @@ export function TodayPage() {
             </h2>
             <ItemList items={data.items} showDate={false} reorderable requireArea />
             {!data.items.length && <p className="empty">Nothing on today. Enjoy the room to breathe, or add something below.</p>}
-            <AddTask defaults={{ dueDate: d }} placeholder="Add to today" requireArea />
+            <AddTask defaults={{ dueDate: d }} placeholder="Add a task or event" requireArea events={{ date: d }} />
           </section>
         );
       case 'waiting':

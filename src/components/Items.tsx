@@ -1,7 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { parseQuick } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, friendlyDate, holdRefresh, patchItem, today, useAct } from '../api';
+import { type Item, addDays, friendlyDate, holdRefresh, newId, patchItem, today, useAct } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -194,11 +195,33 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
   );
 }
 
+/** "14:30" as "2:30 PM", "14:00" as "2 PM". */
+const timeLabel = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  const suffix = h < 12 ? 'AM' : 'PM';
+  const hour = h % 12 || 12;
+  return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
+};
+
 /**
  * Inline "add a task" line. With `requireArea`, the task needs an area before it's added: pick one
  * from the chips under the input, or type a #tag.
+ *
+ * With `events` (Today), the same line adds events too: a Task / Event switch sits at the right, and words with a
+ * time in them ("SLT discussion at 2pm") flip it to Event on their own. A tap on either pill wins over the guess
+ * until the line is cleared. Events don't need an area; a #tag or a chip still sets one.
  */
-export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: { defaults: Record<string, unknown>; placeholder?: string; requireArea?: boolean }) {
+export function AddTask({
+  defaults,
+  placeholder = 'Add a task',
+  requireArea,
+  events,
+}: {
+  defaults: Record<string, unknown>;
+  placeholder?: string;
+  requireArea?: boolean;
+  events?: { date: string };
+}) {
   const act = useAct();
   const ui = useUI();
   const areas = useAreas();
@@ -206,14 +229,44 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
   const [area, setArea] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const [nudge, setNudge] = useState(false);
+  /** The pill the person tapped, if any; otherwise the words decide. */
+  const [forced, setForced] = useState<'task' | 'event' | null>(null);
   // The latest text, read by blur and chip taps so a commit never sees a stale value or adds twice.
   const text = useRef('');
   text.current = v;
+  const quick = useMemo(
+    () => (events && v.trim() ? parseQuick(v, { today: events.date, areas: areas.areas.map((a) => ({ id: a.id, name: a.name })) }) : null),
+    [events, v, areas.areas],
+  );
+  const mode: 'task' | 'event' = !events ? 'task' : (forced ?? (quick?.found.time ? 'event' : 'task'));
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const tagged = requireArea ? matchAreaTag(v, areas.areas) : { title: v.trim(), area: null };
-  const chosen = tagged.area ?? area;
+  const chosen = mode === 'event' ? (quick?.area ?? area) : (tagged.area ?? area);
+
+  const clear = () => {
+    text.current = '';
+    setV('');
+    setArea(null);
+    setNudge(false);
+    setForced(null);
+  };
+
+  /** Adds the event the words describe: on the day they name (or this one), at their time, in their #area or the chip. */
+  const addEvent = (pick?: string) => {
+    if (!events) return;
+    const q = parseQuick(text.current, { today: events.date, areas: areas.areas.map((a) => ({ id: a.id, name: a.name })) });
+    if (!q.title.trim()) return;
+    clear();
+    act({
+      path: '/api/events',
+      body: { id: newId(), title: q.title.trim(), date: q.found.date ? q.date : events.date, startTime: q.startTime, endTime: q.endTime, area: pick ?? q.area ?? area },
+    }).catch((err) => ui.toast((err as Error).message));
+  };
 
   /** Adds what's typed. On Today an area is needed first: without one, nothing is lost and the chips ask for it. */
   const add = async (pick?: string) => {
+    if (modeRef.current === 'event') return addEvent(pick);
     const raw = text.current;
     const t = requireArea ? matchAreaTag(raw, areas.areas) : { title: raw.trim(), area: null };
     const title = t.title.trim();
@@ -223,10 +276,7 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
       setNudge(true);
       return;
     }
-    text.current = '';
-    setV('');
-    setArea(null);
-    setNudge(false);
+    clear();
     try {
       await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: where } : {}) } });
     } catch (err) {
@@ -235,6 +285,24 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
   };
 
   const open = requireArea && (focused || !!v.trim());
+  const kindSwitch = (
+    <span className="add-kind" role="group" aria-label="Add as">
+              {(['task', 'event'] as const).map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={`add-kind-pill${mode === k ? ' on' : ''}`}
+                  aria-pressed={mode === k}
+                  // Keep the keyboard up and the line as typed: choosing a kind doesn't add anything.
+                  onPointerDown={(e) => e.preventDefault()}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => setForced(k)}
+                >
+                  {k === 'task' ? 'Task' : 'Event'}
+                </button>
+              ))}
+            </span>
+  );
   return (
     <div className={`add-wrap${open ? ' open' : ''}`}>
       <form
@@ -259,9 +327,7 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
-              text.current = '';
-              setV('');
-              setNudge(false);
+              clear();
               e.currentTarget.blur();
             }
           }}
@@ -269,11 +335,24 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
           aria-label={placeholder}
         />
         {open && !!v.trim() && (
-          <button type="submit" className={`btn sm add-go${chosen ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
-            {chosen ? 'Add' : 'Pick an area'}
+          <button type="submit" className={`btn sm add-go${chosen || mode === 'event' ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
+            {mode === 'event' ? 'Add' : chosen ? 'Add' : 'Pick an area'}
           </button>
         )}
+        {events && !open && kindSwitch}
       </form>
+      {events && open && (
+        <div className="add-kind-line">
+          {kindSwitch}
+          {mode === 'event' && !!v.trim() && quick && (
+            <span className="add-preview small muted" aria-live="polite">
+          Event · {quick.found.date && quick.date !== events.date ? `${friendlyDate(quick.date)} · ` : ''}
+          {quick.startTime ? `${timeLabel(quick.startTime)}${quick.endTime ? ` to ${timeLabel(quick.endTime)}` : ''}` : 'All day'}
+              {chosen ? ` · ${areas.areas.find((a) => a.id === chosen)?.name ?? ''}` : ''}
+            </span>
+          )}
+        </div>
+      )}
       {open && (
         <div className={`add-areas${nudge ? ' nudge' : ''}`}>
           {nudge && !focused && <p className="add-hint">Pick an area to add this.</p>}
@@ -285,7 +364,7 @@ export function AddTask({ defaults, placeholder = 'Add a task', requireArea }: {
               if (text.current.trim()) void add(id);
               else setArea(id);
             }}
-            label="Area for the new task"
+            label={mode === 'event' ? 'Area for the new event' : 'Area for the new task'}
           />
         </div>
       )}
