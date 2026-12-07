@@ -190,7 +190,7 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
           return (
             <button
               key={s.key}
-              className={`event${s.color ? ' cal' : ''}`}
+              className={`event${s.color ? ' cal' : ''}${height < 34 ? ' short' : ''}`}
               title={[s.title, s.event?.calendar, s.location].filter(Boolean).join(' · ')}
               style={{
                 ...tint(s),

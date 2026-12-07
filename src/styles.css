@@ -1247,6 +1247,23 @@ button.chip.num {
 .event b {
   font-weight: 500;
 }
+/* A short block (a quick event, or a moment with no end time): one centered line that trims with an ellipsis. */
+.event.short {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.event.short b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.event.short .t {
+  flex: none;
+}
 .event .t {
   color: var(--work);
 }
