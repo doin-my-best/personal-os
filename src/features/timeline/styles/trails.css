@@ -1,0 +1,11 @@
+.tl-trail {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  pointer-events: none;
+}
+.tl-trail canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
