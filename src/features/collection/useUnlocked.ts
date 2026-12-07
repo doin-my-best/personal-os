@@ -3,21 +3,11 @@
  * ones show how to earn them. Until the Collection loads, whatever you're using now counts as yours, so
  * nothing flickers locked for a moment.
  */
-import { useMemo, useSyncExternalStore } from "react";
-import { api, useApi } from "../../api";
-import { useSettings } from "../../settings";
+import { useMemo, useSyncExternalStore } from 'react';
+import { api, useApi } from '../../api';
+import { useSettings } from '../../settings';
 
-export type Section =
-  | "line"
-  | "theme"
-  | "accent"
-  | "dot"
-  | "finish"
-  | "play"
-  | "recap"
-  | "badge"
-  | "surprise"
-  | "icon";
+export type Section = 'line' | 'theme' | 'accent' | 'dot' | 'finish' | 'play' | 'recap' | 'badge' | 'surprise' | 'icon';
 
 export type CollectionItem = {
   id: string;
@@ -39,24 +29,24 @@ export type CollectionView = {
   total: number;
 };
 
-export const COLLECTION_KEY = ["collection"];
+export const COLLECTION_KEY = ['collection'];
 
 /*
  * Dev mode (temporary, for testing): everything counts as unlocked on this device, so every look, puzzle, and
  * medallion can be tried. It only changes what this browser shows; nothing is earned on the server.
  */
-const DEV_KEY = "pos-dev-unlock";
+const DEV_KEY = 'pos-dev-unlock';
 const devListeners = new Set<() => void>();
 export const devMode = () => {
   try {
-    return localStorage.getItem(DEV_KEY) === "1";
+    return localStorage.getItem(DEV_KEY) === '1';
   } catch {
     return false;
   }
 };
 export function setDevMode(on: boolean) {
   try {
-    if (on) localStorage.setItem(DEV_KEY, "1");
+    if (on) localStorage.setItem(DEV_KEY, '1');
     else localStorage.removeItem(DEV_KEY);
   } catch {}
   devListeners.forEach((f) => f());
@@ -73,7 +63,7 @@ export const useDevMode = () =>
 
 export function useCollection() {
   const dev = useDevMode();
-  const q = useApi<CollectionView>("/api/collection", COLLECTION_KEY);
+  const q = useApi<CollectionView>('/api/collection', COLLECTION_KEY);
   const data = useMemo(() => {
     if (!dev || !q.data) return q.data;
     const items = q.data.items.map((i) => ({
@@ -87,26 +77,25 @@ export function useCollection() {
 }
 
 /** Collection ids for settings values. The paper plane's style id is 'plane'. */
-export const lineId = (styleId: string) =>
-  `line:${styleId === "plane" ? "paperPlane" : styleId}`;
+export const lineId = (styleId: string) => `line:${styleId === 'plane' ? 'paperPlane' : styleId}`;
 export const accentId = (hex: string) => `accent:${hex.toUpperCase()}`;
 
 /** Free from the start, so they're never locked, even before the Collection loads. */
 const FREE = new Set([
-  "line:none",
-  "line:comet",
-  "theme:paper",
-  "accent:#1F6F68",
-  "accent:#3E5FCB",
-  "accent:#1C1C1E",
-  "dot:classic",
-  "finish:pop",
-  "recap:classic",
-  "play:bubbles",
-  "play:spinner",
-  "play:switches",
-  "play:breathe",
-  "icon:classic",
+  'line:none',
+  'line:comet',
+  'theme:paper',
+  'accent:#1F6F68',
+  'accent:#3E5FCB',
+  'accent:#1C1C1E',
+  'dot:classic',
+  'finish:pop',
+  'recap:classic',
+  'play:bubbles',
+  'play:spinner',
+  'play:switches',
+  'play:breathe',
+  'icon:classic',
 ]);
 
 type Chosen = {
@@ -137,8 +126,7 @@ export function useUnlocked(): (id: string) => boolean {
   const { data } = useCollection();
   const { data: settings } = useSettings();
   const chosen = chosenIds(settings as Chosen | undefined);
-  const id = (x: string) =>
-    x.startsWith("accent:") ? accentId(x.slice(7)) : x;
+  const id = (x: string) => (x.startsWith('accent:') ? accentId(x.slice(7)) : x);
   if (devMode()) return () => true;
   if (!data) return (x) => FREE.has(id(x)) || chosen.has(id(x));
   const open = new Set(data.items.filter((i) => i.unlocked).map((i) => i.id));
@@ -152,17 +140,13 @@ export function useLockHint(): (id: string) => string | null {
   const unlocked = useUnlocked();
   return (x) => {
     if (unlocked(x)) return null;
-    const key = x.startsWith("accent:") ? accentId(x.slice(7)) : x;
+    const key = x.startsWith('accent:') ? accentId(x.slice(7)) : x;
     const item = data?.items.find((i) => i.id === key);
-    if (!item) return "Keep going to unlock this";
-    if (item.progress && item.progress.current > 0)
-      return `${item.hint}, ${item.progress.current} so far`;
+    if (!item) return 'Keep going to unlock this';
+    if (item.progress && item.progress.current > 0) return `${item.hint}, ${item.progress.current} so far`;
     return item.hint;
   };
 }
 
 /** Remember a one-time first, like emptying Catch up. */
-export const markFirst = (name: "catchupCleared") =>
-  api("/api/collection/flag", { method: "POST", body: { name } }).catch(
-    () => {},
-  );
+export const markFirst = (name: 'catchupCleared') => api('/api/collection/flag', { method: 'POST', body: { name } }).catch(() => {});

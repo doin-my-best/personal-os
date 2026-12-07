@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
-import { type IntroMode, useSettings } from "../../settings";
-import "./intro.css";
+import { useEffect, useRef, useState } from 'react';
+import { type IntroMode, useSettings } from '../../settings';
+import './intro.css';
 
 /*
  * The opening animation. The app icon's dark tile fills the screen with the same lockup as the page
@@ -15,11 +15,11 @@ import "./intro.css";
  * eyebrow is) happens once, just before the hand-off.
  */
 
-const MODE_KEY = "pos-intro-mode";
-const DATE_KEY = "pos-intro-date";
-const SESSION_KEY = "dmb-intro-played";
+const MODE_KEY = 'pos-intro-mode';
+const DATE_KEY = 'pos-intro-date';
+const SESSION_KEY = 'dmb-intro-played';
 /** Ask for a replay from anywhere, e.g. Settings' "Play it now". */
-export const playIntro = () => window.dispatchEvent(new Event("dmb:intro"));
+export const playIntro = () => window.dispatchEvent(new Event('dmb:intro'));
 
 let playing = false;
 /** True while the opening animation is on screen, so nothing else opens over it. */
@@ -45,27 +45,24 @@ const DOT1 = 30;
 const TAIL1 = 14;
 const R = 3.6;
 
-const reduced = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const localDay = () => {
   const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
 /** Decided from local storage at startup, so there's no wait on the server. */
 function shouldPlay() {
   try {
-    const mode =
-      (localStorage.getItem(MODE_KEY) as IntroMode | null) ?? "daily";
-    if (mode === "off") return false;
+    const mode = (localStorage.getItem(MODE_KEY) as IntroMode | null) ?? 'daily';
+    if (mode === 'off') return false;
     if (sessionStorage.getItem(SESSION_KEY)) return false;
-    if (mode === "daily") {
+    if (mode === 'daily') {
       const today = localDay();
       if (localStorage.getItem(DATE_KEY) === today) return false;
       localStorage.setItem(DATE_KEY, today);
     }
-    sessionStorage.setItem(SESSION_KEY, "1");
+    sessionStorage.setItem(SESSION_KEY, '1');
   } catch {
     /* storage blocked: play once */
   }
@@ -87,23 +84,18 @@ type Target = { word: Box; glyph: Box | null; color: string };
 
 /** The real eyebrow brand on the current page, if there is one and it's on screen. */
 function findTarget(): Target | null {
-  const el = document.querySelector<HTMLElement>(".ph .brand-eyebrow");
+  const el = document.querySelector<HTMLElement>('.ph .brand-eyebrow');
   if (!el) return null;
-  const text = [...el.childNodes].find(
-    (n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim(),
-  );
+  const text = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
   if (!text) return null;
   const range = document.createRange();
   range.selectNodeContents(text);
   const w = range.getBoundingClientRect();
   if (!w.width) return null;
-  const g = el.querySelector("svg")?.getBoundingClientRect();
+  const g = el.querySelector('svg')?.getBoundingClientRect();
   return {
     word: { left: w.left, top: w.top, width: w.width, height: w.height },
-    glyph:
-      g && g.width > 0
-        ? { left: g.left, top: g.top, width: g.width, height: g.height }
-        : null,
+    glyph: g && g.width > 0 ? { left: g.left, top: g.top, width: g.width, height: g.height } : null,
     color: getComputedStyle(el).color,
   };
 }
@@ -114,8 +106,7 @@ const U = 2;
 const SAMPLES = 48;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
-const dotAt = (t: number) =>
-  DOT0 + (DOT1 - DOT0) * run((t - RUN0) / (RUN1 - RUN0));
+const dotAt = (t: number) => DOT0 + (DOT1 - DOT0) * run((t - RUN0) / (RUN1 - RUN0));
 
 export function Intro() {
   const { data: settings } = useSettings();
@@ -135,28 +126,28 @@ export function Intro() {
   useEffect(() => {
     if (!settings) return;
     try {
-      localStorage.setItem(MODE_KEY, settings.introMode ?? "daily");
+      localStorage.setItem(MODE_KEY, settings.introMode ?? 'daily');
     } catch {}
   }, [settings]);
 
   // Let others know when it's on screen and when it's done (the intro tour waits for it).
   useEffect(() => {
     playing = run_ > 0;
-    if (!run_) window.dispatchEvent(new Event("dmb:intro-done"));
+    if (!run_) window.dispatchEvent(new Event('dmb:intro-done'));
   }, [run_]);
 
   // "Play it now" from Settings.
   useEffect(() => {
     const again = () => setRun((n) => n + 1);
-    window.addEventListener("dmb:intro", again);
-    return () => window.removeEventListener("dmb:intro", again);
+    window.addEventListener('dmb:intro', again);
+    return () => window.removeEventListener('dmb:intro', again);
   }, []);
 
   useEffect(() => {
     if (!run_) return;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const before = meta?.getAttribute("content");
-    meta?.setAttribute("content", "#1C1C1E");
+    const before = meta?.getAttribute('content');
+    meta?.setAttribute('content', '#1C1C1E');
     const anims: Animation[] = [];
     const timers: number[] = [];
     let done = false;
@@ -164,11 +155,8 @@ export function Intro() {
       if (done) return;
       done = true;
       // Give the status bar back to the app's light or dark look.
-      const dark = document.documentElement.dataset.theme === "dark";
-      meta?.setAttribute(
-        "content",
-        dark ? "#131314" : before && before !== "#1C1C1E" ? before : "#FBFAF8",
-      );
+      const dark = document.documentElement.dataset.theme === 'dark';
+      meta?.setAttribute('content', dark ? '#131314' : before && before !== '#1C1C1E' ? before : '#FBFAF8');
       setRun(0);
     };
     const cleanup = () => {
@@ -176,20 +164,16 @@ export function Intro() {
       timers.forEach((t) => clearTimeout(t));
     };
     timers.push(window.setTimeout(finish, HARD_STOP));
-    const A = (
-      el: Element | null | undefined,
-      frames: Keyframe[],
-      opts: KeyframeAnimationOptions,
-    ) => {
+    const A = (el: Element | null | undefined, frames: Keyframe[], opts: KeyframeAnimationOptions) => {
       if (!el) return;
-      anims.push(el.animate(frames, { fill: "both", ...opts }));
+      anims.push(el.animate(frames, { fill: 'both', ...opts }));
     };
 
     // A tap: a quick fade, whatever stage it's at.
     skipRef.current = () => {
       const a = root.current?.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: 200,
-        fill: "forwards",
+        fill: 'forwards',
       });
       if (a) a.onfinish = finish;
       else finish();
@@ -197,7 +181,7 @@ export function Intro() {
 
     if (reduced()) {
       // The finished lockup, a short hold, then a fade.
-      root.current?.classList.add("still");
+      root.current?.classList.add('still');
       timers.push(window.setTimeout(finish, 900));
       return cleanup;
     }
@@ -207,7 +191,7 @@ export function Intro() {
     // 1. Appear, still.
     A(lockup.current, [{ opacity: 0 }, { opacity: 1 }], {
       duration: SHOW,
-      easing: "ease-out",
+      easing: 'ease-out',
     });
 
     // 2. The run, sampled from the same curve into keyframes: the dot, and the fill growing behind it.
@@ -224,14 +208,14 @@ export function Intro() {
         transform: `scaleX(${clamp01((x - 1 - 2) / (DOT1 - 1 - 2))})`,
       });
     }
-    const runOpts = { duration: span, delay: RUN0, easing: "linear" };
+    const runOpts = { duration: span, delay: RUN0, easing: 'linear' };
     A(dot.current, dotF, runOpts);
     A(fill.current, fillF, runOpts);
 
     // 3. Hand-off. As soon as the page's eyebrow is on screen, measure it once and plan the glide into it, set
     //    to start exactly at RUN1, so nothing has to happen on time later while the app is busy loading.
     const dur = END - RUN1;
-    const easing = "cubic-bezier(0.65, 0, 0.35, 1)";
+    const easing = 'cubic-bezier(0.65, 0, 0.35, 1)';
     let planned = false;
     const plan = () => {
       if (done || planned) return;
@@ -245,28 +229,10 @@ export function Intro() {
       const delay = RUN1 - elapsed;
       const opts = { duration: dur, delay, easing };
       // The line's tail retracts toward the dot (units 2 to 14 go), so what lands is exactly the eyebrow's glyph.
-      A(
-        track.current,
-        [
-          { transform: "scaleX(1)" },
-          { transform: `scaleX(${(38 - 14) / (38 - 2)})` },
-        ],
-        opts,
-      );
-      A(
-        fillWrap.current,
-        [
-          { transform: "scaleX(1)" },
-          { transform: `scaleX(${(DOT1 - 1 - 14) / (DOT1 - 1 - 2)})` },
-        ],
-        opts,
-      );
+      A(track.current, [{ transform: 'scaleX(1)' }, { transform: `scaleX(${(38 - 14) / (38 - 2)})` }], opts);
+      A(fillWrap.current, [{ transform: 'scaleX(1)' }, { transform: `scaleX(${(DOT1 - 1 - 14) / (DOT1 - 1 - 2)})` }], opts);
       // The dark tile stays while the lockup travels, then clears as it lands.
-      A(
-        bg.current,
-        [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }],
-        { ...opts, easing: "ease-out" },
-      );
+      A(bg.current, [{ opacity: 1 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { ...opts, easing: 'ease-out' });
       const land = (END - LAND - RUN1) / dur;
       if (target && lockup.current && glyph.current && word.current) {
         const nw = word.current.getBoundingClientRect();
@@ -276,48 +242,25 @@ export function Intro() {
         const s = tw.width / nw.width;
         const wx = tw.left - nw.left;
         const wy = tw.top + tw.height / 2 - (nw.top + (nw.height * s) / 2);
-        A(
-          word.current,
-          [
-            { transform: "none" },
-            { transform: `translate(${wx}px, ${wy}px) scale(${s})` },
-          ],
-          opts,
-        );
+        A(word.current, [{ transform: 'none' }, { transform: `translate(${wx}px, ${wy}px) scale(${s})` }], opts);
         // The glyph lands on the eyebrow's glyph (units 12..40 of ours onto its 28), or, where the eyebrow hides
         // its glyph (narrow phones), just left of the name, fading as it goes.
         const unit = ns.width / VW;
         const gs = target.glyph ? target.glyph.height / ns.height : s * 0.66;
-        const gLeft = target.glyph
-          ? target.glyph.left
-          : tw.left - 7 - (VW - 12) * unit * gs;
-        const gMid = target.glyph
-          ? target.glyph.top + target.glyph.height / 2
-          : tw.top + tw.height / 2;
+        const gLeft = target.glyph ? target.glyph.left : tw.left - 7 - (VW - 12) * unit * gs;
+        const gMid = target.glyph ? target.glyph.top + target.glyph.height / 2 : tw.top + tw.height / 2;
         const gx = gLeft - (ns.left + 12 * unit * gs);
         const gy = gMid - (ns.top + (ns.height * gs) / 2);
-        const gFrames: Keyframe[] = [
-          { transform: "none" },
-          { transform: `translate(${gx}px, ${gy}px) scale(${gs})` },
-        ];
+        const gFrames: Keyframe[] = [{ transform: 'none' }, { transform: `translate(${gx}px, ${gy}px) scale(${gs})` }];
         if (!target.glyph) {
           gFrames[0].opacity = 1;
           gFrames[1].opacity = 0;
         }
         A(glyph.current, gFrames, opts);
         // White on the dark tile, the eyebrow's color as it lands (a short, cheap color fade on small text).
-        timers.push(
-          window.setTimeout(
-            () => lockup.current && (lockup.current.style.color = target.color),
-            Math.max(0, delay),
-          ),
-        );
+        timers.push(window.setTimeout(() => lockup.current && (lockup.current.style.color = target.color), Math.max(0, delay)));
         // Land, then hand over to the real eyebrow underneath.
-        A(
-          lockup.current,
-          [{ opacity: 1 }, { opacity: 1, offset: land }, { opacity: 0 }],
-          { duration: dur, delay, easing: "linear" },
-        );
+        A(lockup.current, [{ opacity: 1 }, { opacity: 1, offset: land }, { opacity: 0 }], { duration: dur, delay, easing: 'linear' });
       } else {
         // No eyebrow on this page: fade out in place.
         A(lockup.current, [{ opacity: 1 }, { opacity: 0 }], opts);
@@ -330,13 +273,7 @@ export function Intro() {
 
   if (!run_) return null;
   return (
-    <div
-      key={run_}
-      ref={root}
-      className="intro"
-      role="presentation"
-      onPointerDown={() => skipRef.current()}
-    >
+    <div key={run_} ref={root} className="intro" role="presentation" onPointerDown={() => skipRef.current()}>
       <div ref={bg} className="intro-bg" />
       <div ref={lockup} className="intro-lockup">
         <div ref={glyph} className="intro-glyph" aria-hidden="true">
