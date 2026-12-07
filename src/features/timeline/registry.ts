@@ -3,14 +3,18 @@ import { useSettings } from '../../settings';
 import { birds } from './styles/Birds';
 import { bunting } from './styles/Bunting';
 import { comet } from './styles/Comet';
+import { confetti } from './styles/Confetti';
 import { fireflies } from './styles/Fireflies';
 import { garden } from './styles/Garden';
+import { kite } from './styles/KiteTail';
+import { leaves } from './styles/Leaves';
 import { paperPlane } from './styles/PaperPlane';
 import { plasma } from './styles/Plasma';
+import { stardust } from './styles/Stardust';
 import type { TimelineStyle } from './types';
 
 /** Every timeline style, in the order the picker shows them. */
-export const STYLES: TimelineStyle[] = [comet, garden, fireflies, bunting, paperPlane, birds, plasma];
+export const STYLES: TimelineStyle[] = [comet, garden, fireflies, bunting, paperPlane, birds, plasma, confetti, leaves, stardust, kite];
 
 export const DEFAULT_STYLE = 'comet';
 

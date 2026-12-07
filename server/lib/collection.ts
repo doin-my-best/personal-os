@@ -86,6 +86,10 @@ export const CATALOG: Item[] = [
   { id: 'line:paperPlane', section: 'line', name: 'Paper plane', hint: 'Get things done in 3 areas in one day', rule: count('maxAreasInDay', 3) },
   { id: 'line:birds', section: 'line', name: 'Birds on a wire', ...tasks_(100) },
   { id: 'line:plasma', section: 'line', name: 'Plasma', ...tasks_(250) },
+  { id: 'line:stardust', section: 'line', name: 'Stardust', ...tasks_(15) },
+  { id: 'line:kite', section: 'line', name: 'Kite tail', ...days_(10) },
+  { id: 'line:leaves', section: 'line', name: 'Leaves', ...tasks_(40) },
+  { id: 'line:confetti', section: 'line', name: 'Confetti', hint: 'Finish 10 tasks in one day', rule: count('bestDay', 10) },
 
   // Themes
   { id: 'theme:paper', section: 'theme', name: 'Paper', hint: '', free: true },
