@@ -14,7 +14,7 @@ import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
 import '../features/weather/weather.css';
 import type { ListT } from './Hobbies';
-import { AreasSection } from './SettingsAreas';
+import { AreasSection, PeopleSettingsSection } from './SettingsAreas';
 import { HabitsSection } from '../features/habits/HabitSettings';
 import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
@@ -37,6 +37,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
+  { id: 'people', label: 'People', icon: 'people', hint: 'Which details to keep for each area' },
   { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'habits', label: 'Habits', icon: 'flame', hint: 'What you track, which days, and your streaks' },
@@ -319,6 +320,8 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
       {show('weather') && <WeatherSection data={data} set={set} />}
 
       {show('areas') && <AreasSection />}
+
+      {show('people') && <PeopleSettingsSection />}
 
       {show('habits') && <HabitsSection />}
 

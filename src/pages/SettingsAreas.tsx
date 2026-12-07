@@ -93,7 +93,6 @@ function AreaRow({
 }) {
   const { icon } = useAreas();
   const [removing, setRemoving] = useState(false);
-  const [peopleOpen, setPeopleOpen] = useState(false);
   const [moveTo, setMoveTo] = useState<string>(others[0]?.id ?? '');
   const rename = (v: string) => {
     const n = v.trim();
@@ -129,11 +128,7 @@ function AreaRow({
       </div>
       <span className="small faint area-counts">
         {a.open} open · {a.notes} note{a.notes === 1 ? '' : 's'}
-        <button type="button" className="link-btn area-people-btn" aria-expanded={peopleOpen} onClick={() => setPeopleOpen((o) => !o)}>
-          People details <Icon name="chevron" size={12} className={peopleOpen ? 'turn-down' : undefined} />
-        </button>
       </span>
-      {peopleOpen && <PeopleFields area={a} />}
       {removing && (
         <div className="area-remove">
           <span className="small">{hasStuff ? `Move ${a.name}’s tasks and notes to` : `Remove ${a.name}? It has no open tasks or notes. Anything finished in it moves to`}</span>
@@ -157,7 +152,31 @@ function AreaRow({
   );
 }
 
-/** Which details show for people in this area. Name, area, birthday, and notes always do. */
+/**
+ * Settings → People: which details each area's people show. Personal contacts rarely need a title or an
+ * organization; work contacts might. Name, area, birthday, and notes are always there.
+ */
+export function PeopleSettingsSection() {
+  const { areas } = useAreas();
+  return (
+    <section className="section">
+      <h2 className="h2">Details by area</h2>
+      <p className="muted small">Pick what to keep for the people in each area. Name, birthday, and notes are always there.</p>
+      <ul className="people-settings">
+        {areas.map((a) => (
+          <li key={a.id} className="people-settings-area">
+            <span className="people-settings-name">
+              <i className="dot" style={{ background: a.color }} aria-hidden /> {a.name}
+            </span>
+            <PeopleFields area={a} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** The detail switches for one area. */
 function PeopleFields({ area }: { area: AreaInfo }) {
   const { data: settings } = useSettings();
   const act = useAct();
@@ -171,15 +190,12 @@ function PeopleFields({ area }: { area: AreaInfo }) {
     act({ path: '/api/settings', method: 'PATCH', body: { peopleFields: { ...(settings?.peopleFields ?? {}), [area.id]: list } } }).catch((e) => ui.toast((e as Error).message));
   };
   return (
-    <div className="area-people">
-      <span className="small muted">Details for people in {area.name}. Name, birthday, and notes are always there.</span>
-      <div className="chip-row area-people-chips" role="group" aria-label={`People details for ${area.name}`}>
-        {PERSON_FIELDS.map((f) => (
-          <button key={f.key} type="button" className={`pill${on.has(f.key) ? ' on' : ''}`} aria-pressed={on.has(f.key)} onClick={() => toggle(f.key)}>
-            {on.has(f.key) && <Icon name="check" size={12} />} {f.label}
-          </button>
-        ))}
-      </div>
+    <div className="chip-row area-people-chips" role="group" aria-label={`People details for ${area.name}`}>
+      {PERSON_FIELDS.map((f) => (
+        <button key={f.key} type="button" className={`pill${on.has(f.key) ? ' on' : ''}`} aria-pressed={on.has(f.key)} onClick={() => toggle(f.key)}>
+          {on.has(f.key) && <Icon name="check" size={12} />} {f.label}
+        </button>
+      ))}
     </div>
   );
 }
