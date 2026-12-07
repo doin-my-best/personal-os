@@ -389,3 +389,153 @@
     outline-offset: 6px;
   }
 }
+
+/* ---------- Theme shapes ----------
+ * The second-wave presets carry a little shape of their own: corners, edges, and letterspacing. Everything is
+ * keyed on data-preset (set by applyPreset), so the original presets look exactly as before.
+ */
+
+/* Neon Static: chamfered corners and a thin hot edge, like a glitchy city menu. */
+[data-preset='neon'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 2px;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+[data-preset='neon'] .title {
+  letter-spacing: 0.12em;
+}
+[data-preset='neon'] .h2 {
+  letter-spacing: 0.22em;
+}
+[data-preset='neon'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card) {
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+/* Motion Tracker: square everything, and a faint phosphor glow in the dark. */
+[data-preset='tracker'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card, .chip, .btn) {
+  border-radius: 0;
+}
+[data-preset='tracker'] .title {
+  letter-spacing: 0.06em;
+}
+[data-preset='tracker'][data-theme='dark'] :is(.title, .h2) {
+  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* Pastel Hotel: soft, generous corners and tidy, wide-set headings. */
+[data-preset='pastel'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
+  border-radius: 20px;
+}
+[data-preset='pastel'] .title {
+  letter-spacing: 0.14em;
+}
+
+/* Parchment and Dice: small corners and a double ruled edge, like a bound page. */
+[data-preset='parchment'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line);
+}
+[data-preset='parchment'] .title {
+  letter-spacing: 0.06em;
+}
+
+/* The picker's second group of themes. */
+.look-group {
+  grid-column: 1 / -1;
+  margin: 6px 0 -2px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Anti-Grav: hard edges, wide tracking, and a sharp accent rule on cards. */
+[data-preset='antigrav'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 0;
+}
+[data-preset='antigrav'] :is(.card, .panel, .area-card, .more-card) {
+  border-left: 3px solid var(--accent);
+}
+[data-preset='antigrav'] .title {
+  letter-spacing: 0.04em;
+}
+[data-preset='antigrav'] .h2 {
+  letter-spacing: 0.24em;
+}
+
+/* Crystal Menu: deep blue windows that fade downward, with a thin white border, in the dark. */
+[data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 8px;
+}
+[data-preset='crystal'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
+  background: linear-gradient(180deg, #1c2f8a 0%, #101b5a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 0 0 1px rgba(10, 16, 60, 0.6);
+}
+
+/* Hellforge: carved, heavy edges. */
+[data-preset='hellforge'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 3px;
+  border-width: 1px;
+}
+[data-preset='hellforge'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card) {
+  box-shadow: inset 0 1px 0 rgba(233, 224, 210, 0.06), 0 0 0 1px #000;
+}
+[data-preset='hellforge'] .title {
+  letter-spacing: 0.05em;
+}
+
+/* Camp Gold: gilded hairlines and soft corners. */
+[data-preset='campgold'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
+  border-radius: 10px;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+[data-preset='campgold'][data-theme='dark'] :is(.title, .h2) {
+  color: #d9b65c;
+}
+
+/* Night Vision: square, a little glow, and a faint film grain over the page in the dark. */
+[data-preset='nightvision'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 2px;
+}
+[data-preset='nightvision'][data-theme='dark'] :is(.title, .h2) {
+  text-shadow: 0 0 10px color-mix(in srgb, #4dff7a 40%, transparent);
+}
+[data-preset='nightvision'][data-theme='dark'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Pocket Green: chunky square cards with a thick screen-like edge. */
+[data-preset='pocket'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 0;
+  border-width: 2px;
+  border-color: var(--line-2);
+}
+[data-preset='pocket'] .title {
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+}
+[data-preset='pocket'] .h2 {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+/* System Gray: crisp 1px black window outlines, square corners, and a faint pinstripe behind. */
+[data-preset='systemgray'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 2px;
+  border: 1px solid #000;
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+[data-preset='systemgray'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-color: #000;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+[data-preset='systemgray']:not([data-theme='dark']) body {
+  background-image: repeating-linear-gradient(0deg, transparent 0 1px, rgba(255, 255, 255, 0.35) 1px 2px);
+}
+[data-preset='systemgray'] .title {
+  letter-spacing: 0.04em;
+}

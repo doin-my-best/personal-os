@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
 import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/Icon';
 import type { DotStyle, FinishStyle, RecapLook, Settings } from '../../settings';
@@ -86,11 +86,12 @@ export function ThemesSection({ value, save }: { value: string; save: Save }) {
   return (
     <section className="section" id="themes" style={{ gap: 12 }}>
       <h2 className="h2">Themes</h2>
-      <p className="small muted">A whole look in one tap. Light or dark still follows your mode below, and you can change the color and fonts after.</p>
+      <p className="small muted">A whole look in one tap. Light or dark still follows your mode above, and you can change the color and fonts after.</p>
       <div className="look-grid" role="radiogroup" aria-label="Theme">
-        {PRESETS.map((p) => (
+        {PRESETS.map((p, i) => (
+          <Fragment key={p.id}>
+            {p.more && !PRESETS[i - 1]?.more && <p className="look-group small muted">More looks</p>}
           <LookTile
-            key={p.id}
             id={`theme:${p.id}`}
             name={p.name}
             on={value === p.id}
@@ -99,6 +100,7 @@ export function ThemesSection({ value, save }: { value: string; save: Save }) {
           >
             <ThemePreview p={p} />
           </LookTile>
+          </Fragment>
         ))}
       </div>
     </section>
