@@ -21,9 +21,12 @@ import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 import { TimelinePicker } from '../features/timeline/TimelinePicker';
 import { AppIconSection, DotsSection, FinishSection, RecapLookSection, ThemesSection } from '../features/looks/LooksSections';
+import { LockBadge } from '../features/collection/LockBadge';
+import { useLockHint } from '../features/collection/useUnlocked';
 import { clearCache } from '../lib/cache';
 
-export const ACCENTS = ['#1F6F68', '#3E5FCB', '#B4532A', '#7A4FB5', '#2F7D32', '#1C1C1E', '#B8336A', '#C08A1E'];
+/** Teal, blue, and ink are yours from the start; the rest unlock in your Collection. */
+export const ACCENTS = ['#1F6F68', '#3E5FCB', '#1C1C1E', '#B4532A', '#7A4FB5', '#2F7D32', '#B8336A', '#C08A1E'];
 
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
@@ -120,6 +123,9 @@ function SettingsSection({ id }: { id: string }) {
   const act = useAct();
   const ui = useUI();
   const [syncing, setSyncing] = useState(false);
+  const lockHint = useLockHint();
+  // The hint for a locked color, after it's tapped.
+  const [peek, setPeek] = useState<string | null>(null);
   if (!data) return null;
   const set = (body: Partial<Settings>) => act({ path: '/api/settings', method: 'PATCH', body });
   const endpoint = `${location.origin}${BASE}/api/capture`;
@@ -135,22 +141,44 @@ function SettingsSection({ id }: { id: string }) {
       <section className="section" id="colors" style={{ gap: 12 }}>
         <h2 className="h2">Accent and mode</h2>
         <div className="swatches" role="radiogroup" aria-label="Accent color">
-          {ACCENTS.map((c) => (
+          {ACCENTS.map((c) => {
+            const locked = lockHint(`accent:${c}`);
+            return (
+              <button
+                key={c}
+                role="radio"
+                aria-checked={data.accent.toLowerCase() === c.toLowerCase()}
+                aria-disabled={!!locked}
+                aria-label={locked ? `${c}, locked: ${locked}` : c}
+                title={locked ?? undefined}
+                className={`swatch${data.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}${locked ? ' locked' : ''}`}
+                style={{ background: c }}
+                onClick={locked ? () => setPeek(locked) : () => set({ accent: c })}
+              >
+                {locked && <Icon name="lock" size={12} />}
+              </button>
+            );
+          })}
+          {lockHint('accent:custom') ? (
             <button
-              key={c}
-              role="radio"
-              aria-checked={data.accent.toLowerCase() === c.toLowerCase()}
-              aria-label={c}
-              className={`swatch${data.accent.toLowerCase() === c.toLowerCase() ? ' on' : ''}`}
-              style={{ background: c }}
-              onClick={() => set({ accent: c })}
-            />
-          ))}
-          <label className="swatch" style={{ background: 'conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66)', position: 'relative' }}>
-            <span className="sr-only">Custom color</span>
-            <input type="color" value={data.accent} onChange={(e) => set({ accent: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0 }} />
-          </label>
+              type="button"
+              className="swatch locked"
+              aria-disabled
+              aria-label={`Custom color, locked: ${lockHint('accent:custom')}`}
+              title={lockHint('accent:custom') ?? undefined}
+              style={{ background: 'conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66)' }}
+              onClick={() => setPeek(lockHint('accent:custom'))}
+            >
+              <Icon name="lock" size={12} />
+            </button>
+          ) : (
+            <label className="swatch" style={{ background: 'conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66)', position: 'relative' }}>
+              <span className="sr-only">Custom color</span>
+              <input type="color" value={data.accent} onChange={(e) => set({ accent: e.target.value })} style={{ position: 'absolute', inset: 0, opacity: 0 }} />
+            </label>
+          )}
         </div>
+        {peek && <LockBadge hint={peek} />}
         <div className="seg" role="group" aria-label="Theme">
           {(['system', 'light', 'dark'] as const).map((t) => (
             <button key={t} className={data.theme === t ? 'on' : ''} onClick={() => set({ theme: t })}>

@@ -11,6 +11,7 @@ import { AreaTag } from '../components/AreaTag';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { useUI } from '../ui';
+import { markFirst } from './collection/useUnlocked';
 import './catchup.css';
 
 /* ---------- where a card can go ---------- */
@@ -144,6 +145,12 @@ export function CatchUpPage() {
     ui.toast(`Moved ${ids.length} to today`, { label: 'Undo', run: () => void undo(res.moved) });
     scheduleRefresh();
   };
+
+  // Emptying the deck yourself is a first worth remembering (it earns a badge in your Collection).
+  const emptied = !!data && !deck.length && gone.size > 0;
+  useEffect(() => {
+    if (emptied) void markFirst('catchupCleared').then(() => scheduleRefresh());
+  }, [emptied]);
 
   // Desktop keys: → today, ← let go, ↑ then 1 to 5 for later.
   useEffect(() => {

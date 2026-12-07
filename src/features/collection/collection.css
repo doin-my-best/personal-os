@@ -1,0 +1,373 @@
+/* ---------- Collection page ---------- */
+.coll-intro {
+  color: var(--text-2);
+  margin: -4px 0 8px;
+}
+.coll-section {
+  margin-top: 22px;
+}
+.coll-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.coll-title {
+  font-family: var(--display);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.coll-title .faint {
+  font-family: var(--body, inherit);
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+  margin-left: 6px;
+}
+.coll-where {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+.coll-where:hover {
+  color: var(--text);
+}
+.coll-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+@media (min-width: 720px) {
+  .coll-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.coll-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  min-width: 0;
+}
+.coll-tile.locked {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--line-2);
+}
+.coll-tile.locked .coll-preview {
+  opacity: 0.45;
+}
+.coll-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 4px;
+}
+.coll-preview {
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent-text);
+  min-width: 0;
+}
+.coll-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text);
+}
+.coll-tile.locked .coll-name {
+  color: var(--text-2);
+}
+.coll-hint {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-3);
+}
+.coll-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+  white-space: nowrap;
+}
+.coll-pill.new {
+  background: var(--accent);
+  color: #fff;
+}
+.coll-bar {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 4px;
+}
+.coll-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-text);
+  border-radius: 2px;
+}
+
+/* Previews */
+.coll-line {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 12px;
+}
+.coll-line i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 5px;
+  height: 2px;
+  background: var(--line-2);
+}
+.coll-line i::before {
+  content: '';
+  position: absolute;
+  inset: 0 30% 0 0;
+  background: currentColor;
+}
+.coll-line b {
+  position: absolute;
+  left: 70%;
+  top: 2px;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.coll-line[data-style='none'] i::before {
+  opacity: 0.6;
+}
+.coll-swatches {
+  display: inline-flex;
+  gap: 3px;
+}
+.coll-swatches span {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+.coll-color {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+.coll-color.custom {
+  background: conic-gradient(#e66, #ec6, #6c6, #6ce, #66e, #c6e, #e66);
+}
+.coll-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.coll-appicon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--accent);
+  position: relative;
+}
+.coll-appicon::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 10px;
+  height: 2px;
+  background: #fff;
+  border-radius: 1px;
+}
+.coll-appicon[data-icon='night'] {
+  background: #16181d;
+}
+.coll-appicon[data-icon='gold'] {
+  background: #c08a1e;
+}
+
+/* Badges */
+.coll-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 14px 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.coll-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+.coll-medal {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  color: var(--accent-text);
+  font-size: 14px;
+}
+.coll-medal b {
+  font-weight: 600;
+}
+.coll-badge.locked .coll-medal {
+  border: 1.5px dashed var(--line-2);
+  color: var(--text-3);
+  background: transparent;
+}
+.coll-badge .coll-name {
+  font-size: 12px;
+}
+
+/* Lock badges inside pickers elsewhere */
+.lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-3);
+  text-align: left;
+}
+.lock-badge svg {
+  flex: none;
+}
+
+/* ---------- Unlock moment ---------- */
+.unlock {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
+  animation: unlock-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@media (min-width: 1024px) {
+  .unlock {
+    bottom: 32px;
+  }
+}
+.unlock-art {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent-text);
+  animation: unlock-pop 0.6s 0.25s ease-out both;
+}
+.unlock-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.unlock-eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.unlock-name {
+  font-weight: 600;
+  color: var(--text);
+}
+.unlock-hint {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.unlock-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.unlock-actions .btn {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+@keyframes unlock-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 24px) scale(0.96);
+  }
+}
+@keyframes unlock-pop {
+  0% {
+    transform: scale(0.6) rotate(-8deg);
+  }
+  60% {
+    transform: scale(1.12) rotate(4deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .unlock,
+  .unlock-art {
+    animation: none;
+  }
+}
+
+/* Locked Breather cards */
+.play-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 260px;
+  text-align: center;
+  color: var(--text-2);
+  border: 1.5px dashed var(--line-2);
+  border-radius: 18px;
+  padding: 24px;
+}
+.play-locked .coll-bar {
+  width: 160px;
+}
+
+/* Locked colors in Settings: dimmed, with a small lock. */
+.swatch.locked {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  opacity: 0.45;
+  cursor: default;
+}

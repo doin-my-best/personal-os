@@ -31,6 +31,9 @@ import { WeatherPage } from './features/weather/WeatherPage';
 import { conditions } from './lib/weather';
 import { RecapPage, useRecapSettings } from './features/recap';
 import { HabitsPage } from './features/habits/HabitsPage';
+import { CollectionPage } from './features/collection/Collection';
+import { UnlockMoment } from './features/collection/UnlockMoment';
+import { useCollection } from './features/collection/useUnlocked';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -240,10 +243,12 @@ function Shell() {
             <Route path="/export" element={<ExportPage />} />
             <Route path="/habits" element={<HabitsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
+            <Route path="/collection" element={<CollectionPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>
+        <UnlockMoment />
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
@@ -302,6 +307,7 @@ function MorePage() {
   const { data: settings } = useSettings();
   const { data: wx } = useForecast(settings);
   const { data: inbox } = useMessages();
+  const { data: coll } = useCollection();
   const place = settings?.weatherLocation;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const hour = (h: number) => (h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? 'noon' : `${h - 12} PM`);
@@ -327,6 +333,12 @@ function MorePage() {
       note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
     },
     { to: '/breather', label: 'Breather', icon: 'leaf', note: 'Fidgets and tiny puzzles' },
+    {
+      to: '/collection',
+      label: 'Collection',
+      icon: 'trophy',
+      note: coll ? `${coll.found} of ${coll.total} found` : 'What you’ve earned',
+    },
     {
       to: '/messages',
       label: 'Messages',

@@ -266,3 +266,13 @@
   align-items: center;
   gap: 10px;
 }
+
+/* A style you haven't unlocked yet: shown, with how to earn it, but not chosen. */
+.tl-tile.locked {
+  cursor: default;
+  border-style: dashed;
+  background: transparent;
+}
+.tl-tile.locked .tl-tile-stage {
+  opacity: 0.4;
+}
