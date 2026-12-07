@@ -6,7 +6,7 @@ import "./intro.css";
  * The opening animation. The app icon's dark tile fills the screen with the same lockup as the page
  * eyebrow, just large: the day-line glyph with "Doin' My Best" beside it, readable from the first frame.
  *   1. 0 to 0.3s: line and name appear, still.
- *   2. 0.3 to 1.3s: the dot sets off slowly, speeds up, and grows white contrails while the name holds steady.
+ *   2. 0.3 to 1.3s: the dot sets off slowly and speeds up, the line filling in behind it, while the name holds steady.
  *   3. 1.3 to 2.0s: the lockup shrinks and glides into the page's eyebrow as the dark tile clears.
  * A tap skips it, it can never outstay 3 seconds, and Settings decides how often it plays.
  *
@@ -110,19 +110,12 @@ function findTarget(): Target | null {
 
 /** Pixels per glyph unit: the glyph is 40 units wide and drawn 80px wide. */
 const U = 2;
-/** The longest a contrail gets, in units. */
-const TRAIL_MAX = 50;
 /** How finely the run is sampled into keyframes; the browser interpolates between them. */
 const SAMPLES = 48;
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const dotAt = (t: number) =>
   DOT0 + (DOT1 - DOT0) * run((t - RUN0) / (RUN1 - RUN0));
-const speedAt = (t: number) => {
-  if (t >= RUN1) return Math.max(0, 1 - (t - RUN1) / 260);
-  const p = run((t - RUN0) / (RUN1 - RUN0));
-  return Math.min(1, (run((t + 16 - RUN0) / (RUN1 - RUN0)) - p) * 26);
-};
 
 export function Intro() {
   const { data: settings } = useSettings();
@@ -131,11 +124,10 @@ export function Intro() {
   const bg = useRef<HTMLDivElement>(null);
   const lockup = useRef<HTMLDivElement>(null);
   const glyph = useRef<HTMLDivElement>(null);
-  const lead = useRef<HTMLDivElement>(null);
-  const leadFill = useRef<HTMLDivElement>(null);
-  const mainFill = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const fillWrap = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLDivElement>(null);
   const dot = useRef<HTMLDivElement>(null);
-  const trails = useRef<(HTMLDivElement | null)[]>([]);
   const word = useRef<HTMLSpanElement>(null);
   const skipRef = useRef<() => void>(() => {});
 
@@ -218,63 +210,57 @@ export function Intro() {
       easing: "ease-out",
     });
 
-    // 2. The run, sampled from the same curve as before into keyframes: the dot, the fill behind it (in two
-    //    pieces, so the lead piece can fade at the hand-off), and contrails that grow with its speed.
-    const span = RUN1 + 300 - RUN0;
+    // 2. The run, sampled from the same curve into keyframes: the dot, and the fill growing behind it.
+    const span = RUN1 - RUN0;
     const dotF: Keyframe[] = [];
-    const leadF: Keyframe[] = [];
-    const mainF: Keyframe[] = [];
-    const trailF: Keyframe[][] = [[], [], []];
+    const fillF: Keyframe[] = [];
     for (let i = 0; i <= SAMPLES; i++) {
       const t = RUN0 + (span * i) / SAMPLES;
       const offset = i / SAMPLES;
       const x = dotAt(t);
-      const v = speedAt(t);
       dotF.push({ offset, transform: `translateX(${(x - R) * U}px)` });
-      leadF.push({ offset, transform: `scaleX(${clamp01((x - 1 - 2) / 12)})` });
-      mainF.push({
+      fillF.push({
         offset,
-        transform: `scaleX(${clamp01((x - 1 - 14) / (DOT1 - 1 - 14))})`,
+        transform: `scaleX(${clamp01((x - 1 - 2) / (DOT1 - 1 - 2))})`,
       });
-      for (let k = 0; k < 3; k++) {
-        const len = Math.min(x + 30, 6 + 44 * v * (k === 1 ? 1 : 0.75));
-        const off = (k - 1) * 2.2 * v;
-        trailF[k].push({
-          offset,
-          transform: `translate(${(x - R * 0.6) * U}px, ${off * U}px) scaleX(${Math.max(0.001, len / TRAIL_MAX)})`,
-          opacity: Math.min(1, v * 1.5) * (k === 1 ? 0.7 : 0.4),
-        });
-      }
     }
     const runOpts = { duration: span, delay: RUN0, easing: "linear" };
     A(dot.current, dotF, runOpts);
-    A(leadFill.current, leadF, runOpts);
-    A(mainFill.current, mainF, runOpts);
-    trails.current.forEach((el, k) => A(el, trailF[k], runOpts));
+    A(fill.current, fillF, runOpts);
 
-    // 3. Hand-off. Read the page's eyebrow once, just before, then plan the glide into it.
-    const handOff = () => {
-      if (done) return;
-      const late = Math.max(0, performance.now() - t0 - RUN1);
-      const dur = END - RUN1;
-      const opts = {
-        duration: dur,
-        delay: -Math.min(late, dur - 50),
-        easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-      };
+    // 3. Hand-off. As soon as the page's eyebrow is on screen, measure it once and plan the glide into it, set
+    //    to start exactly at RUN1, so nothing has to happen on time later while the app is busy loading.
+    const dur = END - RUN1;
+    const easing = "cubic-bezier(0.65, 0, 0.35, 1)";
+    let planned = false;
+    const plan = () => {
+      if (done || planned) return;
+      const elapsed = performance.now() - t0;
       const target = findTarget();
-      // The lead piece of the line fades, so what lands is exactly the eyebrow's glyph.
-      A(lead.current, [{ opacity: 1 }, { opacity: 0 }], {
-        ...opts,
-        easing: "ease-out",
-        duration: dur * 0.6,
-      });
-      A(leadFill.current, [{ opacity: 1 }, { opacity: 0 }], {
-        ...opts,
-        easing: "ease-out",
-        duration: dur * 0.6,
-        composite: "add",
-      });
+      if (!target && elapsed < RUN1 - 120) {
+        timers.push(window.setTimeout(plan, 60));
+        return;
+      }
+      planned = true;
+      const delay = RUN1 - elapsed;
+      const opts = { duration: dur, delay, easing };
+      // The line's tail retracts toward the dot (units 2 to 14 go), so what lands is exactly the eyebrow's glyph.
+      A(
+        track.current,
+        [
+          { transform: "scaleX(1)" },
+          { transform: `scaleX(${(38 - 14) / (38 - 2)})` },
+        ],
+        opts,
+      );
+      A(
+        fillWrap.current,
+        [
+          { transform: "scaleX(1)" },
+          { transform: `scaleX(${(DOT1 - 1 - 14) / (DOT1 - 1 - 2)})` },
+        ],
+        opts,
+      );
       // The dark tile stays while the lockup travels, then clears as it lands.
       A(
         bg.current,
@@ -283,7 +269,6 @@ export function Intro() {
       );
       const land = (END - LAND - RUN1) / dur;
       if (target && lockup.current && glyph.current && word.current) {
-        lockup.current.style.color = target.color;
         const nw = word.current.getBoundingClientRect();
         const ns = glyph.current.getBoundingClientRect();
         // The name lands on the eyebrow's text: left edges and vertical centers match, scaled to its width.
@@ -320,19 +305,26 @@ export function Intro() {
           gFrames[1].opacity = 0;
         }
         A(glyph.current, gFrames, opts);
+        // White on the dark tile, the eyebrow's color as it lands (a short, cheap color fade on small text).
+        timers.push(
+          window.setTimeout(
+            () => lockup.current && (lockup.current.style.color = target.color),
+            Math.max(0, delay),
+          ),
+        );
         // Land, then hand over to the real eyebrow underneath.
         A(
           lockup.current,
           [{ opacity: 1 }, { opacity: 1, offset: land }, { opacity: 0 }],
-          { ...opts, easing: "linear", composite: "replace" },
+          { duration: dur, delay, easing: "linear" },
         );
       } else {
         // No eyebrow on this page: fade out in place.
         A(lockup.current, [{ opacity: 1 }, { opacity: 0 }], opts);
       }
-      timers.push(window.setTimeout(finish, Math.max(0, dur - late)));
+      timers.push(window.setTimeout(finish, Math.max(0, delay + dur)));
     };
-    timers.push(window.setTimeout(handOff, RUN1));
+    timers.push(window.setTimeout(plan, 200));
     return cleanup;
   }, [run_]);
 
@@ -348,19 +340,10 @@ export function Intro() {
       <div ref={bg} className="intro-bg" />
       <div ref={lockup} className="intro-lockup">
         <div ref={glyph} className="intro-glyph" aria-hidden="true">
-          <div ref={lead} className="ig-track ig-lead" />
-          <div className="ig-track ig-main" />
-          {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              ref={(el) => {
-                trails.current[i] = el;
-              }}
-              className={`ig-trail${i === 1 ? " mid" : ""}`}
-            />
-          ))}
-          <div ref={leadFill} className="ig-fill ig-lead" />
-          <div ref={mainFill} className="ig-fill ig-main" />
+          <div ref={track} className="ig-track" />
+          <div ref={fillWrap} className="ig-fill-wrap">
+            <div ref={fill} className="ig-fill" />
+          </div>
           <div ref={dot} className="ig-dot" />
         </div>
         <span ref={word} className="intro-word">
