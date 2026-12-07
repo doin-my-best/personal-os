@@ -58,6 +58,8 @@ const PATHS = {
   pin: 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0ZM12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
   outdent: 'M21 5H11M21 12H11M21 19H11M7 8l-4 4 4 4',
   arrowUp: 'M12 19V5M5 12l7-7 7 7',
+  arrowLeft: 'M19 12H5M12 19l-7-7 7-7',
+  arrowRight: 'M5 12h14M12 5l7 7-7 7',
   arrowDown: 'M12 5v14M19 12l-7 7-7-7',
   hash: 'M4 9h16M4 15h16M10 3 8 21M16 3l-2 18',
   chevronLeft: 'm15 18-6-6 6-6',

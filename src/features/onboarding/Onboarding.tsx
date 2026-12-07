@@ -109,7 +109,7 @@ function TasksArt() {
       </div>
       <div className="ob-deck">
         <span className="ob-swipe">
-          <Icon name="chevronLeft" size={14} /> Never mind
+          <Icon name="chevronLeft" size={14} /> Nevermind
         </span>
         <span className="ob-swipe">
           <Icon name="arrowUp" size={14} /> Later
@@ -211,7 +211,7 @@ const slides = (still: boolean): Slide[] => [
     id: 'tasks',
     icon: 'tasks',
     title: 'Tasks',
-    text: <>Your list, sorted into cards, and anything you didn’t get to waits in Catch up, one swipe from today, later, or never mind.</>,
+    text: <>Your list, sorted into cards, and anything you didn’t get to waits in Catch up, one swipe from today, later, or nevermind.</>,
     art: <TasksArt />,
   },
   {

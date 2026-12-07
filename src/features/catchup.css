@@ -277,3 +277,68 @@
     animation: none;
   }
 }
+
+/* ---------- Swiping comes first ---------- */
+/* A quiet legend above the deck: which way sends a card where. */
+.swipe-guide {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 4px 2px -6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.swipe-guide .sg {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-3);
+}
+.swipe-guide .sg.never {
+  color: var(--danger, #c0392b);
+}
+.swipe-guide .sg.today {
+  color: var(--accent-text);
+}
+
+/* Nevermind deletes, so it reads red while you drag. */
+.deck-card.lean-never {
+  --tint: var(--danger, #c0392b);
+}
+.lean-never .deck-dest-sub {
+  color: var(--danger, #c0392b);
+  font-weight: 500;
+}
+.deck-dest-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* The buttons are the backup now: one quiet row, every button laid out the same. */
+.catchup-actions {
+  grid-template-columns: auto repeat(3, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.catchup-or {
+  padding-right: 2px;
+}
+.catchup-btn {
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 6px;
+  border-radius: 999px;
+  line-height: 1;
+}
+.catchup-btn svg {
+  flex: none;
+}
+.catchup-btn.never {
+  color: var(--danger, #c0392b);
+}

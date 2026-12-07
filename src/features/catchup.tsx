@@ -88,6 +88,8 @@ export function CatchUpLine() {
 type Was = { id: string; status: TaskItem['status']; dueDate: string | null };
 
 export function CatchUpPage() {
+  // A new visit to the page gets the peek demo again.
+  useEffect(() => () => void (peeked = false), []);
   const t = today();
   const ui = useUI();
   const qc = useQueryClient();
@@ -189,7 +191,18 @@ export function CatchUpPage() {
 
       {top && (
         <>
-          <p className="catchup-hint muted small">These slipped past their day. It happens. Give each one a new home.</p>
+          <p className="catchup-hint muted small">These slipped past their day. It happens. Swipe each card to give it a new home.</p>
+          <div className="swipe-guide" aria-hidden>
+            <span className="sg never">
+              <Icon name="arrowLeft" size={14} stroke={2} /> Nevermind
+            </span>
+            <span className="sg to-later">
+              <Icon name="arrowUp" size={14} stroke={2} /> Later
+            </span>
+            <span className="sg today">
+              Today <Icon name="arrowRight" size={14} stroke={2} />
+            </span>
+          </div>
           <div className="deck" aria-live="polite">
             {deck
               .slice(0, 3)
@@ -219,23 +232,24 @@ export function CatchUpPage() {
               </button>
             </div>
           ) : (
-            <div className="catchup-actions">
+            <div className="catchup-actions" role="group" aria-label="Or tap">
+              <span className="catchup-or small faint">or tap</span>
               <button className="catchup-btn never" onClick={() => send(top, { to: 'never' })}>
-                <Icon name="x" size={18} stroke={2} />
-                Never mind
+                <Icon name="x" size={16} stroke={2} />
+                Nevermind
               </button>
-              <button className="catchup-btn later" onClick={() => setChoosing(true)}>
-                <Icon name="arrowUp" size={18} stroke={2} />
+              <button className="catchup-btn to-later" onClick={() => setChoosing(true)}>
+                <Icon name="arrowUp" size={16} stroke={2} />
                 Later
               </button>
               <button className="catchup-btn today" onClick={() => send(top, { to: 'today' })}>
-                <Icon name="today" size={18} stroke={2} />
+                <Icon name="today" size={16} stroke={2} />
                 Today
               </button>
             </div>
           )}
 
-          <p className="catchup-keys small faint">← never mind · ↑ later, then a number · → today</p>
+          <p className="catchup-keys small faint">← nevermind · ↑ later, then a number · → today</p>
           {deck.length > 1 && (
             <button className="btn ghost sm catchup-all" onClick={allToToday}>
               Bring all {deck.length} to today
@@ -273,7 +287,7 @@ function CardFace({ item, t }: { item: TaskItem; t: string }) {
 
 /* ---------- the top card, which you can throw ---------- */
 
-const SIDE = 110; // px sideways to commit to today or never mind
+const SIDE = 110; // px sideways to commit to today or nevermind
 const UP = 56; // px up before "later" starts
 const STEP = 64; // px per later tier
 
@@ -285,12 +299,37 @@ function intent(dx: number, dy: number, tierCount: number): Dest | null {
   return null;
 }
 
+/** The peek demo plays once per visit to the page. */
+let peeked = false;
+
 function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; tiers: Tier[]; onSend: (i: TaskItem, d: Dest) => void; onOpen: () => void }) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [fly, setFly] = useState<{ x: number; y: number } | null>(null);
   const lastTier = useRef<number | null>(null);
   const moved = useRef(false);
+  const peeking = useRef<number[]>([]);
+
+  // Show, don't tell: the first card of a visit leans right, left, and up on its own so it's clear the cards
+  // move. Any touch stops it.
+  useEffect(() => {
+    if (peeked || reducedMotion()) return;
+    peeked = true;
+    const steps: [number, number, number][] = [
+      [700, 64, 0],
+      [1300, 0, 0],
+      [1650, -64, 0],
+      [2250, 0, 0],
+      [2600, 0, -46],
+      [3200, 0, 0],
+    ];
+    peeking.current = steps.map(([at, x, y]) => window.setTimeout(() => setDrag({ x, y, active: false }), at));
+    return stopPeek;
+  }, []);
+  const stopPeek = () => {
+    peeking.current.forEach((id) => window.clearTimeout(id));
+    peeking.current = [];
+  };
 
   const dest = intent(drag.x, drag.y, tiers.length);
   // Hints show before the commit point, so you can see where it would go.
@@ -299,6 +338,7 @@ function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; t
 
   const down = (e: PointerEvent) => {
     if (e.button !== 0 || fly) return;
+    stopPeek();
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     moved.current = false;
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -357,12 +397,13 @@ function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; t
     ? lean.to === 'today'
       ? 'Today'
       : lean.to === 'never'
-        ? 'Never mind'
+        ? 'Nevermind'
         : dest?.to === 'later'
           ? tiers[dest.tier].label
           : 'Later'
     : null;
-  const sub = dest?.to === 'later' ? shortDate(tiers[dest.tier].date) : null;
+  const sub = dest?.to === 'later' ? shortDate(tiers[dest.tier].date) : lean?.to === 'never' ? 'This task will be deleted' : null;
+  const stampIcon = lean ? (lean.to === 'never' ? 'x' : lean.to === 'today' ? 'today' : 'arrowUp') : null;
 
   return (
     <div
@@ -374,13 +415,16 @@ function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; t
       onPointerCancel={cancel}
       role="button"
       tabIndex={0}
-      aria-label={`${item.title}. ${plannedFor(item.dueDate, t)}. Swipe right for today, left to let it go, or up for later.`}
+      aria-label={`${item.title}. ${plannedFor(item.dueDate, t)}. Swipe right for today, up for later, or left for nevermind, which deletes it.`}
       onKeyDown={(e) => e.key === 'Enter' && onOpen()}
     >
       <CardFace item={item} t={t} />
       {label && (
         <div className="deck-dest" aria-hidden>
-          <span className="deck-dest-label">{label}</span>
+          <span className="deck-dest-label">
+            {stampIcon && <Icon name={stampIcon} size={14} stroke={2.4} />}
+            {label}
+          </span>
           {sub && <span className="deck-dest-sub">{sub}</span>}
           {lean?.to === 'later' && (
             <span className="deck-ladder">
