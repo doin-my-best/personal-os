@@ -1,0 +1,207 @@
+import { type CSSProperties, useMemo, useState } from 'react';
+import { type TaskItem, friendlyDate, patchItem, useAct, useApi } from '../api';
+import { useAreas } from '../areas';
+import { Icon } from '../components/Icon';
+import { PageHeader } from '../components/PageHeader';
+import { Check, ItemList, TitleText } from '../components/Items';
+import { useUI } from '../ui';
+import './task-views.css';
+
+type TasksData = { tasks: TaskItem[] };
+const active = (t: TaskItem) => t.status === 'open' || t.status === 'waiting';
+
+/* ---------- No date: everything open that hasn't been given a day ---------- */
+
+export function NoDatePage() {
+  const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const list = (data?.tasks ?? []).filter((t) => active(t) && !t.dueDate);
+  return (
+    <div className="page narrow">
+      <PageHeader title="No date" back={{ to: '/tasks', label: 'Tasks' }} />
+      <p className="small muted">Open tasks that haven’t been given a day yet.</p>
+      <section className="section">{data && <ItemList items={list} showDate={false} empty="Everything has a day. Nicely done." />}</section>
+    </div>
+  );
+}
+
+/* ---------- All tasks, as a table ---------- */
+
+type SortKey = 'due' | 'area' | 'title';
+type StatusFilter = 'active' | 'open' | 'waiting' | 'someday';
+type DateFilter = 'any' | 'dated' | 'undated';
+const PAGE = 25;
+
+export function AllTasksPage() {
+  const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const areas = useAreas();
+  const ui = useUI();
+  const act = useAct();
+  const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
+  const [area, setArea] = useState('all');
+  const [status, setStatus] = useState<StatusFilter>('active');
+  const [dated, setDated] = useState<DateFilter>('any');
+  const [page, setPage] = useState(0);
+  const [checking, setChecking] = useState<Set<string>>(new Set());
+
+  const rows = useMemo(() => {
+    const name = (id: string | null) => (id ? (areas.get(id)?.name ?? '') : '￿');
+    const list = (data?.tasks ?? []).filter(
+      (x) =>
+        (status === 'active' ? active(x) : x.status === status) &&
+        (area === 'all' || (area === 'none' ? !x.area : x.area === area)) &&
+        (dated === 'any' || (dated === 'dated' ? !!x.dueDate : !x.dueDate)),
+    );
+    const byDue = (a: TaskItem, b: TaskItem) => {
+      // Undated tasks always sit at the bottom, whichever way the dates run.
+      if (!a.dueDate || !b.dueDate) return a.dueDate ? -1 : b.dueDate ? 1 : 0;
+      return a.dueDate.localeCompare(b.dueDate) * sort.dir;
+    };
+    const byTitle = (a: TaskItem, b: TaskItem) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
+    return [...list].sort((a, b) =>
+      sort.key === 'due'
+        ? byDue(a, b) || byTitle(a, b)
+        : sort.key === 'area'
+          ? name(a.area).localeCompare(name(b.area)) * sort.dir || byDue(a, b)
+          : byTitle(a, b) * sort.dir,
+    );
+  }, [data, areas, sort, area, status, dated]);
+
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const at = Math.min(page, pages - 1);
+  const shown = rows.slice(at * PAGE, at * PAGE + PAGE);
+  const sortBy = (key: SortKey) => {
+    setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: 1 }));
+    setPage(0);
+  };
+  const filter = <T,>(set: (v: T) => void) => (v: T) => {
+    set(v);
+    setPage(0);
+  };
+
+  const complete = async (item: TaskItem) => {
+    setChecking((s) => new Set(s).add(item.id));
+    try {
+      const r = await act(patchItem(item, { status: 'done' }));
+      const undo = { label: 'Undo', run: () => void act(patchItem(item, r?.rolledTo ? { dueDate: item.dueDate } : { status: item.status })) };
+      ui.toast(r?.rolledTo ? `Done. Next one ${friendlyDate(r.rolledTo).toLowerCase()}.` : 'Done', undo);
+    } catch (e) {
+      ui.toast((e as Error).message);
+    } finally {
+      setChecking((s) => {
+        const n = new Set(s);
+        n.delete(item.id);
+        return n;
+      });
+    }
+  };
+
+  const head = (key: SortKey, label: string) => (
+    <th aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+      <button type="button" className={`tt-sort${sort.key === key ? ' on' : ''}`} onClick={() => sortBy(key)}>
+        {label}
+        {sort.key === key && <Icon name={sort.dir === 1 ? 'arrowUp' : 'arrowDown'} size={12} stroke={2.4} />}
+      </button>
+    </th>
+  );
+
+  return (
+    <div className="page narrow">
+      <PageHeader title="All tasks" back={{ to: '/tasks', label: 'Tasks' }} />
+      <div className="tt-filters">
+        <label className="tt-pick">
+          <span className="sr-only">Area</span>
+          <select value={area} onChange={(e) => filter(setArea)(e.target.value)}>
+            <option value="all">All areas</option>
+            {areas.areas.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+            <option value="none">No area</option>
+          </select>
+        </label>
+        <label className="tt-pick">
+          <span className="sr-only">Status</span>
+          <select value={status} onChange={(e) => filter(setStatus)(e.target.value as StatusFilter)}>
+            <option value="active">Open and waiting</option>
+            <option value="open">Open</option>
+            <option value="waiting">Waiting</option>
+            <option value="someday">Someday</option>
+          </select>
+        </label>
+        <label className="tt-pick">
+          <span className="sr-only">Date</span>
+          <select value={dated} onChange={(e) => filter(setDated)(e.target.value as DateFilter)}>
+            <option value="any">Any date</option>
+            <option value="dated">Has a date</option>
+            <option value="undated">No date</option>
+          </select>
+        </label>
+      </div>
+
+      {data && !rows.length ? (
+        <p className="empty">Nothing matches. Try another filter.</p>
+      ) : (
+        <div className="tt-wrap">
+          <table className="tt">
+            <colgroup>
+              <col className="tt-c-check" />
+              <col className="tt-c-due" />
+              <col className="tt-c-area" />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>
+                  <span className="sr-only">Done</span>
+                </th>
+                {head('due', 'Due')}
+                {head('area', 'Area')}
+                {head('title', 'Task')}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((x) => {
+                const color = x.area ? areas.color(x.area) : undefined;
+                return (
+                  <tr key={x.id} onClick={() => ui.openItem(x)}>
+                    <td className="tt-check">
+                      <Check on={checking.has(x.id)} waiting={x.status === 'waiting'} onClick={() => void complete(x)} label={`Complete ${x.title}`} />
+                    </td>
+                    <td className={`tt-due${x.dueDate ? '' : ' none'}`}>{x.dueDate ? friendlyDate(x.dueDate) : 'No date'}</td>
+                    <td>
+                      {x.area ? (
+                        <span className="tt-area" style={{ '--area': color } as CSSProperties} title={areas.get(x.area)?.name} aria-label={areas.get(x.area)?.name}>
+                          <Icon name={areas.icon(x.area)} size={13} />
+                        </span>
+                      ) : (
+                        <span className="tt-area none" title="No area" aria-label="No area" />
+                      )}
+                    </td>
+                    <td className="tt-title">
+                      <TitleText text={x.title} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {rows.length > PAGE && (
+        <div className="tt-pages">
+          <button type="button" className="btn ghost" disabled={at === 0} onClick={() => setPage(at - 1)} aria-label="Previous page">
+            <Icon name="chevronLeft" size={16} />
+          </button>
+          <span className="small muted">
+            {at * PAGE + 1}–{Math.min(rows.length, at * PAGE + PAGE)} of {rows.length}
+          </span>
+          <button type="button" className="btn ghost" disabled={at >= pages - 1} onClick={() => setPage(at + 1)} aria-label="Next page">
+            <Icon name="chevronRight" size={16} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

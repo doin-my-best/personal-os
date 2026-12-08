@@ -29,6 +29,7 @@ import { BreatherPage } from './features/play/Breather';
 import { useForecast, RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
 import { AboutPage } from './pages/About';
+import { AllTasksPage, NoDatePage } from './pages/TaskViews';
 import './pages/more-tiles.css';
 import { WeatherPage } from './features/weather/WeatherPage';
 import { conditions } from './lib/weather';
@@ -224,6 +225,8 @@ function Shell() {
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/tasks/view/no-date" element={<NoDatePage />} />
+            <Route path="/tasks/view/all" element={<AllTasksPage />} />
             <Route path="/tasks/:area" element={<AreaTasksPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />

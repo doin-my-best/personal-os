@@ -1,0 +1,153 @@
+/* ---------- Tasks: the Views list (Catch up, No date, All tasks) ---------- */
+
+.view-list {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.view-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  color: var(--text);
+  border-top: 1px solid var(--line);
+}
+.view-row:first-child {
+  border-top: 0;
+}
+.view-row > svg:first-child {
+  color: var(--accent-text);
+}
+.view-row:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+.view-note {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.view-row > svg:last-child {
+  color: var(--text-3);
+}
+
+/* ---------- All tasks table ---------- */
+
+.tt-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+.tt-pick select {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 28px 6px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+.tt-wrap {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.tt {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 14px;
+}
+.tt-c-check {
+  width: 44px;
+}
+.tt-c-due {
+  width: 92px;
+}
+.tt-c-area {
+  width: 52px;
+}
+.tt th {
+  text-align: left;
+  font-weight: 500;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+}
+.tt-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.tt-sort.on {
+  color: var(--accent-text);
+}
+.tt td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.tt tbody tr {
+  cursor: pointer;
+}
+.tt tbody tr:last-child td {
+  border-bottom: 0;
+}
+.tt tbody tr:hover td {
+  background: color-mix(in srgb, var(--text) 3%, transparent);
+}
+.tt-check {
+  padding-left: 12px !important;
+}
+.tt-due {
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-2);
+}
+.tt-due.none {
+  color: var(--text-3);
+}
+/* The area as its own icon in a soft circle of its color. */
+.tt-area {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--area);
+  background: color-mix(in srgb, var(--area) 16%, transparent);
+}
+.tt-area.none {
+  background: none;
+  border: 1px dashed var(--line-2);
+}
+/* Long names stop at the edge with an ellipsis. */
+.tt-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tt-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 14px;
+}

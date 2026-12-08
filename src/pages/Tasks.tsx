@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { useAreas } from '../areas';
+import './task-views.css';
 
 /* ---------- Tasks: a card per area, and what's coming up ---------- */
 
@@ -17,6 +18,10 @@ export function TasksPage() {
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
   const { data: unfiled } = useApi<TasksData>('/api/actions?area=none', ['actions', 'none']);
   const noArea = (unfiled?.tasks ?? []).filter((t) => t.status === 'open' || t.status === 'waiting').length;
+  const { data: counts } = useApi<{ catchup?: number }>('/api/counts', ['counts', today()]);
+  const { data: all } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const undated = all ? all.tasks.filter((t) => (t.status === 'open' || t.status === 'waiting') && !t.dueDate).length : null;
+  const waiting = counts?.catchup ?? 0;
 
   // Old filter links (/tasks?area=work) open the area's own page.
   const legacy = params.get('area');
@@ -42,6 +47,30 @@ export function TasksPage() {
           No area · {noArea}
         </Link>
       )}
+      {/* Other ways to look at tasks: a plain list, so they read as places to go rather than more areas. */}
+      <section className="section">
+        <h2 className="h2">Views</h2>
+        <nav className="view-list" aria-label="Task views">
+          <Link to="/catch-up" className="view-row">
+            <Icon name="review" size={18} />
+            <span>Catch up</span>
+            <span className="view-note">{waiting ? `${waiting} waiting` : 'All caught up'}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+          <Link to="/tasks/view/no-date" className="view-row">
+            <Icon name="calendarOff" size={18} />
+            <span>No date</span>
+            <span className="view-note">{undated ?? ''}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+          <Link to="/tasks/view/all" className="view-row">
+            <Icon name="table" size={18} />
+            <span>All tasks</span>
+            <span className="view-note">Table</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+        </nav>
+      </section>
       <section className="section">
         <h2 className="h2">Upcoming</h2>
         {upcoming && !upcoming.length && <p className="empty">Nothing coming up. Clear skies ahead.</p>}
