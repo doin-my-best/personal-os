@@ -107,17 +107,82 @@ function TasksArt() {
           </div>
         ))}
       </div>
-      <div className="ob-deck">
-        <span className="ob-swipe">
-          <Icon name="chevronLeft" size={14} /> Nevermind
-        </span>
-        <span className="ob-swipe">
-          <Icon name="arrowUp" size={14} /> Later
-        </span>
-        <span className="ob-swipe">
-          Today <Icon name="chevronRight" size={14} />
-        </span>
-      </div>
+      <CatchUpDeck />
+    </div>
+  );
+}
+
+/* A little Catch up deck: cards from earlier swipe off to Today, Later, and Nevermind, on a loop. */
+const DECK: { title: string; area: string; color: string; when: string; go: 'today' | 'later' | 'never' }[] = [
+  { title: 'Order the banner', area: 'Work', color: C[0], when: 'Planned for yesterday', go: 'today' },
+  { title: 'Patch the guest room walls', area: 'Home', color: C[2], when: 'Planned for last Friday', go: 'later' },
+  { title: 'Return the old router', area: 'Home', color: C[2], when: 'Planned about a week ago', go: 'never' },
+];
+const GO = {
+  today: { x: 1, y: 0, r: 12, label: 'Today' },
+  later: { x: 0, y: -1, r: 0, label: 'Later' },
+  never: { x: -1, y: 0, r: -12, label: 'Nevermind' },
+} as const;
+const PER = 2.2;
+const LOOP = PER * DECK.length + 0.5;
+
+function CatchUpDeck() {
+  const stage = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLDivElement | null)[]>([]);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2);
+    const clamp = (v: number) => Math.max(0, Math.min(1, v));
+    const frame = (now: number) => {
+      const T = ((now - t0) / 1000) % LOOP;
+      const w = stage.current?.clientWidth ?? 300;
+      const reset = T > PER * DECK.length - 0.3;
+      const back = reset ? clamp((T - PER * DECK.length + 0.3) / 0.45) : 0;
+      DECK.forEach((c, i) => {
+        const el = cards.current[i];
+        if (!el) return;
+        const g = GO[c.go];
+        const start = i * PER;
+        const lean = clamp((T - start - 0.3) / 0.6);
+        const fly = ease(clamp((T - start - 0.9) / 0.7));
+        const depth = reset ? i : Math.max(0, i - Math.floor(T / PER));
+        const nudge = lean * (1 - fly) * 14;
+        const x = reset ? 0 : g.x * (nudge + fly * w * 0.9);
+        const y = reset ? i * 7 : g.y * (nudge + fly * 160) + depth * 7;
+        const r = reset ? 0 : g.r * (fly + lean * 0.15);
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${r}deg) scale(${1 - depth * 0.04})`;
+        el.style.opacity = String(reset ? back : T > start + 1.6 ? 0 : 1 - fly * 0.9);
+        el.style.setProperty('--tag', String(reset ? 0 : Math.min(1, lean * 1.4)));
+      });
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div className="ob-cu" ref={stage}>
+      {/* Faint directions behind the deck: where a card can go. */}
+      <span className="ob-cu-dir left">
+        <Icon name="chevronLeft" size={13} /> Nevermind
+      </span>
+      <span className="ob-cu-dir up">
+        <Icon name="arrowUp" size={13} /> Later
+      </span>
+      <span className="ob-cu-dir right">
+        Today <Icon name="chevronRight" size={13} />
+      </span>
+      {DECK.map((c, i) => (
+        <div key={c.title} className={`ob-cu-card go-${c.go}`} ref={(el) => void (cards.current[i] = el)} style={{ zIndex: 10 - i, transform: `translateY(${i * 7}px) scale(${1 - i * 0.04})` }}>
+          <span className="ob-cu-tag">{GO[c.go].label}</span>
+          <span className="ob-cu-meta">
+            <span style={{ color: c.color }}>● {c.area}</span>
+            <span>{c.when}</span>
+          </span>
+          <span className="ob-cu-title">{c.title}</span>
+        </div>
+      ))}
     </div>
   );
 }
