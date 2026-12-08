@@ -254,25 +254,7 @@ export function CatchUpPage() {
                 Cancel
               </button>
             </div>
-          ) : (
-            <div className="catchup-tap">
-              <span className="catchup-or small faint">or tap</span>
-              <div className="catchup-actions" role="group" aria-label="Or tap">
-                <button className="catchup-btn never" onClick={() => send(top, { to: 'never' })}>
-                  <Icon name="x" size={16} stroke={2} />
-                  Nevermind
-                </button>
-                <button className="catchup-btn to-later" onClick={() => setChoosing(true)}>
-                  <Icon name="arrowUp" size={16} stroke={2} />
-                  Later
-                </button>
-                <button className="catchup-btn today" onClick={() => send(top, { to: 'today' })}>
-                  <Icon name="today" size={16} stroke={2} />
-                  Today
-                </button>
-              </div>
-            </div>
-          )}
+          ) : null}
 
           <p className="catchup-keys small faint">← nevermind · ↑ later, then a number · → today</p>
           {deck.length > 1 && (
