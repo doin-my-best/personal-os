@@ -30,6 +30,7 @@ const blank = {
   peopleAdded: 0,
   recapOpened: false,
   catchupCleared: false,
+  rainyDay: false,
 };
 const doneOn = (date: string, n = 1, hour = 12, area: string | null = 'work') => Array.from({ length: n }, () => ({ date, hour, area }));
 
@@ -129,4 +130,12 @@ test('collection: emptying Catch up is remembered once', async () => {
   const view = (await call('GET', '/api/collection')).data;
   assert.equal(view.items.find((i: any) => i.id === 'badge:catchup-clear').unlocked, true);
   assert.equal((await call('POST', '/api/collection/flag', { name: 'other' })).status, 400);
+});
+
+test('collection: opening the app while it rains unlocks the Rainy day figure', async () => {
+  const before = (await call('GET', '/api/collection')).data;
+  assert.equal(before.items.find((i: any) => i.id === 'dot:rain').unlocked, false);
+  assert.equal((await call('POST', '/api/collection/flag', { name: 'rainyDay' })).status, 200);
+  const after = (await call('GET', '/api/collection')).data;
+  assert.equal(after.items.find((i: any) => i.id === 'dot:rain').unlocked, true);
 });

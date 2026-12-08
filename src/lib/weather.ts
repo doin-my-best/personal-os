@@ -148,6 +148,9 @@ export async function searchPlaces(text: string): Promise<(Place & { detail: str
   });
 }
 
+/** Rain of any kind right now: drizzle, rain, showers, or a thunderstorm (WMO codes). */
+export const isRaining = (code: number) => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+
 /** WMO weather codes → an icon and a word or two. */
 export function conditions(code: number, day: boolean): { icon: IconName; label: string } {
   if (code <= 1) return { icon: day ? 'today' : 'moon', label: code === 0 ? 'Clear' : 'Mostly clear' };

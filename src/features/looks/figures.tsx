@@ -663,8 +663,9 @@ function draw(x: Ctx, id: FigureId, t: number, cx: number, line: number) {
         const u = (xx - ux) / cw;
         return top - (1 - u * u) * 6.5;
       };
-      for (let i = 0; i < 26; i++) {
-        const sx = ((i * 29.7) % 70) - 35;
+      for (let i = 0; i < 18; i++) {
+        // Rain falls over the umbrella and just to either side, never far off toward the end of the line.
+        const sx = ((i * 29.7) % 44) - 22;
         const sp = (t * 1.3 + i * 0.173) % 1;
         const xx = ux + sx - sp * 2;
         const yy = sp * line;

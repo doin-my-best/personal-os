@@ -26,7 +26,7 @@ import './features/looks/looks.css';
 import { MessagesPage, useMessages, useUnread } from './features/messages';
 import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
-import { useForecast } from './features/weather/Weather';
+import { useForecast, RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
 import './pages/more-tiles.css';
 import { WeatherPage } from './features/weather/WeatherPage';
@@ -114,6 +114,7 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 
 function Shell() {
   useTheme();
+  const { data: shellSettings } = useSettings();
   const nav = useNavigate();
   const loc = useLocation();
   const [item, setItem] = useState<Item | null>(null);
@@ -259,6 +260,7 @@ function Shell() {
           </Routes>
         </main>
         <UnlockMoment />
+        <RainWatch settings={shellSettings} />
 
         <nav className="tabbar" aria-label="Tabs">
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />

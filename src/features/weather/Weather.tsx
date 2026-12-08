@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
+import { scheduleRefresh } from '../../api';
+import { markFirst } from '../collection/useUnlocked';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
-import { type Forecast, conditions, fetchForecast, wallClock } from '../../lib/weather';
+import { type Forecast, conditions, fetchForecast, isRaining, wallClock } from '../../lib/weather';
 import type { ModuleSize, Settings } from '../../settings';
 import './weather.css';
 
@@ -21,6 +24,22 @@ export function useForecast(settings: Settings | undefined) {
     refetchInterval: 30 * 60_000,
     retry: 1,
   });
+}
+
+/**
+ * The Rainy day figure unlocks the first time the app is open while it's raining where you are. It rides on the
+ * same forecast the Weather module already loads, so it costs nothing extra, and only needs your town set.
+ */
+export function RainWatch({ settings }: { settings: Settings | undefined }) {
+  const { data } = useForecast(settings);
+  const sent = useRef(false);
+  const raining = !!data && isRaining(data.code);
+  useEffect(() => {
+    if (!raining || sent.current) return;
+    sent.current = true;
+    void markFirst('rainyDay').then(() => scheduleRefresh());
+  }, [raining]);
+  return null;
 }
 
 export function WeatherModule({ settings, size }: { settings: Settings; size: ModuleSize }) {

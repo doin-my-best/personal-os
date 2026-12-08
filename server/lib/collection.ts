@@ -35,6 +35,7 @@ export type Stats = {
   peopleAdded: number;
   recapOpened: boolean;
   catchupCleared: boolean;
+  rainyDay: boolean;
   earlyBird: boolean;
   nightOwl: boolean;
   newYear: boolean;
@@ -149,7 +150,7 @@ export const CATALOG: Item[] = [
   { id: 'dot:moto', section: 'dot', name: 'Motorcycle', ...tasks_(175) },
   { id: 'dot:astro', section: 'dot', name: 'Astronaut', ...tasks_(1000) },
   { id: 'dot:parkour', section: 'dot', name: 'Parkour!', hint: 'A surprise unlocks this one', by: 'surprise:big-day' },
-  { id: 'dot:rain', section: 'dot', name: 'Rainy day', hint: 'Come back after a week away and get something done', rule: flag('cameBack') },
+  { id: 'dot:rain', section: 'dot', name: 'Rainy day', hint: 'Open the app while it’s raining (add your town in Weather)', rule: flag('rainyDay') },
 
   // Finish moments
   { id: 'finish:pop', section: 'finish', name: 'Pop', hint: '', free: true },
@@ -213,7 +214,7 @@ export type CollectionState = {
   started?: string;
 };
 
-export const FLAGS = ['catchupCleared'] as const;
+export const FLAGS = ['catchupCleared', 'rainyDay'] as const;
 export type FlagName = (typeof FLAGS)[number];
 
 /* ---------- Reading your data ---------- */
@@ -245,6 +246,7 @@ export function statsFrom(input: {
   peopleAdded: number;
   recapOpened: boolean;
   catchupCleared: boolean;
+  rainyDay: boolean;
 }): Stats {
   const byDay = new Map<string, { n: number; areas: Set<string> }>();
   for (const d of input.done) {
@@ -275,6 +277,7 @@ export function statsFrom(input: {
     peopleAdded: input.peopleAdded,
     recapOpened: input.recapOpened,
     catchupCleared: input.catchupCleared,
+    rainyDay: input.rainyDay,
     earlyBird: input.done.some((d) => d.hour < 7),
     nightOwl: input.done.some((d) => d.hour >= 23),
     newYear: input.done.some((d) => d.date.endsWith('-01-01')),
@@ -329,6 +332,7 @@ async function loadStats(db: typeof Db, state: CollectionState): Promise<Stats> 
     peopleAdded: peopleCount?.n ?? 0,
     recapOpened: !!recapSeen,
     catchupCleared: !!state.flags?.catchupCleared,
+    rainyDay: !!state.flags?.rainyDay,
   });
 }
 

@@ -150,4 +150,4 @@ export function useLockHint(): (id: string) => string | null {
 }
 
 /** Remember a one-time first, like emptying Catch up. */
-export const markFirst = (name: 'catchupCleared') => api('/api/collection/flag', { method: 'POST', body: { name } }).catch(() => {});
+export const markFirst = (name: 'catchupCleared' | 'rainyDay') => api('/api/collection/flag', { method: 'POST', body: { name } }).catch(() => {});
