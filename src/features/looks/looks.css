@@ -5,6 +5,7 @@
   --dot-mask: none;
   --dot-show: none;
   --dot-fill: var(--accent-text);
+  --dot-ring: initial;
 }
 [data-dot='star'] {
   --dot-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1.8l3.1 6.6 7.1.8-5.3 4.9 1.5 7.1L12 17.6l-6.4 3.6 1.5-7.1L1.8 9.2l7.1-.8z'/%3E%3C/svg%3E");
@@ -24,15 +25,20 @@
 [data-dot='heart'],
 [data-dot='plane'] {
   --dot-show: block;
-  /* The dot itself becomes a small disc in the page color, so the line doesn't run through the shape. */
-  --dot-fill: var(--dot-ground, var(--bg));
+  /* The shape stands alone: no disc or ring behind it, which showed as a circle wherever the background differed. */
+  --dot-fill: transparent;
+  --dot-ring: 0 0 0 0 transparent;
 }
 .day-dot,
 .tl-tile-dot {
   background: var(--dot-fill, var(--accent-text));
 }
-.tl-tile-track {
-  --dot-ground: var(--surface);
+/* Rings and glows read --dot-ring: shapes set it to nothing, and classic resets it so each ring keeps its own default. */
+.day-track .day-dot {
+  box-shadow: var(--dot-ring, 0 0 0 3px var(--bg));
+}
+.tl-tile-track .tl-tile-dot {
+  box-shadow: var(--dot-ring, 0 0 0 3px var(--surface));
 }
 .day-dot::before,
 .tl-tile-dot::before {

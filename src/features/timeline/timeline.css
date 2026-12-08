@@ -110,9 +110,11 @@
 }
 .day-track:has(.tl-comet.glow) .day-dot,
 .tl-tile-track:has(.tl-comet.glow) .tl-tile-dot {
-  box-shadow:
+  box-shadow: var(
+    --dot-ring,
     0 0 0 5px color-mix(in srgb, var(--accent) 22%, transparent),
-    0 0 12px 2px color-mix(in srgb, var(--accent) 35%, transparent);
+    0 0 12px 2px color-mix(in srgb, var(--accent) 35%, transparent)
+  );
 }
 @keyframes tl-fade-in {
   from {

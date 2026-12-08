@@ -123,7 +123,8 @@ export function DotsSection({ value, save }: { value: DotStyle; save: Save }) {
     <section className="section" id="dots" style={{ gap: 12 }}>
       <h2 className="h2">The dot</h2>
       <p className="small muted">The dot on your line that marks right now.</p>
-      <div className="look-grid" role="radiogroup" aria-label="Dot">
+      <h3 className="h2 look-group">Classic</h3>
+      <div className="look-grid" role="radiogroup" aria-label="Classic dots">
         {DOTS.map((d) => (
           <LookTile key={d.id} id={`dot:${d.id}`} name={d.name} on={value === d.id} onPick={() => save({ dotStyle: d.id })}>
             <span className="look-line" data-dot={d.id}>
@@ -135,7 +136,7 @@ export function DotsSection({ value, save }: { value: DotStyle; save: Save }) {
           </LookTile>
         ))}
       </div>
-      <h2 className="h2 look-group">Figures</h2>
+      <h3 className="h2 look-group">Figures</h3>
       <p className="small muted">A little person stands in for the dot. Hover or pick one to see it move.</p>
       <div className="look-grid" role="radiogroup" aria-label="Figures">
         {FIGURES.map((f) => (
