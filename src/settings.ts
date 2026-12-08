@@ -19,7 +19,10 @@ export type HeaderFont =
   | 'cinzeldeco'
   | 'cormorant'
   | 'pressstart'
-  | 'pixelify';
+  | 'pixelify'
+  | 'metamorphous'
+  | 'dotgothic'
+  | 'archivoblack';
 
 export type IntroMode = 'daily' | 'always' | 'off';
 
@@ -27,7 +30,7 @@ export type DotStyle = 'classic' | 'star' | 'sun' | 'heart' | 'plane';
 export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom';
 export type RecapLook = 'classic' | 'polaroid' | 'neon';
 
-export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif' | 'rajdhani' | 'techmono' | 'jost';
+export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif' | 'rajdhani' | 'techmono' | 'jost' | 'dotgothic' | 'zillaslab';
 
 export type Settings = {
   accent: string;
@@ -67,9 +70,11 @@ export type Settings = {
 
 /**
  * Header fonts: thin caps for titles, a slightly heavier weight for small section labels. `scale` shrinks page
- * titles for very wide faces so they still fit a phone.
+ * titles for very wide faces so they still fit a phone. `fit` does the same for every other place the heading
+ * font shows (labels, card names, eyebrows, numbers): it's the face's width next to Quicksand's, measured on
+ * spaced capitals, and only the noticeably wide faces carry one.
  */
-export const FONTS: Record<HeaderFont, { label: string; family: string; title: number; small: number; scale?: number }> = {
+export const FONTS: Record<HeaderFont, { label: string; family: string; title: number; small: number; scale?: number; fit?: number }> = {
   quicksand: { label: 'Quicksand', family: "'Quicksand'", title: 300, small: 500 },
   montserrat: { label: 'Montserrat', family: "'Montserrat'", title: 300, small: 400 },
   nunito: { label: 'Nunito Sans', family: "'Nunito Sans'", title: 300, small: 500 },
@@ -82,11 +87,14 @@ export const FONTS: Record<HeaderFont, { label: string; family: string; title: n
   techmono: { label: 'Share Tech Mono', family: "'Share Tech Mono', ui-monospace", title: 400, small: 400, scale: 0.82 },
   jost: { label: 'Jost', family: "'Jost'", title: 300, small: 500 },
   cinzel: { label: 'Cinzel', family: "'Cinzel', Georgia", title: 400, small: 600, scale: 0.86 },
-  michroma: { label: 'Michroma', family: "'Michroma'", title: 400, small: 400, scale: 0.66 },
+  michroma: { label: 'Michroma', family: "'Michroma'", title: 400, small: 400, scale: 0.66, fit: 0.72 },
   cinzeldeco: { label: 'Cinzel Decorative', family: "'Cinzel Decorative', Georgia", title: 400, small: 700, scale: 0.8 },
   cormorant: { label: 'Cormorant Garamond', family: "'Cormorant Garamond', Georgia", title: 500, small: 600, scale: 1.05 },
-  pressstart: { label: 'Press Start 2P', family: "'Press Start 2P', ui-monospace", title: 400, small: 400, scale: 0.5 },
+  pressstart: { label: 'Press Start 2P', family: "'Press Start 2P', ui-monospace", title: 400, small: 400, scale: 0.5, fit: 0.64 },
   pixelify: { label: 'Pixelify Sans', family: "'Pixelify Sans'", title: 500, small: 600, scale: 0.9 },
+  metamorphous: { label: 'Metamorphous', family: "'Metamorphous', Georgia", title: 400, small: 400, scale: 0.86, fit: 0.87 },
+  dotgothic: { label: 'DotGothic16', family: "'DotGothic16', ui-monospace", title: 400, small: 400, scale: 0.9 },
+  archivoblack: { label: 'Archivo Black', family: "'Archivo Black', 'Helvetica Neue', Arial", title: 400, small: 400, scale: 0.8, fit: 0.87 },
 };
 
 export function applyFont(font: HeaderFont) {
@@ -96,6 +104,7 @@ export function applyFont(font: HeaderFont) {
   root.setProperty('--display-title-weight', String(f.title));
   root.setProperty('--display-small-weight', String(f.small));
   root.setProperty('--display-scale', String(f.scale ?? 1));
+  root.setProperty('--display-fit', String(f.fit ?? 1));
 }
 
 /** Body fonts: everything you read and type, notes included. */
@@ -109,6 +118,8 @@ export const BODY_FONTS: Record<BodyFont, { label: string; family: string }> = {
   rajdhani: { label: 'Rajdhani', family: "'Rajdhani', -apple-system, system-ui, sans-serif" },
   techmono: { label: 'Share Tech Mono', family: "'Share Tech Mono', ui-monospace, Menlo, monospace" },
   jost: { label: 'Jost', family: "'Jost', -apple-system, system-ui, sans-serif" },
+  dotgothic: { label: 'DotGothic16', family: "'DotGothic16', ui-monospace, Menlo, monospace" },
+  zillaslab: { label: 'Zilla Slab', family: "'Zilla Slab', Rockwell, Georgia, serif" },
 };
 
 export function applyBodyFont(font: BodyFont) {

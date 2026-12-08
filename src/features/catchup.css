@@ -152,7 +152,7 @@
 }
 .deck-dest-label {
   font-family: var(--display);
-  font-size: 13px;
+  font-size: calc(13px * var(--display-fit, 1));
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -254,7 +254,7 @@
   margin: 8px 0 0;
   font-family: var(--display);
   font-weight: var(--display-title-weight);
-  font-size: 28px;
+  font-size: calc(28px * var(--display-fit, 1));
 }
 .catchup-done p {
   margin: 0 0 12px;

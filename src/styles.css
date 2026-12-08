@@ -201,7 +201,7 @@ p {
 .brand-name {
   font-family: var(--display);
   font-weight: var(--display-small-weight);
-  font-size: 13px;
+  font-size: calc(13px * var(--display-fit, 1));
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
@@ -474,7 +474,7 @@ kbd {
   align-items: center;
   gap: 6px;
   font-family: var(--display);
-  font-size: 12px;
+  font-size: calc(12px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -527,7 +527,7 @@ kbd {
 }
 .day-time {
   font-family: var(--display);
-  font-size: 11px;
+  font-size: calc(11px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -558,7 +558,7 @@ kbd {
 
 .eyebrow {
   font-family: var(--display);
-  font-size: 12px;
+  font-size: calc(12px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -584,12 +584,12 @@ kbd {
 }
 @media (max-width: 819px) {
   .title {
-    font-size: 28px;
+    font-size: calc(28px * var(--display-scale, 1));
   }
 }
 .h2 {
   font-family: var(--display);
-  font-size: 13px;
+  font-size: calc(13px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -605,7 +605,7 @@ kbd {
 }
 .area-name {
   font-family: var(--display);
-  font-size: 14px;
+  font-size: calc(14px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1616,7 +1616,7 @@ button.chip.num {
 .field > label,
 .field > .label {
   font-family: var(--display);
-  font-size: 11px;
+  font-size: calc(11px * var(--display-fit, 1));
   font-weight: var(--display-small-weight);
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -2574,7 +2574,7 @@ button.chip.num {
 .cal-title {
   font-family: var(--display);
   font-weight: var(--display-small-weight);
-  font-size: 14px;
+  font-size: calc(14px * var(--display-fit, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent-text);
@@ -2802,7 +2802,7 @@ button.chip.num {
 .cal-title {
   font-family: var(--display);
   font-weight: var(--display-small-weight);
-  font-size: 14px;
+  font-size: calc(14px * var(--display-fit, 1));
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent-text);
@@ -3166,8 +3166,11 @@ button.add-row {
   color: var(--accent);
 }
 .more-card .area-name {
-  font-size: 15px;
+  font-size: calc(15px * var(--display-fit, 1));
   font-weight: 500;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Done, grouped by week ---------- */

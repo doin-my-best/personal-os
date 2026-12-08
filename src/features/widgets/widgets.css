@@ -46,7 +46,7 @@
 }
 .week-num b {
   font-family: var(--display);
-  font-size: 40px;
+  font-size: calc(40px * var(--display-fit, 1));
   line-height: 1;
   font-weight: 400;
   color: var(--accent);

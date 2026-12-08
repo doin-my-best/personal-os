@@ -30,7 +30,7 @@
 }
 .breather-brand {
   font-family: var(--display);
-  font-size: 12px;
+  font-size: calc(12px * var(--display-fit, 1));
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--text-3);
@@ -61,7 +61,7 @@
 .breather-title h1 {
   font-family: var(--display);
   font-weight: var(--display-weight, 400);
-  font-size: 26px;
+  font-size: calc(26px * var(--display-fit, 1));
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent-text);
@@ -492,7 +492,7 @@
   border: 1px solid var(--line-2);
   box-shadow: 0 3px 0 var(--line-2);
   font-family: var(--display);
-  font-size: 30px;
+  font-size: calc(30px * var(--display-fit, 1));
   color: var(--accent-text);
 }
 .tile.can span {
@@ -552,7 +552,7 @@
 .play-win-card strong {
   font-family: var(--display);
   font-weight: var(--display-weight, 400);
-  font-size: 24px;
+  font-size: calc(24px * var(--display-fit, 1));
   letter-spacing: 0.06em;
   color: var(--accent-text);
 }
@@ -632,7 +632,7 @@
 .breathe-text strong {
   font-family: var(--display);
   font-weight: 400;
-  font-size: 20px;
+  font-size: calc(20px * var(--display-fit, 1));
   letter-spacing: 0.06em;
 }
 .breathe-text span {

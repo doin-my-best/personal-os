@@ -87,7 +87,7 @@
   display: inline-block;
   font-family: var(--display);
   font-weight: var(--display-small-weight);
-  font-size: 20px;
+  font-size: calc(20px * var(--display-fit, 1));
   line-height: 1.2;
   letter-spacing: 0.18em;
   text-transform: uppercase;
