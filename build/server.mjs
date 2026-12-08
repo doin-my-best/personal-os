@@ -63758,7 +63758,10 @@ var HEADER_FONTS = [
   "cinzeldeco",
   "cormorant",
   "pressstart",
-  "pixelify"
+  "pixelify",
+  "metamorphous",
+  "dotgothic",
+  "archivoblack"
 ];
 var PRESET_IDS = [
   "paper",
@@ -63781,7 +63784,7 @@ var PRESET_IDS = [
   "pocket",
   "systemgray"
 ];
-var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost"];
+var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
 var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
@@ -71966,8 +71969,8 @@ var CATALOG = [
   { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
   { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count("notesWritten", 10) },
   { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count("peopleAdded", 10) },
-  { id: "theme:tracker", section: "theme", name: "Motion Tracker", ...days_(20) },
-  { id: "theme:parchment", section: "theme", name: "Parchment and Dice", ...streak_(14) },
+  { id: "theme:tracker", section: "theme", name: "Used Future", ...days_(20) },
+  { id: "theme:parchment", section: "theme", name: "Parchment & Dice", ...streak_(14) },
   { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
   { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count("eventsAdded", 25) },
   { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count("notesWritten", 25) },
@@ -72449,6 +72452,58 @@ dataApi.post("/reset", async (c) => {
   return c.json({ ok: true });
 });
 
+// server/api/graph.ts
+var graphApi = new Hono3();
+var dayLabel = (d) => {
+  if (!d) return "Daily note";
+  const [y, m, day3] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day3)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+};
+async function buildGraph(opts = {}) {
+  const [noteRows, taskRows, personRows, eventRows, linkRows, meetRows, evPeopleRows] = await Promise.all([
+    db.select({ id: notes.id, kind: notes.kind, title: notes.title, date: notes.date, area: notes.area, taskId: notes.taskId }).from(notes),
+    db.select({ id: tasks.id, title: tasks.title, area: tasks.area, status: tasks.status, parentId: tasks.parentId }).from(tasks),
+    db.select({ id: people.id, name: people.name, area: people.area }).from(people),
+    db.select({ id: events.id, title: events.title, area: events.area }).from(events),
+    db.select().from(links),
+    db.select().from(meetingPeople),
+    db.select().from(eventPeople)
+  ]);
+  const all = /* @__PURE__ */ new Map();
+  for (const n of noteRows) {
+    const daily = n.kind === "daily";
+    all.set(n.id, { id: n.id, type: daily ? "daily" : "note", label: daily ? dayLabel(n.date) : n.title?.trim() || "Untitled note", area: n.area, ...daily ? { date: n.date } : {} });
+  }
+  const taskArea = new Map(taskRows.map((t) => [t.id, t.area]));
+  for (const t of taskRows) {
+    const area2 = t.area ?? (t.parentId ? taskArea.get(t.parentId) ?? null : null);
+    all.set(t.id, { id: t.id, type: "task", label: t.title, area: area2, done: t.status === "done" });
+  }
+  for (const p of personRows) all.set(p.id, { id: p.id, type: "person", label: p.name, area: p.area });
+  for (const e of eventRows) all.set(e.id, { id: e.id, type: "event", label: e.title, area: e.area });
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const connect2 = (a, b) => {
+    if (!b || a === b || !all.has(a) || !all.has(b)) return;
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ source: a, target: b });
+  };
+  for (const l of linkRows) connect2(l.fromId, l.toId);
+  for (const m of meetRows) connect2(m.noteId, m.personId);
+  for (const e of evPeopleRows) connect2(e.eventId, e.personId);
+  for (const n of noteRows) connect2(n.id, n.taskId);
+  const used = /* @__PURE__ */ new Set();
+  for (const l of out) {
+    used.add(l.source);
+    used.add(l.target);
+  }
+  const nodes = [...all.values()].filter((n) => used.has(n.id) || opts.unlinked && n.type === "note");
+  return { nodes, links: out };
+}
+graphApi.get("/graph", async (c) => c.json(await buildGraph({ unlinked: c.req.query("unlinked") === "1" })));
+
 // server/index.ts
 var app = new Hono3();
 app.onError((err, c) => {
@@ -72479,6 +72534,7 @@ app.route("/api", recapApi);
 app.route("/api", messagesApi);
 app.route("/api", collectionApi);
 app.route("/api", dataApi);
+app.route("/api", graphApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
