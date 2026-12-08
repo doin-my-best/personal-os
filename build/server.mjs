@@ -39631,8 +39631,8 @@ function anchor(source) {
 }
 var date = /* @__PURE__ */ anchor(dateSource);
 function timeSource(args) {
-  const hhmm = `(?:[01]\\d|2[0-3]):[0-5]\\d`;
-  const regex = typeof args.precision === "number" ? args.precision === -1 ? `${hhmm}` : args.precision === 0 ? `${hhmm}:[0-5]\\d` : `${hhmm}:[0-5]\\d\\.\\d{${args.precision}}` : args.seconds ? `${hhmm}:[0-5]\\d(?:\\.\\d+)?` : `${hhmm}(?::[0-5]\\d(?:\\.\\d+)?)?`;
+  const hhmm2 = `(?:[01]\\d|2[0-3]):[0-5]\\d`;
+  const regex = typeof args.precision === "number" ? args.precision === -1 ? `${hhmm2}` : args.precision === 0 ? `${hhmm2}:[0-5]\\d` : `${hhmm2}:[0-5]\\d\\.\\d{${args.precision}}` : args.seconds ? `${hhmm2}:[0-5]\\d(?:\\.\\d+)?` : `${hhmm2}(?::[0-5]\\d(?:\\.\\d+)?)?`;
   return regex;
 }
 function time(args) {
@@ -60689,13 +60689,13 @@ function parseCertInfo(certInfo) {
   const extraDataLength = dataView.getUint16(pointer);
   pointer += 2;
   const extraData = certInfo.slice(pointer, pointer += extraDataLength);
-  const clock = certInfo.slice(pointer, pointer += 8);
+  const clock2 = certInfo.slice(pointer, pointer += 8);
   const resetCount = dataView.getUint32(pointer);
   pointer += 4;
   const restartCount = dataView.getUint32(pointer);
   pointer += 4;
   const safe2 = !!certInfo.slice(pointer, pointer += 1);
-  const clockInfo = { clock, resetCount, restartCount, safe: safe2 };
+  const clockInfo = { clock: clock2, resetCount, restartCount, safe: safe2 };
   const firmwareVersion = certInfo.slice(pointer, pointer += 8);
   const attestedNameLength = dataView.getUint16(pointer);
   pointer += 2;
@@ -61697,6 +61697,8 @@ var tasks = pgTable(
     area: text("area").references(() => areas.id, { onDelete: "set null" }),
     status: statusEnum("status").notNull().default("open"),
     dueDate: date5("due_date", { mode: "string" }),
+    /** An optional time of day, HH:MM, for a task that happens at a set time. */
+    dueTime: text("due_time"),
     flagged: boolean4("flagged").notNull().default(false),
     recurrence: text("recurrence"),
     body: text("body").notNull().default(""),
@@ -62551,7 +62553,8 @@ items.get("/today", async (c) => {
   const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
   return c.json({
     date: d,
-    items: dueRows.sort(byManual).map(taskItem),
+    // Tasks with a time come first, in time order; the rest keep their dragged order.
+    items: dueRows.sort((a, b) => a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b)).map(taskItem),
     waiting: waitingRows.sort(byManual).map(taskItem),
     done: doneRows.map(taskItem),
     meetings: meetings.map((m) => ({
@@ -62602,7 +62605,7 @@ items.post("/catchup/:id{[0-9a-fA-F-]{36}}", async (c) => {
   ]).parse(await c.req.json());
   const [was] = await db.select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, c.req.param("id")));
   if (!was) throw new HTTPException(404, { message: "We couldn\u2019t find that. It may have been deleted." });
-  const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "someday", dueDate: null } : { status: "open", dueDate: body.date };
+  const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "open", dueDate: null, dueTime: null } : { status: "open", dueDate: body.date };
   if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or a day after" });
   await db.update(tasks).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, was.id));
   return c.json({ was });
@@ -62670,6 +62673,7 @@ var TaskInput = external_exports.object({
   area: area.nullable().optional(),
   status: status.optional(),
   dueDate: dateStr.nullable().optional(),
+  dueTime: external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").nullable().optional(),
   flagged: external_exports.boolean().optional(),
   recurrence: rule.nullable().optional(),
   body: external_exports.string().max(5e5).optional(),
@@ -62690,8 +62694,10 @@ async function checkParent(parentId, selfId) {
     if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
   }
 }
-async function createTask(input2, _today, id) {
+async function createTask(input2, today, id) {
   const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
+  if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
+  if (!values.dueDate) values.dueTime = null;
   if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
@@ -62747,6 +62753,8 @@ items.patch("/tasks/:id", async (c) => {
   if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
   if (input2.area) await requireArea(input2.area);
+  if (input2.dueDate === null) set2.dueTime = null;
+  else if (input2.dueTime && !(input2.dueDate ?? cur.dueDate)) set2.dueDate = today;
   if (input2.parentId) {
     await checkParent(input2.parentId, id);
     set2.area = null;
@@ -62836,11 +62844,49 @@ var realDate = (y, m, d) => {
 };
 var dayIndex = (word) => WEEKDAYS.findIndex((w) => w.startsWith(word.slice(0, 3).toLowerCase()));
 var upcoming = (from, dow) => plusDays(from, (dow - weekday3(from) + 7) % 7);
+function clock(h, m, mer, guess) {
+  if (h > 23 || m > 59) return null;
+  const ap = mer?.toLowerCase().replace(/\./g, "");
+  if (ap === "am" || ap === "a") return h % 12 * 60 + m;
+  if (ap === "pm" || ap === "p") return (h % 12 + 12) * 60 + m;
+  if (h >= 13 || h === 0) return h * 60 + m;
+  if (guess) return h === 12 ? 720 + m : h <= 7 ? (h + 12) * 60 + m : h * 60 + m;
+  return h * 60 + m;
+}
+var hhmm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
+var T = "(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|a|p)?";
 function take(c, re) {
   const m = c.text.match(re);
   if (!m || m.index === void 0) return null;
   c.text = `${c.text.slice(0, m.index)} ${c.text.slice(m.index + m[0].length)}`;
   return m;
+}
+function parseTime(c) {
+  const range = take(c, new RegExp(`(?:^|\\s)(?:from\\s+|at\\s+)?${T}\\s*(?:-|\u2013|\u2014|to|until|till)\\s*${T}(?=\\s|$|[,.!?])`, "i"));
+  if (range) {
+    const [, h1, m1, a1, h2, m2, a2] = range;
+    let end = clock(Number(h2), Number(m2 ?? 0), a2, !a2);
+    let start = clock(Number(h1), Number(m1 ?? 0), a1 ?? a2, false);
+    if (start === null || end === null) return null;
+    if (!a1 && a2 && start > end) start -= 720;
+    if (!a1 && !a2) start = clock(Number(h1), Number(m1 ?? 0), void 0, true);
+    if (end <= start && !a2) end += 720;
+    if (end <= start) return null;
+    return { start, end: Math.min(end, 23 * 60 + 59) };
+  }
+  const word = take(c, /(?:^|\s)(?:at\s+)?(noon|midday|midnight)(?=\s|$|[,.!?])/i);
+  if (word) {
+    const start = word[1].toLowerCase() === "midnight" ? 0 : 720;
+    return { start, end: start + 60 };
+  }
+  const one = take(c, new RegExp(`(?:^|\\s)at\\s+${T}(?=\\s|$|[,.!?])`, "i")) ?? take(c, /(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\s|$|[,.!?])/i) ?? take(c, /(?:^|\s)(\d{1,2}):(\d{2})()(?=\s|$|[,.!?])/);
+  if (one) {
+    const [, h, m, a] = one;
+    const start = clock(Number(h), Number(m ?? 0), a || void 0, !a);
+    if (start === null) return null;
+    return { start, end: Math.min(start + 60, 23 * 60 + 59) };
+  }
+  return null;
 }
 var FULL_DAY_RE = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday)";
 function parseDate(c, today, dayRe = DAY_RE) {
@@ -62879,11 +62925,16 @@ function parseDate(c, today, dayRe = DAY_RE) {
   return null;
 }
 function parseTaskWhen(input2, today) {
-  const c = { text: ` ${input2.replace(/\s+/g, " ").trim()} ` };
-  const date6 = parseDate(c, today, FULL_DAY_RE);
-  if (!date6) return { title: input2.trim(), date: null };
-  const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
-  return title ? { title, date: date6 } : { title: input2.trim(), date: null };
+  let text2 = ` ${input2.replace(/\s+/g, " ").trim()} `;
+  const flagged = /\s!(?=\s)/.test(text2);
+  if (flagged) text2 = text2.replace(/\s!(?=\s)/g, " ");
+  const c = { text: text2 };
+  const t = parseTime(c);
+  let date6 = parseDate(c, today, FULL_DAY_RE);
+  if (t && !date6) date6 = today;
+  const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next|at))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
+  if (!title) return { title: input2.replace(/(^|\s)!(?=\s|$)/g, " ").trim() || input2.trim(), date: null, time: null, flagged };
+  return { title, date: date6, time: t ? hhmm(t.start) : null, flagged };
 }
 
 // server/lib/capture.ts
@@ -62915,6 +62966,7 @@ function parseCapture(raw2, today, areas2 = []) {
     byTag.set(squash(a.id), a.id);
   }
   let dueDate = null;
+  let dueTime = null;
   let flagged = false;
   title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
     const id = byTag.get(squash(tag));
@@ -62931,10 +62983,11 @@ function parseCapture(raw2, today, areas2 = []) {
   const when = parseTaskWhen(title, today);
   if (when.date) {
     dueDate = when.date;
+    dueTime = when.time;
     title = when.title;
   }
   title = title.replace(/\s+/g, " ").trim();
-  return { kind: "task", title: title || text2, area: area2, dueDate, flagged };
+  return { kind: "task", title: title || text2, area: area2, dueDate, dueTime, flagged };
 }
 
 // server/export/vault.ts
@@ -63799,6 +63852,7 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
       parentId: body.parentId ?? null,
       area: body.area !== void 0 ? body.area : parsed.area,
       dueDate: body.dueDate !== void 0 ? body.dueDate : parsed.dueDate,
+      dueTime: parsed.dueTime,
       flagged: parsed.flagged
     },
     today,

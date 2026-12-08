@@ -373,6 +373,7 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       parentId: body.parentId ?? null,
       area: body.area !== undefined ? body.area : parsed.area,
       dueDate: body.dueDate !== undefined ? body.dueDate : parsed.dueDate,
+      dueTime: parsed.dueTime,
       flagged: parsed.flagged,
     },
     today,

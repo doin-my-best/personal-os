@@ -18,7 +18,7 @@ export const LIST_PREFIXES: Record<string, string> = {
 export type Parsed =
   | { kind: 'list'; list: string; title: string }
   | { kind: 'note'; title: string }
-  | { kind: 'task'; title: string; area: string | null; dueDate: string | null; flagged: boolean };
+  | { kind: 'task'; title: string; area: string | null; dueDate: string | null; dueTime: string | null; flagged: boolean };
 
 /**
  * Quick capture shorthand:
@@ -45,6 +45,7 @@ export function parseCapture(raw: string, today: string, areas: AreaRef[] = []):
     byTag.set(squash(a.id), a.id);
   }
   let dueDate: string | null = null;
+  let dueTime: string | null = null;
   let flagged = false;
 
   title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
@@ -63,8 +64,9 @@ export function parseCapture(raw: string, today: string, areas: AreaRef[] = []):
   const when = parseTaskWhen(title, today);
   if (when.date) {
     dueDate = when.date;
+    dueTime = when.time;
     title = when.title;
   }
   title = title.replace(/\s+/g, ' ').trim();
-  return { kind: 'task', title: title || text, area, dueDate, flagged };
+  return { kind: 'task', title: title || text, area, dueDate, dueTime, flagged };
 }

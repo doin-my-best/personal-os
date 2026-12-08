@@ -17,10 +17,10 @@ export function TasksPage() {
   const areas = useAreas();
   const { data: upcoming } = useApi<Item[]>('/api/upcoming', ['upcoming', today()]);
   const { data: unfiled } = useApi<TasksData>('/api/actions?area=none', ['actions', 'none']);
-  const noArea = (unfiled?.tasks ?? []).filter((t) => t.status === 'open' || t.status === 'waiting').length;
+  const noArea = (unfiled?.tasks ?? []).filter((t) => t.status !== 'done' && t.status !== 'dropped').length;
   const { data: counts } = useApi<{ catchup?: number }>('/api/counts', ['counts', today()]);
   const { data: all } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
-  const undated = all ? all.tasks.filter((t) => (t.status === 'open' || t.status === 'waiting') && !t.dueDate).length : null;
+  const undated = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !t.dueDate).length : null;
   const waiting = counts?.catchup ?? 0;
 
   // Old filter links (/tasks?area=work) open the area's own page.
@@ -97,9 +97,7 @@ export function AreaTasksPage() {
   const known = none || !!a;
   const { data } = useApi<TasksData>(known ? `/api/actions?area=${encodeURIComponent(area)}` : null, ['actions', area]);
 
-  const open = (data?.tasks ?? []).filter((t) => t.status === 'open');
-  const waiting = (data?.tasks ?? []).filter((t) => t.status === 'waiting');
-  const someday = (data?.tasks ?? []).filter((t) => t.status === 'someday');
+  const open = (data?.tasks ?? []).filter((t) => t.status !== 'done' && t.status !== 'dropped');
 
   return (
     <div className="page narrow area-actions" style={a ? ({ '--area': a.color } as CSSProperties) : undefined}>
@@ -128,22 +126,6 @@ export function AreaTasksPage() {
             {data && <ItemList items={open} showArea={false} reorderable empty={none ? 'Everything has an area.' : 'All clear here. Nice.'} />}
             {!none && <AddTask key={area} defaults={{ area }} placeholder={`Add to ${a!.name}`} />}
           </section>
-          {waiting.length > 0 && (
-            <section className="section">
-              <h2 className="h2">
-                Waiting <span className="count">{waiting.length}</span>
-              </h2>
-              <ItemList items={waiting} showArea={false} />
-            </section>
-          )}
-          {someday.length > 0 && (
-            <section className="section">
-              <h2 className="h2">
-                Someday <span className="count">{someday.length}</span>
-              </h2>
-              <ItemList items={someday} showArea={false} />
-            </section>
-          )}
           {!!data?.done.length && <DoneSection key={area} area={area} first={data.done} total={data.doneTotal ?? data.done.length} />}
         </>
       )}

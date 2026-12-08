@@ -1,5 +1,5 @@
 import { type CSSProperties, useMemo, useState } from 'react';
-import { type TaskItem, friendlyDate, patchItem, useAct, useApi } from '../api';
+import { type TaskItem, clockLabel, friendlyDate, patchItem, useAct, useApi } from '../api';
 import { useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -8,7 +8,7 @@ import { useUI } from '../ui';
 import './task-views.css';
 
 type TasksData = { tasks: TaskItem[] };
-const active = (t: TaskItem) => t.status === 'open' || t.status === 'waiting';
+const active = (t: TaskItem) => t.status !== 'done' && t.status !== 'dropped';
 
 /* ---------- No date: everything open that hasn't been given a day ---------- */
 
@@ -27,7 +27,6 @@ export function NoDatePage() {
 /* ---------- All tasks, as a table ---------- */
 
 type SortKey = 'due' | 'area' | 'title';
-type StatusFilter = 'active' | 'open' | 'waiting' | 'someday';
 type DateFilter = 'any' | 'dated' | 'undated';
 const PAGE = 25;
 
@@ -38,7 +37,6 @@ export function AllTasksPage() {
   const act = useAct();
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
   const [area, setArea] = useState('all');
-  const [status, setStatus] = useState<StatusFilter>('active');
   const [dated, setDated] = useState<DateFilter>('any');
   const [page, setPage] = useState(0);
   const [checking, setChecking] = useState<Set<string>>(new Set());
@@ -47,14 +45,14 @@ export function AllTasksPage() {
     const name = (id: string | null) => (id ? (areas.get(id)?.name ?? '') : '￿');
     const list = (data?.tasks ?? []).filter(
       (x) =>
-        (status === 'active' ? active(x) : x.status === status) &&
+        active(x) &&
         (area === 'all' || (area === 'none' ? !x.area : x.area === area)) &&
         (dated === 'any' || (dated === 'dated' ? !!x.dueDate : !x.dueDate)),
     );
     const byDue = (a: TaskItem, b: TaskItem) => {
       // Undated tasks always sit at the bottom, whichever way the dates run.
       if (!a.dueDate || !b.dueDate) return a.dueDate ? -1 : b.dueDate ? 1 : 0;
-      return a.dueDate.localeCompare(b.dueDate) * sort.dir;
+      return (a.dueDate.localeCompare(b.dueDate) || (a.dueTime ?? '99').localeCompare(b.dueTime ?? '99')) * sort.dir;
     };
     const byTitle = (a: TaskItem, b: TaskItem) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' });
     return [...list].sort((a, b) =>
@@ -64,7 +62,7 @@ export function AllTasksPage() {
           ? name(a.area).localeCompare(name(b.area)) * sort.dir || byDue(a, b)
           : byTitle(a, b) * sort.dir,
     );
-  }, [data, areas, sort, area, status, dated]);
+  }, [data, areas, sort, area, dated]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const at = Math.min(page, pages - 1);
@@ -121,15 +119,6 @@ export function AllTasksPage() {
           </select>
         </label>
         <label className="tt-pick">
-          <span className="sr-only">Status</span>
-          <select value={status} onChange={(e) => filter(setStatus)(e.target.value as StatusFilter)}>
-            <option value="active">Open and waiting</option>
-            <option value="open">Open</option>
-            <option value="waiting">Waiting</option>
-            <option value="someday">Someday</option>
-          </select>
-        </label>
-        <label className="tt-pick">
           <span className="sr-only">Date</span>
           <select value={dated} onChange={(e) => filter(setDated)(e.target.value as DateFilter)}>
             <option value="any">Any date</option>
@@ -166,9 +155,10 @@ export function AllTasksPage() {
                 return (
                   <tr key={x.id} onClick={() => ui.openItem(x)}>
                     <td className="tt-check">
-                      <Check on={checking.has(x.id)} waiting={x.status === 'waiting'} onClick={() => void complete(x)} label={`Complete ${x.title}`} />
+                      <Check on={checking.has(x.id)} onClick={() => void complete(x)} label={`Complete ${x.title}`} />
                     </td>
-                    <td className={`tt-due${x.dueDate ? '' : ' none'}`}>{x.dueDate ? friendlyDate(x.dueDate) : 'No date'}</td>
+                    <td className={`tt-due${x.dueDate ? '' : ' none'}`}>{x.dueDate ? friendlyDate(x.dueDate) : 'No date'}
+                      {x.dueTime && <span className="tt-time">{clockLabel(x.dueTime)}</span>}</td>
                     <td>
                       {x.area ? (
                         <span className="tt-area" style={{ '--area': color } as CSSProperties} title={areas.get(x.area)?.name} aria-label={areas.get(x.area)?.name}>

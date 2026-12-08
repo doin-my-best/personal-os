@@ -232,18 +232,25 @@ export function parseQuick(input: string, opts: { today: string; areas?: QuickAr
 }
 
 /**
- * When a task is for, read from its words: "Call the bank friday", "Renew passport by dec 12", "Water plants in 3 days".
- * Hands back the title without those words, and the date (or null when none was named). Times are left in the title.
+ * A task's when and how, read from its words: "Call the bank friday at 3pm !", "Renew passport by dec 12",
+ * "Water plants in 3 days". Hands back the title without those words, the date and time (null when not named),
+ * and whether a standalone "!" marked it a priority. A time with no day means today.
  */
-export function parseTaskWhen(input: string, today: string): { title: string; date: string | null } {
-  const c: Cut = { text: ` ${input.replace(/\s+/g, ' ').trim()} ` };
-  const date = parseDate(c, today, FULL_DAY_RE);
-  if (!date) return { title: input.trim(), date: null };
+export function parseTaskWhen(input: string, today: string): { title: string; date: string | null; time: string | null; flagged: boolean } {
+  let text = ` ${input.replace(/\s+/g, ' ').trim()} `;
+  const flagged = /\s!(?=\s)/.test(text);
+  if (flagged) text = text.replace(/\s!(?=\s)/g, ' ');
+  const c: Cut = { text };
+  const t = parseTime(c);
+  let date = parseDate(c, today, FULL_DAY_RE);
+  if (t && !date) date = today;
   const title = c.text
     .replace(/\s+/g, ' ')
-    .replace(/(?:\s+(?:on|by|due|this|next))+\s*$/i, '')
+    .replace(/(?:\s+(?:on|by|due|this|next|at))+\s*$/i, '')
     .replace(/\s+([,.!?])/g, '$1')
     .replace(/^[\s,.-]+|[\s,-]+$/g, '')
     .trim();
-  return title ? { title, date } : { title: input.trim(), date: null };
+  // A line that's only a date or time isn't a task title: keep the words as typed.
+  if (!title) return { title: input.replace(/(^|\s)!(?=\s|$)/g, ' ').trim() || input.trim(), date: null, time: null, flagged };
+  return { title, date, time: t ? hhmm(t.start) : null, flagged };
 }

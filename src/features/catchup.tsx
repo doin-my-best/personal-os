@@ -33,7 +33,7 @@ function tiersFrom(t: string): Tier[] {
   // Nearest first, and no two stops on the same day (on a Friday, tomorrow is the weekend).
   const seen = new Set<string>();
   const ordered = dated.sort((a, b) => a.date.localeCompare(b.date)).filter((x) => !seen.has(x.date) && seen.add(x.date));
-  return [...ordered, { label: 'Someday', date: 'someday' }];
+  return [...ordered, { label: 'No date', date: 'someday' }];
 }
 
 const shortDate = (s: string) =>
@@ -147,7 +147,7 @@ export function CatchUpPage() {
             : dest.to === 'never'
               ? 'Let it go'
               : tier!.date === 'someday'
-                ? 'Moved to someday'
+                ? 'Date cleared'
                 : `Moved to ${tier!.label.toLowerCase()}`;
         ui.toast(text, { label: 'Undo', run: () => void undo([res.was]) });
       } catch {

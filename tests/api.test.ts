@@ -105,6 +105,7 @@ test('quick capture routes to lists, notes, and tasks', async () => {
     title: 'call plumber',
     area: 'home',
     dueDate: '2026-12-05',
+    dueTime: null,
     flagged: true,
   });
   const w = await call('POST', '/api/capture', { text: 'watch: Severance', date: D });
@@ -531,4 +532,19 @@ test('people are one list: no kinds needed, no gift ideas, events together on th
   assert.equal((await call('POST', `/api/people/${p.id}/gifts`, { title: 'Mug' })).status, 404);
   const names = (await call('GET', '/api/people')).data.map((x: any) => x.name);
   assert.deepEqual(names, [...names].sort((a: string, b: string) => a.localeCompare(b)));
+});
+
+test('task times: a time needs a day (today if none), and clearing the day clears the time', async () => {
+  const D2 = '2026-12-08';
+  const a = await call('POST', `/api/tasks?date=${D2}`, { title: 'Timed', dueTime: '15:00' });
+  assert.equal(a.data.dueDate, D2);
+  assert.equal(a.data.dueTime, '15:00');
+  const b = await call('PATCH', `/api/tasks/${a.data.id}?date=${D2}`, { dueDate: null });
+  assert.equal(b.data.dueDate, null);
+  assert.equal(b.data.dueTime, null);
+  assert.equal((await call('POST', `/api/tasks?date=${D2}`, { title: 'Bad', dueTime: '25:00' })).status, 400);
+  const cap = await call('POST', `/api/capture?date=${D2}`, { text: 'Dentist friday at 2pm #home', date: D2 });
+  assert.equal(cap.data.task.dueDate, '2026-12-11');
+  assert.equal(cap.data.task.dueTime, '14:00');
+  assert.equal(cap.data.task.title, 'Dentist');
 });

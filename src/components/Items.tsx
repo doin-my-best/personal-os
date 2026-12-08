@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, friendlyDate, holdRefresh, newId, patchItem, today, useAct } from '../api';
+import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -124,7 +124,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       style={completing && finishArea ? ({ '--area-c': areas.color(finishArea) } as CSSProperties) : undefined}
     >
       {handle}
-      <Check on={done || completing} waiting={item.status === 'waiting'} onClick={() => void toggle()} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
+      <Check on={done || completing} onClick={() => void toggle()} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
           <TitleText text={item.title} />
@@ -148,8 +148,11 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
             </span>
           )}
           {item.recurrence && <Icon name="repeat" size={13} />}
-          {showDate && item.dueDate && <span className={`when${late ? ' late' : ''}`}>{friendlyDate(item.dueDate)}</span>}
-          {item.status === 'someday' && <span>Someday</span>}
+          {(showDate && item.dueDate) || item.dueTime ? (
+            <span className={`when${late ? ' late' : ''}`}>
+              {[showDate && item.dueDate ? friendlyDate(item.dueDate) : '', clockLabel(item.dueTime)].filter(Boolean).join(' · ')}
+            </span>
+          ) : null}
         </span>
       </button>
     </div>
@@ -280,7 +283,16 @@ export function AddTask({
     }
     clear();
     try {
-      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: where } : {}), ...(when.date ? { dueDate: when.date } : {}) } });
+      await act({
+        path: '/api/tasks',
+        body: {
+          title,
+          ...defaults,
+          ...(requireArea ? { area: where } : {}),
+          ...(when.date ? { dueDate: when.date, dueTime: when.time } : {}),
+          ...(when.flagged ? { flagged: true } : {}),
+        },
+      });
     } catch (err) {
       ui.toast((err as Error).message);
     }

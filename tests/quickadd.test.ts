@@ -129,14 +129,23 @@ test('quick add: people by full or first name', () => {
 
 test('task dates: plain words anywhere become the date, and the title keeps the rest', async () => {
   const { parseTaskWhen } = await import('../server/lib/quickadd.js');
-  assert.deepEqual(parseTaskWhen('Call the bank friday', today), { title: 'Call the bank', date: '2026-12-11' });
-  assert.deepEqual(parseTaskWhen('Renew passport by dec 12', today), { title: 'Renew passport', date: '2026-12-12' });
-  assert.deepEqual(parseTaskWhen('Water plants in 3 days', today), { title: 'Water plants', date: '2026-12-09' });
-  assert.deepEqual(parseTaskWhen('next tuesday pay rent', today), { title: 'pay rent', date: '2026-12-15' });
-  assert.deepEqual(parseTaskWhen('Pick up cake tomorrow', today), { title: 'Pick up cake', date: '2026-12-07' });
+  assert.deepEqual(parseTaskWhen('Call the bank friday', today), { title: 'Call the bank', date: '2026-12-11', time: null, flagged: false });
+  assert.deepEqual(parseTaskWhen('Renew passport by dec 12', today), { title: 'Renew passport', date: '2026-12-12', time: null, flagged: false });
+  assert.deepEqual(parseTaskWhen('Water plants in 3 days', today), { title: 'Water plants', date: '2026-12-09', time: null, flagged: false });
+  assert.deepEqual(parseTaskWhen('next tuesday pay rent', today), { title: 'pay rent', date: '2026-12-15', time: null, flagged: false });
+  assert.deepEqual(parseTaskWhen('Pick up cake tomorrow', today), { title: 'Pick up cake', date: '2026-12-07', time: null, flagged: false });
   // Short day names stay words in a task: sunscreen and sat-nav aren't dates.
-  assert.deepEqual(parseTaskWhen('Buy sun screen', today), { title: 'Buy sun screen', date: null });
-  assert.deepEqual(parseTaskWhen('Sat down with Sam', today), { title: 'Sat down with Sam', date: null });
+  assert.deepEqual(parseTaskWhen('Buy sun screen', today), { title: 'Buy sun screen', date: null, time: null, flagged: false });
+  assert.deepEqual(parseTaskWhen('Sat down with Sam', today), { title: 'Sat down with Sam', date: null, time: null, flagged: false });
   // A line that's only a date isn't a task title.
-  assert.deepEqual(parseTaskWhen('tomorrow', today), { title: 'tomorrow', date: null });
+  assert.deepEqual(parseTaskWhen('tomorrow', today), { title: 'tomorrow', date: null, time: null, flagged: false });
+});
+
+test('task words: a time, a time with no day meaning today, and ! for priority', async () => {
+  const { parseTaskWhen } = await import('../server/lib/quickadd.js');
+  assert.deepEqual(parseTaskWhen('Call Pat friday at 3pm', today), { title: 'Call Pat', date: '2026-12-11', time: '15:00', flagged: false });
+  assert.deepEqual(parseTaskWhen('Take meds at 9:30am', today), { title: 'Take meds', date: today, time: '09:30', flagged: false });
+  assert.deepEqual(parseTaskWhen('Pay rent ! tomorrow', today), { title: 'Pay rent', date: '2026-12-07', time: null, flagged: true });
+  assert.deepEqual(parseTaskWhen('Fix the sink !', today), { title: 'Fix the sink', date: null, time: null, flagged: true });
+  assert.deepEqual(parseTaskWhen('Buy 2 tickets', today), { title: 'Buy 2 tickets', date: null, time: null, flagged: false });
 });

@@ -58,7 +58,8 @@ test('each card goes to today, later, someday, or never, and undo restores it', 
 
   await call('POST', `/api/catchup/${c.id}?date=${D}`, { to: 'later', date: 'someday' });
   const cs = await get(c.id);
-  assert.equal(cs.status, 'someday');
+  // "No date" (still sent as someday) clears the date; the task stays open.
+  assert.equal(cs.status, 'open');
   assert.equal(cs.dueDate, null);
 
   const never = await call('POST', `/api/catchup/${n.id}?date=${D}`, { to: 'never' });

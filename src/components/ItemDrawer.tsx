@@ -104,18 +104,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     <>
       <div className="field">
         <span className="label">When</span>
-        <DateButtons value={t.dueDate} onChange={(d) => save({ dueDate: d })} />
-      </div>
-
-      <div className="field">
-        <span className="label">Status</span>
-        <div className="seg" role="group" aria-label="Status">
-          {(['open', 'waiting', 'someday'] as Status[]).map((s) => (
-            <button key={s} type="button" className={t.status === s ? 'on' : ''} onClick={() => save({ status: s })}>
-              {s === 'open' ? 'To do' : s === 'waiting' ? 'Waiting' : 'Someday'}
-            </button>
-          ))}
-        </div>
+        <DateButtons value={t.dueDate} onChange={(d) => save(d ? { dueDate: d } : { dueDate: null, dueTime: null })} />
+        {/* An optional time, once there's a day. */}
+        {t.dueDate && <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />}
       </div>
 
       {!isSub && (
@@ -292,6 +283,45 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       />
 
       {fields}
+    </div>
+  );
+}
+
+/** A task's optional time: a quiet "Add a time" until one is set, then the time with a way to clear it. */
+function TimeField({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  const [editing, setEditing] = useState(false);
+  if (!value && !editing)
+    return (
+      <button type="button" className="btn ghost task-time-add" onClick={() => setEditing(true)}>
+        <Icon name="clock" size={15} /> Add a time
+      </button>
+    );
+  return (
+    <div className="task-time">
+      <Icon name="clock" size={15} />
+      <input
+        type="time"
+        className="input"
+        aria-label="Time"
+        autoFocus={!value}
+        defaultValue={value ?? ''}
+        onBlur={(e) => {
+          const v = e.target.value || null;
+          if (v !== value) onChange(v);
+          if (!v) setEditing(false);
+        }}
+      />
+      <button
+        type="button"
+        className="btn ghost icon"
+        aria-label="Remove the time"
+        onClick={() => {
+          setEditing(false);
+          if (value) onChange(null);
+        }}
+      >
+        <Icon name="x" size={14} />
+      </button>
     </div>
   );
 }

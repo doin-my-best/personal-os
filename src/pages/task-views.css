@@ -121,6 +121,11 @@
   text-overflow: ellipsis;
   color: var(--text-2);
 }
+.tt-time {
+  display: block;
+  font-size: 11px;
+  color: var(--text-3);
+}
 .tt-due.none {
   color: var(--text-3);
 }
@@ -150,4 +155,23 @@
   justify-content: center;
   gap: 14px;
   margin-top: 14px;
+}
+
+/* ---------- Task sheet: the optional time ---------- */
+
+.task-time-add {
+  align-self: flex-start;
+  margin-top: 6px;
+  font-size: 13px;
+}
+.task-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--text-2);
+}
+.task-time .input {
+  width: auto;
+  min-width: 130px;
 }

@@ -150,7 +150,6 @@ export const TODAY_MODULES = {
   weather: 'Weather',
   schedule: 'Schedule',
   tasks: 'Today’s tasks',
-  waiting: 'Waiting',
   done: 'Done today',
   daily: 'Daily note',
   habits: 'Habits',

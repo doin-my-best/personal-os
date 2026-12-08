@@ -115,7 +115,10 @@ items.get('/today', async (c) => {
 
   return c.json({
     date: d,
-    items: dueRows.sort(byManual).map(taskItem),
+    // Tasks with a time come first, in time order; the rest keep their dragged order.
+    items: dueRows
+      .sort((a, b) => (a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b)))
+      .map(taskItem),
     waiting: waitingRows.sort(byManual).map(taskItem),
     done: doneRows.map(taskItem),
     meetings: meetings.map((m) => ({
@@ -197,7 +200,7 @@ items.post('/catchup/:id{[0-9a-fA-F-]{36}}', async (c) => {
       : body.to === 'never'
         ? { status: 'dropped' as const }
         : body.date === 'someday'
-          ? { status: 'someday' as const, dueDate: null }
+          ? { status: 'open' as const, dueDate: null, dueTime: null }
           : { status: 'open' as const, dueDate: body.date };
   if (body.to === 'later' && body.date !== 'someday' && body.date < d) throw new HTTPException(400, { message: 'Pick today or a day after' });
   await db.update(tasks).set({ ...set, updatedAt: new Date() }).where(eq(tasks.id, was.id));
@@ -304,6 +307,11 @@ const TaskInput = z.object({
   area: area.nullable().optional(),
   status: status.optional(),
   dueDate: dateStr.nullable().optional(),
+  dueTime: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM')
+    .nullable()
+    .optional(),
   flagged: z.boolean().optional(),
   recurrence: rule.nullable().optional(),
   body: z.string().max(500_000).optional(),
@@ -327,8 +335,11 @@ async function checkParent(parentId: string, selfId?: string) {
   }
 }
 
-export async function createTask(input: z.infer<typeof TaskInput>, _today?: string, id?: string) {
+export async function createTask(input: z.infer<typeof TaskInput>, today?: string, id?: string) {
   const values: typeof tasks.$inferInsert = { ...input, ...(id ? { id } : {}), completedAt: input.status === 'done' ? new Date() : null };
+  // A time needs a day (today, if none was given), and no day means no time.
+  if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
+  if (!values.dueDate) values.dueTime = null;
   if (input.area && !input.parentId) await requireArea(input.area);
   if (input.parentId) {
     await checkParent(input.parentId);
@@ -403,6 +414,9 @@ items.patch('/tasks/:id', async (c) => {
   const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
 
   if (input.area) await requireArea(input.area);
+  // A time needs a day, and clearing the day clears the time.
+  if (input.dueDate === null) set.dueTime = null;
+  else if (input.dueTime && !(input.dueDate ?? cur.dueDate)) set.dueDate = today;
 
   if (input.parentId) {
     await checkParent(input.parentId, id);

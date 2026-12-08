@@ -18,6 +18,8 @@ export type TaskItem = {
   title: string;
   status: Status;
   dueDate: string | null;
+  /** HH:MM, or null when the task has no set time. */
+  dueTime: string | null;
   flagged: boolean;
   area: Area | null;
   parentId: string | null;
@@ -159,6 +161,14 @@ export function nextWeekday(from: string, weekday: number) {
   while (parseDate(d).getDay() !== weekday) d = addDays(d, 1);
   return d;
 }
+/** "3 PM", "9:30 AM" from HH:MM. */
+export function clockLabel(t: string | null | undefined): string {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  const hr = h % 12 || 12;
+  return `${hr}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
 export function friendlyDate(s: string | null, base = today()): string {
   if (!s) return '';
   if (s === base) return 'Today';
@@ -339,7 +349,7 @@ export function holdRefresh(ms: number) {
 type Change = { path: string; method?: string; body?: unknown; predict?: boolean };
 
 /** Fields a change can safely copy straight into cached copies of the same thing. */
-const TASK_FIELDS = ['status', 'dueDate', 'title', 'area', 'flagged', 'notes', 'waitingOn', 'recurrence'];
+const TASK_FIELDS = ['status', 'dueDate', 'dueTime', 'title', 'area', 'flagged', 'notes', 'waitingOn', 'recurrence'];
 
 /** Merge `fields` into every cached object with this id (that passes `match`), wherever it sits in the data. */
 function patchCached(qc: QueryClient, id: string, fields: Record<string, unknown>, match: (o: Record<string, unknown>) => boolean) {
@@ -410,6 +420,7 @@ function taskFrom(b: Record<string, any>): TaskItem {
     title: String(b.title ?? ''),
     status: (b.status as Status) ?? 'open',
     dueDate: b.dueDate ?? null,
+    dueTime: b.dueDate ? (b.dueTime ?? null) : null,
     flagged: !!b.flagged,
     area: b.parentId ? null : (b.area ?? null),
     parentId: b.parentId ?? null,
@@ -690,6 +701,7 @@ function predictCapture(qc: QueryClient, b: Record<string, any>): Undo {
       parentId: b.parentId ?? null,
       area: b.area !== undefined ? b.area : parsed.area,
       dueDate: b.dueDate !== undefined ? b.dueDate : parsed.dueDate,
+      dueTime: parsed.dueTime,
       flagged: parsed.flagged,
     }),
   );

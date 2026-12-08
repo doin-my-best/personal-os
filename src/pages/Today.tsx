@@ -47,15 +47,6 @@ export function TodayPage() {
             <AddTask defaults={{ dueDate: d }} placeholder="Add a task or event" requireArea events={{ date: d }} />
           </section>
         );
-      case 'waiting':
-        return data.waiting.length ? (
-          <section className="section panel">
-            <h2 className="h2">
-              Waiting <span className="count">{data.waiting.length}</span>
-            </h2>
-            <ItemList items={data.waiting} reorderable />
-          </section>
-        ) : null;
       case 'done':
         return data.done.length ? (
           <section className="section panel">
