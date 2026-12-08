@@ -117,7 +117,7 @@ export function DayLine() {
   const mm = String(now.getMinutes()).padStart(2, '0');
   return (
     // The style's extra room above and below the line, so it never crowds the title or the page.
-    <div className="day-line" style={above || below ? { paddingTop: above, paddingBottom: below } : undefined}>
+    <div className={`day-line${figure ? ' has-figure' : ''}`} style={above || below ? { paddingTop: above, paddingBottom: below } : undefined}>
       <div className="day-track">
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
         {tl.style && <StyleBox style={tl.style} nowAt={at} progress={progress} mix={mix} still={tl.still} />}

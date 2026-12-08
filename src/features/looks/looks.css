@@ -614,6 +614,13 @@
   color: var(--accent-text);
   pointer-events: none;
 }
+/* A figure needs more breathing room before the day and time, and never draws past the end of the line. */
+.day-line.has-figure {
+  gap: 26px;
+}
+.day-line.has-figure .day-track {
+  clip-path: inset(-200px -12px -40px -400px);
+}
 .day-figure,
 .tile-figure {
   position: absolute;

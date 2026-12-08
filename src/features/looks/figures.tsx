@@ -657,48 +657,32 @@ function draw(x: Ctx, id: FigureId, t: number, cx: number, line: number) {
       x.quadraticCurveTo(ux - cw * 0.66, top - 2, ux - cw, top);
       x.fill();
       x.save();
-      x.lineWidth = 1.1;
-      x.globalAlpha = 0.5;
+      // A light, steady rain: evenly spaced columns, the same gentle slant and speed everywhere, two drops a
+      // column, half a fall apart. Drops that reach the umbrella stop on it; the rest fall to the line.
+      x.lineWidth = 1;
+      x.globalAlpha = 0.38;
       const domeY = (xx: number) => {
         const u = (xx - ux) / cw;
         return top - (1 - u * u) * 6.5;
       };
-      for (let i = 0; i < 18; i++) {
-        // Rain falls over the umbrella and just to either side, never far off toward the end of the line.
-        const sx = ((i * 29.7) % 44) - 22;
-        const sp = (t * 1.3 + i * 0.173) % 1;
-        const xx = ux + sx - sp * 2;
-        const yy = sp * line;
-        if (Math.abs(xx - ux) < cw + 1) {
-          const stop = domeY(xx);
-          if (yy < stop - 3) {
-            x.beginPath();
-            x.moveTo(xx, yy);
-            x.lineTo(xx - 0.8, Math.min(yy + 4, stop - 1));
-            x.stroke();
-          } else if (yy < stop + 3) {
-            x.beginPath();
-            x.arc(xx, stop - 1, 1.4, PI, 0);
-            x.stroke();
-          }
-        } else if (yy < line - 3) {
+      const SPAN = 22;
+      const GAP = 5.5;
+      const FALL = line + 6;
+      for (let col = -SPAN; col <= SPAN; col += GAP) {
+        for (let k = 0; k < 2; k++) {
+          // Columns start at staggered heights so the drops never fall in rows.
+          const phase = (t * 0.9 + k * 0.5 + ((col + SPAN) / GAP) * 0.37) % 1;
+          const yy = phase * FALL - 4;
+          const xx = ux + col - phase * 2.5;
+          const under = Math.abs(xx - ux) < cw;
+          const stop = under ? domeY(xx) - 0.5 : line;
+          if (yy + 3 >= stop) continue;
           x.beginPath();
           x.moveTo(xx, yy);
-          x.lineTo(xx - 0.8, yy + 4);
-          x.stroke();
-        } else {
-          x.beginPath();
-          x.arc(xx, line - 0.5, 1.6, PI, 0);
+          x.lineTo(xx - 0.6, Math.min(yy + 3, stop));
           x.stroke();
         }
       }
-      const drip = (t * 1.1) % 1;
-      [ux - cw, ux + cw].forEach((ex, i) => {
-        const q = (drip + i * 0.5) % 1;
-        x.beginPath();
-        x.arc(ex, top + 1 + q * (line - top - 2), 0.9, 0, 7);
-        x.fill();
-      });
       x.restore();
       break;
     }
