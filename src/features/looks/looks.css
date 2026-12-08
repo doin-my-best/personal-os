@@ -518,9 +518,14 @@
 [data-preset='crystal'][data-theme='dark'] :is(.title, .h2, .eyebrow) {
   text-shadow: 1px 1px 0 #000;
 }
-/* Inside a window, icons and area labels go white too, like everything else on a menu. */
-[data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) :is(.area-icon, .area-tag) {
-  color: #e9edff;
+/*
+ * Inside a window, area colors are lifted toward white so they read on the deep blue (a dark purple or navy area
+ * icon would all but vanish), while each area keeps its own hue.
+ */
+:root[data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card)[style*='--area'],
+:root[data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) [style*='--area'] {
+  --area-fg: color-mix(in srgb, var(--area) 42%, white);
+  --area-soft: color-mix(in srgb, var(--area) 30%, transparent);
 }
 /* The pointing marker on the active place in the sidebar, like a menu cursor. */
 [data-preset='crystal'] .nav-link.active::before {
