@@ -61887,8 +61887,18 @@ async function connect() {
     const { drizzle: drizzle2 } = await Promise.resolve().then(() => (init_node_postgres(), node_postgres_exports));
     const { migrate: migrate2 } = await Promise.resolve().then(() => (init_migrator2(), migrator_exports));
     const pool = new Pool3({ connectionString: url2, max: 5 });
+    pool.on("error", (err) => console.warn("Database connection dropped; it will reconnect:", err.message));
     const db2 = drizzle2({ client: pool, schema: schema_exports });
-    await migrate2(db2, { migrationsFolder });
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await migrate2(db2, { migrationsFolder });
+        break;
+      } catch (err) {
+        if (attempt >= 5) throw err;
+        console.warn(`Database not ready (try ${attempt} of 5): ${err.message}`);
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+      }
+    }
     return db2;
   }
   const localModule = "./local.js";

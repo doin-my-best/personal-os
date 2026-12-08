@@ -17,8 +17,21 @@ async function connect(): Promise<DB> {
     const { drizzle } = await import('drizzle-orm/node-postgres');
     const { migrate } = await import('drizzle-orm/node-postgres/migrator');
     const pool = new Pool({ connectionString: url, max: 5 });
+    // A connection the database drops (a restart, maintenance) is logged and replaced on the next query,
+    // rather than taking the whole app down with it.
+    pool.on('error', (err) => console.warn('Database connection dropped; it will reconnect:', err.message));
     const db = drizzle({ client: pool, schema });
-    await migrate(db, { migrationsFolder });
+    // Startup rides out a brief database blip: a few tries, a moment apart, before giving up.
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await migrate(db, { migrationsFolder });
+        break;
+      } catch (err) {
+        if (attempt >= 5) throw err;
+        console.warn(`Database not ready (try ${attempt} of 5): ${(err as Error).message}`);
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+      }
+    }
     return db;
   }
   const localModule = './local.js';

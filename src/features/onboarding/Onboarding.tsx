@@ -211,7 +211,7 @@ const slides = (still: boolean): Slide[] => [
     id: 'tasks',
     icon: 'tasks',
     title: 'Tasks',
-    text: <>Your list, sorted into cards, and anything you didn’t get to waits in Catch up, one swipe from today, later, or nevermind.</>,
+    text: <>Your tasks, organized by the areas in your life. Using Catch up to reorganize lagging tasks is a breeze.</>,
     art: <TasksArt />,
   },
   {
