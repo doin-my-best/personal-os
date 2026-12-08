@@ -20,6 +20,7 @@ import { collectionApi } from './api/collection.js';
 import { recapApi } from './api/recap.js';
 import { backfillPeople, mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
+import { graphApi } from './api/graph.js';
 
 export const app = new Hono();
 
@@ -55,6 +56,7 @@ app.route('/api', recapApi);
 app.route('/api', messagesApi);
 app.route('/api', collectionApi);
 app.route('/api', dataApi);
+app.route('/api', graphApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');

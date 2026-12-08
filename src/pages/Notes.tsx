@@ -11,6 +11,7 @@ import { NoteEditor } from '../components/OutlineEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 import { NewPerson } from './People';
+import { NoteConnections, NotesMap } from '../features/map/NoteMap';
 
 export type NoteRow = {
   id: string;
@@ -29,8 +30,22 @@ const PAGE = 40;
 export function NotesPage() {
   const [params, setParams] = useSearchParams();
   // Meetings became Events; old links with ?kind=meeting land on the Events tab.
-  const raw = params.get('kind') ?? 'note';
+  // Opening Notes with no tab chosen returns to the map if that's where you were last time.
+  const remembered = (() => {
+    try {
+      return localStorage.getItem('pos-notes-view') === 'map' ? 'map' : 'note';
+    } catch {
+      return 'note';
+    }
+  })();
+  const raw = params.get('kind') ?? remembered;
   const kind = raw === 'meeting' ? 'events' : raw;
+  const pick = (k: string) => {
+    try {
+      localStorage.setItem('pos-notes-view', k === 'map' ? 'map' : 'list');
+    } catch {}
+    setParams(k === 'note' ? {} : { kind: k });
+  };
   const ui = useUI();
   return (
     <div className="page narrow">
@@ -47,13 +62,14 @@ export function NotesPage() {
           ['note', 'Notes'],
           ['events', 'Events'],
           ['daily', 'Daily'],
+          ['map', 'Map'],
         ].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setParams(k === 'note' ? {} : { kind: k })}>
+          <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => pick(k)}>
             {l}
           </button>
         ))}
       </div>
-      {kind === 'note' ? <NoteList /> : kind === 'events' ? <EventNotes /> : <DatedList kind="daily" />}
+      {kind === 'map' ? <NotesMap /> : kind === 'note' ? <NoteList /> : kind === 'events' ? <EventNotes /> : <DatedList kind="daily" />}
     </div>
   );
 }
@@ -437,6 +453,8 @@ export function NotePage() {
         minHeight={260}
         area={n.area ?? null}
       />
+
+      <NoteConnections id={n.id} />
 
       {data.backlinks.length > 0 && (
         <section className="section">
