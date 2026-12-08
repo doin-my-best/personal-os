@@ -124,7 +124,21 @@ queryClient.getQueryCache().subscribe((e) => {
   }
 });
 
-registerSW({ immediate: true });
+// A new version installs in the background, then takes over only while the app is out of sight (switched away
+// from or closed), so it never reloads the screen right after it opens.
+{
+  let waiting = false;
+  const updateSW = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      waiting = true;
+      if (document.visibilityState === 'hidden') updateSW(true);
+    },
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (waiting && document.visibilityState === 'hidden') updateSW(true);
+  });
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
