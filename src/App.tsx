@@ -328,7 +328,7 @@ function MorePage() {
       to: '/notes',
       label: 'Notes',
       icon: 'notes',
-      note: 'Outlines, daily notes, and more',
+      note: 'Dailies, event agendas, and general notes',
     },
     {
       to: '/people',
