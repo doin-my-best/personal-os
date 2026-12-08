@@ -89,6 +89,7 @@ const FREE = new Set([
   'accent:#3E5FCB',
   'accent:#1C1C1E',
   'dot:classic',
+  'dot:walk',
   'finish:pop',
   'recap:classic',
   'play:bubbles',

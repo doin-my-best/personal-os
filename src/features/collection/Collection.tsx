@@ -10,6 +10,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { PageHeader } from '../../components/PageHeader';
 import { useSettings } from '../../settings';
 import { useDismiss } from '../../ui';
+import { FIGURES, FigureCanvas, isFigure } from '../looks/figures';
 import { PRESETS } from '../looks/themes';
 import { STYLES } from '../timeline/registry';
 import { LineThumb } from './LineThumb';
@@ -122,7 +123,7 @@ function describe(item: CollectionItem) {
     case 'accent':
       return k === 'custom' ? 'Pick any accent color you like.' : 'An accent color for buttons, checks, and your line.';
     case 'dot':
-      return DOT_LINE[k] ?? 'A new dot for your line.';
+      return DOT_LINE[k] ?? FIGURES.find((f) => f.id === k)?.blurb ?? 'A new dot for your line.';
     case 'finish':
       return FINISH_LINE[k] ?? 'A new way to check things off.';
     case 'play':
@@ -225,6 +226,12 @@ export function Emblem({ item }: { item: CollectionItem }) {
     case 'accent':
       return k === 'custom' ? <span className="coll-color custom" /> : <span className="coll-color" style={{ background: k }} />;
     case 'dot':
+      if (isFigure(k))
+        return (
+          <span className="coll-figure">
+            <FigureCanvas id={k} still />
+          </span>
+        );
       return k === 'classic' ? <span className="coll-dot" /> : <Icon name={DOT_ICON[k] ?? 'star'} size={20} />;
     case 'finish':
       return <Icon name={FINISH_ICON[k] ?? 'check'} size={20} />;

@@ -19,6 +19,7 @@ import { RecapSettingsSection } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 import { TimelinePicker } from '../features/timeline/TimelinePicker';
+import { FIGURES } from '../features/looks/figures';
 import { AppIconSection, DOTS, DotsSection, FINISHES, FinishSection, RECAPS, RecapLookSection, ThemesSection } from '../features/looks/LooksSections';
 import { presetById } from '../features/looks/themes';
 import { styleById } from '../features/timeline/registry';
@@ -793,7 +794,9 @@ function AppearanceMenu({ data }: { data: Settings }) {
   const hints: Record<string, string> = {
     theme: `${presetById(data.themePreset).name}, ${mode}`,
     fonts: `${FONTS[data.headerFont]?.label ?? 'Quicksand'} and ${BODY_FONTS[data.bodyFont ?? 'inter']?.label ?? 'Inter'}`,
-    line: `${data.timelineStyle === 'none' ? 'Plain line' : (styleById(data.timelineStyle ?? 'comet')?.name ?? 'Comet')}, ${(DOTS.find((d) => d.id === (data.dotStyle ?? 'classic'))?.name ?? 'Classic').toLowerCase()} dot`,
+    line: `${data.timelineStyle === 'none' ? 'Plain line' : (styleById(data.timelineStyle ?? 'comet')?.name ?? 'Comet')}, ${
+      FIGURES.find((f) => f.id === data.dotStyle)?.name.toLowerCase() ?? `${(DOTS.find((d) => d.id === (data.dotStyle ?? 'classic'))?.name ?? 'Classic').toLowerCase()} dot`
+    }`,
     finish: FINISHES.find((d) => d.id === (data.finishStyle ?? 'pop'))?.name ?? 'Pop',
     recap: RECAPS.find((d) => d.id === (data.recapLook ?? 'classic'))?.name ?? 'Classic',
     intro,

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, today, useSaving } from '../api';
 import { useAreas } from '../areas';
-import { dayFraction, useDaySpan } from '../settings';
+import { dayFraction, useDaySpan, useSettings } from '../settings';
+import { FIGURE_OFFSET, FIGURE_ROOM, FigureCanvas, isFigure } from '../features/looks/figures';
 import { useDayProgress } from '../features/timeline/progress';
 import { useTimeline } from '../features/timeline/registry';
 import { StyleBox } from '../features/timeline/TimelineLayer';
@@ -106,16 +107,26 @@ export function DayLine() {
     window.addEventListener('dmb:done', on);
     return () => window.removeEventListener('dmb:done', on);
   }, []);
+  // A figure (a little animated person) stands in for the dot and needs room above the line.
+  const { data: settings } = useSettings();
+  const dotStyle = settings?.dotStyle ?? (typeof document !== 'undefined' ? document.documentElement.dataset.dot : undefined);
+  const figure = isFigure(dotStyle) ? dotStyle : null;
+  const above = Math.max(tl.style?.above ?? 0, figure ? FIGURE_ROOM : 0);
+  const below = tl.style?.below ?? 0;
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
   return (
     // The style's extra room above and below the line, so it never crowds the title or the page.
-    <div className="day-line" style={tl.style ? { paddingTop: tl.style.above, paddingBottom: tl.style.below } : undefined}>
+    <div className="day-line" style={above || below ? { paddingTop: above, paddingBottom: below } : undefined}>
       <div className="day-track">
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
         {tl.style && <StyleBox style={tl.style} nowAt={at} progress={progress} mix={mix} still={tl.still} />}
         <DoneTip nowAt={at} />
-        <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
+        {figure ? (
+          <FigureCanvas id={figure} still={tl.still} className="day-figure" style={{ left: pct, marginLeft: FIGURE_OFFSET.left, marginTop: FIGURE_OFFSET.top }} />
+        ) : (
+          <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
+        )}
       </div>
       {/* The weekday rides with the time, now that Today's header shows the app's name instead. */}
       {/* A change that's been waiting a while (a weak signal) shows here, quietly, until it's saved. */}

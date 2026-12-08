@@ -5,6 +5,7 @@ import type { DotStyle, FinishStyle, RecapLook, Settings } from '../../settings'
 import { LockBadge } from '../collection/LockBadge';
 import { useLockHint, useUnlocked } from '../collection/useUnlocked';
 import { buzz } from '../finish';
+import { FIGURE_OFFSET, FIGURES, FigureCanvas, type FigureId } from './figures';
 import { PRESETS, type Preset } from './themes';
 import './looks.css';
 
@@ -134,7 +135,31 @@ export function DotsSection({ value, save }: { value: DotStyle; save: Save }) {
           </LookTile>
         ))}
       </div>
+      <h2 className="h2 look-group">Figures</h2>
+      <p className="small muted">A little person stands in for the dot. Hover or pick one to see it move.</p>
+      <div className="look-grid" role="radiogroup" aria-label="Figures">
+        {FIGURES.map((f) => (
+          <FigureTile key={f.id} id={f.id} name={f.name} on={value === f.id} onPick={() => save({ dotStyle: f.id })} />
+        ))}
+      </div>
     </section>
+  );
+}
+
+/** A figure's tile holds still until it's hovered or chosen, to save battery. */
+function FigureTile({ id, name, on, onPick }: { id: FigureId; name: string; on: boolean; onPick: () => void }) {
+  const [hover, setHover] = useState(false);
+  return (
+    <span className="look-tile-wrap" onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+      <LookTile id={`dot:${id}`} name={name} on={on} onPick={onPick}>
+        <span className="look-line figure">
+          <span className="tl-tile-track">
+            <span className="tl-tile-fill" style={{ width: '58%' }} />
+            <FigureCanvas id={id} still={!(hover || on)} className="tile-figure" style={{ left: '58%', marginLeft: FIGURE_OFFSET.left, marginTop: FIGURE_OFFSET.top }} />
+          </span>
+        </span>
+      </LookTile>
+    </span>
   );
 }
 

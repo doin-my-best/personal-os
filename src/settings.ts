@@ -26,7 +26,14 @@ export type HeaderFont =
 
 export type IntroMode = 'daily' | 'always' | 'off';
 
-export type DotStyle = 'classic' | 'star' | 'sun' | 'heart' | 'plane';
+export type DotStyle =
+  | 'classic'
+  | 'star'
+  | 'sun'
+  | 'heart'
+  | 'plane'
+  // Figures: little animated people (src/features/looks/figures.tsx)
+  | 'walk' | 'jog' | 'parkour' | 'wheelchair' | 'skate' | 'swim' | 'surf' | 'dog' | 'together' | 'hover' | 'moto' | 'stroller' | 'astro' | 'rain';
 export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom';
 export type RecapLook = 'classic' | 'polaroid' | 'neon';
 

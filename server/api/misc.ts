@@ -531,7 +531,9 @@ misc.patch('/settings', requireAuth, async (c) => {
       onboardingSeen: z.boolean().optional(),
       // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
       themePreset: z.enum(PRESET_IDS).optional(),
-      dotStyle: z.enum(['classic', 'star', 'sun', 'heart', 'plane']).optional(),
+      dotStyle: z
+        .enum(['classic', 'star', 'sun', 'heart', 'plane', 'walk', 'jog', 'parkour', 'wheelchair', 'skate', 'swim', 'surf', 'dog', 'together', 'hover', 'moto', 'stroller', 'astro', 'rain'])
+        .optional(),
       finishStyle: z.enum(['pop', 'confetti', 'ripple', 'bloom']).optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
       peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),

@@ -607,3 +607,28 @@
 [data-preset='systemgray'] .title {
   letter-spacing: 0.04em;
 }
+
+/* ---------- Figures: a little person in place of the now-dot ---------- */
+.figure-canvas {
+  display: block;
+  color: var(--accent-text);
+  pointer-events: none;
+}
+.day-figure,
+.tile-figure {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+}
+.look-group {
+  margin-top: 8px;
+}
+.look-tile-wrap {
+  display: contents;
+}
+/* The line sits low in the tile, so the figure has room above it. */
+.look-line.figure {
+  align-items: flex-end;
+  padding-bottom: 10px;
+  overflow: hidden;
+}

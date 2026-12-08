@@ -135,6 +135,21 @@ export const CATALOG: Item[] = [
   { id: 'dot:plane', section: 'dot', name: 'Arrow', ...tasks_(75) },
   { id: 'dot:sun', section: 'dot', name: 'Sun', hint: 'A surprise unlocks this one', by: 'surprise:early-bird' },
   { id: 'dot:star', section: 'dot', name: 'Star', hint: 'A surprise unlocks this one', by: 'surprise:night-owl' },
+  // Figures: little animated people in place of the dot
+  { id: 'dot:walk', section: 'dot', name: 'Walking', hint: '', free: true },
+  { id: 'dot:jog', section: 'dot', name: 'Jogging', ...tasks_(20) },
+  { id: 'dot:dog', section: 'dot', name: 'Walking the dog', ...days_(3) },
+  { id: 'dot:wheelchair', section: 'dot', name: 'Wheelchair', ...tasks_(35) },
+  { id: 'dot:surf', section: 'dot', name: 'Surfing', ...streak_(5) },
+  { id: 'dot:skate', section: 'dot', name: 'Skateboard', ...tasks_(60) },
+  { id: 'dot:stroller', section: 'dot', name: 'Stroller', ...days_(15) },
+  { id: 'dot:swim', section: 'dot', name: 'Swimming', ...streak_(10) },
+  { id: 'dot:together', section: 'dot', name: 'Together', ...days_(25) },
+  { id: 'dot:hover', section: 'dot', name: 'Hoverboard', ...tasks_(125) },
+  { id: 'dot:moto', section: 'dot', name: 'Motorcycle', ...tasks_(175) },
+  { id: 'dot:astro', section: 'dot', name: 'Astronaut', ...tasks_(1000) },
+  { id: 'dot:parkour', section: 'dot', name: 'Parkour!', hint: 'A surprise unlocks this one', by: 'surprise:big-day' },
+  { id: 'dot:rain', section: 'dot', name: 'Rainy day', hint: 'Come back after a week away and get something done', rule: flag('cameBack') },
 
   // Finish moments
   { id: 'finish:pop', section: 'finish', name: 'Pop', hint: '', free: true },
