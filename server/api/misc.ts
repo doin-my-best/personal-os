@@ -401,6 +401,9 @@ export const HEADER_FONTS = [
   'cormorant',
   'pressstart',
   'pixelify',
+  'metamorphous',
+  'dotgothic',
+  'archivoblack',
 ] as const;
 /** Theme presets (see src/features/looks/themes.ts). */
 export const PRESET_IDS = [
@@ -424,7 +427,7 @@ export const PRESET_IDS = [
   'pocket',
   'systemgray',
 ] as const;
-export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif', 'rajdhani', 'techmono', 'jost'] as const;
+export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif', 'rajdhani', 'techmono', 'jost', 'dotgothic', 'zillaslab'] as const;
 /** Sections of the Today screen, in their default order. */
 /** Today's built-in sections, shown by default. */
 const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;

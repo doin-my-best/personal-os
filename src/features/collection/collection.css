@@ -36,7 +36,7 @@
 }
 .coll-title {
   font-family: var(--display);
-  font-size: 13px;
+  font-size: calc(13px * var(--display-fit, 1));
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -146,7 +146,7 @@
 }
 .med-q {
   font-family: var(--display);
-  font-size: 20px;
+  font-size: calc(20px * var(--display-fit, 1));
   font-weight: 600;
   color: var(--text-3);
 }
@@ -241,7 +241,7 @@
 }
 .med-num {
   font-family: var(--display);
-  font-size: 15px;
+  font-size: calc(15px * var(--display-fit, 1));
   font-weight: 700;
   letter-spacing: -0.01em;
 }
@@ -324,7 +324,7 @@
 .coll-detail-name {
   margin-top: 6px;
   font-family: var(--display);
-  font-size: 20px;
+  font-size: calc(20px * var(--display-fit, 1));
   font-weight: 500;
 }
 .coll-detail-what {

@@ -321,7 +321,7 @@
   padding: 10px 0 6px;
   background: var(--bg);
   font-family: var(--display);
-  font-size: 13px;
+  font-size: calc(13px * var(--display-fit, 1));
   font-weight: var(--display-small-weight, 500);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -467,7 +467,7 @@
 .event-sheet-title {
   margin: 0 0 10px;
   font-family: var(--display);
-  font-size: 12px;
+  font-size: calc(12px * var(--display-fit, 1));
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-3);

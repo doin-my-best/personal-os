@@ -40,7 +40,7 @@ export function FontPicker({ heading, body, onSave }: { heading: HeaderFont; bod
 
   return (
     <div className="fontpick">
-      <div className="fp-preview" aria-label="Preview">
+      <div className="fp-preview" aria-label="Preview" style={{ '--display-scale': hf.scale ?? 1, '--display-fit': hf.fit ?? 1 } as React.CSSProperties}>
         <div className="fp-eyebrow" style={{ fontFamily: hf.family, fontWeight: hf.small }}>
           {weekday}
         </div>
@@ -69,13 +69,20 @@ export function FontPicker({ heading, body, onSave }: { heading: HeaderFont; bod
       <h3 className="fp-label">Headings</h3>
       <div className="fp-row" role="radiogroup" aria-label="Heading font">
         {(Object.keys(FONTS) as HeaderFont[]).map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={h === k} className={`fp-tile${h === k ? ' on' : ''}`} onClick={() => pickHeading(k)}>
+          <button
+            key={k}
+            type="button"
+            role="radio"
+            aria-checked={h === k}
+            className={`fp-tile${h === k ? ' on' : ''}`}
+            style={{ '--display-fit': FONTS[k].fit ?? 1 } as React.CSSProperties}
+            onClick={() => pickHeading(k)}
+          >
             <span className="fp-aa heading" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].title }}>
               Aa
             </span>
-            <span className="fp-name" style={{ fontFamily: FONTS[k].family, fontWeight: FONTS[k].small }}>
-              {FONTS[k].label}
-            </span>
+            {/* The name stays in the everyday font so long names in wide faces can't spill; the Aa shows the face. */}
+            <span className="fp-name">{FONTS[k].label}</span>
           </button>
         ))}
       </div>

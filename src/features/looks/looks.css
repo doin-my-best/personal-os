@@ -396,7 +396,7 @@
  * keyed on data-preset (set by applyPreset), so the original presets look exactly as before.
  */
 
-/* Neon Static: chamfered corners and a thin hot edge, like a glitchy city menu. */
+/* Neon Static: chamfered corners and a thin hot edge, like a glitchy neon menu. */
 [data-preset='neon'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
   border-radius: 2px;
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
@@ -411,15 +411,40 @@
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
 }
 
-/* Motion Tracker: square everything, and a faint phosphor glow in the dark. */
-[data-preset='tracker'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card, .chip, .btn) {
-  border-radius: 0;
+/*
+ * Used Future (id 'tracker'): late-70s freighter hardware. Putty plastic panels with a molded edge, heavy black
+ * grotesque titles, light stretched-slab labels spaced wide like stenciled panel text, rounded-rectangle pictogram
+ * chips, and a little black and yellow hazard tab on section labels. In the dark, a soft CRT phosphor.
+ */
+[data-preset='tracker'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(0, 0, 0, 0.1);
+}
+[data-preset='tracker'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  box-shadow: inset 0 1px 0 rgba(214, 240, 208, 0.05);
 }
 [data-preset='tracker'] .title {
-  letter-spacing: 0.06em;
+  letter-spacing: 0.01em;
 }
-[data-preset='tracker'][data-theme='dark'] :is(.title, .h2) {
-  text-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+[data-preset='tracker'] :is(.eyebrow, .h2, .area-name, .day-time, .field > label) {
+  font-family: 'Zilla Slab', Rockwell, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.26em;
+}
+[data-preset='tracker'] .h2::before {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 1px;
+  background: repeating-linear-gradient(-45deg, #e8b400 0 3px, #1b1a17 3px 6px);
+}
+[data-preset='tracker'] :is(.chip, .pill) {
+  border-radius: 6px;
+}
+[data-preset='tracker'][data-theme='dark'] :is(.title, .eyebrow, .h2) {
+  text-shadow: 0 0 7px rgba(150, 230, 150, 0.35);
 }
 
 /* Pastel Hotel: soft, generous corners and tidy, wide-set headings. */
@@ -430,7 +455,7 @@
   letter-spacing: 0.14em;
 }
 
-/* Parchment and Dice: small corners and a double ruled edge, like a bound page. */
+/* Parchment & Dice: small corners and a double ruled edge, like a bound page. */
 [data-preset='parchment'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
   border-radius: 4px;
   box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4px var(--line);
@@ -461,26 +486,68 @@
   letter-spacing: 0.24em;
 }
 
-/* Crystal Menu: deep blue windows that fade downward, with a thin white border, in the dark. */
+/*
+ * Crystal Menu: every card is a classic RPG menu window, in both modes: a deep blue that fades downward, a rounded
+ * white border with a gray rim, and white pixel type with a crisp shadow. The window carries its own tones, so
+ * anything inside reads white on blue whatever the page around it is.
+ */
 [data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
-  border-radius: 8px;
+  --text: #ffffff;
+  --text-2: #dde3ff;
+  --text-3: #c3ccf5;
+  --surface: rgba(255, 255, 255, 0.08);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --bg: transparent;
+  --line: rgba(255, 255, 255, 0.28);
+  --line-2: rgba(255, 255, 255, 0.45);
+  --hover: rgba(255, 255, 255, 0.1);
+  --chip: rgba(255, 255, 255, 0.14);
+  --chip-text: #ffffff;
+  --accent-text: #ffffff;
+  --check: rgba(255, 255, 255, 0.7);
+  color: #ffffff;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #3b56d6 0%, #2236a8 45%, #121c6e 100%);
+  border: 2px solid #f2f4ff;
+  box-shadow: 0 0 0 1px #4b5384, inset 0 0 0 1px rgba(6, 10, 50, 0.55);
+  text-shadow: 1px 1px 0 rgba(4, 6, 30, 0.75);
 }
-[data-preset='crystal'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .list-card, .up-next-card) {
-  background: linear-gradient(180deg, #1c2f8a 0%, #101b5a 100%);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: inset 0 0 0 1px rgba(10, 16, 60, 0.6);
+[data-preset='crystal'] :is(.title, .h2, .eyebrow) {
+  text-shadow: 1px 1px 0 color-mix(in srgb, var(--text) 18%, transparent);
+}
+[data-preset='crystal'][data-theme='dark'] :is(.title, .h2, .eyebrow) {
+  text-shadow: 1px 1px 0 #000;
+}
+/* Inside a window, icons and area labels go white too, like everything else on a menu. */
+[data-preset='crystal'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) :is(.area-icon, .area-tag) {
+  color: #e9edff;
+}
+/* The pointing marker on the active place in the sidebar, like a menu cursor. */
+[data-preset='crystal'] .nav-link.active::before {
+  content: '▶';
+  font-size: 10px;
+  margin-right: -4px;
 }
 
-/* Hellforge: carved, heavy edges. */
+/* Hellforge: heavy carved stone, tarnished-gold capitals, and torchlight that only reaches so far. */
 [data-preset='hellforge'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
-  border-radius: 3px;
+  border-radius: 2px;
   border-width: 1px;
 }
-[data-preset='hellforge'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card) {
-  box-shadow: inset 0 1px 0 rgba(233, 224, 210, 0.06), 0 0 0 1px #000;
+[data-preset='hellforge'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  background: linear-gradient(180deg, #1a1512 0%, #110e0c 100%);
+  border-color: #3a2d25;
+  box-shadow: inset 0 1px 0 rgba(229, 216, 190, 0.05), 0 0 0 1px #000, 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 [data-preset='hellforge'] .title {
-  letter-spacing: 0.05em;
+  letter-spacing: 0.03em;
+}
+[data-preset='hellforge'][data-theme='dark'] :is(.title, .h2, .area-name) {
+  color: #c9a45a;
+  text-shadow: 0 1px 0 #000, 0 0 10px rgba(142, 26, 18, 0.35);
+}
+[data-preset='hellforge'][data-theme='dark'] body {
+  background-image: radial-gradient(ellipse at 50% -10%, rgba(142, 26, 18, 0.16), transparent 60%);
 }
 
 /* Camp Gold: gilded hairlines and soft corners. */

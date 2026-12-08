@@ -156,10 +156,10 @@ export const PRESETS: Preset[] = [
    * shape of its own (corners, edges, letterspacing) in looks.css, keyed on data-preset.
    */
   {
-    // A glitchy night-city menu: hot red lines on near-black, chamfered corners.
+    // A glitchy neon menu: hot red lines on near-black chrome, chamfered corners.
     id: 'neon',
     name: 'Neon Static',
-    blurb: 'Hot red lines on black, sharp corners. Night city.',
+    blurb: 'Hot red lines on black chrome, cut corners, a little glitch.',
     accent: '#C62F2A',
     headerFont: 'rajdhani',
     bodyFont: 'rajdhani',
@@ -168,17 +168,20 @@ export const PRESETS: Preset[] = [
     dark: t('#0a090e', '#121019', '#18151f', '#1c1823', '#3a1c22', '#58262d', '#f4ebe6', '#c8b8b2', '#a8968f', '#1d1219', '#ffb3ab', '#6b2f35'),
   },
   {
-    // A ship's green phosphor terminal: everything glows, nothing is round.
+    // Cassette futurism from a late-70s freighter: putty plastic panels, heavy black grotesque headings, light
+    // stretched-slab labels, rounded pictogram chips, and a safety-orange accent. In the dark, a CRT's soft phosphor.
+    // The id stays 'tracker' so saved settings and the Collection unlock carry over.
     id: 'tracker',
-    name: 'Motion Tracker',
-    blurb: 'Green phosphor on black, like an old ship’s terminal.',
-    accent: '#1E7A36',
-    headerFont: 'techmono',
-    bodyFont: 'techmono',
+    name: 'Used Future',
+    blurb: 'Putty plastic, heavy black type, and a CRT glow. Built to last.',
+    accent: '#B23C0A',
+    headerFont: 'archivoblack',
+    bodyFont: 'inter',
     more: true,
-    light: t('#e9efe6', '#f5f9f2', '#dfe8db', '#dbe5d6', '#cddbc8', '#b6c9b0', '#0d2412', '#3e5a44', '#55705a', '#dbe6d6', '#2e4a34', '#a7bea0'),
-    dark: t('#050a06', '#0a130c', '#0e1a10', '#112013', '#173a1f', '#1f4d29', '#b6f5c0', '#7fcb8f', '#5ea56e', '#0f2214', '#9be3a9', '#2c6b3a'),
+    light: t('#e2dccf', '#f3f0e8', '#d9d2c3', '#d3cbbb', '#c4baa6', '#a79b84', '#1b1a17', '#4a453d', '#5d574d', '#e7e1d3', '#3b362e', '#988d77'),
+    dark: t('#090b09', '#111511', '#161b16', '#1a201a', '#243024', '#324233', '#d6f0d0', '#a3c79e', '#86a881', '#162016', '#c2e8bb', '#3e5a3c'),
   },
+
   {
     // A symmetrical pink hotel lobby: cream, plum, and a tidy geometric sans.
     id: 'pastel',
@@ -194,7 +197,7 @@ export const PRESETS: Preset[] = [
   {
     // A dungeon master's notes: parchment, oxblood ink, and engraved capitals.
     id: 'parchment',
-    name: 'Parchment and Dice',
+    name: 'Parchment & Dice',
     blurb: 'Parchment, oxblood, and engraved capitals.',
     accent: '#8B1E1E',
     headerFont: 'cinzel',
@@ -216,29 +219,33 @@ export const PRESETS: Preset[] = [
     dark: t('#070b10', '#0d141b', '#121b24', '#16212b', '#1c2a35', '#263845', '#e8f4fa', '#9fb6c3', '#83a0b0', '#15212b', '#c6dbe6', '#3d5564'),
   },
   {
-    // A classic RPG menu window: deep blue panels fading down, thin white borders, white text.
+    // A classic 16-bit RPG menu: every card is a deep blue window fading downward, with a rounded white border,
+    // white pixel type, and a crisp drop shadow. The page behind is black in the dark and pale blue in the light.
     id: 'crystal',
     name: 'Crystal Menu',
-    blurb: 'Deep blue windows with thin white borders. Press start.',
+    blurb: 'Blue menu windows, white borders, and pixel type. Press start.',
     accent: '#2E4FC9',
-    headerFont: 'nunito',
-    bodyFont: 'inter',
+    headerFont: 'dotgothic',
+    bodyFont: 'dotgothic',
     more: true,
-    light: t('#e8ecf8', '#fbfcff', '#e1e7f7', '#dbe2f5', '#c9d3ef', '#aebce6', '#0d1640', '#3d4a7a', '#55628f', '#dde4f6', '#2c3a6e', '#a3b1de'),
-    dark: t('#060a1c', '#142268', '#18297a', '#1c2f85', '#3a4fa8', '#5a6fc4', '#ffffff', '#d2daf7', '#b2bee9', '#1a2a78', '#dfe6ff', '#5a6fc4'),
+    light: t('#cfd6f1', '#e9edfb', '#c3cbec', '#bcc5ea', '#a9b4e2', '#8d9bd8', '#0b1242', '#323d78', '#3d4884', '#c6cff0', '#24306a', '#8a97d4'),
+    dark: t('#03040f', '#0b1150', '#101763', '#141c70', '#2a3790', '#4d5bb4', '#ffffff', '#d8defb', '#b8c2f0', '#121a6a', '#e4e9ff', '#4d5bb4'),
   },
+
   {
-    // A cathedral gone wrong: charcoal, bone, and blood red, with carved capitals.
+    // A cathedral's crypt by torchlight: near-black stone, dried-blood red, tarnished gold and bone, with sharp,
+    // carved, old-world capitals.
     id: 'hellforge',
     name: 'Hellforge',
-    blurb: 'Charcoal, bone, and blood red. Carved capitals.',
-    accent: '#9E1B1B',
-    headerFont: 'cinzeldeco',
+    blurb: 'Black stone, dried blood, and tarnished gold. Carved capitals.',
+    accent: '#8E1A12',
+    headerFont: 'metamorphous',
     bodyFont: 'serif',
     more: true,
-    light: t('#ece6dc', '#f7f3ec', '#e4ddd1', '#dfd7ca', '#d6cbbb', '#c4b6a2', '#1a1514', '#574a44', '#6a5d56', '#e2d9cc', '#4a3c36', '#b7a896'),
-    dark: t('#0c0a0a', '#151212', '#1b1716', '#201b1a', '#2e2523', '#3d302d', '#e9e0d2', '#b9ab98', '#998b78', '#221a19', '#dccdb7', '#5a4a45'),
+    light: t('#e4ded3', '#f1ede5', '#dad2c4', '#d4cbbb', '#c9bba5', '#b29f84', '#1a1311', '#52423a', '#63534a', '#dbd1c1', '#45352d', '#a8957a'),
+    dark: t('#0a0807', '#13100e', '#191512', '#1f1915', '#2d2420', '#43352c', '#e5d8be', '#b8a685', '#9a8a6d', '#1c1613', '#dac79c', '#5a4636'),
   },
+
   {
     // A camp by the fire before the big adventure: deep purple, gilded gold, and an elegant serif.
     id: 'campgold',
