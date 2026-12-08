@@ -304,8 +304,8 @@
 
 .feed {
   margin-top: 8px;
-  /* Always room to scroll the picked day up under the week strip. */
-  min-height: calc(100vh - 120px);
+  /* No filler below the last day: a short agenda ends where it ends, so the page never scrolls into blank space. */
+  padding-bottom: 24px;
 }
 .feed-day {
   margin-bottom: 6px;
