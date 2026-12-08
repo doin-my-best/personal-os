@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct } from '../api';
+import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -68,6 +68,12 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   const done = item.status === 'done';
   const needsArea = !!requireArea && !item.area && !item.parentId;
   const late = item.dueDate && item.dueDate < today() && !done;
+  const [openSteps, setOpenSteps] = useState(() => stepsOpen().has(item.id));
+  const toggleSteps = () => {
+    const next = !openSteps;
+    setOpenSteps(next);
+    rememberSteps(item.id, next);
+  };
 
   const toggle = async (area?: string) => {
     if (done) {
@@ -118,6 +124,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   };
 
   return (
+    <>
     <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
     <div
       className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}
@@ -142,11 +149,35 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
             </span>
           )}
           {showArea && !item.parentId && item.area && <AreaTag id={item.area} />}
-          {item.subTotal > 0 && (
-            <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done`}>
-              <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}
-            </span>
-          )}
+          {item.subTotal > 0 &&
+            (item.parentId ? (
+              <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done`}>
+                <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}
+              </span>
+            ) : (
+              // Tapping the count opens the steps under the task (it sits inside the row's button, so it's a span).
+              <span
+                role="button"
+                tabIndex={0}
+                className={`subcount steps-toggle${openSteps ? ' on' : ''}`}
+                aria-expanded={openSteps}
+                aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done. ${openSteps ? 'Hide' : 'Show'} steps`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleSteps();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleSteps();
+                  }
+                }}
+              >
+                <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}
+                <Icon name="chevron" size={11} stroke={2.4} className="steps-arrow" />
+              </span>
+            ))}
           {item.recurrence && <Icon name="repeat" size={13} />}
           {(showDate && item.dueDate) || item.dueTime ? (
             <span className={`when${late ? ' late' : ''}`}>
@@ -163,6 +194,57 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       </div>
     )}
     </SwipeRow>
+    {openSteps && item.subTotal > 0 && !item.parentId && !done && <StepsPeek id={item.id} />}
+    </>
+  );
+}
+
+/* ---------- Steps, opened under their task ---------- */
+
+const STEPS_KEY = 'pos-steps-open';
+/** Which tasks have their steps open, kept on this device so lists come back the way you left them. */
+function stepsOpen(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(STEPS_KEY) ?? '[]'));
+  } catch {
+    return new Set();
+  }
+}
+function rememberSteps(id: string, open: boolean) {
+  const s = stepsOpen();
+  if (open) s.add(id);
+  else s.delete(id);
+  try {
+    localStorage.setItem(STEPS_KEY, JSON.stringify([...s].slice(-200)));
+  } catch {}
+}
+
+function StepsPeek({ id }: { id: string }) {
+  const { data } = useApi<{ subtasks: Item[] }>(`/api/tasks/${id}`, ['task', id]);
+  const act = useAct();
+  const ui = useUI();
+  const steps = data?.subtasks ?? [];
+  if (!data) return <div className="steps-peek loading" aria-hidden="true" />;
+  return (
+    <ul className="steps-peek" aria-label="Steps">
+      {steps.map((st) => {
+        const on = st.status === 'done';
+        return (
+          <li key={st.id} className={on ? 'is-done' : ''}>
+            <Check
+              on={on}
+              onClick={() =>
+                void act(patchItem(st, { status: on ? 'open' : 'done' })).catch((e) => ui.toast((e as Error).message))
+              }
+              label={on ? `Reopen ${st.title}` : `Complete ${st.title}`}
+            />
+            <button type="button" className="steps-peek-title" onClick={() => ui.openItem(st)}>
+              {st.title}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

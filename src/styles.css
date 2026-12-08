@@ -830,6 +830,88 @@ button.chip.num {
   gap: 3px;
   font-variant-numeric: tabular-nums;
 }
+/* The step count opens the steps: no outline or extra height, just a small arrow that turns. */
+.steps-toggle {
+  cursor: pointer;
+  position: relative;
+}
+.steps-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+.steps-toggle .steps-arrow {
+  transform: rotate(90deg);
+  transition: transform 0.18s ease;
+  opacity: 0.7;
+}
+.steps-toggle.on {
+  color: var(--accent-text);
+}
+.steps-toggle.on .steps-arrow {
+  transform: rotate(-90deg);
+}
+.steps-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.steps-peek {
+  list-style: none;
+  margin: -4px 0 8px 40px;
+  padding: 0 0 0 12px;
+  border-left: 1.5px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  animation: steps-in 0.18s ease-out;
+}
+.steps-peek.loading {
+  height: 20px;
+  border-left: 0;
+}
+.steps-peek li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+}
+.steps-peek .check {
+  transform: scale(0.82);
+  flex: none;
+}
+.steps-peek-title {
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.steps-peek .is-done .steps-peek-title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+@keyframes steps-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .steps-peek {
+    animation: none;
+  }
+  .steps-toggle .steps-arrow {
+    transition: none;
+  }
+}
 .chip.flag {
   color: var(--flag);
   background: transparent;
