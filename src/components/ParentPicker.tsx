@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApi } from '../api';
 import { useAreas } from '../areas';
 import { Icon } from './Icon';
@@ -36,6 +36,16 @@ export function ParentPicker({
     return (data ?? []).filter((x) => !needle || x.title.toLowerCase().includes(needle));
   }, [data, q]);
 
+  // Close on a tap outside the picker. (Closing on blur dropped taps on phones: the list vanished before the tap landed.)
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
   const pick = (id: string | null) => {
     onChange(id);
     setOpen(false);
@@ -54,9 +64,6 @@ export function ParentPicker({
     <div
       className="parent-picker"
       ref={box}
-      onBlur={(e) => {
-        if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false);
-      }}
     >
       <input
         className="input"

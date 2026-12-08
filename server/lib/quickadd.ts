@@ -107,7 +107,10 @@ function parseTime(c: Cut): { start: number; end: number } | null {
 
 /* ---------- dates ---------- */
 
-function parseDate(c: Cut, today: string): string | null {
+/** Full weekday names only, for task titles, where "sun" or "sat" are more likely words than days. */
+const FULL_DAY_RE = '(sunday|monday|tuesday|wednesday|thursday|friday|saturday)';
+
+function parseDate(c: Cut, today: string, dayRe = DAY_RE): string | null {
   if (take(c, /(?:^|\s)(?:the\s+)?day\s+after\s+tomorrow(?=\s|$|[,.!?])/i)) return plusDays(today, 2);
   if (take(c, /(?:^|\s)(?:tomorrow|tmrw|tmw)(?=\s|$|[,.!?])/i)) return plusDays(today, 1);
   if (take(c, /(?:^|\s)(?:today|tonight|this\s+evening|this\s+afternoon|this\s+morning)(?=\s|$|[,.!?])/i)) return today;
@@ -120,13 +123,13 @@ function parseDate(c: Cut, today: string): string | null {
   }
 
   // "next Tuesday": the one in the week after this one (weeks start Sunday).
-  const next = take(c, new RegExp(`(?:^|\\s)next\\s+${DAY_RE}(?=\\s|$|[,.!?])`, 'i'));
+  const next = take(c, new RegExp(`(?:^|\\s)next\\s+${dayRe}(?=\\s|$|[,.!?])`, 'i'));
   if (next) {
     const d = upcoming(plusDays(today, 1), dayIndex(next[1]));
     const endOfWeek = plusDays(today, 6 - weekday(today));
     return d <= endOfWeek ? plusDays(d, 7) : d;
   }
-  const dow = take(c, new RegExp(`(?:^|\\s)(?:on\\s+|this\\s+)?${DAY_RE}(?=\\s|$|[,.!?])`, 'i'));
+  const dow = take(c, new RegExp(`(?:^|\\s)(?:on\\s+|this\\s+)?${dayRe}(?=\\s|$|[,.!?])`, 'i'));
   if (dow) return upcoming(today, dayIndex(dow[1]));
 
   const [ty] = today.split('-').map(Number);
@@ -226,4 +229,21 @@ export function parseQuick(input: string, opts: { today: string; areas?: QuickAr
     people,
     found: { date: !!date, time: !!time, area: !!area, people: people.length > 0 },
   };
+}
+
+/**
+ * When a task is for, read from its words: "Call the bank friday", "Renew passport by dec 12", "Water plants in 3 days".
+ * Hands back the title without those words, and the date (or null when none was named). Times are left in the title.
+ */
+export function parseTaskWhen(input: string, today: string): { title: string; date: string | null } {
+  const c: Cut = { text: ` ${input.replace(/\s+/g, ' ').trim()} ` };
+  const date = parseDate(c, today, FULL_DAY_RE);
+  if (!date) return { title: input.trim(), date: null };
+  const title = c.text
+    .replace(/\s+/g, ' ')
+    .replace(/(?:\s+(?:on|by|due|this|next))+\s*$/i, '')
+    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/^[\s,.-]+|[\s,-]+$/g, '')
+    .trim();
+  return title ? { title, date } : { title: input.trim(), date: null };
 }

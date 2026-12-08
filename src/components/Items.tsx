@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
-import { parseQuick } from '../../server/lib/quickadd';
+import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
 import { type Item, addDays, friendlyDate, holdRefresh, newId, patchItem, today, useAct } from '../api';
 import { useAreas } from '../areas';
@@ -269,7 +269,9 @@ export function AddTask({
     if (modeRef.current === 'event') return addEvent(pick);
     const raw = text.current;
     const t = requireArea ? matchAreaTag(raw, areas.areas) : { title: raw.trim(), area: null };
-    const title = t.title.trim();
+    // A day in the words ("friday", "dec 12", "in 3 days") becomes the task's date.
+    const when = parseTaskWhen(t.title, today());
+    const title = when.title.trim();
     if (!title) return;
     const where = pick ?? t.area ?? area;
     if (requireArea && !where) {
@@ -278,7 +280,7 @@ export function AddTask({
     }
     clear();
     try {
-      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: where } : {}) } });
+      await act({ path: '/api/tasks', body: { title, ...defaults, ...(requireArea ? { area: where } : {}), ...(when.date ? { dueDate: when.date } : {}) } });
     } catch (err) {
       ui.toast((err as Error).message);
     }

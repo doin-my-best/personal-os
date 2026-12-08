@@ -126,3 +126,17 @@ test('quick add: people by full or first name', () => {
   assert.equal(q('Coffee with Morgan').people.length, 0);
   assert.equal(q('Coffee with Morgan').title, 'Coffee with Morgan');
 });
+
+test('task dates: plain words anywhere become the date, and the title keeps the rest', async () => {
+  const { parseTaskWhen } = await import('../server/lib/quickadd.js');
+  assert.deepEqual(parseTaskWhen('Call the bank friday', today), { title: 'Call the bank', date: '2026-12-11' });
+  assert.deepEqual(parseTaskWhen('Renew passport by dec 12', today), { title: 'Renew passport', date: '2026-12-12' });
+  assert.deepEqual(parseTaskWhen('Water plants in 3 days', today), { title: 'Water plants', date: '2026-12-09' });
+  assert.deepEqual(parseTaskWhen('next tuesday pay rent', today), { title: 'pay rent', date: '2026-12-15' });
+  assert.deepEqual(parseTaskWhen('Pick up cake tomorrow', today), { title: 'Pick up cake', date: '2026-12-07' });
+  // Short day names stay words in a task: sunscreen and sat-nav aren't dates.
+  assert.deepEqual(parseTaskWhen('Buy sun screen', today), { title: 'Buy sun screen', date: null });
+  assert.deepEqual(parseTaskWhen('Sat down with Sam', today), { title: 'Sat down with Sam', date: null });
+  // A line that's only a date isn't a task title.
+  assert.deepEqual(parseTaskWhen('tomorrow', today), { title: 'tomorrow', date: null });
+});

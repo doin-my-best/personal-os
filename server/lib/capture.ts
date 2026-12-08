@@ -1,9 +1,5 @@
 /** Kept free of server-only imports, so the app can read a capture the same way (and show it at once). */
-function addDays(d: string, n: number): string {
-  const [y, m, day] = d.split('-').map(Number);
-  const x = new Date(Date.UTC(y, m - 1, day + n));
-  return x.toISOString().slice(0, 10);
-}
+import { parseTaskWhen } from './quickadd.js';
 
 /** The areas a #tag can name, matched by id or by name (spaces and dashes optional). */
 export type AreaRef = { id: string; name: string };
@@ -28,7 +24,7 @@ export type Parsed =
  * Quick capture shorthand:
  *   "watch: Severance"        -> Watch list (also read:, listen:, play:, games:, groceries: or g:)
  *   "note: idea for ..."      -> a new note
- *   "call plumber #home tomorrow !" -> task in Home, dated tomorrow, flagged
+ *   "call plumber #home tomorrow !" -> task in Home, dated tomorrow, flagged ("friday", "dec 12", "in 3 days" work too)
  * Anything else lands in the Inbox.
  */
 export function parseCapture(raw: string, today: string, areas: AreaRef[] = []): Parsed {
@@ -63,10 +59,11 @@ export function parseCapture(raw: string, today: string, areas: AreaRef[] = []):
     flagged = true;
     title = title.replace(/(^|\s)!(?=\s|$)/g, ' ');
   }
-  const when = title.match(/\s(today|tomorrow|tmrw)\s*$/i);
-  if (when) {
-    dueDate = when[1].toLowerCase() === 'today' ? today : addDays(today, 1);
-    title = title.slice(0, when.index);
+  // Plain-words dates anywhere in the line: "today", "friday", "next tuesday", "dec 12", "in 3 days".
+  const when = parseTaskWhen(title, today);
+  if (when.date) {
+    dueDate = when.date;
+    title = when.title;
   }
   title = title.replace(/\s+/g, ' ').trim();
   return { kind: 'task', title: title || text, area, dueDate, flagged };

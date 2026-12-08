@@ -1436,11 +1436,18 @@ button.chip.num {
   background: var(--surface);
   box-shadow: var(--shadow);
   overflow-y: auto;
+  /* Up and down only: nothing inside may nudge the task sideways. */
+  overflow-x: hidden;
+  overscroll-behavior: contain;
   padding: 24px 24px calc(24px + var(--safe-b));
   display: flex;
   flex-direction: column;
   gap: 18px;
   animation: slide-in 0.18s ease-out;
+}
+.drawer > * {
+  min-width: 0;
+  max-width: 100%;
 }
 .overlay.center {
   justify-content: center;

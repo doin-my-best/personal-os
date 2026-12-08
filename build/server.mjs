@@ -5632,7 +5632,7 @@ var require_base64 = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.base64 = void 0;
     exports.normalize = normalize;
-    exports.pad = pad;
+    exports.pad = pad3;
     exports.is = is2;
     exports.encode = encode4;
     exports.decode = decode3;
@@ -5645,7 +5645,7 @@ var require_base64 = __commonJS({
     function normalize(text2) {
       return text2.replace(/[\n\r\t ]/g, "");
     }
-    function pad(text2) {
+    function pad3(text2) {
       const remainder = text2.length % 4;
       return remainder ? text2 + "=".repeat(4 - remainder) : text2;
     }
@@ -5675,7 +5675,7 @@ var require_base64 = __commonJS({
       }
       return (0, binary_js_1.decode)(atob(normalized));
     }
-    exports.base64 = { encode: encode4, decode: decode3, is: is2, normalize, pad };
+    exports.base64 = { encode: encode4, decode: decode3, is: is2, normalize, pad: pad3 };
   }
 });
 
@@ -16551,14 +16551,14 @@ var require_x509_cjs = __commonJS({
       }
       static serializeObj(obj, deep = 0) {
         const res = [];
-        let pad = this.pad(deep++);
+        let pad3 = this.pad(deep++);
         let value = "";
         const objValue = obj[TextObject.VALUE];
         if (objValue) {
           value = ` ${objValue}`;
         }
-        res.push(`${pad}${obj[TextObject.NAME]}:${value}`);
-        pad = this.pad(deep);
+        res.push(`${pad3}${obj[TextObject.NAME]}:${value}`);
+        pad3 = this.pad(deep);
         for (const key in obj) {
           if (typeof key === "symbol") {
             continue;
@@ -16566,9 +16566,9 @@ var require_x509_cjs = __commonJS({
           const value2 = obj[key];
           const keyValue = key ? `${key}: ` : "";
           if (typeof value2 === "string" || typeof value2 === "number" || typeof value2 === "boolean") {
-            res.push(`${pad}${keyValue}${value2}`);
+            res.push(`${pad3}${keyValue}${value2}`);
           } else if (value2 instanceof Date) {
-            res.push(`${pad}${keyValue}${value2.toUTCString()}`);
+            res.push(`${pad3}${keyValue}${value2.toUTCString()}`);
           } else if (Array.isArray(value2)) {
             for (const obj2 of value2) {
               obj2[TextObject.NAME] = key;
@@ -16579,7 +16579,7 @@ var require_x509_cjs = __commonJS({
             res.push(...this.serializeObj(value2, deep));
           } else if (pvtsutils.BufferSourceConverter.isBufferSource(value2)) {
             if (key) {
-              res.push(`${pad}${keyValue}`);
+              res.push(`${pad3}${keyValue}`);
               res.push(...this.serializeBufferSource(value2, deep + 1));
             } else {
               res.push(...this.serializeBufferSource(value2, deep));
@@ -16595,7 +16595,7 @@ var require_x509_cjs = __commonJS({
         return res;
       }
       static serializeBufferSource(buffer, deep = 0) {
-        const pad = this.pad(deep);
+        const pad3 = this.pad(deep);
         const view = pvtsutils.BufferSourceConverter.toUint8Array(buffer);
         const res = [];
         for (let i = 0; i < view.length; ) {
@@ -16607,7 +16607,7 @@ var require_x509_cjs = __commonJS({
             const hex3 = view[i++].toString(16).padStart(2, "0");
             row.push(hex3);
           }
-          res.push(`${pad}${row.join(" ")}`);
+          res.push(`${pad3}${row.join(" ")}`);
         }
         return res;
       }
@@ -28451,7 +28451,7 @@ var require_postgres_date = __commonJS({
     var DATE = /^(\d{1,})-(\d{2})-(\d{2})( BC)?$/;
     var TIME_ZONE = /([Z+-])(\d{2})?:?(\d{2})?:?(\d{2})?/;
     var INFINITY = /^-?infinity$/;
-    module.exports = function parseDate(isoDate) {
+    module.exports = function parseDate2(isoDate) {
       if (INFINITY.test(isoDate)) {
         return Number(isoDate.replace("i", "I"));
       }
@@ -28681,7 +28681,7 @@ var require_textParsers = __commonJS({
   "node_modules/pg-types/lib/textParsers.js"(exports, module) {
     var array2 = require_postgres_array();
     var arrayParser = require_arrayParser();
-    var parseDate = require_postgres_date();
+    var parseDate2 = require_postgres_date();
     var parseInterval = require_postgres_interval();
     var parseByteA = require_postgres_bytea();
     function allowNull(fn) {
@@ -28748,7 +28748,7 @@ var require_textParsers = __commonJS({
       }
       var p = arrayParser.create(value, function(entry) {
         if (entry !== null) {
-          entry = parseDate(entry);
+          entry = parseDate2(entry);
         }
         return entry;
       });
@@ -28832,9 +28832,9 @@ var require_textParsers = __commonJS({
       register(700, parseFloat);
       register(701, parseFloat);
       register(16, parseBool);
-      register(1082, parseDate);
-      register(1114, parseDate);
-      register(1184, parseDate);
+      register(1082, parseDate2);
+      register(1114, parseDate2);
+      register(1184, parseDate2);
       register(600, parsePoint);
       register(651, parseStringArray);
       register(718, parseCircle);
@@ -28894,7 +28894,7 @@ var require_pg_int8 = __commonJS({
       var carry;
       var t;
       var digits;
-      var pad;
+      var pad3;
       var l;
       var i;
       {
@@ -28906,12 +28906,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad3 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad3 += "0";
         }
-        result = pad + digits + result;
+        result = pad3 + digits + result;
       }
       {
         carry = high % BASE;
@@ -28922,12 +28922,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad3 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad3 += "0";
         }
-        result = pad + digits + result;
+        result = pad3 + digits + result;
       }
       {
         carry = high % BASE;
@@ -28938,12 +28938,12 @@ var require_pg_int8 = __commonJS({
         if (low === 0 && high === 0) {
           return sign + digits + result;
         }
-        pad = "";
+        pad3 = "";
         l = 6 - digits.length;
         for (i = 0; i < l; i++) {
-          pad += "0";
+          pad3 += "0";
         }
-        result = pad + digits + result;
+        result = pad3 + digits + result;
       }
       {
         carry = high % BASE;
@@ -29059,7 +29059,7 @@ var require_binaryParsers = __commonJS({
       var scale = Math.pow(10, parseBits(value, 16, 48));
       return (sign === 0 ? 1 : -1) * Math.round(result * scale) / scale;
     };
-    var parseDate = function(isUTC, value) {
+    var parseDate2 = function(isUTC, value) {
       var sign = parseBits(value, 1);
       var rawValue = parseBits(value, 63, 1);
       var result = new Date((sign === 0 ? 1 : -1) * rawValue / 1e3 + 9466848e5);
@@ -29141,8 +29141,8 @@ var require_binaryParsers = __commonJS({
       register(700, parseFloat32);
       register(701, parseFloat64);
       register(16, parseBool);
-      register(1114, parseDate.bind(null, false));
-      register(1184, parseDate.bind(null, true));
+      register(1114, parseDate2.bind(null, false));
+      register(1184, parseDate2.bind(null, true));
       register(1e3, parseArray);
       register(1007, parseArray);
       register(1016, parseArray);
@@ -62816,12 +62816,77 @@ function dueToCatchUp(people2, today) {
   return out.sort((a, b) => b.daysSince - a.daysSince);
 }
 
-// server/lib/capture.ts
-function addDays3(d, n) {
+// server/lib/quickadd.ts
+var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var DAY_RE = "(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)";
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+var toUTC2 = (d) => {
   const [y, m, day3] = d.split("-").map(Number);
-  const x = new Date(Date.UTC(y, m - 1, day3 + n));
-  return x.toISOString().slice(0, 10);
+  return Date.UTC(y, m - 1, day3);
+};
+var fromUTC2 = (ms) => new Date(ms).toISOString().slice(0, 10);
+var plusDays = (d, n) => fromUTC2(toUTC2(d) + n * 864e5);
+var weekday3 = (d) => new Date(toUTC2(d)).getUTCDay();
+var pad = (n) => String(n).padStart(2, "0");
+var realDate = (y, m, d) => {
+  if (m < 1 || m > 12 || d < 1) return null;
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return d <= last ? `${y}-${pad(m)}-${pad(d)}` : null;
+};
+var dayIndex = (word) => WEEKDAYS.findIndex((w) => w.startsWith(word.slice(0, 3).toLowerCase()));
+var upcoming = (from, dow) => plusDays(from, (dow - weekday3(from) + 7) % 7);
+function take(c, re) {
+  const m = c.text.match(re);
+  if (!m || m.index === void 0) return null;
+  c.text = `${c.text.slice(0, m.index)} ${c.text.slice(m.index + m[0].length)}`;
+  return m;
 }
+var FULL_DAY_RE = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday)";
+function parseDate(c, today, dayRe = DAY_RE) {
+  if (take(c, /(?:^|\s)(?:the\s+)?day\s+after\s+tomorrow(?=\s|$|[,.!?])/i)) return plusDays(today, 2);
+  if (take(c, /(?:^|\s)(?:tomorrow|tmrw|tmw)(?=\s|$|[,.!?])/i)) return plusDays(today, 1);
+  if (take(c, /(?:^|\s)(?:today|tonight|this\s+evening|this\s+afternoon|this\s+morning)(?=\s|$|[,.!?])/i)) return today;
+  const inN = take(c, /(?:^|\s)in\s+(\d{1,3}|a|an|one|two|three)\s+(day|days|week|weeks)(?=\s|$|[,.!?])/i);
+  if (inN) {
+    const words = { a: 1, an: 1, one: 1, two: 2, three: 3 };
+    const n = words[inN[1].toLowerCase()] ?? Number(inN[1]);
+    return plusDays(today, inN[2].toLowerCase().startsWith("week") ? n * 7 : n);
+  }
+  const next = take(c, new RegExp(`(?:^|\\s)next\\s+${dayRe}(?=\\s|$|[,.!?])`, "i"));
+  if (next) {
+    const d = upcoming(plusDays(today, 1), dayIndex(next[1]));
+    const endOfWeek = plusDays(today, 6 - weekday3(today));
+    return d <= endOfWeek ? plusDays(d, 7) : d;
+  }
+  const dow = take(c, new RegExp(`(?:^|\\s)(?:on\\s+|this\\s+)?${dayRe}(?=\\s|$|[,.!?])`, "i"));
+  if (dow) return upcoming(today, dayIndex(dow[1]));
+  const [ty] = today.split("-").map(Number);
+  const ahead = (m, d, y) => {
+    if (y !== void 0) return realDate(y < 100 ? 2e3 + y : y, m, d);
+    const thisYear = realDate(ty, m, d);
+    if (thisYear && thisYear >= today) return thisYear;
+    return realDate(ty + 1, m, d);
+  };
+  const iso = take(c, /(?:^|\s)(?:on\s+)?(\d{4})-(\d{2})-(\d{2})(?=\s|$|[,.!?])/);
+  if (iso) return realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const md = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
+  if (md) return ahead(MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()) + 1, Number(md[2]), md[3] ? Number(md[3]) : void 0);
+  const dm = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
+  if (dm) return ahead(MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()) + 1, Number(dm[1]), dm[3] ? Number(dm[3]) : void 0);
+  const slash = take(c, /(?:^|\s)(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?=\s|$|[,.!?])/);
+  if (slash) return ahead(Number(slash[1]), Number(slash[2]), slash[3] ? Number(slash[3]) : void 0);
+  return null;
+}
+function parseTaskWhen(input2, today) {
+  const c = { text: ` ${input2.replace(/\s+/g, " ").trim()} ` };
+  const date6 = parseDate(c, today, FULL_DAY_RE);
+  if (!date6) return { title: input2.trim(), date: null };
+  const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
+  return title ? { title, date: date6 } : { title: input2.trim(), date: null };
+}
+
+// server/lib/capture.ts
 var LIST_PREFIXES = {
   watch: "Watch",
   read: "Read",
@@ -62863,10 +62928,10 @@ function parseCapture(raw2, today, areas2 = []) {
     flagged = true;
     title = title.replace(/(^|\s)!(?=\s|$)/g, " ");
   }
-  const when = title.match(/\s(today|tomorrow|tmrw)\s*$/i);
-  if (when) {
-    dueDate = when[1].toLowerCase() === "today" ? today : addDays3(today, 1);
-    title = title.slice(0, when.index);
+  const when = parseTaskWhen(title, today);
+  if (when.date) {
+    dueDate = when.date;
+    title = when.title;
   }
   title = title.replace(/\s+/g, " ").trim();
   return { kind: "task", title: title || text2, area: area2, dueDate, flagged };
@@ -65231,7 +65296,7 @@ var Time = class _Time {
    */
   nthWeekDay(aDayOfWeek, aPos) {
     let daysInMonth = _Time.daysInMonth(this.month, this.year);
-    let weekday3;
+    let weekday4;
     let pos = aPos;
     let start = 0;
     let otherDay = this.clone();
@@ -65247,19 +65312,19 @@ var Time = class _Time {
         offset += 7;
       start += offset;
       start -= aDayOfWeek;
-      weekday3 = aDayOfWeek;
+      weekday4 = aDayOfWeek;
     } else {
       otherDay.day = daysInMonth;
       let endDow = otherDay.dayOfWeek();
       pos++;
-      weekday3 = endDow - aDayOfWeek;
-      if (weekday3 < 0) {
-        weekday3 += 7;
+      weekday4 = endDow - aDayOfWeek;
+      if (weekday4 < 0) {
+        weekday4 += 7;
       }
-      weekday3 = daysInMonth - weekday3;
+      weekday4 = daysInMonth - weekday4;
     }
-    weekday3 += pos * 7;
-    return start + weekday3;
+    weekday4 += pos * 7;
+    return start + weekday4;
   }
   /**
    * Checks if current time is the nth weekday, relative to the current
