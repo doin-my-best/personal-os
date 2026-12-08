@@ -29,8 +29,8 @@
   --dot-fill: transparent;
   --dot-ring: 0 0 0 0 transparent;
 }
-.day-dot,
-.tl-tile-dot {
+.day-track .day-dot,
+.tl-tile-track .tl-tile-dot {
   background: var(--dot-fill, var(--accent-text));
 }
 /* Rings and glows read --dot-ring: shapes set it to nothing, and classic resets it so each ring keeps its own default. */

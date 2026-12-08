@@ -13,7 +13,7 @@ export type FigureId = 'walk' | 'jog' | 'parkour' | 'wheelchair' | 'skate' | 'sw
 export const FIGURES: { id: FigureId; name: string; blurb: string }[] = [
   { id: 'walk', name: 'Walking', blurb: 'Someone strolling along your line, right at now.' },
   { id: 'jog', name: 'Jogging', blurb: 'A jogger keeping pace with your day.' },
-  { id: 'parkour', name: 'Parkour!', blurb: 'A runner who throws in a dive roll or a dive over a block now and then.' },
+  { id: 'parkour', name: 'Parkour!', blurb: 'A runner who throws in a kong vault or a forward roll now and then.' },
   { id: 'wheelchair', name: 'Wheelchair', blurb: 'Rolling along, with a wheelie every so often.' },
   { id: 'skate', name: 'Skateboard', blurb: 'Cruising your line, with the odd ollie.' },
   { id: 'swim', name: 'Swimming', blurb: 'Swimming laps along your line.' },
@@ -32,7 +32,7 @@ export const isFigure = (id: string | undefined | null): id is FigureId => !!id 
 
 /** The room a figure needs above the line, in px, so nothing clips. */
 export const FIGURE_ROOM = 32;
-/** The canvas size and where "now" sits inside it. Wide enough for the parkour block dive and the rain. */
+/** The canvas size and where "now" sits inside it. Wide enough for the parkour vault block and the rain. */
 const W = 112;
 const H = 48;
 const CX = 42;
@@ -117,123 +117,219 @@ function speed(x: Ctx, cx: number, y: number, t: number, n: number) {
   x.restore();
 }
 
-/* ---------- Parkour: run, and every 10 seconds a move, alternating a dive roll in place and a dive over a block ---------- */
+/* ---------- Parkour: run, and every 10 seconds a move, taking turns between a kong vault and a forward roll ----------
+   Every curve here is a smooth spline and every pose change a smooth blend, so nothing snaps between keyframes. */
 
-const PIV = 5;
+const PIV = TORSO * 0.45;
 const STAND = LEG * 2 * 0.97 + PIV;
-const crouchReach: Pose = { lean: 0.55, nod: 0.2, l1: [0.55, -1.5], l2: [-0.55, -0.5], a1: [1.15, 0.25], a2: [1, 0.3] };
-const fly: Pose = { lean: 0, nod: 0.1, l1: [-0.15, -0.1], l2: [-0.4, -0.15], a1: [PI - 0.1, 0], a2: [PI - 0.3, 0] };
-const hands: Pose = { lean: 0.1, nod: 0.6, l1: [0.4, -0.5], l2: [0.1, -0.4], a1: [PI - 0.5, -0.5], a2: [PI - 0.7, -0.5] };
-const tuck: Pose = { lean: 0.15, nod: 0.9, l1: [2.4, -2.6], l2: [2.2, -2.5], a1: [2.3, 0.9], a2: [2.1, 1] };
-const rise: Pose = { lean: 0.6, nod: 0.2, l1: [1.3, -2.3], l2: [0.3, -1.5], a1: [1.3, 0.6], a2: [1.6, 0.5] };
-type Key = { t: number; dx: number; y: number; r: number; p?: Pose };
-const ROLL: { d: number; keys: Key[] } = {
-  d: 1.5,
-  keys: [
-    { t: 0, dx: 0, y: STAND - 1, r: 0 },
-    { t: 0.14, dx: 1, y: STAND - 5, r: 0.35, p: crouchReach },
-    { t: 0.3, dx: 4, y: 13, r: 1.3, p: fly },
-    { t: 0.42, dx: 5, y: 9, r: 1.95, p: hands },
-    { t: 0.52, dx: 5, y: 8, r: 2.8, p: tuck },
-    { t: 0.74, dx: 4, y: 8, r: 2 * PI + 0.5, p: tuck },
-    { t: 0.88, dx: 2, y: STAND - 7, r: 2 * PI + 0.4, p: rise },
-    { t: 1, dx: 0, y: STAND - 1, r: 2 * PI },
-  ],
+type PPose = { lean: number; hd: number; l1: number[]; l2: number[]; a1: number[]; a2: number[] };
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const smoother = (v: number) => {
+  v = clamp01(v);
+  return v * v * v * (v * (v * 6 - 15) + 10);
 };
-const BLOCK: { d: number; keys: Key[] } = {
-  d: 1.7,
-  keys: [
-    { t: 0, dx: 0, y: STAND - 1, r: 0 },
-    { t: 0.12, dx: 3, y: STAND - 5, r: 0.3, p: crouchReach },
-    { t: 0.3, dx: 14, y: 25, r: 1.3, p: fly },
-    { t: 0.44, dx: 24, y: 16, r: 1.7, p: fly },
-    { t: 0.52, dx: 28, y: 9, r: 2, p: hands },
-    { t: 0.6, dx: 31, y: 8, r: 2.8, p: tuck },
-    { t: 0.78, dx: 38, y: 8, r: 2 * PI + 0.5, p: tuck },
-    { t: 0.9, dx: 40, y: STAND - 7, r: 2 * PI + 0.4, p: rise },
-    { t: 1, dx: 41, y: STAND - 1, r: 2 * PI },
-  ],
-};
-
-function lerpPose(a: Pose, b: Pose, k: number): Pose {
-  const n = (u?: number, v?: number) => lerp(u ?? 0, v ?? 0, k);
-  const arr = (u: number[], v: number[]) => u.map((q, i) => lerp(q, v[i], k));
-  return { lean: n(a.lean, b.lean), nod: n(a.nod, b.nod), l1: arr(a.l1, b.l1), l2: arr(a.l2, b.l2), a1: arr(a.a1, b.a1), a2: arr(a.a2, b.a2) };
+/** 0 before a, rising to 1 by b, holding until c, falling back to 0 by d. */
+const win = (u: number, a: number, b: number, c: number, d: number) => smoother((u - a) / (b - a)) * (1 - smoother((u - c) / (d - c)));
+/** A monotone cubic spline through [u, value] points: smooth, and never overshoots. */
+function mono(pts: number[][]) {
+  const n = pts.length;
+  const xs = pts.map((q) => q[0]);
+  const ys = pts.map((q) => q[1]);
+  const d: number[] = [];
+  const m: number[] = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2;
+  for (let i = 0; i < n - 1; i++) {
+    if (d[i] === 0) {
+      m[i] = m[i + 1] = 0;
+      continue;
+    }
+    const al = m[i] / d[i];
+    const be = m[i + 1] / d[i];
+    const sq = al * al + be * be;
+    if (sq > 9) {
+      const k = 3 / Math.sqrt(sq);
+      m[i] = k * al * d[i];
+      m[i + 1] = k * be * d[i];
+    }
+  }
+  return (u: number) => {
+    if (u <= xs[0]) return ys[0];
+    if (u >= xs[n - 1]) return ys[n - 1];
+    let i = 0;
+    while (u > xs[i + 1]) i++;
+    const h = xs[i + 1] - xs[i];
+    const q = (u - xs[i]) / h;
+    const q2 = q * q;
+    const q3 = q2 * q;
+    return (2 * q3 - 3 * q2 + 1) * ys[i] + (q3 - 2 * q2 + q) * h * m[i] + (-2 * q3 + 3 * q2) * ys[i + 1] + (q3 - q2) * h * m[i + 1];
+  };
 }
+const mixPose = (A: PPose, B: PPose, k: number): PPose => ({
+  lean: lerp(A.lean, B.lean, k),
+  hd: lerp(A.hd, B.hd, k),
+  l1: A.l1.map((v, i) => lerp(v, B.l1[i], k)),
+  l2: A.l2.map((v, i) => lerp(v, B.l2[i], k)),
+  a1: A.a1.map((v, i) => lerp(v, B.a1[i], k)),
+  a2: A.a2.map((v, i) => lerp(v, B.a2[i], k)),
+});
+const pkRun = (t: number): PPose => {
+  const a = Math.sin(t) * 0.8;
+  return {
+    lean: 0.25,
+    hd: 0,
+    l1: [a, -Math.max(0, Math.sin(t + 1.7)) * 1.5],
+    l2: [-a, -Math.max(0, Math.sin(t + PI + 1.7)) * 1.5],
+    a1: [-Math.sin(t) + 0.3, 1.7],
+    a2: [Math.sin(t) + 0.3, 1.7],
+  };
+};
+const PK: Record<string, PPose> = {
+  takeoff: { lean: 0.35, hd: 0, l1: [0.5, -1.3], l2: [-0.9, -0.3], a1: [1.6, 0.1], a2: [1.4, 0.1] },
+  reach: { lean: 0.05, hd: 0, l1: [-0.5, -0.3], l2: [-0.8, -0.2], a1: [1.2, 0], a2: [1.1, 0] },
+  tuck: { lean: 0.05, hd: 0, l1: [2.3, -2.4], l2: [2.1, -2.25], a1: [0.75, 0.05], a2: [0.65, 0.05] },
+  extend: { lean: 0.15, hd: 0, l1: [1.2, -0.5], l2: [0.9, -0.7], a1: [-0.6, 0.4], a2: [-0.85, 0.4] },
+  land: { lean: 0.45, hd: 0, l1: [1, -1.9], l2: [0.25, -1.35], a1: [1.2, 0.55], a2: [0.9, 0.6] },
+  dive: { lean: 0.3, hd: 0.15, l1: [-0.35, -0.3], l2: [-0.75, -0.25], a1: [1.55, 0], a2: [1.45, 0] },
+  ball: { lean: 0.95, hd: 1.05, l1: [1.75, -2.35], l2: [1.55, -2.25], a1: [0.35, -0.9], a2: [0.15, -0.85] },
+  open: { lean: 0.4, hd: 0.1, l1: [1.15, -2.1], l2: [0.4, -1.5], a1: [1.3, 0.5], a2: [1, 0.55] },
+};
+type Blend = [keyof typeof PK, number, number, number, number];
+/** The kong vault: hands land on the block, knees tuck through, and he lands once it's behind him. */
+const KONG = {
+  d: 1,
+  block: { h: 13, w: 10, v: 145, at: 6, plantU: 0.42, releaseU: 0.5, handIn: 2 },
+  y: mono([[0, -1], [0.24, -1], [0.3, -1], [0.36, 7], [0.42, 5], [0.5, 11], [0.57, 9], [0.66, -3.5], [0.75, -1], [1, -1]]),
+  rot: mono([[0, 0], [0.24, 0], [0.3, 0.4], [0.36, 0.85], [0.42, 1.1], [0.5, 0.85], [0.57, 0.42], [0.66, 0.15], [0.77, 0], [1, 0]]),
+  blends: [
+    ['takeoff', 0.22, 0.28, 0.31, 0.36],
+    ['reach', 0.31, 0.36, 0.42, 0.46],
+    ['tuck', 0.42, 0.47, 0.54, 0.59],
+    ['extend', 0.54, 0.59, 0.62, 0.67],
+    ['land', 0.62, 0.67, 0.71, 0.83],
+  ] as Blend[],
+};
+/** The forward roll: a dive to the hands, a tight ball that rolls along the line, and up into a run. */
+const ROLL = {
+  d: 1.15,
+  y: mono([[0, -1], [0.2, -1], [0.27, 2.5], [0.34, 1], [0.84, -3], [0.92, -1], [1, -1]]),
+  rot: mono([[0, 0], [0.2, 0], [0.3, 0.45], [0.38, 0.95], [0.47, 2.1], [0.57, 3.5], [0.67, 4.8], [0.76, 5.75], [0.86, 2 * PI], [1, 2 * PI]]),
+  ground: [0.3, 0.38, 0.8, 0.88],
+  blends: [
+    ['dive', 0.18, 0.26, 0.3, 0.36],
+    ['ball', 0.3, 0.4, 0.68, 0.78],
+    ['open', 0.7, 0.78, 0.84, 0.95],
+  ] as Blend[],
+};
 
-/** The parkour figure, pivoting mid-torso so rolls turn around the body's middle. */
-function parkourFig(x: Ctx, p: Pose) {
-  x.lineWidth = TH;
-  x.beginPath();
-  const lean = p.lean ?? 0;
-  const top = [Math.sin(lean) * TORSO, -Math.cos(lean) * TORSO];
-  x.moveTo(0, 0);
-  x.lineTo(top[0], top[1]);
-  limb(x, [0, 0], p.l1[0], p.l1[1], LEG);
-  limb(x, [0, 0], p.l2[0], p.l2[1], LEG);
+/** Joint positions for a pose, hip at (0, 0). */
+function pkPoints(p: PPose) {
+  const top = [Math.sin(p.lean) * TORSO, -Math.cos(p.lean) * TORSO];
   const sh = [top[0] * 0.88, top[1] * 0.88];
-  limb(x, sh, p.a1[0], p.a1[1], ARM);
-  limb(x, sh, p.a2[0], p.a2[1], ARM);
-  x.stroke();
-  const a = lean + (p.nod ?? 0);
-  x.beginPath();
-  x.arc(sh[0] + Math.sin(a) * (HEAD + 2.2), sh[1] - Math.cos(a) * (HEAD + 2.2), HEAD, 0, 7);
-  x.fill();
+  const limbPts = (a: number[], t1: number, k: number, len: number) => {
+    const m = [a[0] + Math.sin(t1) * len, a[1] + Math.cos(t1) * len];
+    return [a, m, [m[0] + Math.sin(t1 + k) * len, m[1] + Math.cos(t1 + k) * len]];
+  };
+  const ha = p.lean + p.hd;
+  return {
+    top,
+    sh,
+    L1: limbPts([0, 0], p.l1[0], p.l1[1], LEG),
+    L2: limbPts([0, 0], p.l2[0], p.l2[1], LEG),
+    A1: limbPts(sh, p.a1[0], p.a1[1], ARM),
+    A2: limbPts(sh, p.a2[0], p.a2[1], ARM),
+    head: [sh[0] + Math.sin(ha) * (HEAD + 2.2), sh[1] - Math.cos(ha) * (HEAD + 2.2)],
+  };
+}
+/** Bends an arm from the shoulder so the hand lands on a target (both in the figure's own frame). */
+function reachTo(s: number[], h: number[]) {
+  const dx = h[0] - s[0];
+  const dy = h[1] - s[1];
+  const d = Math.min(Math.hypot(dx, dy), 2 * ARM * 0.999);
+  const al = Math.acos(d / (2 * ARM));
+  return [Math.atan2(dx, dy) + al, -2 * al];
+}
+/** How high the pivot must sit for the body's lowest point to rest on the line. */
+function restHeight(p: PPose, rot: number) {
+  const P = pkPoints(p);
+  const list: [number[], number][] = [
+    [[0, 0], TH / 2],
+    [P.top, TH / 2],
+    [P.head, HEAD],
+  ];
+  for (const s of [P.L1, P.L2, P.A1, P.A2]) for (const q of s.slice(1)) list.push([q, TH / 2]);
+  let best = -Infinity;
+  for (const [q, r] of list) best = Math.max(best, q[0] * Math.sin(rot) + (q[1] + PIV) * Math.cos(rot) + r);
+  return best;
 }
 
 function parkour(x: Ctx, t: number, cx: number, line: number) {
   const P = 10;
-  const cycle = Math.floor(t / P);
-  const move = cycle % 2 === 0 ? ROLL : BLOCK;
-  const prev = cycle % 2 === 0 ? BLOCK : ROLL;
+  const vault = Math.floor(t / P) % 2 === 0;
   const c = t % P;
-  const D = move.d;
-  const K = move.keys;
-  let dx = 0;
-  let y = STAND - 1 - Math.abs(Math.sin(t * 9)) * 2;
+  const bob = Math.abs(Math.sin(t * 9)) * 2;
+  let pose = pkRun(t * 9);
+  let y = STAND - 1 - bob;
   let rot = 0;
-  let pose = runPose(t * 9);
-  // The block slides in under the runner just before a block dive, and slides away after.
-  if (move === BLOCK || (prev === BLOCK && c < 0.6 && cycle > 0)) {
-    const appear = P - BLOCK.d - 0.7;
-    const k = move === BLOCK ? c - appear : c + P - appear;
-    if (k > 0) {
-      const bx = cx + 80 - k * 58;
-      if (bx > -10) {
-        x.save();
-        x.globalAlpha = 0.8;
-        x.fillRect(bx - 5, line - 8, 10, 8);
-        x.restore();
+  if (vault) {
+    const K = KONG;
+    const B = K.block;
+    const u = (c - (P - K.d)) / K.d;
+    // The block slides in from the right, timed so the hands meet it.
+    const bx = cx + B.at - (u - B.plantU) * K.d * B.v;
+    if (bx < W && bx > -B.w) {
+      x.save();
+      x.globalAlpha = 0.85;
+      x.fillRect(bx, line - B.h, B.w, B.h);
+      x.restore();
+    }
+    if (u >= 0 && u <= 1) {
+      y = STAND + K.y(u) - bob * (1 - win(u, 0.16, 0.28, 0.71, 0.83));
+      rot = K.rot(u);
+      for (const [k, a, b, cc, d] of K.blends) pose = mixPose(pose, PK[k], win(u, a, b, cc, d));
+      // Hands ride the block while they're on it.
+      const hk = win(u, B.plantU - 0.07, B.plantU - 0.01, B.releaseU - 0.02, B.releaseU + 0.05);
+      if (hk > 0) {
+        const dx = bx + B.handIn - cx;
+        const dy = line - B.h - (line - y);
+        const local = [dx * Math.cos(rot) + dy * Math.sin(rot), -dx * Math.sin(rot) + dy * Math.cos(rot) - PIV];
+        const sh = pkPoints(pose).sh;
+        const r1 = reachTo(sh, [local[0] + 0.8, local[1]]);
+        const r2 = reachTo(sh, [local[0] - 0.8, local[1]]);
+        pose = { ...pose, a1: pose.a1.map((v, i) => lerp(v, r1[i], hk)), a2: pose.a2.map((v, i) => lerp(v, r2[i], hk)) };
       }
     }
+  } else {
+    const R = ROLL;
+    const u = (c - (P - R.d)) / R.d;
+    if (u >= 0 && u <= 1) {
+      rot = R.rot(u);
+      for (const [k, a, b, cc, d] of R.blends) pose = mixPose(pose, PK[k], win(u, a, b, cc, d));
+      const free = STAND + R.y(u) - bob * (1 - win(u, 0.14, 0.22, 0.88, 0.97));
+      y = lerp(free, restHeight(pose, rot), win(u, R.ground[0], R.ground[1], R.ground[2], R.ground[3]));
+    }
   }
-  if (c >= P - D) {
-    const k = (c - (P - D)) / D;
-    let i = 0;
-    while (i < K.length - 2 && k > K[i + 1].t) i++;
-    const A = K[i];
-    const B = K[i + 1];
-    const q = ease((k - A.t) / (B.t - A.t));
-    dx = lerp(A.dx, B.dx, q);
-    y = lerp(A.y, B.y, q);
-    rot = lerp(A.r, B.r, q);
-    pose = lerpPose(A.p ?? runPose(t * 9), B.p ?? runPose(t * 9), q);
-  } else if (c < 1.1 && cycle > 0) {
-    // After a dive that traveled, jog back to the spot that marks now.
-    const endDx = prev.keys[prev.keys.length - 1].dx;
-    if (endDx) dx = endDx * (1 - ease(c / 1.1));
-  }
+  const P2 = pkPoints(pose);
   x.save();
-  x.translate(cx + dx, line - y);
+  x.translate(cx, line - y);
   x.rotate(rot);
   x.translate(0, PIV);
-  parkourFig(x, pose);
+  x.lineWidth = TH;
+  x.beginPath();
+  for (const s of [P2.L1, P2.L2, P2.A1, P2.A2, [[0, 0], P2.top]]) {
+    x.moveTo(s[0][0], s[0][1]);
+    for (const q of s.slice(1)) x.lineTo(q[0], q[1]);
+  }
+  x.stroke();
+  x.beginPath();
+  x.arc(P2.head[0], P2.head[1], HEAD, 0, 7);
+  x.fill();
   x.restore();
 }
 
 /* ---------- Everyone else ---------- */
 
-function draw(x: Ctx, id: FigureId, t: number, cx: number, line: number) {
+export function draw(x: Ctx, id: FigureId, t: number, cx: number, line: number) {
   switch (id) {
     case 'walk': {
       x.save();
@@ -422,32 +518,48 @@ function draw(x: Ctx, id: FigureId, t: number, cx: number, line: number) {
       break;
     }
     case 'dog': {
+      // The dog leads, out in front, with the leash running forward from the walker's hand.
       x.save();
       x.translate(cx, line - HIP_STAND);
-      fig(x, { ...gait(t * 6, 0.45, 0.55, 0.8), a1: [-1, 0.25] });
+      const f = fig(x, { ...gait(t * 6, 0.45, 0.55, 0.8), a1: [1.05, 0.2] });
       x.restore();
-      const d = cx - 19;
+      const d = cx + 21;
       const dy = line - 6.2;
       const tr = t * 14;
+      const hand = [cx + f.h1[0], line - HIP_STAND + f.h1[1]];
       x.save();
       x.globalAlpha = 0.6;
       x.lineWidth = 1.3;
       x.beginPath();
-      x.moveTo(cx - 4.5, line - HIP_STAND - 7);
-      x.quadraticCurveTo(cx - 12, line - 10, d + 5, dy - 2.5);
+      x.moveTo(hand[0], hand[1]);
+      x.quadraticCurveTo((hand[0] + d) / 2 + 1, dy - 1, d + 3.6, dy - 2.4);
       x.stroke();
       x.restore();
+      // Body, head, and snout.
       x.beginPath();
       x.ellipse(d, dy, 5.8, 3, 0, 0, 7);
       x.fill();
       x.beginPath();
-      x.arc(d + 6, dy - 3, 2.6, 0, 7);
+      x.arc(d + 6, dy - 3.4, 2.6, 0, 7);
       x.fill();
       x.beginPath();
-      x.moveTo(d + 7.8, dy - 3.6);
-      x.lineTo(d + 8.8, dy - 6.2);
-      x.lineWidth = 2;
+      x.ellipse(d + 8.5, dy - 2.6, 2, 1.25, 0.1, 0, 7);
+      x.fill();
+      // A floppy ear hanging off the back of the head, set apart by a thin gap, and an eye.
+      x.save();
+      x.globalCompositeOperation = 'destination-out';
+      x.lineWidth = 0.9;
+      x.beginPath();
+      x.ellipse(d + 4.6, dy - 2.6, 1.3, 2.3, 0.35, 0, 7);
       x.stroke();
+      x.beginPath();
+      x.arc(d + 7, dy - 4.1, 0.65, 0, 7);
+      x.fill();
+      x.restore();
+      x.beginPath();
+      x.ellipse(d + 4.6, dy - 2.6, 1.1, 2.1, 0.35, 0, 7);
+      x.fill();
+      // Legs and a wagging tail.
       x.lineWidth = 2.6;
       x.beginPath();
       x.moveTo(d - 3.5, dy + 1.5);
