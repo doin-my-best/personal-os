@@ -11,22 +11,9 @@ import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 import { ReorderList, SwipeRow } from './Swipe';
 
-/** Shows E and M reference numbers in a title as tags. */
+/** A task title, as typed. */
 export function TitleText({ text }: { text: string }) {
-  const parts = text.split(/\b([EM]\d{5,6})\b/);
-  return (
-    <>
-      {parts.map((p, i) =>
-        i % 2 === 1 ? (
-          <span key={i} className="chip" style={{ margin: '0 2px' }}>
-            {p}
-          </span>
-        ) : (
-          <span key={i}>{p}</span>
-        ),
-      )}
-    </>
-  );
+  return <>{text}</>;
 }
 
 export function Check({ on, waiting, square, onClick, label }: { on?: boolean; waiting?: boolean; square?: boolean; onClick: () => void; label: string }) {

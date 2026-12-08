@@ -10,6 +10,8 @@ import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/OutlineEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
+import { TimeInput } from '../components/TimeInput';
+import { shiftEnd } from '../lib/clock';
 import { NewPerson } from './People';
 import { NoteConnections, NotesMap } from '../features/map/NoteMap';
 
@@ -391,23 +393,13 @@ export function NotePage() {
               onChange={(e) => save({ date: e.target.value || null })}
               aria-label="Date"
             />
-            <input
-              className="input"
-              type="time"
-              style={{ width: 'auto' }}
+            <TimeInput
               value={n.startTime ?? ''}
-              onChange={(e) => save({ startTime: e.target.value || null })}
+              onChange={(v) => save(v && n.endTime ? { startTime: v, endTime: shiftEnd(n.startTime, n.endTime, v) } : { startTime: v || null })}
               aria-label="Start"
             />
             <span className="muted">to</span>
-            <input
-              className="input"
-              type="time"
-              style={{ width: 'auto' }}
-              value={n.endTime ?? ''}
-              onChange={(e) => save({ endTime: e.target.value || null })}
-              aria-label="End"
-            />
+            <TimeInput value={n.endTime ?? ''} from={n.startTime ?? undefined} onChange={(v) => save({ endTime: v || null })} aria-label="End" />
           </div>
         )}
         <div className="field-row">

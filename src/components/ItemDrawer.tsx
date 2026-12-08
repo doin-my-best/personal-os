@@ -14,6 +14,7 @@ import {
 } from '../api';
 import { useAreas } from '../areas';
 import { useDismiss, useUI } from '../ui';
+import { TimeInput } from './TimeInput';
 import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
@@ -299,18 +300,7 @@ function TimeField({ value, onChange }: { value: string | null; onChange: (v: st
   return (
     <div className="task-time">
       <Icon name="clock" size={15} />
-      <input
-        type="time"
-        className="input"
-        aria-label="Time"
-        autoFocus={!value}
-        defaultValue={value ?? ''}
-        onBlur={(e) => {
-          const v = e.target.value || null;
-          if (v !== value) onChange(v);
-          if (!v) setEditing(false);
-        }}
-      />
+      <TimeInput value={value ?? ''} aria-label="Time" autoFocus={!value} onChange={(v) => onChange(v || null)} />
       <button
         type="button"
         className="btn ghost icon"

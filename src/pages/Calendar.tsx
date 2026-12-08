@@ -4,6 +4,8 @@ import { parseQuick } from '../../server/lib/quickadd';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { type EventDetail, type Occurrence, addDays, api, localDate, newId, parseDate, today, useAct, useApi, useRemove } from '../api';
 import { useAreas } from '../areas';
+import { TimeInput } from '../components/TimeInput';
+import { shiftEnd } from '../lib/clock';
 import { Icon } from '../components/Icon';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { NoteEditor } from '../components/OutlineEditor';
@@ -319,16 +321,12 @@ function TimeMenu({ value, onChange, onDone }: { value: TimeChoice; onChange: (v
       {!allDay && (
         <>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <input
-              className="input"
-              type="time"
-              style={{ width: 'auto' }}
+            <TimeInput
               value={value.start}
               aria-label="Starts"
-              onChange={(e) => {
-                const start = e.target.value;
+              onChange={(start) => {
                 if (!start) return;
-                const end = value.end && value.end > start ? value.end : value.end ? plusHour(start) : null;
+                const end = value.end ? shiftEnd(value.start, value.end, start) : null;
                 setLast({ start, end: end ?? last.end });
                 onChange({ start, end });
               }}
@@ -336,16 +334,14 @@ function TimeMenu({ value, onChange, onDone }: { value: TimeChoice; onChange: (v
             {value.end && (
               <>
                 <span className="muted">to</span>
-                <input
-                  className="input"
-                  type="time"
-                  style={{ width: 'auto' }}
+                <TimeInput
                   value={value.end}
+                  from={value.start}
                   aria-label="Ends"
-                  onChange={(e) => {
-                    if (!e.target.value) return;
-                    setLast({ start: value.start, end: e.target.value });
-                    onChange({ start: value.start, end: e.target.value });
+                  onChange={(end) => {
+                    if (!end) return;
+                    setLast({ start: value.start, end });
+                    onChange({ start: value.start, end });
                   }}
                 />
               </>
@@ -1266,16 +1262,13 @@ function NewEvent() {
           />
           {!f.allDay && (
             <>
-              <input
-                className="input"
-                type="time"
-                style={{ width: 'auto' }}
+              <TimeInput
                 value={f.startTime}
-                onChange={(e) =>
-                  e.target.value &&
+                onChange={(v) =>
+                  v &&
                   set({
-                    startTime: e.target.value,
-                    endTime: f.endTime > e.target.value ? f.endTime : plusHour(e.target.value),
+                    startTime: v,
+                    endTime: shiftEnd(f.startTime, f.endTime, v),
                   })
                 }
                 aria-label="Starts"
@@ -1283,14 +1276,7 @@ function NewEvent() {
               {!f.noEnd && (
                 <>
                   <span className="muted">to</span>
-                  <input
-                    className="input"
-                    type="time"
-                    style={{ width: 'auto' }}
-                    value={f.endTime}
-                    onChange={(e) => e.target.value && set({ endTime: e.target.value })}
-                    aria-label="Ends"
-                  />
+                  <TimeInput value={f.endTime} from={f.startTime} onChange={(v) => v && set({ endTime: v })} aria-label="Ends" />
                 </>
               )}
             </>
@@ -1381,25 +1367,15 @@ function EditEvent({ id }: { id: string }) {
           />
           {!allDay && (
             <>
-              <input
-                className="input"
-                type="time"
-                style={{ width: 'auto' }}
+              <TimeInput
                 value={e.startTime ?? ''}
-                onChange={(x) => x.target.value && save({ startTime: x.target.value })}
+                onChange={(v) => v && save(e.endTime ? { startTime: v, endTime: shiftEnd(e.startTime, e.endTime, v) } : { startTime: v })}
                 aria-label="Starts"
               />
               {e.endTime && (
                 <>
                   <span className="muted">to</span>
-                  <input
-                    className="input"
-                    type="time"
-                    style={{ width: 'auto' }}
-                    value={e.endTime}
-                    onChange={(x) => save({ endTime: x.target.value || null })}
-                    aria-label="Ends"
-                  />
+                  <TimeInput value={e.endTime} from={e.startTime ?? undefined} onChange={(v) => save({ endTime: v || null })} aria-label="Ends" />
                 </>
               )}
             </>

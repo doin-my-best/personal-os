@@ -5,6 +5,8 @@ import { parseCapture } from '../../server/lib/capture';
 import { useAreas } from '../areas';
 import { sectionsOf } from '../lib/outline';
 import { useDismiss, useUI } from '../ui';
+import { TimeInput } from './TimeInput';
+import { shiftEnd } from '../lib/clock';
 import { Icon, type IconName } from './Icon';
 
 /** 'meeting' is kept only for old links; events are made on the calendar now, so the form doesn't offer it. */
@@ -174,9 +176,9 @@ export const CaptureForm = forwardRef<
         {kind === 'meeting' && (
           <div className="meeting-fields">
             <input className="input date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
-            <input className="input" type="time" value={start} onChange={(e) => setTimes({ start: e.target.value, end })} aria-label="Start" />
+            <TimeInput value={start} onChange={(v) => setTimes({ start: v, end: shiftEnd(start, end, v) })} aria-label="Start" />
             <span className="muted">to</span>
-            <input className="input" type="time" value={end} onChange={(e) => setTimes({ start, end: e.target.value })} aria-label="End" />
+            <TimeInput value={end} from={start} onChange={(v) => setTimes({ start, end: v })} aria-label="End" />
           </div>
         )}
         <div className="field-row" style={{ justifyContent: 'flex-end' }}>
