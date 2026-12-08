@@ -28,6 +28,7 @@ import { playOnboarding } from './features/onboarding/Onboarding';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast, RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
+import { AboutPage } from './pages/About';
 import './pages/more-tiles.css';
 import { WeatherPage } from './features/weather/WeatherPage';
 import { conditions } from './lib/weather';
@@ -252,6 +253,7 @@ function Shell() {
             <Route path="/breather" element={<BreatherPage />} />
             <Route path="/weather" element={<WeatherPage />} />
             <Route path="/export" element={<ExportPage />} />
+            <Route path="/about" element={<AboutPage />} />
             <Route path="/habits" element={<HabitsPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/collection" element={<CollectionPage />} />
@@ -271,7 +273,7 @@ function Shell() {
             to="/more"
             icon="moreCircle"
             label="More"
-            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/groceries', '/lists', '/settings', '/weather', '/export', '/messages'].some(isActive)}
+            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/groceries', '/lists', '/settings', '/weather', '/export', '/about', '/messages'].some(isActive)}
             dot={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : undefined}
           />
         </nav>
@@ -380,11 +382,17 @@ function MorePage() {
       icon: 'inbox',
       note: !inbox ? 'Notes from the app' : inbox.unread ? `${inbox.unread} new` : 'All caught up',
     },
+    {
+      to: '/settings',
+      label: 'Settings',
+      icon: 'settings',
+      note: 'Looks, your day, people, and more',
+    },
   ];
   // Small icon-only tiles, a few to one card's space.
   const minis: { to: string; label: string; icon: IconName }[] = [
-    { to: '/settings', label: 'Settings', icon: 'settings' },
     { to: '/export', label: 'Export', icon: 'download' },
+    { to: '/about', label: 'About', icon: 'info' },
   ];
   return (
     <div className="page narrow">
