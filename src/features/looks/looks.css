@@ -412,39 +412,50 @@
 }
 
 /*
- * Used Future (id 'tracker'): late-70s freighter hardware. Putty plastic panels with a molded edge, heavy black
- * grotesque titles, light stretched-slab labels spaced wide like stenciled panel text, rounded-rectangle pictogram
- * chips, and a little black and yellow hazard tab on section labels. In the dark, a soft CRT phosphor.
+ * Used Future (id 'tracker'): a retro deep-space console. Wide extended capitals for titles, monospace readouts for
+ * labels, times, and eyebrows, and small square-cornered panels with thin rules. Light is cool fluorescent console
+ * plastic; dark is an old CRT: phosphor green on near-black, faint scanlines, and a glow on headings only.
  */
+[data-preset='tracker'] {
+  --danger: #c62f35;
+}
+[data-preset='tracker'][data-theme='dark'] {
+  --accent-text: #9cf0a8;
+  --danger: #e5484d;
+}
 [data-preset='tracker'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
-  border-radius: 6px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 1px 0 rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
 }
 [data-preset='tracker'][data-theme='dark'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
-  box-shadow: inset 0 1px 0 rgba(214, 240, 208, 0.05);
+  border-color: color-mix(in srgb, #9cf0a8 32%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(156, 240, 168, 0.04);
 }
 [data-preset='tracker'] .title {
-  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 [data-preset='tracker'] :is(.eyebrow, .h2, .area-name, .day-time, .field > label) {
-  font-family: 'Zilla Slab', Rockwell, Georgia, serif;
+  /* Monospace readouts aren't as wide as the title face, so they skip its fit-to-width shrink. */
+  --display-fit: 1;
+  font-family: 'Share Tech Mono', ui-monospace, Menlo, monospace;
   font-weight: 400;
-  letter-spacing: 0.26em;
-}
-[data-preset='tracker'] .h2::before {
-  content: '';
-  flex: none;
-  width: 14px;
-  height: 9px;
-  margin-right: 8px;
-  border-radius: 1px;
-  background: repeating-linear-gradient(-45deg, #e8b400 0 3px, #1b1a17 3px 6px);
+  letter-spacing: 0.2em;
 }
 [data-preset='tracker'] :is(.chip, .pill) {
-  border-radius: 6px;
+  border-radius: 3px;
 }
-[data-preset='tracker'][data-theme='dark'] :is(.title, .eyebrow, .h2) {
-  text-shadow: 0 0 7px rgba(150, 230, 150, 0.35);
+[data-preset='tracker'][data-theme='dark'] :is(.title, .h2) {
+  text-shadow: 0 0 8px rgba(156, 240, 168, 0.35);
+}
+/* Faint CRT scanlines over the page in the dark: a plain stripe pattern, no filters. */
+[data-preset='tracker'][data-theme='dark'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+  background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.22) 2px 3px);
+  opacity: 0.5;
 }
 
 /* Pastel Hotel: soft, generous corners and tidy, wide-set headings. */

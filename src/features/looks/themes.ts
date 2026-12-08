@@ -168,18 +168,19 @@ export const PRESETS: Preset[] = [
     dark: t('#0a090e', '#121019', '#18151f', '#1c1823', '#3a1c22', '#58262d', '#f4ebe6', '#c8b8b2', '#a8968f', '#1d1219', '#ffb3ab', '#6b2f35'),
   },
   {
-    // Cassette futurism from a late-70s freighter: putty plastic panels, heavy black grotesque headings, light
-    // stretched-slab labels, rounded pictogram chips, and a safety-orange accent. In the dark, a CRT's soft phosphor.
+    // Retro sci-fi console: wide, squared, extended capitals (the classic deep-space type look), monospace readouts,
+    // and cool fluorescent console panels in the light. In the dark it's the hero: an old CRT, phosphor green on
+    // near-black, faint scanlines, and a soft glow on headings only.
     // The id stays 'tracker' so saved settings and the Collection unlock carry over.
     id: 'tracker',
     name: 'Used Future',
-    blurb: 'Putty plastic, heavy black type, and a CRT glow. Built to last.',
-    accent: '#B23C0A',
-    headerFont: 'archivoblack',
+    blurb: 'Wide capitals, monospace readouts, and a phosphor-green CRT glow.',
+    accent: '#1D6B3A',
+    headerFont: 'michroma',
     bodyFont: 'inter',
     more: true,
-    light: t('#e2dccf', '#f3f0e8', '#d9d2c3', '#d3cbbb', '#c4baa6', '#a79b84', '#1b1a17', '#4a453d', '#5d574d', '#e7e1d3', '#3b362e', '#988d77'),
-    dark: t('#090b09', '#111511', '#161b16', '#1a201a', '#243024', '#324233', '#d6f0d0', '#a3c79e', '#86a881', '#162016', '#c2e8bb', '#3e5a3c'),
+    light: t('#e3e8e4', '#f3f5f2', '#e9eee9', '#dde4de', '#c7d0c9', '#a6b2a9', '#18201c', '#3f4b44', '#56635b', '#e3eae4', '#2c3b32', '#8fa596'),
+    dark: t('#050806', '#0a100c', '#0e1611', '#122019', '#1d3326', '#2c4d38', '#b9f5c4', '#8fd49d', '#6eae7e', '#0f1c14', '#9cf0a8', '#2f5a3c'),
   },
 
   {
