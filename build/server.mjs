@@ -72015,7 +72015,7 @@ var CATALOG = [
   { id: "dot:moto", section: "dot", name: "Motorcycle", ...tasks_(175) },
   { id: "dot:astro", section: "dot", name: "Astronaut", ...tasks_(1e3) },
   { id: "dot:parkour", section: "dot", name: "Parkour!", hint: "A surprise unlocks this one", by: "surprise:big-day" },
-  { id: "dot:rain", section: "dot", name: "Rainy day", hint: "Come back after a week away and get something done", rule: flag("cameBack") },
+  { id: "dot:rain", section: "dot", name: "Rainy day", hint: "Open the app while it\u2019s raining (add your town in Weather)", rule: flag("rainyDay") },
   // Finish moments
   { id: "finish:pop", section: "finish", name: "Pop", hint: "", free: true },
   { id: "finish:ripple", section: "finish", name: "Ripple", ...days_(7) },
@@ -72062,7 +72062,7 @@ var CATALOG = [
 ];
 var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
 var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
-var FLAGS = ["catchupCleared"];
+var FLAGS = ["catchupCleared", "rainyDay"];
 var parts = new Intl.DateTimeFormat("en-CA", {
   timeZone: APP_TZ,
   year: "numeric",
@@ -72106,6 +72106,7 @@ function statsFrom(input2) {
     peopleAdded: input2.peopleAdded,
     recapOpened: input2.recapOpened,
     catchupCleared: input2.catchupCleared,
+    rainyDay: input2.rainyDay,
     earlyBird: input2.done.some((d) => d.hour < 7),
     nightOwl: input2.done.some((d) => d.hour >= 23),
     newYear: input2.done.some((d) => d.date.endsWith("-01-01")),
@@ -72150,7 +72151,8 @@ async function loadStats(db2, state) {
     eventsAdded: eventCount?.n ?? 0,
     peopleAdded: peopleCount?.n ?? 0,
     recapOpened: !!recapSeen,
-    catchupCleared: !!state.flags?.catchupCleared
+    catchupCleared: !!state.flags?.catchupCleared,
+    rainyDay: !!state.flags?.rainyDay
   });
 }
 function earnedFrom(s) {
