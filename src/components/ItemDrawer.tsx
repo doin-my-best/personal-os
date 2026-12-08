@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type Status,
@@ -74,16 +74,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const base = data?.task ?? (initial?.title !== undefined ? initial : undefined);
   const t = base ? ({ ...base, ...local } as TaskItem) : null;
   const [title, setTitle] = useState(base?.title ?? '');
-  const titleRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => setLocal({}), [data]);
   useEffect(() => setTitle(base?.title ?? ''), [base?.title]);
-  useEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [title]);
 
   if (!t) return null;
   const isSub = !!t.parentId;
@@ -241,14 +234,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         <PageHeader
           back={t.area ? { to: `/tasks/${t.area}`, label: areas.name(t.area) } : { to: '/tasks', label: 'Tasks' }}
           title={
-            <input
-              className="title-input"
-              value={title}
-              aria-label="Title"
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
-              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            />
+            <TitleField value={title} onChange={setTitle} onCommit={() => title.trim() && title !== t.title && save({ title: title.trim() })} />
           }
         />
         {chip && <div className="detail-top">{chip}</div>}
@@ -272,19 +258,69 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         )}
       </div>
 
-      <textarea
-        ref={titleRef}
-        className="title-input detail-title"
-        rows={1}
-        value={title}
-        aria-label="Title"
-        onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
-        onBlur={() => title.trim() && title !== t.title && save({ title: title.trim() })}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLTextAreaElement).blur()}
-      />
+      <TitleField value={title} onChange={setTitle} onCommit={() => title.trim() && title !== t.title && save({ title: title.trim() })} />
 
       {fields}
     </div>
+  );
+}
+
+/** Longest a task name can be: plenty for a real task, short enough to stay a name. */
+export const TITLE_MAX = 200;
+
+/**
+ * A task's name, wrapping onto as many lines as it needs (never cut off), up to TITLE_MAX characters.
+ * Enter saves; there are no line breaks in a name.
+ */
+function TitleField({ value, onChange, onCommit }: { value: string; onChange: (v: string) => void; onCommit: () => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  };
+  useLayoutEffect(fit, [value]);
+  // Re-fit when the width settles (the sheet sliding in, fonts arriving, the window resizing).
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let w = el.clientWidth;
+    const ro = new ResizeObserver(() => {
+      if (el.clientWidth !== w) {
+        w = el.clientWidth;
+        fit();
+      }
+    });
+    ro.observe(el);
+    void document.fonts?.ready.then(fit);
+    return () => ro.disconnect();
+  }, []);
+  const near = value.length >= TITLE_MAX - 20;
+  return (
+    <>
+      <textarea
+        ref={ref}
+        className="title-input detail-title"
+        rows={1}
+        value={value}
+        maxLength={TITLE_MAX}
+        aria-label="Title"
+        onChange={(e) => onChange(e.target.value.replace(/\n/g, ''))}
+        onBlur={onCommit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            (e.target as HTMLTextAreaElement).blur();
+          }
+        }}
+      />
+      {near && (
+        <span className="small faint title-count">
+          {value.length} of {TITLE_MAX}
+        </span>
+      )}
+    </>
   );
 }
 

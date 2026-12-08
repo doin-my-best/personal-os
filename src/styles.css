@@ -1948,6 +1948,17 @@ button.chip.num {
   overflow: hidden;
   min-height: 32px;
   line-height: 1.3;
+  /* Long names wrap, even one unbroken word. */
+  overflow-wrap: anywhere;
+  field-sizing: content;
+  /* Never squeezed by the fields below it in the sheet. */
+  flex: none;
+}
+.ph-title > .detail-title {
+  font-size: inherit;
+}
+.title-count {
+  margin-top: -14px;
 }
 
 /* ---------- capture ---------- */

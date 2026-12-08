@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatClock, normalizeClock, parseClock } from '../src/lib/clock.ts';
+import { formatClock, normalizeClock, parseClock } from '../src/lib/clock.js';
 
 const read = (s: string) => parseClock(normalizeClock(s));
 

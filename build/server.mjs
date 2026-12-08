@@ -62678,7 +62678,7 @@ items.get("/actions/:area/done", async (c) => {
   return c.json(await doneIn(area2, before, limit));
 });
 var TaskInput = external_exports.object({
-  title: external_exports.string().trim().min(1).max(500),
+  title: external_exports.string().trim().min(1).max(200, "Keep task names to 200 characters"),
   parentId: external_exports.string().uuid().nullable().optional(),
   area: area.nullable().optional(),
   status: status.optional(),
@@ -62997,7 +62997,7 @@ function parseCapture(raw2, today, areas2 = []) {
     title = when.title;
   }
   title = title.replace(/\s+/g, " ").trim();
-  return { kind: "task", title: title || text2, area: area2, dueDate, dueTime, flagged };
+  return { kind: "task", title: (title || text2).slice(0, 200), area: area2, dueDate, dueTime, flagged };
 }
 
 // server/export/vault.ts

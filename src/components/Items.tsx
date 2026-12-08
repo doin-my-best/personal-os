@@ -343,7 +343,7 @@ export function AddTask({
     const t = requireArea ? matchAreaTag(raw, areas.areas) : { title: raw.trim(), area: null };
     // A day in the words ("friday", "dec 12", "in 3 days") becomes the task's date.
     const when = parseTaskWhen(t.title, today());
-    const title = when.title.trim();
+    const title = when.title.trim().slice(0, 200);
     if (!title) return;
     const where = pick ?? t.area ?? area;
     if (requireArea && !where) {

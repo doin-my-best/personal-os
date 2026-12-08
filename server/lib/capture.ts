@@ -68,5 +68,5 @@ export function parseCapture(raw: string, today: string, areas: AreaRef[] = []):
     title = when.title;
   }
   title = title.replace(/\s+/g, ' ').trim();
-  return { kind: 'task', title: title || text, area, dueDate, dueTime, flagged };
+  return { kind: 'task', title: (title || text).slice(0, 200), area, dueDate, dueTime, flagged };
 }

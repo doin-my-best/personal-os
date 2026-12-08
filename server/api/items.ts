@@ -302,7 +302,7 @@ items.get('/actions/:area/done', async (c) => {
 /* ---------- Tasks ---------- */
 
 const TaskInput = z.object({
-  title: z.string().trim().min(1).max(500),
+  title: z.string().trim().min(1).max(200, 'Keep task names to 200 characters'),
   parentId: z.string().uuid().nullable().optional(),
   area: area.nullable().optional(),
   status: status.optional(),
