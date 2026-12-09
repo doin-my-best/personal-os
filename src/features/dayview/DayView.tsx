@@ -488,7 +488,7 @@ function Planned({ date, kind, items }: { date: string; kind: Kind; items: Item[
       ) : (
         <p className="dv-empty">{kind === 'today' ? 'Nothing left on today. Enjoy the room to breathe.' : 'Nothing planned yet.'}</p>
       )}
-      <AddTask defaults={{ dueDate: date }} placeholder={`Add to ${label}`} requireArea />
+      <AddTask defaults={{ dueDate: date }} placeholder={`Add a task or event for ${label}`} requireArea events={{ date }} />
     </section>
   );
 }

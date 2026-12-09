@@ -351,7 +351,8 @@ export function AddTask({
     setEvEnd(null);
     setAllDay(false);
   };
-  const nextHour = () => toHHMM(Math.min(23 * 60, (new Date().getHours() + 1) * 60));
+  // Today, the next whole hour; any other day, the morning.
+  const nextHour = () => (events && events.date !== today() ? '09:00' : toHHMM(Math.min(23 * 60, (new Date().getHours() + 1) * 60)));
   const start = evStart ?? nextHour();
   const end = evEnd ?? toHHMM(Math.min(24 * 60 - 1, toMin(start) + 30));
 
