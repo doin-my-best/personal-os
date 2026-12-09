@@ -25,7 +25,7 @@ import { UIProvider, useIsMobile } from './ui';
 import { applyPreset, presetBg } from './features/looks/themes';
 import './features/looks/looks.css';
 import { MessagesPage, useUnread } from './features/messages';
-import { type FeatureId, useFeatures } from './features/registry';
+import { FEATURES, useFeatures } from './features/registry';
 import { BreatherPage } from './features/play/Breather';
 import { RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
@@ -108,8 +108,6 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/tasks', label: 'Tasks', icon: 'tasks' },
   { to: '/calendar', label: 'Calendar', icon: 'calendar' },
   { to: '/notes', label: 'Notes', icon: 'notes' },
-  { to: '/people', label: 'People', icon: 'people' },
-  { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
 ];
 
 /** Apple keyboards say ⌘; everything else says Ctrl (the shortcut works with either key). */
@@ -119,8 +117,6 @@ const IS_MAC = (() => {
   return /mac|iphone|ipad|ipod/i.test(n.userAgentData?.platform || n.platform || n.userAgent);
 })();
 
-/** Sidebar links that belong to a feature go away when it's off. */
-const NAV_FEATURE: Record<string, FeatureId> = { '/people': 'people', '/hobbies': 'hobbies' };
 
 function Shell() {
   useTheme();
@@ -210,10 +206,18 @@ function Shell() {
             <span style={{ flex: 1 }}>New</span>
             <kbd>N</kbd>
           </button>
-          {NAV.filter((n) => !NAV_FEATURE[n.to] || feats.on(NAV_FEATURE[n.to])).map((n) => (
+          {NAV.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
               <Icon name={n.icon} />
               <span className="label">{n.label}</span>
+            </NavLink>
+          ))}
+          {/* The sidebar is for going places: the four sections, then whichever features are on (Settings › Features). */}
+          {FEATURES.some((f) => feats.on(f.id)) && <span className="nav-heading">Features</span>}
+          {FEATURES.filter((f) => feats.on(f.id)).map((f) => (
+            <NavLink key={f.id} to={f.route} className={`nav-link${isActive(f.route) ? ' active' : ''}`}>
+              <Icon name={f.icon} />
+              <span className="label">{f.name}</span>
             </NavLink>
           ))}
           <div className="spacer" />

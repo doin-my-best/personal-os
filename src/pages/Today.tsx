@@ -46,7 +46,8 @@ export function TodayPage() {
     const f = featureOfTile(id);
     return !f || feats.on(f);
   };
-  const shown = layout.filter((m) => m.on && allowed(m.id)).map((m) => m.id);
+  // With the sidebar showing, it, search, and the New button already do what Shortcuts does, so it stays on phones.
+  const shown = layout.filter((m) => m.on && allowed(m.id) && !(!mobile && m.id === 'shortcuts')).map((m) => m.id);
   const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
   const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   // Drag to rearrange while editing: the tiles reflow as you go, and the new order saves when you let go.
