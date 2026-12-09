@@ -392,7 +392,6 @@ function MoreArt({ still }: { still: boolean }) {
     <div className="ob-more" aria-hidden="true">
       {MORE.map(([icon, label]) => (
         <div key={label} className={`ob-tile${off.has(label) ? ' off' : ''}`}>
-          <i className="ob-switch" />
           <Icon name={icon} size={18} />
           <span>{label}</span>
         </div>

@@ -765,7 +765,7 @@
   color: var(--text-2);
 }
 
-/* Notes & more: tiles switch on and off, one at a time. */
+/* Notes & more: tiles gray out and come back, one at a time. */
 .ob-tile {
   position: relative;
   transition: opacity 0.4s ease, background 0.4s ease;
@@ -780,33 +780,6 @@
 }
 .ob-tile.off svg {
   color: var(--text-3);
-}
-.ob-switch {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  width: 18px;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--accent);
-  transition: background 0.4s ease;
-}
-.ob-switch::after {
-  content: '';
-  position: absolute;
-  top: 1.5px;
-  left: 9.5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fff;
-  transition: left 0.4s ease;
-}
-.ob-tile.off .ob-switch {
-  background: var(--line-2);
-}
-.ob-tile.off .ob-switch::after {
-  left: 1.5px;
 }
 
 /* What we believe: icons centered on their two lines, and a soft fill that steps down the list. */
