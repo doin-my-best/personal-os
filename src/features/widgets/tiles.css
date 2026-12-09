@@ -436,26 +436,27 @@
   margin-top: 18px;
 }
 
-/* A counter's days as small squares, the ones gone by filled in; today's square has a ring. */
+/* A counter's days as small squares: quiet on purpose, a texture more than a chart. The days gone by are a soft
+   tint of the accent, the rest barely there, and today is a thin outline. */
 .day-squares {
   display: flex;
   flex-wrap: wrap;
-  gap: 3px;
+  gap: 2.5px;
   margin-top: 8px;
   max-width: 100%;
 }
 .day-squares i {
-  width: 9px;
-  height: 9px;
-  border-radius: 2.5px;
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .day-squares i.on {
-  background: var(--accent);
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
 }
 .day-squares i.now {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
   background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 .counter-cap {
   margin-top: 2px;
