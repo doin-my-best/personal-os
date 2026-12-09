@@ -42,14 +42,17 @@ const MIX: AreaShare[] = [
 ];
 
 /** One day line, drawn with the real Comet style: the dot is the time, the trail is what you've done. */
-function DayLine({ at, progress, label, done, still }: { at: number; progress: number; label: string; done: string; still: boolean }) {
+/** Every area's color, for the last slide's trail. */
+const MIX_ALL: AreaShare[] = C.slice(0, 6).map((color, i) => ({ id: `m${i}`, color, share: 1 / 6 }));
+
+function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; progress: number; label: string; done: string; still: boolean; mix?: AreaShare[] }) {
   return (
     <div className="ob-day">
       <span className="ob-day-when">{label}</span>
       <span className="ob-day-stage">
         <span className="tl-tile-track">
           <span className="tl-tile-fill" style={{ width: `${at * 100}%` }} />
-          <StyleBox style={comet} nowAt={at} progress={progress} mix={MIX} still={still} />
+          <StyleBox style={comet} nowAt={at} progress={progress} mix={mix} still={still} />
           <span className="tl-tile-dot" style={{ left: `${at * 100}%` }} />
         </span>
       </span>
@@ -60,18 +63,48 @@ function DayLine({ at, progress, label, done, still }: { at: number; progress: n
 
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
-  if (end) {
-    return (
-      <div className="ob-days" aria-hidden="true">
-        <DayLine at={0.9} progress={0.8} label="Tonight" done="11 done" still={still} />
-      </div>
-    );
-  }
+  if (end) return <WholeDay still={still} />;
   return (
     <div className="ob-days" aria-hidden="true">
       <DayLine at={0.3} progress={0.2} label="9 AM" done="2 done" still={still} />
       <DayLine at={0.58} progress={0.55} label="1 PM" done="5 done" still={still} />
       <DayLine at={0.86} progress={0.9} label="6 PM" done="9 done" still={still} />
+    </div>
+  );
+}
+
+/**
+ * The last slide: a whole day in a few seconds. The dot runs down the line, the trail grows in every color,
+ * and the count climbs, then it rests at the end of the day before going again.
+ */
+const RUN = 4200;
+const REST = 2200;
+function WholeDay({ still }: { still: boolean }) {
+  const [t, setT] = useState(still ? 1 : 0);
+  useEffect(() => {
+    if (still) {
+      setT(1);
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    const t0 = performance.now();
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (now - last < 33) return;
+      last = now;
+      const k = ((now - t0) % (RUN + REST)) / RUN;
+      setT(Math.min(1, k));
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [still]);
+  const ease = 1 - (1 - t) ** 2;
+  const at = 0.04 + 0.86 * ease;
+  const when = ease < 0.3 ? 'Morning' : ease < 0.62 ? 'Afternoon' : ease < 0.95 ? 'Evening' : 'Tonight';
+  return (
+    <div className="ob-days" aria-hidden="true">
+      <DayLine at={at} progress={0.85 * ease} label={when} done={`${Math.round(11 * ease)} done`} still={still} mix={MIX_ALL} />
     </div>
   );
 }
@@ -303,11 +336,24 @@ const VALUES: { icon: IconName; title: string; line: string }[] = [
   { icon: 'heart', title: 'You don’t have to be perfect', line: 'Just do your best.' },
 ];
 
-function ValuesArt() {
+/** Counts 0, 1, 2… every `ms`, wrapping at `n`. Stands still when motion is off. */
+function useTick(ms: number, n: number, still = false) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (still) return;
+    const id = window.setInterval(() => setI((x) => (x + 1) % n), ms);
+    return () => clearInterval(id);
+  }, [ms, n, still]);
+  return i;
+}
+
+function ValuesArt({ still }: { still: boolean }) {
+  // A soft fill steps down the list, one promise at a time.
+  const at = useTick(1800, VALUES.length, still);
   return (
     <ul className="ob-values-list" aria-hidden="true">
-      {VALUES.map((v) => (
-        <li key={v.title}>
+      {VALUES.map((v, i) => (
+        <li key={v.title} className={!still && i === at ? 'on' : undefined}>
           <Icon name={v.icon} size={18} />
           <span>
             <b>{v.title}</b>
@@ -319,21 +365,34 @@ function ValuesArt() {
   );
 }
 
-function MoreArt() {
-  const items: [IconName, string][] = [
-    ['notes', 'Notes'],
-    ['sun', 'Daybreak'],
-    ['people', 'People'],
-    ['leaf', 'Habits'],
-    ['cloudSun', 'Weather'],
-    ['sparkle', 'Recap'],
-    ['hobbies', 'Hobbies'],
-    ['cart', 'Groceries'],
-  ];
+const MORE: [IconName, string][] = [
+  ['notes', 'Notes'],
+  ['sun', 'Daybreak'],
+  ['people', 'People'],
+  ['leaf', 'Habits'],
+  ['cloudSun', 'Weather'],
+  ['sparkle', 'Recap'],
+  ['hobbies', 'Hobbies'],
+  ['cart', 'Groceries'],
+];
+/** Which tile flips next, one at a time: some come on, some go off, Notes always stays. */
+const FLIPS = ['People', 'Hobbies', 'Weather', 'Groceries', 'Recap', 'People', 'Weather', 'Hobbies', 'Recap', 'Groceries'];
+const START_OFF = new Set(['People', 'Hobbies', 'Groceries']);
+
+function MoreArt({ still }: { still: boolean }) {
+  const step = useTick(1100, FLIPS.length * 2, still);
+  const off = new Set(START_OFF);
+  // Replay the flips up to now; after one full pass every flipped tile is back where it began.
+  for (let k = 0; k < step; k++) {
+    const name = FLIPS[k % FLIPS.length];
+    if (off.has(name)) off.delete(name);
+    else off.add(name);
+  }
   return (
     <div className="ob-more" aria-hidden="true">
-      {items.map(([icon, label]) => (
-        <div key={label} className="ob-tile">
+      {MORE.map(([icon, label]) => (
+        <div key={label} className={`ob-tile${off.has(label) ? ' off' : ''}`}>
+          <i className="ob-switch" />
           <Icon name={icon} size={18} />
           <span>{label}</span>
         </div>
@@ -397,17 +456,17 @@ const slides = (still: boolean): Slide[] => [
   },
   {
     id: 'more',
-    icon: 'notes',
-    where: 'Notes tab · Settings',
+    icon: 'settings',
+    where: 'Settings',
     title: 'Notes & more',
     text: <>Your notes are always close at hand. Other features are there when you need them, and out of the way when you don’t.</>,
-    art: <MoreArt />,
+    art: <MoreArt still={still} />,
   },
   {
     id: 'values',
     title: 'What we believe',
     text: <>Under all of it, a few promises this app will always keep.</>,
-    art: <ValuesArt />,
+    art: <ValuesArt still={still} />,
     artBelow: true,
   },
   {
