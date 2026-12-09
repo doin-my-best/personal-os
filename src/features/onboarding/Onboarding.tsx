@@ -259,6 +259,12 @@ function CalendarArt() {
           </span>
         ))}
       </div>
+      <div className="ob-sources">
+        <span>Works with</span>
+        {['Google', 'Outlook', 'iCloud'].map((n) => (
+          <b key={n}>{n}</b>
+        ))}
+      </div>
     </div>
   );
 }
@@ -374,9 +380,7 @@ const slides = (still: boolean): Slide[] => [
     title: 'Calendar',
     text: (
       <>
-        Add events in plain words, and bring in your other calendars too.
-        <br />
-        You know the drill.
+        Got plans? Just type them in. Bring your other calendars along, too.
       </>
     ),
     art: <CalendarArt />,
@@ -394,7 +398,7 @@ const slides = (still: boolean): Slide[] => [
     icon: 'notes',
     where: 'Notes tab · Settings',
     title: 'Notes & more',
-    text: <>Notes get their own tab. Everything else is a feature you can turn on when you want it, in Settings.</>,
+    text: <>Your notes are always close at hand. Other features are there when you need them, and out of the way when you don’t.</>,
     art: <MoreArt />,
   },
   {

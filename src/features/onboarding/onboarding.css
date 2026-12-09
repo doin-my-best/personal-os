@@ -743,3 +743,24 @@
 .ob-tile-more span {
   color: var(--text-2) !important;
 }
+
+/* Calendar slide: the calendars you can bring along, kept quiet. */
+.ob-sources {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, rgba(0, 0, 0, 0.06));
+  font-size: 11px;
+  color: var(--muted, #8a8a85);
+  letter-spacing: 0.02em;
+}
+.ob-sources b {
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.035);
+  color: var(--ink-2, #5f5f5a);
+}
