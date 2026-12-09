@@ -17,7 +17,7 @@ import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
 import { TodayWidget } from '../features/widgets/Widgets';
-import { HabitsPanel } from '../features/habits/HabitsPanel';
+import { HabitOrbs } from '../features/habits/HabitsPanel';
 import { WeatherModule } from '../features/weather/Weather';
 
 export function TodayPage() {
@@ -80,8 +80,7 @@ export function TodayPage() {
       const id = seen[i];
       const next = seen[i + 1];
       if (widthOf(slotOf(id)) === 'half' && next && widthOf(slotOf(next)) === 'half') {
-        let n = Math.max(rows[id] || 1, rows[next] || 1);
-        n += n % 2;
+        const n = Math.max(rows[id] || 2, rows[next] || 2);
         fit[id] = { w: 'half', span: n };
         fit[next] = { w: 'half', span: n };
         i++;
@@ -123,7 +122,7 @@ export function TodayPage() {
       case 'daily':
         return <DailyNote key={d} body={data.daily.body} date={d} />;
       case 'habits':
-        return <HabitsPanel habits={data.habits} date={d} />;
+        return <HabitOrbs habits={data.habits} date={d} />;
       default:
         return <TodayWidget id={id} data={data} wide={(fit[id]?.w ?? widthOf(slotOf(id))) === 'full'} />;
     }
@@ -146,7 +145,7 @@ export function TodayPage() {
 
       <DaybreakCard />
       <div className={`today-grid${side ? '' : ' solo'}`}>
-        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }} {...drag}>
+        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px`, ['--unit' as string]: `${row * 2 + GAP}px` }} {...drag}>
           {ordered.map((id) => {
             const w = widthOf(slotOf(id));
             return (
@@ -170,7 +169,7 @@ export function TodayPage() {
               </Tile>
             );
           })}
-          <div className="today-tile full bare tile-add-row" style={{ gridRowEnd: `span ${rowsFor(48, row, false)}` }}>
+          <div className="today-tile full bare tile-add-row" style={{ gridRowEnd: `span ${rowsFor(48, row)}` }}>
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
               <Icon name="plus" size={16} /> Add to Today
             </button>
@@ -228,10 +227,10 @@ function useGridRow() {
   return [ref, row] as const;
 }
 
-/** Rows a tile needs for its content. Half tiles round up to whole squares, so neighbors line up. */
-function rowsFor(height: number, row: number, half: boolean) {
+/** Rows a tile needs for its content, rounded up to whole squares (two rows each), so every tile is 1, 2, or more units tall. */
+function rowsFor(height: number, row: number) {
   const n = Math.max(1, Math.ceil((height + GAP) / (row + GAP) - 0.02));
-  return half ? n + (n % 2) : n;
+  return n + (n % 2);
 }
 
 /** A tiny picture of a tile's shape: a grid of small squares with its footprint filled in. */
@@ -391,7 +390,7 @@ function Tile(props: {
   }, []);
   // Nothing to show today (no content, or a card that stays out of the way): hidden, or a placeholder while editing.
   const empty = !props.children || height === 0;
-  const need = empty ? (props.editing ? rowsFor(84, props.row, false) : 0) : rowsFor(height, props.row, false);
+  const need = empty ? (props.editing ? rowsFor(60, props.row) : 0) : rowsFor(height, props.row);
   const { onRows, id } = props;
   useEffect(() => onRows(id, need), [onRows, id, need]);
   if (!props.children && !props.editing) return null;
@@ -539,7 +538,7 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
             <Icon name="x" />
           </button>
         </div>
-        <p className="small muted">{shown.length < 4 ? 'Pick up to four. They show in the order you pick them.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
+        <p className="small muted">{shown.length < 4 ? 'Pick up to four, in the order you want them. A half-width tile shows the first two.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
         <div className="shortcut-pick">
           {all.map((k) => {
             const n = shown.indexOf(k);

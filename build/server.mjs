@@ -64229,7 +64229,7 @@ misc.patch("/settings", requireAuth, async (c) => {
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
     peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
     // Which optional features are on (a feature not listed is on).
-    features: external_exports.record(external_exports.enum(FEATURE_IDS), external_exports.boolean()).optional(),
+    features: external_exports.partialRecord(external_exports.enum(FEATURE_IDS), external_exports.boolean()).optional(),
     // What the Shortcuts tile on Today holds, in order.
     shortcuts: external_exports.array(external_exports.enum(SHORTCUT_IDS)).max(8).optional()
   }).parse(await c.req.json());

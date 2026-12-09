@@ -576,7 +576,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
       peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
       // Which optional features are on (a feature not listed is on).
-      features: z.record(z.enum(FEATURE_IDS), z.boolean()).optional(),
+      features: z.partialRecord(z.enum(FEATURE_IDS), z.boolean()).optional(),
       // What the Shortcuts tile on Today holds, in order.
       shortcuts: z.array(z.enum(SHORTCUT_IDS)).max(8).optional(),
     })

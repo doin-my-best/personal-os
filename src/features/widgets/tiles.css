@@ -243,40 +243,33 @@
   border-color: var(--text-3, var(--line-2));
 }
 
-/* Shortcuts: one card with four round buttons, a 2×2 block in a half tile and a row across a full one. */
+/* Shortcuts: one card one unit tall, round buttons in a row: two in a half tile, four across a full one. */
 .shortcuts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  padding: 14px;
-}
-.shortcuts.wide {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: var(--unit, 76px);
+  padding: 0 10px;
 }
 .shortcut {
   position: relative;
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
+  width: calc(var(--unit, 76px) - 24px);
+  height: calc(var(--unit, 76px) - 24px);
   border-radius: 50%;
   background: var(--bg);
   border: 1px solid var(--line);
   color: var(--text);
   transition: transform 0.12s ease;
 }
-.shortcuts.wide .shortcut {
-  max-height: 84px;
-  justify-self: center;
-  width: 100%;
-  max-width: 84px;
-}
 .shortcut:active {
   transform: scale(0.94);
 }
 .shortcut-badge {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: -4px;
+  right: -4px;
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
@@ -460,4 +453,57 @@
 }
 .counter-cap {
   margin-top: 2px;
+}
+
+/* Habits as rings: names under, two across a half tile, four across a full one. */
+.hb-orbs {
+  position: relative;
+}
+.tile-in > .hb-orbs {
+  padding: 10px 8px 8px;
+}
+.hb-orbs ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 6px;
+}
+.today-tile.half .hb-orbs ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hb-orbs li button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.hb-orbs .hb-mark svg {
+  width: 34px;
+  height: 34px;
+}
+.hb-orb-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.hb-orbs li.met .hb-orb-name {
+  color: var(--text);
+}
+.hb-orbs-open {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  color: var(--text-3, var(--text-2));
+  z-index: 1;
 }

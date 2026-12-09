@@ -148,3 +148,47 @@ export function Ring({ value, target }: { value: number; target: number }) {
     </svg>
   );
 }
+
+/**
+ * Today's habits as a tile of rings: one ring per habit with its name under it, four across a full tile or two
+ * across a half one. Tap to check off (or add one to a count). The Habits page has the rest.
+ */
+export function HabitOrbs({ habits, date }: { habits: Habit[]; date: string }) {
+  const log = useHabitLog(date);
+  const areas = useAreas();
+  if (!habits.length) return null;
+  return (
+    <section className="section panel hb-orbs">
+      <Link to="/habits" className="hb-orbs-open" aria-label="Open habits" title="Open habits">
+        <Icon name="expand" size={13} />
+      </Link>
+      <ul>
+        {habits.map((h) => {
+          const met = h.today >= h.target;
+          const tap = () => {
+            if (h.kind === 'check') {
+              if (!met) buzz();
+              void log(h, met ? 0 : 1);
+            } else {
+              if (h.today + 1 === h.target) buzz();
+              void log(h, h.today + 1);
+            }
+          };
+          return (
+            <li key={h.id} className={met ? 'met' : ''} style={{ '--hb': h.area ? areas.color(h.area) : 'var(--accent)' } as CSSProperties}>
+              <button
+                type="button"
+                onClick={tap}
+                aria-pressed={h.kind === 'check' ? met : undefined}
+                aria-label={h.kind === 'check' ? `${h.name}: ${met ? 'done. Tap to undo.' : 'tap when done.'}` : `${h.name}: ${countLabel(h)}. Add one.`}
+              >
+                <span className="hb-mark">{h.kind === 'check' ? <CheckMark done={met} /> : <Ring value={h.today} target={h.target} />}</span>
+                <span className="hb-orb-name">{h.name}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

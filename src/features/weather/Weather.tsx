@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
 import { scheduleRefresh } from '../../api';
 import { markFirst } from '../collection/useUnlocked';
 import { Link, useNavigate } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
 import { type Forecast, conditions, fetchForecast, isRaining, wallClock } from '../../lib/weather';
 import type { ModuleSize, Settings } from '../../settings';
+import { HalfTile } from '../widgets/Widgets';
 import './weather.css';
 
 /* Today's weather module. 1x is one short line, 2x adds the next hours. Tapping it opens the full Weather page. */
@@ -46,13 +47,14 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   const place = settings.weatherLocation;
   const { data, isError } = useForecast(settings);
   const nav = useNavigate();
+  const half = useContext(HalfTile);
 
   if (!place) {
     return (
       <section className="section panel wx wx-1x">
         <Link to="/settings/weather" className="wx-empty">
           <Icon name="cloudSun" size={20} />
-          <span>Add your town to see the weather here.</span>
+          <span>{half ? 'Add your town' : 'Add your town to see the weather here.'}</span>
           <Icon name="chevron" size={14} className="faint" />
         </Link>
       </section>
