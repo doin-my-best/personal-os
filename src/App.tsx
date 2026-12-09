@@ -1,7 +1,7 @@
 import { is24, setClock24 } from './lib/clock';
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { type Item, type TaskItem, api } from './api';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
@@ -118,6 +118,31 @@ const IS_MAC = (() => {
 })();
 
 
+/**
+ * The whole window scrolls, so a new page would open wherever the last one was left.
+ * Going somewhere new starts at the top; going Back returns to where you were.
+ */
+const scrollSpots = new Map<string, number>();
+function useScrollReset(key: string, path: string) {
+  const how = useNavigationType();
+  const current = useRef(key);
+  // Remember where each page was as you scroll, before the next page can change the height.
+  useEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const onScroll = () => scrollSpots.set(current.current, window.scrollY);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  useLayoutEffect(() => {
+    current.current = key;
+  }, [key]);
+  useLayoutEffect(() => {
+    window.scrollTo(0, how === 'POP' ? (scrollSpots.get(key) ?? 0) : 0);
+    // Only a change of page counts; a new ?query on the same page keeps its place.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [path]);
+}
+
 function Shell() {
   useTheme();
   const feats = useFeatures();
@@ -159,6 +184,7 @@ function Shell() {
   );
 
   useEffect(() => setItem(null), [loc.pathname]);
+  useScrollReset(loc.key, loc.pathname);
 
   // The day view is its own mode: the app's shortcuts wait until you're back out of it.
   const inDayView = useRef(false);
