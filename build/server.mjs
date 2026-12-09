@@ -48,7 +48,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
-// node_modules/tslib/tslib.es6.mjs
+// ../personal-os/node_modules/tslib/tslib.es6.mjs
 var tslib_es6_exports = {};
 __export(tslib_es6_exports, {
   __addDisposableResource: () => __addDisposableResource,
@@ -496,7 +496,7 @@ function __rewriteRelativeImportExtension(path3, preserveJsx, extraExtensions, i
 }
 var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
 var init_tslib_es6 = __esm({
-  "node_modules/tslib/tslib.es6.mjs"() {
+  "../personal-os/node_modules/tslib/tslib.es6.mjs"() {
     extendStatics = function(d, b) {
       extendStatics = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
@@ -582,9 +582,9 @@ var init_tslib_es6 = __esm({
   }
 });
 
-// node_modules/pvtsutils/build/index.js
+// ../personal-os/node_modules/pvtsutils/build/index.js
 var require_build = __commonJS({
-  "node_modules/pvtsutils/build/index.js"(exports) {
+  "../personal-os/node_modules/pvtsutils/build/index.js"(exports) {
     "use strict";
     var ARRAY_BUFFER_NAME = "[object ArrayBuffer]";
     var BufferSourceConverter = class _BufferSourceConverter {
@@ -946,9 +946,9 @@ var require_build = __commonJS({
   }
 });
 
-// node_modules/pvutils/build/utils.js
+// ../personal-os/node_modules/pvutils/build/utils.js
 var require_utils = __commonJS({
-  "node_modules/pvutils/build/utils.js"(exports) {
+  "../personal-os/node_modules/pvutils/build/utils.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function getUTCDate(date6) {
@@ -1299,9 +1299,9 @@ var require_utils = __commonJS({
   }
 });
 
-// node_modules/asn1js/build/index.js
+// ../personal-os/node_modules/asn1js/build/index.js
 var require_build2 = __commonJS({
-  "node_modules/asn1js/build/index.js"(exports) {
+  "../personal-os/node_modules/asn1js/build/index.js"(exports) {
     "use strict";
     var pvtsutils = require_build();
     var pvutils = require_utils();
@@ -4872,9 +4872,9 @@ ${values.join("\n")}` : `${blockName} :`;
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/bytes/buffer-source.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/buffer-source.js
 var require_buffer_source = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/bytes/buffer-source.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/buffer-source.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isArrayBuffer = isArrayBuffer;
@@ -4991,9 +4991,9 @@ var require_buffer_source = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/bytes/concat.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/concat.js
 var require_concat = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/bytes/concat.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/concat.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.concatToUint8Array = concatToUint8Array;
@@ -5036,9 +5036,9 @@ var require_concat = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/bytes/equal.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/equal.js
 var require_equal = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/bytes/equal.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/equal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.equal = equal;
@@ -5059,9 +5059,9 @@ var require_equal = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/bytes/sequence.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/sequence.js
 var require_sequence = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/bytes/sequence.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/sequence.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.indexOf = indexOf;
@@ -5226,9 +5226,9 @@ var require_sequence = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/bytes/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/index.js
 var require_bytes = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/bytes/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/bytes/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.tail = exports.startsWith = exports.slice = exports.lastIndexOf = exports.indexOf = exports.includes = exports.endsWith = exports.copy = exports.compare = exports.equal = exports.concatToUint8Array = exports.concat = exports.toViewCopy = exports.toView = exports.toUint8ArrayCopy = exports.toUint8Array = exports.toArrayBufferLike = exports.toArrayBuffer = exports.isSharedArrayBuffer = exports.isBufferSource = exports.isArrayBufferView = exports.isArrayBufferLike = exports.isArrayBuffer = exports.assertBufferSource = void 0;
@@ -5311,9 +5311,9 @@ var require_bytes = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/binary.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/binary.js
 var require_binary = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/binary.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/binary.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.binary = void 0;
@@ -5343,9 +5343,9 @@ var require_binary = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/hex.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/hex.js
 var require_hex = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/hex.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/hex.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.hex = exports.formats = void 0;
@@ -5576,9 +5576,9 @@ var require_hex = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/utf8.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/utf8.js
 var require_utf8 = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/utf8.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/utf8.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.utf8 = void 0;
@@ -5595,9 +5595,9 @@ var require_utf8 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/utf16.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/utf16.js
 var require_utf16 = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/utf16.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/utf16.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.utf16 = void 0;
@@ -5625,9 +5625,9 @@ var require_utf16 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/base64.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/base64.js
 var require_base64 = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/base64.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/base64.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.base64 = void 0;
@@ -5679,9 +5679,9 @@ var require_base64 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/base64url.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/base64url.js
 var require_base64url = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/base64url.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/base64url.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.base64url = void 0;
@@ -5711,9 +5711,9 @@ var require_base64url = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/encoding/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/index.js
 var require_encoding = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/encoding/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/encoding/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.base64url = exports.base64 = exports.utf16 = exports.utf8 = exports.hex = exports.binary = void 0;
@@ -5727,9 +5727,9 @@ var require_encoding = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/pem/pem.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/pem/pem.js
 var require_pem = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/pem/pem.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/pem/pem.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.pemConverter = exports.pem = void 0;
@@ -5871,9 +5871,9 @@ var require_pem = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/pem/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/pem/index.js
 var require_pem2 = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/pem/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/pem/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.pemConverter = exports.pem = exports.parse = exports.format = exports.findAll = exports.find = exports.encodeMany = exports.encode = exports.decodeFirst = exports.decode = void 0;
@@ -5911,9 +5911,9 @@ var require_pem2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/converters/registry.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/converters/registry.js
 var require_registry = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/converters/registry.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/converters/registry.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.createConverterRegistry = createConverterRegistry;
@@ -5924,8 +5924,8 @@ var require_registry = __commonJS({
       return error62 instanceof Error ? error62 : new Error(String(error62));
     }
     function removeConverter(converters, primaryNames, converter) {
-      for (const alias2 of [converter.name, ...converter.aliases ?? []]) {
-        converters.delete(keyOf(alias2));
+      for (const alias3 of [converter.name, ...converter.aliases ?? []]) {
+        converters.delete(keyOf(alias3));
       }
       primaryNames.delete(keyOf(converter.name));
     }
@@ -6099,9 +6099,9 @@ var require_registry = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/converters/defaults.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/converters/defaults.js
 var require_defaults = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/converters/defaults.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/converters/defaults.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.defaultConverterRegistry = exports.defaultConverters = exports.utf16leConverter = exports.utf16beConverter = exports.utf8Converter = exports.base64urlConverter = exports.base64Converter = exports.hexConverter = exports.binaryConverter = exports.pemConverter = void 0;
@@ -6179,9 +6179,9 @@ var require_defaults = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/converters/convert.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/converters/convert.js
 var require_convert = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/converters/convert.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/converters/convert.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.convert = void 0;
@@ -6259,9 +6259,9 @@ var require_convert = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/converters/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/converters/index.js
 var require_converters = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/converters/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/converters/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.convert = exports.utf8Converter = exports.utf16leConverter = exports.utf16beConverter = exports.pemConverter = exports.hexConverter = exports.defaultConverters = exports.defaultConverterRegistry = exports.binaryConverter = exports.base64urlConverter = exports.base64Converter = exports.createConverterRegistry = void 0;
@@ -6307,9 +6307,9 @@ var require_converters = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/legacy/buffer-source-converter.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/buffer-source-converter.js
 var require_buffer_source_converter = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/legacy/buffer-source-converter.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/buffer-source-converter.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BufferSourceConverter = void 0;
@@ -6348,9 +6348,9 @@ var require_buffer_source_converter = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/legacy/convert.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/convert.js
 var require_convert2 = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/legacy/convert.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/convert.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Convert = void 0;
@@ -6426,9 +6426,9 @@ var require_convert2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/legacy/functions.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/functions.js
 var require_functions = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/legacy/functions.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/functions.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.assign = assign;
@@ -6455,9 +6455,9 @@ var require_functions = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/legacy/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/index.js
 var require_legacy = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/legacy/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/legacy/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isEqual = exports.combine = exports.assign = exports.Convert = exports.BufferSourceConverter = void 0;
@@ -6482,9 +6482,9 @@ var require_legacy = __commonJS({
   }
 });
 
-// node_modules/@peculiar/utils/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/utils/build/cjs/index.js
 var require_cjs = __commonJS({
-  "node_modules/@peculiar/utils/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/utils/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.bytes = void 0;
@@ -6498,9 +6498,9 @@ var require_cjs = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/enums.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/enums.js
 var require_enums = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/enums.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/enums.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnPropTypes = exports.AsnTypeTypes = void 0;
@@ -6544,9 +6544,9 @@ var require_enums = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/types/bit_string.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/bit_string.js
 var require_bit_string = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/types/bit_string.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/bit_string.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BitString = void 0;
@@ -6615,9 +6615,9 @@ var require_bit_string = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/types/octet_string.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/octet_string.js
 var require_octet_string = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/types/octet_string.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/octet_string.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.OctetString = void 0;
@@ -6663,9 +6663,9 @@ var require_octet_string = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/types/index.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/index.js
 var require_types = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/types/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/types/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -6674,9 +6674,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/converters.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/converters.js
 var require_converters2 = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/converters.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/converters.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnNullConverter = exports.AsnGeneralizedTimeConverter = exports.AsnUTCTimeConverter = exports.AsnCharacterStringConverter = exports.AsnGeneralStringConverter = exports.AsnVisibleStringConverter = exports.AsnGraphicStringConverter = exports.AsnIA5StringConverter = exports.AsnVideotexStringConverter = exports.AsnTeletexStringConverter = exports.AsnPrintableStringConverter = exports.AsnNumericStringConverter = exports.AsnUniversalStringConverter = exports.AsnBmpStringConverter = exports.AsnUtf8StringConverter = exports.AsnConstructedOctetStringConverter = exports.AsnOctetStringConverter = exports.AsnBooleanConverter = exports.AsnRelativeObjectIdentifierConverter = exports.AsnObjectIdentifierConverter = exports.AsnBitStringConverter = exports.AsnIntegerBigIntConverter = exports.AsnIntegerArrayBufferConverter = exports.AsnEnumeratedConverter = exports.AsnIntegerConverter = exports.AsnAnyConverter = void 0;
@@ -6826,9 +6826,9 @@ var require_converters2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/helper.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/helper.js
 var require_helper = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/helper.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/helper.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isConvertible = isConvertible;
@@ -6874,9 +6874,9 @@ var require_helper = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/schema.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/schema.js
 var require_schema = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/schema.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/schema.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnSchemaStorage = void 0;
@@ -7038,9 +7038,9 @@ var require_schema = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/storage.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/storage.js
 var require_storage = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/storage.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/storage.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.schemaStorage = void 0;
@@ -7049,9 +7049,9 @@ var require_storage = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/decorators.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/decorators.js
 var require_decorators = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/decorators.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/decorators.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnProp = exports.AsnSequenceType = exports.AsnSetType = exports.AsnChoiceType = exports.AsnType = void 0;
@@ -7105,9 +7105,9 @@ var require_decorators = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/errors/schema_validation.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/errors/schema_validation.js
 var require_schema_validation = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/errors/schema_validation.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/errors/schema_validation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnSchemaValidationError = void 0;
@@ -7118,9 +7118,9 @@ var require_schema_validation = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/errors/index.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/errors/index.js
 var require_errors = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/errors/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/errors/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -7128,9 +7128,9 @@ var require_errors = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/parser.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/parser.js
 var require_parser = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/parser.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/parser.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnParser = void 0;
@@ -7421,9 +7421,9 @@ var require_parser = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/serializer.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/serializer.js
 var require_serializer = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/serializer.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/serializer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnSerializer = void 0;
@@ -7566,9 +7566,9 @@ var require_serializer = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/objects.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/objects.js
 var require_objects = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/objects.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/objects.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnArray = void 0;
@@ -7588,9 +7588,9 @@ var require_objects = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/convert.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/convert.js
 var require_convert3 = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/convert.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/convert.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnConvert = void 0;
@@ -7619,9 +7619,9 @@ var require_convert3 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-schema/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/index.js
 var require_cjs2 = __commonJS({
-  "node_modules/@peculiar/asn1-schema/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-schema/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AsnSerializer = exports.AsnParser = exports.AsnPropTypes = exports.AsnTypeTypes = exports.AsnSetType = exports.AsnSequenceType = exports.AsnChoiceType = exports.AsnType = exports.AsnProp = void 0;
@@ -7665,9 +7665,9 @@ var require_cjs2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/ip_converter.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/ip_converter.js
 var require_ip_converter = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/ip_converter.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/ip_converter.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IpConverter = void 0;
@@ -7841,9 +7841,9 @@ var require_ip_converter = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/name.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/name.js
 var require_name = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/name.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/name.js"(exports) {
     "use strict";
     var RelativeDistinguishedName_1;
     var RDNSequence_1;
@@ -7959,9 +7959,9 @@ var require_name = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/general_name.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/general_name.js
 var require_general_name = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/general_name.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/general_name.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.GeneralName = exports.EDIPartyName = exports.OtherName = exports.AsnIpConverter = void 0;
@@ -8097,9 +8097,9 @@ var require_general_name = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/object_identifiers.js
 var require_object_identifiers = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_alg_unsigned = exports.id_ce = exports.id_ad_caRepository = exports.id_ad_timeStamping = exports.id_ad_caIssuers = exports.id_ad_ocsp = exports.id_qt_unotice = exports.id_qt_csp = exports.id_ad = exports.id_kp = exports.id_qt = exports.id_pe = exports.id_pkix = void 0;
@@ -8119,9 +8119,9 @@ var require_object_identifiers = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_information_access.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_information_access.js
 var require_authority_information_access = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_information_access.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_information_access.js"(exports) {
     "use strict";
     var AuthorityInfoAccessSyntax_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8161,9 +8161,9 @@ var require_authority_information_access = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_key_identifier.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_key_identifier.js
 var require_authority_key_identifier = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_key_identifier.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/authority_key_identifier.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AuthorityKeyIdentifier = exports.KeyIdentifier = exports.id_ce_authorityKeyIdentifier = void 0;
@@ -8215,9 +8215,9 @@ var require_authority_key_identifier = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/basic_constraints.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/basic_constraints.js
 var require_basic_constraints = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/basic_constraints.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/basic_constraints.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BasicConstraints = exports.id_ce_basicConstraints = void 0;
@@ -8248,9 +8248,9 @@ var require_basic_constraints = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/general_names.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/general_names.js
 var require_general_names = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/general_names.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/general_names.js"(exports) {
     "use strict";
     var GeneralNames_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8274,9 +8274,9 @@ var require_general_names = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_issuer.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_issuer.js
 var require_certificate_issuer = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_issuer.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_issuer.js"(exports) {
     "use strict";
     var CertificateIssuer_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8299,9 +8299,9 @@ var require_certificate_issuer = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_policies.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_policies.js
 var require_certificate_policies = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_policies.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/certificate_policies.js"(exports) {
     "use strict";
     var CertificatePolicies_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8441,9 +8441,9 @@ var require_certificate_policies = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_number.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_number.js
 var require_crl_number = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_number.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_number.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CRLNumber = exports.id_ce_cRLNumber = void 0;
@@ -8467,9 +8467,9 @@ var require_crl_number = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_delta_indicator.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_delta_indicator.js
 var require_crl_delta_indicator = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_delta_indicator.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_delta_indicator.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BaseCRLNumber = exports.id_ce_deltaCRLIndicator = void 0;
@@ -8487,9 +8487,9 @@ var require_crl_delta_indicator = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_distribution_points.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_distribution_points.js
 var require_crl_distribution_points = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_distribution_points.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_distribution_points.js"(exports) {
     "use strict";
     var CRLDistributionPoints_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8625,9 +8625,9 @@ var require_crl_distribution_points = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_freshest.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_freshest.js
 var require_crl_freshest = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_freshest.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_freshest.js"(exports) {
     "use strict";
     var FreshestCRL_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8653,9 +8653,9 @@ var require_crl_freshest = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_issuing_distribution_point.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_issuing_distribution_point.js
 var require_crl_issuing_distribution_point = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_issuing_distribution_point.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_issuing_distribution_point.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IssuingDistributionPoint = exports.id_ce_issuingDistributionPoint = void 0;
@@ -8727,9 +8727,9 @@ var require_crl_issuing_distribution_point = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_reason.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_reason.js
 var require_crl_reason = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_reason.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/crl_reason.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CRLReason = exports.CRLReasons = exports.id_ce_cRLReasons = void 0;
@@ -8772,9 +8772,9 @@ var require_crl_reason = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/extended_key_usage.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/extended_key_usage.js
 var require_extended_key_usage = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/extended_key_usage.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/extended_key_usage.js"(exports) {
     "use strict";
     var ExtendedKeyUsage_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8806,9 +8806,9 @@ var require_extended_key_usage = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/inhibit_any_policy.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/inhibit_any_policy.js
 var require_inhibit_any_policy = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/inhibit_any_policy.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/inhibit_any_policy.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InhibitAnyPolicy = exports.id_ce_inhibitAnyPolicy = void 0;
@@ -8835,9 +8835,9 @@ var require_inhibit_any_policy = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/invalidity_date.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/invalidity_date.js
 var require_invalidity_date = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/invalidity_date.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/invalidity_date.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.InvalidityDate = exports.id_ce_invalidityDate = void 0;
@@ -8863,9 +8863,9 @@ var require_invalidity_date = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/issuer_alternative_name.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/issuer_alternative_name.js
 var require_issuer_alternative_name = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/issuer_alternative_name.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/issuer_alternative_name.js"(exports) {
     "use strict";
     var IssueAlternativeName_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8888,9 +8888,9 @@ var require_issuer_alternative_name = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/key_usage.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/key_usage.js
 var require_key_usage = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/key_usage.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/key_usage.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.KeyUsage = exports.KeyUsageFlags = exports.id_ce_keyUsage = void 0;
@@ -8950,9 +8950,9 @@ var require_key_usage = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/name_constraints.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/name_constraints.js
 var require_name_constraints = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/name_constraints.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/name_constraints.js"(exports) {
     "use strict";
     var GeneralSubtrees_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9030,9 +9030,9 @@ var require_name_constraints = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_constraints.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_constraints.js
 var require_policy_constraints = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_constraints.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_constraints.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PolicyConstraints = exports.id_ce_policyConstraints = void 0;
@@ -9069,9 +9069,9 @@ var require_policy_constraints = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_mappings.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_mappings.js
 var require_policy_mappings = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_mappings.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/policy_mappings.js"(exports) {
     "use strict";
     var PolicyMappings_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9110,9 +9110,9 @@ var require_policy_mappings = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_alternative_name.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_alternative_name.js
 var require_subject_alternative_name = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_alternative_name.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_alternative_name.js"(exports) {
     "use strict";
     var SubjectAlternativeName_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9135,9 +9135,9 @@ var require_subject_alternative_name = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/attribute.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/attribute.js
 var require_attribute = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/attribute.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/attribute.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Attribute = void 0;
@@ -9163,9 +9163,9 @@ var require_attribute = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_directory_attributes.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_directory_attributes.js
 var require_subject_directory_attributes = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_directory_attributes.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_directory_attributes.js"(exports) {
     "use strict";
     var SubjectDirectoryAttributes_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9191,9 +9191,9 @@ var require_subject_directory_attributes = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_key_identifier.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_key_identifier.js
 var require_subject_key_identifier = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_key_identifier.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_key_identifier.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SubjectKeyIdentifier = exports.id_ce_subjectKeyIdentifier = void 0;
@@ -9206,9 +9206,9 @@ var require_subject_key_identifier = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/private_key_usage_period.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/private_key_usage_period.js
 var require_private_key_usage_period = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/private_key_usage_period.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/private_key_usage_period.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PrivateKeyUsagePeriod = exports.id_ce_privateKeyUsagePeriod = void 0;
@@ -9243,9 +9243,9 @@ var require_private_key_usage_period = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/entrust_version_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/entrust_version_info.js
 var require_entrust_version_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/entrust_version_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/entrust_version_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.EntrustVersionInfo = exports.EntrustInfo = exports.EntrustInfoFlags = exports.id_entrust_entrustVersInfo = void 0;
@@ -9295,9 +9295,9 @@ var require_entrust_version_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_info_access.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_info_access.js
 var require_subject_info_access = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_info_access.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/subject_info_access.js"(exports) {
     "use strict";
     var SubjectInfoAccessSyntax_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9323,9 +9323,9 @@ var require_subject_info_access = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extensions/index.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/index.js
 var require_extensions = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extensions/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extensions/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -9357,9 +9357,9 @@ var require_extensions = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/algorithm_identifier.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/algorithm_identifier.js
 var require_algorithm_identifier = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/algorithm_identifier.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/algorithm_identifier.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AlgorithmIdentifier = void 0;
@@ -9389,9 +9389,9 @@ var require_algorithm_identifier = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/subject_public_key_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/subject_public_key_info.js
 var require_subject_public_key_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/subject_public_key_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/subject_public_key_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SubjectPublicKeyInfo = void 0;
@@ -9415,9 +9415,9 @@ var require_subject_public_key_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/time.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/time.js
 var require_time = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/time.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Time = void 0;
@@ -9462,9 +9462,9 @@ var require_time = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/validity.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/validity.js
 var require_validity = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/validity.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/validity.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Validity = void 0;
@@ -9491,9 +9491,9 @@ var require_validity = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/extension.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extension.js
 var require_extension = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/extension.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/extension.js"(exports) {
     "use strict";
     var Extensions_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -9538,9 +9538,9 @@ var require_extension = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/types.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/types.js
 var require_types2 = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/types.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Version = void 0;
@@ -9553,9 +9553,9 @@ var require_types2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/tbs_certificate.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/tbs_certificate.js
 var require_tbs_certificate = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/tbs_certificate.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/tbs_certificate.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TBSCertificate = void 0;
@@ -9637,9 +9637,9 @@ var require_tbs_certificate = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/certificate.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/certificate.js
 var require_certificate = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/certificate.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/certificate.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Certificate = void 0;
@@ -9672,9 +9672,9 @@ var require_certificate = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/tbs_cert_list.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/tbs_cert_list.js
 var require_tbs_cert_list = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/tbs_cert_list.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/tbs_cert_list.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.TBSCertList = exports.RevokedCertificate = void 0;
@@ -9761,9 +9761,9 @@ var require_tbs_cert_list = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/certificate_list.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/certificate_list.js
 var require_certificate_list = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/certificate_list.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/certificate_list.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CertificateList = void 0;
@@ -9796,9 +9796,9 @@ var require_certificate_list = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/index.js
 var require_cjs3 = __commonJS({
-  "node_modules/@peculiar/asn1-x509/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -9821,9 +9821,9 @@ var require_cjs3 = __commonJS({
   }
 });
 
-// node_modules/reflect-metadata/Reflect.js
+// ../personal-os/node_modules/reflect-metadata/Reflect.js
 var require_Reflect = __commonJS({
-  "node_modules/reflect-metadata/Reflect.js"() {
+  "../personal-os/node_modules/reflect-metadata/Reflect.js"() {
     var Reflect2;
     (function(Reflect3) {
       (function(factory) {
@@ -10906,9 +10906,9 @@ var require_Reflect = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/issuer_and_serial_number.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/issuer_and_serial_number.js
 var require_issuer_and_serial_number = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/issuer_and_serial_number.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/issuer_and_serial_number.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IssuerAndSerialNumber = void 0;
@@ -10935,9 +10935,9 @@ var require_issuer_and_serial_number = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/signer_identifier.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signer_identifier.js
 var require_signer_identifier = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/signer_identifier.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signer_identifier.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SignerIdentifier = void 0;
@@ -10969,9 +10969,9 @@ var require_signer_identifier = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/types.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/types.js
 var require_types3 = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/types.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.KeyDerivationAlgorithmIdentifier = exports.MessageAuthenticationCodeAlgorithm = exports.ContentEncryptionAlgorithmIdentifier = exports.KeyEncryptionAlgorithmIdentifier = exports.SignatureAlgorithmIdentifier = exports.DigestAlgorithmIdentifier = exports.CMSVersion = void 0;
@@ -11026,9 +11026,9 @@ var require_types3 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/attribute.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attribute.js
 var require_attribute2 = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/attribute.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attribute.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Attribute = void 0;
@@ -11054,9 +11054,9 @@ var require_attribute2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/signer_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signer_info.js
 var require_signer_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/signer_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signer_info.js"(exports) {
     "use strict";
     var SignerInfos_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -11130,9 +11130,9 @@ var require_signer_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/attributes/counter_signature.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/counter_signature.js
 var require_counter_signature = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/attributes/counter_signature.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/counter_signature.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CounterSignature = exports.id_counterSignature = void 0;
@@ -11149,9 +11149,9 @@ var require_counter_signature = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/attributes/message_digest.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/message_digest.js
 var require_message_digest = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/attributes/message_digest.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/message_digest.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MessageDigest = exports.id_messageDigest = void 0;
@@ -11163,9 +11163,9 @@ var require_message_digest = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/attributes/signing_time.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/signing_time.js
 var require_signing_time = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/attributes/signing_time.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/signing_time.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SigningTime = exports.id_signingTime = void 0;
@@ -11182,9 +11182,9 @@ var require_signing_time = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/attributes/index.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/index.js
 var require_attributes = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/attributes/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/attributes/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_contentType = void 0;
@@ -11196,9 +11196,9 @@ var require_attributes = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_clear_attrs.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_clear_attrs.js
 var require_aa_clear_attrs = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_clear_attrs.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_clear_attrs.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ACClearAttrs = void 0;
@@ -11229,9 +11229,9 @@ var require_aa_clear_attrs = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_spec.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_spec.js
 var require_attr_spec = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_spec.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_spec.js"(exports) {
     "use strict";
     var AttrSpec_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -11254,9 +11254,9 @@ var require_attr_spec = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_controls.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_controls.js
 var require_aa_controls = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_controls.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/aa_controls.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AAControls = void 0;
@@ -11304,9 +11304,9 @@ var require_aa_controls = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/issuer_serial.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/issuer_serial.js
 var require_issuer_serial = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/issuer_serial.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/issuer_serial.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IssuerSerial = void 0;
@@ -11340,9 +11340,9 @@ var require_issuer_serial = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/object_digest_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/object_digest_info.js
 var require_object_digest_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/object_digest_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/object_digest_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ObjectDigestInfo = exports.DigestedObjectType = void 0;
@@ -11383,9 +11383,9 @@ var require_object_digest_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/v2_form.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/v2_form.js
 var require_v2_form = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/v2_form.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/v2_form.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.V2Form = void 0;
@@ -11428,9 +11428,9 @@ var require_v2_form = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_issuer.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_issuer.js
 var require_attr_cert_issuer = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_issuer.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_issuer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttCertIssuer = void 0;
@@ -11465,9 +11465,9 @@ var require_attr_cert_issuer = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_validity_period.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_validity_period.js
 var require_attr_cert_validity_period = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_validity_period.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attr_cert_validity_period.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttCertValidityPeriod = void 0;
@@ -11490,9 +11490,9 @@ var require_attr_cert_validity_period = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/holder.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/holder.js
 var require_holder = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/holder.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/holder.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Holder = void 0;
@@ -11537,9 +11537,9 @@ var require_holder = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate_info.js
 var require_attribute_certificate_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttributeCertificateInfo = exports.AttCertVersion = void 0;
@@ -11610,9 +11610,9 @@ var require_attribute_certificate_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate.js
 var require_attribute_certificate = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/attribute_certificate.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttributeCertificate = void 0;
@@ -11641,9 +11641,9 @@ var require_attribute_certificate = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/class_list.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/class_list.js
 var require_class_list = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/class_list.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/class_list.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ClassList = exports.ClassListFlags = void 0;
@@ -11663,9 +11663,9 @@ var require_class_list = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/security_category.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/security_category.js
 var require_security_category = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/security_category.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/security_category.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SecurityCategory = void 0;
@@ -11696,9 +11696,9 @@ var require_security_category = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/clearance.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/clearance.js
 var require_clearance = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/clearance.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/clearance.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Clearance = void 0;
@@ -11733,9 +11733,9 @@ var require_clearance = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/ietf_attr_syntax.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/ietf_attr_syntax.js
 var require_ietf_attr_syntax = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/ietf_attr_syntax.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/ietf_attr_syntax.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.IetfAttrSyntax = exports.IetfAttrSyntaxValueChoices = void 0;
@@ -11785,9 +11785,9 @@ var require_ietf_attr_syntax = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/object_identifiers.js
 var require_object_identifiers2 = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_at_clearance = exports.id_at_role = exports.id_at = exports.id_aca_encAttrs = exports.id_aca_group = exports.id_aca_chargingIdentity = exports.id_aca_accessIdentity = exports.id_aca_authenticationInfo = exports.id_aca = exports.id_ce_targetInformation = exports.id_pe_ac_proxying = exports.id_pe_aaControls = exports.id_pe_ac_auditIdentity = void 0;
@@ -11808,9 +11808,9 @@ var require_object_identifiers2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/target.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/target.js
 var require_target = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/target.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/target.js"(exports) {
     "use strict";
     var Targets_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -11893,9 +11893,9 @@ var require_target = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/proxy_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/proxy_info.js
 var require_proxy_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/proxy_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/proxy_info.js"(exports) {
     "use strict";
     var ProxyInfo_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -11919,9 +11919,9 @@ var require_proxy_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/role_syntax.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/role_syntax.js
 var require_role_syntax = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/role_syntax.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/role_syntax.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RoleSyntax = void 0;
@@ -11954,9 +11954,9 @@ var require_role_syntax = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/svce_auth_info.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/svce_auth_info.js
 var require_svce_auth_info = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/svce_auth_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/svce_auth_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SvceAuthInfo = void 0;
@@ -11987,9 +11987,9 @@ var require_svce_auth_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-attr/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/index.js
 var require_cjs4 = __commonJS({
-  "node_modules/@peculiar/asn1-x509-attr/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-attr/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -12016,9 +12016,9 @@ var require_cjs4 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/certificate_choices.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/certificate_choices.js
 var require_certificate_choices = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/certificate_choices.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/certificate_choices.js"(exports) {
     "use strict";
     var CertificateSet_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12086,9 +12086,9 @@ var require_certificate_choices = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/content_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/content_info.js
 var require_content_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/content_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/content_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ContentInfo = void 0;
@@ -12114,9 +12114,9 @@ var require_content_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/encapsulated_content_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/encapsulated_content_info.js
 var require_encapsulated_content_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/encapsulated_content_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/encapsulated_content_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.EncapsulatedContentInfo = exports.EncapsulatedContent = void 0;
@@ -12160,9 +12160,9 @@ var require_encapsulated_content_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/encrypted_content_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/encrypted_content_info.js
 var require_encrypted_content_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/encrypted_content_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/encrypted_content_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.EncryptedContentInfo = exports.EncryptedContent = void 0;
@@ -12222,9 +12222,9 @@ var require_encrypted_content_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/other_key_attribute.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/other_key_attribute.js
 var require_other_key_attribute = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/other_key_attribute.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/other_key_attribute.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.OtherKeyAttribute = void 0;
@@ -12250,9 +12250,9 @@ var require_other_key_attribute = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/key_agree_recipient_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/key_agree_recipient_info.js
 var require_key_agree_recipient_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/key_agree_recipient_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/key_agree_recipient_info.js"(exports) {
     "use strict";
     var RecipientEncryptedKeys_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12423,9 +12423,9 @@ var require_key_agree_recipient_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/key_trans_recipient_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/key_trans_recipient_info.js
 var require_key_trans_recipient_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/key_trans_recipient_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/key_trans_recipient_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.KeyTransRecipientInfo = exports.RecipientIdentifier = void 0;
@@ -12480,9 +12480,9 @@ var require_key_trans_recipient_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/kek_recipient_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/kek_recipient_info.js
 var require_kek_recipient_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/kek_recipient_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/kek_recipient_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.KEKRecipientInfo = exports.KEKIdentifier = void 0;
@@ -12539,9 +12539,9 @@ var require_kek_recipient_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/password_recipient_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/password_recipient_info.js
 var require_password_recipient_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/password_recipient_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/password_recipient_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PasswordRecipientInfo = void 0;
@@ -12577,9 +12577,9 @@ var require_password_recipient_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/recipient_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/recipient_info.js
 var require_recipient_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/recipient_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/recipient_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RecipientInfo = exports.OtherRecipientInfo = void 0;
@@ -12658,9 +12658,9 @@ var require_recipient_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/recipient_infos.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/recipient_infos.js
 var require_recipient_infos = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/recipient_infos.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/recipient_infos.js"(exports) {
     "use strict";
     var RecipientInfos_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12684,9 +12684,9 @@ var require_recipient_infos = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/revocation_info_choice.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/revocation_info_choice.js
 var require_revocation_info_choice = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/revocation_info_choice.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/revocation_info_choice.js"(exports) {
     "use strict";
     var RevocationInfoChoices_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12744,9 +12744,9 @@ var require_revocation_info_choice = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/originator_info.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/originator_info.js
 var require_originator_info = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/originator_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/originator_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.OriginatorInfo = void 0;
@@ -12781,9 +12781,9 @@ var require_originator_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/enveloped_data.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/enveloped_data.js
 var require_enveloped_data = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/enveloped_data.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/enveloped_data.js"(exports) {
     "use strict";
     var UnprotectedAttributes_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12847,9 +12847,9 @@ var require_enveloped_data = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/object_identifiers.js
 var require_object_identifiers3 = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_authData = exports.id_encryptedData = exports.id_digestedData = exports.id_envelopedData = exports.id_signedData = exports.id_data = exports.id_ct_contentInfo = void 0;
@@ -12863,9 +12863,9 @@ var require_object_identifiers3 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/signed_data.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signed_data.js
 var require_signed_data = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/signed_data.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/signed_data.js"(exports) {
     "use strict";
     var DigestAlgorithmIdentifiers_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -12933,9 +12933,9 @@ var require_signed_data = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-cms/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/index.js
 var require_cjs5 = __commonJS({
-  "node_modules/@peculiar/asn1-cms/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-cms/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -12963,9 +12963,9 @@ var require_cjs5 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/object_identifiers.js
 var require_object_identifiers4 = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_sect571r1 = exports.id_sect571k1 = exports.id_secp521r1 = exports.id_sect409r1 = exports.id_sect409k1 = exports.id_secp384r1 = exports.id_sect283r1 = exports.id_sect283k1 = exports.id_secp256r1 = exports.id_sect233r1 = exports.id_sect233k1 = exports.id_secp224r1 = exports.id_sect163r2 = exports.id_sect163k1 = exports.id_secp192r1 = exports.id_ecdsaWithSHA512 = exports.id_ecdsaWithSHA384 = exports.id_ecdsaWithSHA256 = exports.id_ecdsaWithSHA224 = exports.id_ecdsaWithSHA1 = exports.id_ecMQV = exports.id_ecDH = exports.id_ecPublicKey = void 0;
@@ -12995,9 +12995,9 @@ var require_object_identifiers4 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/algorithms.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/algorithms.js
 var require_algorithms = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/algorithms.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/algorithms.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ecdsaWithSHA512 = exports.ecdsaWithSHA384 = exports.ecdsaWithSHA256 = exports.ecdsaWithSHA224 = exports.ecdsaWithSHA1 = void 0;
@@ -13015,9 +13015,9 @@ var require_algorithms = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/rfc3279.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/rfc3279.js
 var require_rfc3279 = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/rfc3279.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/rfc3279.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SpecifiedECDomain = exports.ECPVer = exports.Curve = exports.FieldElement = exports.ECPoint = exports.FieldID = void 0;
@@ -13116,9 +13116,9 @@ var require_rfc3279 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/ec_parameters.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_parameters.js
 var require_ec_parameters = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/ec_parameters.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_parameters.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ECParameters = void 0;
@@ -13149,9 +13149,9 @@ var require_ec_parameters = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/ec_private_key.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_private_key.js
 var require_ec_private_key = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/ec_private_key.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_private_key.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ECPrivateKey = void 0;
@@ -13191,9 +13191,9 @@ var require_ec_private_key = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/ec_signature_value.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_signature_value.js
 var require_ec_signature_value = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/ec_signature_value.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/ec_signature_value.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.ECDSASigValue = void 0;
@@ -13222,9 +13222,9 @@ var require_ec_signature_value = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-ecc/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/index.js
 var require_cjs6 = __commonJS({
-  "node_modules/@peculiar/asn1-ecc/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-ecc/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -13237,9 +13237,9 @@ var require_cjs6 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/object_identifiers.js
 var require_object_identifiers5 = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_mgf1 = exports.id_md5 = exports.id_md2 = exports.id_sha512_256 = exports.id_sha512_224 = exports.id_sha512 = exports.id_sha384 = exports.id_sha256 = exports.id_sha224 = exports.id_sha1 = exports.id_sha512_256WithRSAEncryption = exports.id_sha512_224WithRSAEncryption = exports.id_sha512WithRSAEncryption = exports.id_sha384WithRSAEncryption = exports.id_sha256WithRSAEncryption = exports.id_ssha224WithRSAEncryption = exports.id_sha224WithRSAEncryption = exports.id_sha1WithRSAEncryption = exports.id_md5WithRSAEncryption = exports.id_md2WithRSAEncryption = exports.id_RSASSA_PSS = exports.id_pSpecified = exports.id_RSAES_OAEP = exports.id_rsaEncryption = exports.id_pkcs_1 = void 0;
@@ -13271,9 +13271,9 @@ var require_object_identifiers5 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/algorithms.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/algorithms.js
 var require_algorithms2 = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/algorithms.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/algorithms.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sha512_256WithRSAEncryption = exports.sha512_224WithRSAEncryption = exports.sha512WithRSAEncryption = exports.sha384WithRSAEncryption = exports.sha256WithRSAEncryption = exports.sha224WithRSAEncryption = exports.sha1WithRSAEncryption = exports.md5WithRSAEncryption = exports.md2WithRSAEncryption = exports.rsaEncryption = exports.pSpecifiedEmpty = exports.mgf1SHA1 = exports.sha512_256 = exports.sha512_224 = exports.sha512 = exports.sha384 = exports.sha256 = exports.sha224 = exports.sha1 = exports.md4 = exports.md2 = void 0;
@@ -13317,9 +13317,9 @@ var require_algorithms2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsaes_oaep.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsaes_oaep.js
 var require_rsaes_oaep = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsaes_oaep.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsaes_oaep.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RSAES_OAEP = exports.RsaEsOaepParams = void 0;
@@ -13368,9 +13368,9 @@ var require_rsaes_oaep = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pss.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pss.js
 var require_rsassa_pss = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pss.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pss.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RSASSA_PSS = exports.RsaSaPssParams = void 0;
@@ -13427,9 +13427,9 @@ var require_rsassa_pss = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pkcs1_v1_5.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pkcs1_v1_5.js
 var require_rsassa_pkcs1_v1_5 = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pkcs1_v1_5.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/rsassa_pkcs1_v1_5.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DigestInfo = void 0;
@@ -13453,9 +13453,9 @@ var require_rsassa_pkcs1_v1_5 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/parameters/index.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/index.js
 var require_parameters = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/parameters/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/parameters/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -13465,9 +13465,9 @@ var require_parameters = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/other_prime_info.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/other_prime_info.js
 var require_other_prime_info = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/other_prime_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/other_prime_info.js"(exports) {
     "use strict";
     var OtherPrimeInfos_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -13517,9 +13517,9 @@ var require_other_prime_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/rsa_private_key.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/rsa_private_key.js
 var require_rsa_private_key = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/rsa_private_key.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/rsa_private_key.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RSAPrivateKey = void 0;
@@ -13602,9 +13602,9 @@ var require_rsa_private_key = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/rsa_public_key.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/rsa_public_key.js
 var require_rsa_public_key = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/rsa_public_key.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/rsa_public_key.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.RSAPublicKey = void 0;
@@ -13633,9 +13633,9 @@ var require_rsa_public_key = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-rsa/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/index.js
 var require_cjs7 = __commonJS({
-  "node_modules/@peculiar/asn1-rsa/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-rsa/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -13648,7 +13648,7 @@ var require_cjs7 = __commonJS({
   }
 });
 
-// node_modules/tsyringe/node_modules/tslib/tslib.es6.js
+// ../personal-os/node_modules/tsyringe/node_modules/tslib/tslib.es6.js
 var tslib_es6_exports2 = {};
 __export(tslib_es6_exports2, {
   __assign: () => __assign2,
@@ -13953,7 +13953,7 @@ function __classPrivateFieldSet2(receiver, privateMap, value) {
 }
 var extendStatics2, __assign2;
 var init_tslib_es62 = __esm({
-  "node_modules/tsyringe/node_modules/tslib/tslib.es6.js"() {
+  "../personal-os/node_modules/tsyringe/node_modules/tslib/tslib.es6.js"() {
     extendStatics2 = function(d, b) {
       extendStatics2 = Object.setPrototypeOf || { __proto__: [] } instanceof Array && function(d2, b2) {
         d2.__proto__ = b2;
@@ -13975,9 +13975,9 @@ var init_tslib_es62 = __esm({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/types/lifecycle.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/types/lifecycle.js
 var require_lifecycle = __commonJS({
-  "node_modules/tsyringe/dist/cjs/types/lifecycle.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/types/lifecycle.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var Lifecycle;
@@ -13991,9 +13991,9 @@ var require_lifecycle = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/types/index.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/types/index.js
 var require_types4 = __commonJS({
-  "node_modules/tsyringe/dist/cjs/types/index.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/types/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var lifecycle_1 = require_lifecycle();
@@ -14003,9 +14003,9 @@ var require_types4 = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/reflection-helpers.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/reflection-helpers.js
 var require_reflection_helpers = __commonJS({
-  "node_modules/tsyringe/dist/cjs/reflection-helpers.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/reflection-helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.defineInjectionTokenMetadata = exports.getParamInfo = exports.INJECTION_TOKEN_METADATA_KEY = void 0;
@@ -14034,9 +14034,9 @@ var require_reflection_helpers = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/class-provider.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/class-provider.js
 var require_class_provider = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/class-provider.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/class-provider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isClassProvider = void 0;
@@ -14047,9 +14047,9 @@ var require_class_provider = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/factory-provider.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/factory-provider.js
 var require_factory_provider = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/factory-provider.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/factory-provider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isFactoryProvider = void 0;
@@ -14060,9 +14060,9 @@ var require_factory_provider = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/lazy-helpers.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/lazy-helpers.js
 var require_lazy_helpers = __commonJS({
-  "node_modules/tsyringe/dist/cjs/lazy-helpers.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/lazy-helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.delay = exports.DelayedConstructor = void 0;
@@ -14120,9 +14120,9 @@ var require_lazy_helpers = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/injection-token.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/injection-token.js
 var require_injection_token = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/injection-token.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/injection-token.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isConstructorToken = exports.isTransformDescriptor = exports.isTokenDescriptor = exports.isNormalToken = void 0;
@@ -14146,9 +14146,9 @@ var require_injection_token = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/token-provider.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/token-provider.js
 var require_token_provider = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/token-provider.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/token-provider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isTokenProvider = void 0;
@@ -14159,9 +14159,9 @@ var require_token_provider = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/value-provider.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/value-provider.js
 var require_value_provider = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/value-provider.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/value-provider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isValueProvider = void 0;
@@ -14172,9 +14172,9 @@ var require_value_provider = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/index.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/index.js
 var require_providers = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/index.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var class_provider_1 = require_class_provider();
@@ -14200,9 +14200,9 @@ var require_providers = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/providers/provider.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/providers/provider.js
 var require_provider = __commonJS({
-  "node_modules/tsyringe/dist/cjs/providers/provider.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/providers/provider.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isProvider = void 0;
@@ -14217,9 +14217,9 @@ var require_provider = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/registry-base.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/registry-base.js
 var require_registry_base = __commonJS({
-  "node_modules/tsyringe/dist/cjs/registry-base.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/registry-base.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var RegistryBase = class {
@@ -14262,9 +14262,9 @@ var require_registry_base = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/registry.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/registry.js
 var require_registry2 = __commonJS({
-  "node_modules/tsyringe/dist/cjs/registry.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/registry.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var registry_base_1 = require_registry_base();
@@ -14274,9 +14274,9 @@ var require_registry2 = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/resolution-context.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/resolution-context.js
 var require_resolution_context = __commonJS({
-  "node_modules/tsyringe/dist/cjs/resolution-context.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/resolution-context.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var ResolutionContext = class {
@@ -14288,9 +14288,9 @@ var require_resolution_context = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/error-helpers.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/error-helpers.js
 var require_error_helpers = __commonJS({
-  "node_modules/tsyringe/dist/cjs/error-helpers.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/error-helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatErrorCtor = void 0;
@@ -14313,9 +14313,9 @@ var require_error_helpers = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/types/disposable.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/types/disposable.js
 var require_disposable = __commonJS({
-  "node_modules/tsyringe/dist/cjs/types/disposable.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/types/disposable.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isDisposable = void 0;
@@ -14332,9 +14332,9 @@ var require_disposable = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/interceptors.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/interceptors.js
 var require_interceptors = __commonJS({
-  "node_modules/tsyringe/dist/cjs/interceptors.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/interceptors.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PostResolutionInterceptors = exports.PreResolutionInterceptors = void 0;
@@ -14355,9 +14355,9 @@ var require_interceptors = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/dependency-container.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/dependency-container.js
 var require_dependency_container = __commonJS({
-  "node_modules/tsyringe/dist/cjs/dependency-container.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/dependency-container.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.instance = exports.typeInfo = void 0;
@@ -14673,9 +14673,9 @@ var require_dependency_container = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/auto-injectable.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/auto-injectable.js
 var require_auto_injectable = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/auto-injectable.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/auto-injectable.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14712,9 +14712,9 @@ var require_auto_injectable = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/inject.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject.js
 var require_inject = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/inject.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14730,9 +14730,9 @@ var require_inject = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/injectable.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/injectable.js
 var require_injectable = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/injectable.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/injectable.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14756,9 +14756,9 @@ var require_injectable = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/registry.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/registry.js
 var require_registry3 = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/registry.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/registry.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es62(), __toCommonJS(tslib_es6_exports2));
@@ -14776,9 +14776,9 @@ var require_registry3 = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/singleton.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/singleton.js
 var require_singleton = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/singleton.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/singleton.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var injectable_1 = require_injectable();
@@ -14793,9 +14793,9 @@ var require_singleton = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/inject-all.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-all.js
 var require_inject_all = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/inject-all.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-all.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14811,9 +14811,9 @@ var require_inject_all = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/inject-all-with-transform.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-all-with-transform.js
 var require_inject_all_with_transform = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/inject-all-with-transform.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-all-with-transform.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14830,9 +14830,9 @@ var require_inject_all_with_transform = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/inject-with-transform.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-with-transform.js
 var require_inject_with_transform = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/inject-with-transform.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/inject-with-transform.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var reflection_helpers_1 = require_reflection_helpers();
@@ -14846,9 +14846,9 @@ var require_inject_with_transform = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/scoped.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/scoped.js
 var require_scoped = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/scoped.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/scoped.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var injectable_1 = require_injectable();
@@ -14865,9 +14865,9 @@ var require_scoped = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/decorators/index.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/decorators/index.js
 var require_decorators2 = __commonJS({
-  "node_modules/tsyringe/dist/cjs/decorators/index.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/decorators/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var auto_injectable_1 = require_auto_injectable();
@@ -14909,9 +14909,9 @@ var require_decorators2 = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/factories/instance-caching-factory.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/factories/instance-caching-factory.js
 var require_instance_caching_factory = __commonJS({
-  "node_modules/tsyringe/dist/cjs/factories/instance-caching-factory.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/factories/instance-caching-factory.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function instanceCachingFactory(factoryFunc) {
@@ -14927,9 +14927,9 @@ var require_instance_caching_factory = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/factories/instance-per-container-caching-factory.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/factories/instance-per-container-caching-factory.js
 var require_instance_per_container_caching_factory = __commonJS({
-  "node_modules/tsyringe/dist/cjs/factories/instance-per-container-caching-factory.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/factories/instance-per-container-caching-factory.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function instancePerContainerCachingFactory(factoryFunc) {
@@ -14947,9 +14947,9 @@ var require_instance_per_container_caching_factory = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/factories/predicate-aware-class-factory.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/factories/predicate-aware-class-factory.js
 var require_predicate_aware_class_factory = __commonJS({
-  "node_modules/tsyringe/dist/cjs/factories/predicate-aware-class-factory.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/factories/predicate-aware-class-factory.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function predicateAwareClassFactory(predicate, trueConstructor, falseConstructor, useCaching = true) {
@@ -14971,9 +14971,9 @@ var require_predicate_aware_class_factory = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/factories/index.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/factories/index.js
 var require_factories = __commonJS({
-  "node_modules/tsyringe/dist/cjs/factories/index.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/factories/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var instance_caching_factory_1 = require_instance_caching_factory();
@@ -14991,9 +14991,9 @@ var require_factories = __commonJS({
   }
 });
 
-// node_modules/tsyringe/dist/cjs/index.js
+// ../personal-os/node_modules/tsyringe/dist/cjs/index.js
 var require_cjs8 = __commonJS({
-  "node_modules/tsyringe/dist/cjs/index.js"(exports) {
+  "../personal-os/node_modules/tsyringe/dist/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es62(), __toCommonJS(tslib_es6_exports2));
@@ -15018,9 +15018,9 @@ var require_cjs8 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/attribute.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/attribute.js
 var require_attribute3 = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/attribute.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/attribute.js"(exports) {
     "use strict";
     var PKCS12AttrSet_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -15060,9 +15060,9 @@ var require_attribute3 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/authenticated_safe.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/authenticated_safe.js
 var require_authenticated_safe = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/authenticated_safe.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/authenticated_safe.js"(exports) {
     "use strict";
     var AuthenticatedSafe_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -15086,9 +15086,9 @@ var require_authenticated_safe = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/object_identifiers.js
 var require_object_identifiers6 = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_bagtypes = exports.id_pbewithSHAAnd40BitRC2_CBC = exports.id_pbeWithSHAAnd128BitRC2_CBC = exports.id_pbeWithSHAAnd2_KeyTripleDES_CBC = exports.id_pbeWithSHAAnd3_KeyTripleDES_CBC = exports.id_pbeWithSHAAnd40BitRC4 = exports.id_pbeWithSHAAnd128BitRC4 = exports.id_pkcs_12PbeIds = exports.id_pkcs_12 = exports.id_pkcs = exports.id_rsadsi = void 0;
@@ -15106,9 +15106,9 @@ var require_object_identifiers6 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/types.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/types.js
 var require_types5 = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/types.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_pkcs_9 = exports.id_SafeContents = exports.id_SecretBag = exports.id_CRLBag = exports.id_certBag = exports.id_pkcs8ShroudedKeyBag = exports.id_keyBag = void 0;
@@ -15123,9 +15123,9 @@ var require_types5 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/cert_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/cert_bag.js
 var require_cert_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/cert_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/cert_bag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_sdsiCertificate = exports.id_x509Certificate = exports.id_certTypes = exports.CertBag = void 0;
@@ -15155,9 +15155,9 @@ var require_cert_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/crl_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/crl_bag.js
 var require_crl_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/crl_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/crl_bag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_x509CRL = exports.id_crlTypes = exports.CRLBag = void 0;
@@ -15186,9 +15186,9 @@ var require_crl_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pkcs8/build/cjs/encrypted_private_key_info.js
+// ../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/encrypted_private_key_info.js
 var require_encrypted_private_key_info = __commonJS({
-  "node_modules/@peculiar/asn1-pkcs8/build/cjs/encrypted_private_key_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/encrypted_private_key_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.EncryptedPrivateKeyInfo = exports.EncryptedData = void 0;
@@ -15215,9 +15215,9 @@ var require_encrypted_private_key_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pkcs8/build/cjs/private_key_info.js
+// ../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/private_key_info.js
 var require_private_key_info = __commonJS({
-  "node_modules/@peculiar/asn1-pkcs8/build/cjs/private_key_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/private_key_info.js"(exports) {
     "use strict";
     var Attributes_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -15275,9 +15275,9 @@ var require_private_key_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pkcs8/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/index.js
 var require_cjs9 = __commonJS({
-  "node_modules/@peculiar/asn1-pkcs8/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pkcs8/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -15286,9 +15286,9 @@ var require_cjs9 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/key_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/key_bag.js
 var require_key_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/key_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/key_bag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.KeyBag = void 0;
@@ -15304,9 +15304,9 @@ var require_key_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/pkcs8_shrouded_key_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/pkcs8_shrouded_key_bag.js
 var require_pkcs8_shrouded_key_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/pkcs8_shrouded_key_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/pkcs8_shrouded_key_bag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PKCS8ShroudedKeyBag = void 0;
@@ -15322,9 +15322,9 @@ var require_pkcs8_shrouded_key_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/secret_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/secret_bag.js
 var require_secret_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/secret_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/secret_bag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.SecretBag = void 0;
@@ -15350,9 +15350,9 @@ var require_secret_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/bags/index.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/index.js
 var require_bags = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/bags/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/bags/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -15365,9 +15365,9 @@ var require_bags = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/mac_data.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/mac_data.js
 var require_mac_data = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/mac_data.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/mac_data.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.MacData = void 0;
@@ -15398,9 +15398,9 @@ var require_mac_data = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/pfx.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/pfx.js
 var require_pfx = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/pfx.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/pfx.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.PFX = void 0;
@@ -15432,9 +15432,9 @@ var require_pfx = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/safe_bag.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/safe_bag.js
 var require_safe_bag = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/safe_bag.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/safe_bag.js"(exports) {
     "use strict";
     var SafeContents_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -15483,9 +15483,9 @@ var require_safe_bag = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pfx/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/index.js
 var require_cjs10 = __commonJS({
-  "node_modules/@peculiar/asn1-pfx/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pfx/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -15499,9 +15499,9 @@ var require_cjs10 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-pkcs9/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-pkcs9/build/cjs/index.js
 var require_cjs11 = __commonJS({
-  "node_modules/@peculiar/asn1-pkcs9/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-pkcs9/build/cjs/index.js"(exports) {
     "use strict";
     var ExtensionRequest_1;
     var ExtendedCertificateAttributes_1;
@@ -15808,9 +15808,9 @@ var require_cjs11 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_signatures.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_signatures.js
 var require_composite_signatures = __commonJS({
-  "node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_signatures.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_signatures.js"(exports) {
     "use strict";
     var CompositeParams_1;
     var CompositeSignatureValue_1;
@@ -15849,9 +15849,9 @@ var require_composite_signatures = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-asym-key/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-asym-key/build/cjs/index.js
 var require_cjs12 = __commonJS({
-  "node_modules/@peculiar/asn1-asym-key/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-asym-key/build/cjs/index.js"(exports) {
     "use strict";
     var AsymmetricKeyPackage_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -15943,9 +15943,9 @@ var require_cjs12 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_keys.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_keys.js
 var require_composite_keys = __commonJS({
-  "node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_keys.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/composite_keys.js"(exports) {
     "use strict";
     var CompositePublicKey_1;
     var CompositePrivateKey_1;
@@ -15999,9 +15999,9 @@ var require_composite_keys = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/object_identifiers.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/object_identifiers.js
 var require_object_identifiers7 = __commonJS({
-  "node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/object_identifiers.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/object_identifiers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.id_slh_dsa_shake_256f = exports.id_slh_dsa_shake_256s = exports.id_slh_dsa_shake_192f = exports.id_slh_dsa_shake_192s = exports.id_slh_dsa_shake_128f = exports.id_slh_dsa_shake_128s = exports.id_slh_dsa_sha2_256f = exports.id_slh_dsa_sha2_256s = exports.id_slh_dsa_sha2_192f = exports.id_slh_dsa_sha2_192s = exports.id_slh_dsa_sha2_128f = exports.id_slh_dsa_sha2_128s = exports.id_ml_dsa_87 = exports.id_ml_dsa_65 = exports.id_ml_dsa_44 = void 0;
@@ -16024,9 +16024,9 @@ var require_object_identifiers7 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/index.js
 var require_cjs13 = __commonJS({
-  "node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-x509-post-quantum/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -16036,9 +16036,9 @@ var require_cjs13 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-csr/build/cjs/attributes.js
+// ../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/attributes.js
 var require_attributes2 = __commonJS({
-  "node_modules/@peculiar/asn1-csr/build/cjs/attributes.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/attributes.js"(exports) {
     "use strict";
     var Attributes_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -16062,9 +16062,9 @@ var require_attributes2 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-csr/build/cjs/certification_request_info.js
+// ../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/certification_request_info.js
 var require_certification_request_info = __commonJS({
-  "node_modules/@peculiar/asn1-csr/build/cjs/certification_request_info.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/certification_request_info.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CertificationRequestInfo = void 0;
@@ -16102,9 +16102,9 @@ var require_certification_request_info = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-csr/build/cjs/certification_request.js
+// ../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/certification_request.js
 var require_certification_request = __commonJS({
-  "node_modules/@peculiar/asn1-csr/build/cjs/certification_request.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/certification_request.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.CertificationRequest = void 0;
@@ -16137,9 +16137,9 @@ var require_certification_request = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-csr/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/index.js
 var require_cjs14 = __commonJS({
-  "node_modules/@peculiar/asn1-csr/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-csr/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -16149,9 +16149,9 @@ var require_cjs14 = __commonJS({
   }
 });
 
-// node_modules/@peculiar/x509/build/x509.cjs.js
+// ../personal-os/node_modules/@peculiar/x509/build/x509.cjs.js
 var require_x509_cjs = __commonJS({
-  "node_modules/@peculiar/x509/build/x509.cjs.js"(exports) {
+  "../personal-os/node_modules/@peculiar/x509/build/x509.cjs.js"(exports) {
     "use strict";
     var asn1Schema = require_cjs2();
     var asn1X509 = require_cjs3();
@@ -19591,9 +19591,9 @@ var require_x509_cjs = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-android/build/cjs/key_description.js
+// ../personal-os/node_modules/@peculiar/asn1-android/build/cjs/key_description.js
 var require_key_description = __commonJS({
-  "node_modules/@peculiar/asn1-android/build/cjs/key_description.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-android/build/cjs/key_description.js"(exports) {
     "use strict";
     var IntegerSet_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -20116,9 +20116,9 @@ var require_key_description = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-android/build/cjs/nonstandard.js
+// ../personal-os/node_modules/@peculiar/asn1-android/build/cjs/nonstandard.js
 var require_nonstandard = __commonJS({
-  "node_modules/@peculiar/asn1-android/build/cjs/nonstandard.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-android/build/cjs/nonstandard.js"(exports) {
     "use strict";
     var NonStandardAuthorizationList_1;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -20229,9 +20229,9 @@ var require_nonstandard = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-android/build/cjs/attestation.js
+// ../personal-os/node_modules/@peculiar/asn1-android/build/cjs/attestation.js
 var require_attestation = __commonJS({
-  "node_modules/@peculiar/asn1-android/build/cjs/attestation.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-android/build/cjs/attestation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttestationApplicationId = exports.AttestationPackageInfo = void 0;
@@ -20274,9 +20274,9 @@ var require_attestation = __commonJS({
   }
 });
 
-// node_modules/@peculiar/asn1-android/build/cjs/index.js
+// ../personal-os/node_modules/@peculiar/asn1-android/build/cjs/index.js
 var require_cjs15 = __commonJS({
-  "node_modules/@peculiar/asn1-android/build/cjs/index.js"(exports) {
+  "../personal-os/node_modules/@peculiar/asn1-android/build/cjs/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var tslib_1 = (init_tslib_es6(), __toCommonJS(tslib_es6_exports));
@@ -20286,7 +20286,7 @@ var require_cjs15 = __commonJS({
   }
 });
 
-// node_modules/drizzle-orm/entity.js
+// ../personal-os/node_modules/drizzle-orm/entity.js
 function is(value, type) {
   if (!value || typeof value !== "object") {
     return false;
@@ -20312,15 +20312,15 @@ function is(value, type) {
 }
 var entityKind;
 var init_entity = __esm({
-  "node_modules/drizzle-orm/entity.js"() {
+  "../personal-os/node_modules/drizzle-orm/entity.js"() {
     entityKind = /* @__PURE__ */ Symbol.for("drizzle:entityKind");
   }
 });
 
-// node_modules/drizzle-orm/column.js
+// ../personal-os/node_modules/drizzle-orm/column.js
 var Column;
 var init_column = __esm({
-  "node_modules/drizzle-orm/column.js"() {
+  "../personal-os/node_modules/drizzle-orm/column.js"() {
     init_entity();
     Column = class {
       constructor(table, config3) {
@@ -20374,10 +20374,10 @@ var init_column = __esm({
   }
 });
 
-// node_modules/drizzle-orm/column-builder.js
+// ../personal-os/node_modules/drizzle-orm/column-builder.js
 var ColumnBuilder;
 var init_column_builder = __esm({
-  "node_modules/drizzle-orm/column-builder.js"() {
+  "../personal-os/node_modules/drizzle-orm/column-builder.js"() {
     init_entity();
     ColumnBuilder = class {
       static [entityKind] = "ColumnBuilder";
@@ -20483,18 +20483,18 @@ var init_column_builder = __esm({
   }
 });
 
-// node_modules/drizzle-orm/table.utils.js
+// ../personal-os/node_modules/drizzle-orm/table.utils.js
 var TableName;
 var init_table_utils = __esm({
-  "node_modules/drizzle-orm/table.utils.js"() {
+  "../personal-os/node_modules/drizzle-orm/table.utils.js"() {
     TableName = /* @__PURE__ */ Symbol.for("drizzle:Name");
   }
 });
 
-// node_modules/drizzle-orm/pg-core/foreign-keys.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/foreign-keys.js
 var ForeignKeyBuilder, ForeignKey;
 var init_foreign_keys = __esm({
-  "node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/foreign-keys.js"() {
     init_entity();
     init_table_utils();
     ForeignKeyBuilder = class {
@@ -20555,22 +20555,22 @@ var init_foreign_keys = __esm({
   }
 });
 
-// node_modules/drizzle-orm/tracing-utils.js
+// ../personal-os/node_modules/drizzle-orm/tracing-utils.js
 function iife(fn, ...args) {
   return fn(...args);
 }
 var init_tracing_utils = __esm({
-  "node_modules/drizzle-orm/tracing-utils.js"() {
+  "../personal-os/node_modules/drizzle-orm/tracing-utils.js"() {
   }
 });
 
-// node_modules/drizzle-orm/pg-core/unique-constraint.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/unique-constraint.js
 function uniqueKeyName(table, columns2) {
   return `${table[TableName]}_${columns2.join("_")}_unique`;
 }
 var UniqueConstraintBuilder, UniqueOnConstraintBuilder, UniqueConstraint;
 var init_unique_constraint = __esm({
-  "node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/unique-constraint.js"() {
     init_entity();
     init_table_utils();
     UniqueConstraintBuilder = class {
@@ -20621,7 +20621,7 @@ var init_unique_constraint = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/utils/array.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/utils/array.js
 function parsePgArrayValue(arrayString, startFrom, inQuotes) {
   for (let i = startFrom; i < arrayString.length; i++) {
     const char2 = arrayString[i];
@@ -20697,14 +20697,14 @@ function makePgArray(array2) {
   }).join(",")}}`;
 }
 var init_array = __esm({
-  "node_modules/drizzle-orm/pg-core/utils/array.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/utils/array.js"() {
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/common.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/common.js
 var PgColumnBuilder, PgColumn, ExtraConfigColumn, IndexedColumn, PgArrayBuilder, PgArray;
 var init_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/common.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/common.js"() {
     init_column_builder();
     init_column();
     init_entity();
@@ -20897,7 +20897,7 @@ var init_common = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/enum.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/enum.js
 function isPgEnum(obj) {
   return !!obj && typeof obj === "function" && isPgEnumSym in obj && obj[isPgEnumSym] === true;
 }
@@ -20930,7 +20930,7 @@ function pgEnumObjectWithSchema(enumName, values, schema) {
 }
 var PgEnumObjectColumnBuilder, PgEnumObjectColumn, isPgEnumSym, PgEnumColumnBuilder, PgEnumColumn;
 var init_enum = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/enum.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/enum.js"() {
     init_entity();
     init_common();
     PgEnumObjectColumnBuilder = class extends PgColumnBuilder {
@@ -20989,19 +20989,19 @@ var init_enum = __esm({
   }
 });
 
-// node_modules/drizzle-orm/subquery.js
+// ../personal-os/node_modules/drizzle-orm/subquery.js
 var Subquery, WithSubquery;
 var init_subquery = __esm({
-  "node_modules/drizzle-orm/subquery.js"() {
+  "../personal-os/node_modules/drizzle-orm/subquery.js"() {
     init_entity();
     Subquery = class {
       static [entityKind] = "Subquery";
-      constructor(sql2, fields, alias2, isWith = false, usedTables = []) {
+      constructor(sql2, fields, alias3, isWith = false, usedTables = []) {
         this._ = {
           brand: "Subquery",
           sql: sql2,
           selectedFields: fields,
-          alias: alias2,
+          alias: alias3,
           isWith,
           usedTables
         };
@@ -21016,18 +21016,18 @@ var init_subquery = __esm({
   }
 });
 
-// node_modules/drizzle-orm/version.js
+// ../personal-os/node_modules/drizzle-orm/version.js
 var version2;
 var init_version = __esm({
-  "node_modules/drizzle-orm/version.js"() {
+  "../personal-os/node_modules/drizzle-orm/version.js"() {
     version2 = "0.45.4";
   }
 });
 
-// node_modules/drizzle-orm/tracing.js
+// ../personal-os/node_modules/drizzle-orm/tracing.js
 var otel, rawTracer, tracer;
 var init_tracing = __esm({
-  "node_modules/drizzle-orm/tracing.js"() {
+  "../personal-os/node_modules/drizzle-orm/tracing.js"() {
     init_tracing_utils();
     init_version();
     tracer = {
@@ -21064,15 +21064,15 @@ var init_tracing = __esm({
   }
 });
 
-// node_modules/drizzle-orm/view-common.js
+// ../personal-os/node_modules/drizzle-orm/view-common.js
 var ViewBaseConfig;
 var init_view_common = __esm({
-  "node_modules/drizzle-orm/view-common.js"() {
+  "../personal-os/node_modules/drizzle-orm/view-common.js"() {
     ViewBaseConfig = /* @__PURE__ */ Symbol.for("drizzle:ViewBaseConfig");
   }
 });
 
-// node_modules/drizzle-orm/table.js
+// ../personal-os/node_modules/drizzle-orm/table.js
 function getTableName(table) {
   return table[TableName];
 }
@@ -21081,7 +21081,7 @@ function getTableUniqueName(table) {
 }
 var Schema, Columns, ExtraConfigColumns, OriginalName, BaseName, IsAlias, ExtraConfigBuilder, IsDrizzleTable, Table;
 var init_table = __esm({
-  "node_modules/drizzle-orm/table.js"() {
+  "../personal-os/node_modules/drizzle-orm/table.js"() {
     init_entity();
     init_table_utils();
     Schema = /* @__PURE__ */ Symbol.for("drizzle:Schema");
@@ -21141,7 +21141,7 @@ var init_table = __esm({
   }
 });
 
-// node_modules/drizzle-orm/sql/sql.js
+// ../personal-os/node_modules/drizzle-orm/sql/sql.js
 function isSQLWrapper(value) {
   return value !== null && value !== void 0 && typeof value.getSQL === "function";
 }
@@ -21191,7 +21191,7 @@ function fillPlaceholders(params, values) {
 }
 var FakePrimitiveParam, StringChunk, SQL, Name, noopDecoder, noopEncoder, noopMapper, Param, Placeholder, IsDrizzleView, View;
 var init_sql = __esm({
-  "node_modules/drizzle-orm/sql/sql.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/sql.js"() {
     init_entity();
     init_enum();
     init_subquery();
@@ -21389,11 +21389,11 @@ var init_sql = __esm({
       getSQL() {
         return this;
       }
-      as(alias2) {
-        if (alias2 === void 0) {
+      as(alias3) {
+        if (alias3 === void 0) {
           return this;
         }
-        return new _SQL.Aliased(this, alias2);
+        return new _SQL.Aliased(this, alias3);
       }
       mapWith(decoder) {
         this.decoder = typeof decoder === "function" ? { mapFromDriverValue: decoder } : decoder;
@@ -21547,7 +21547,7 @@ var init_sql = __esm({
   }
 });
 
-// node_modules/drizzle-orm/alias.js
+// ../personal-os/node_modules/drizzle-orm/alias.js
 function aliasedTable(table, tableAlias) {
   return new Proxy(table, new TableAliasProxyHandler(tableAlias, false));
 }
@@ -21557,26 +21557,26 @@ function aliasedTableColumn(column, tableAlias) {
     new ColumnAliasProxyHandler(new Proxy(column.table, new TableAliasProxyHandler(tableAlias, false)))
   );
 }
-function mapColumnsInAliasedSQLToAlias(query, alias2) {
-  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias2), query.fieldAlias);
+function mapColumnsInAliasedSQLToAlias(query, alias3) {
+  return new SQL.Aliased(mapColumnsInSQLToAlias(query.sql, alias3), query.fieldAlias);
 }
-function mapColumnsInSQLToAlias(query, alias2) {
+function mapColumnsInSQLToAlias(query, alias3) {
   return sql.join(query.queryChunks.map((c) => {
     if (is(c, Column)) {
-      return aliasedTableColumn(c, alias2);
+      return aliasedTableColumn(c, alias3);
     }
     if (is(c, SQL)) {
-      return mapColumnsInSQLToAlias(c, alias2);
+      return mapColumnsInSQLToAlias(c, alias3);
     }
     if (is(c, SQL.Aliased)) {
-      return mapColumnsInAliasedSQLToAlias(c, alias2);
+      return mapColumnsInAliasedSQLToAlias(c, alias3);
     }
     return c;
   }));
 }
 var ColumnAliasProxyHandler, TableAliasProxyHandler, RelationTableAliasProxyHandler;
 var init_alias = __esm({
-  "node_modules/drizzle-orm/alias.js"() {
+  "../personal-os/node_modules/drizzle-orm/alias.js"() {
     init_column();
     init_entity();
     init_sql();
@@ -21595,8 +21595,8 @@ var init_alias = __esm({
       }
     };
     TableAliasProxyHandler = class {
-      constructor(alias2, replaceOriginalName) {
-        this.alias = alias2;
+      constructor(alias3, replaceOriginalName) {
+        this.alias = alias3;
         this.replaceOriginalName = replaceOriginalName;
       }
       static [entityKind] = "TableAliasProxyHandler";
@@ -21639,8 +21639,8 @@ var init_alias = __esm({
       }
     };
     RelationTableAliasProxyHandler = class {
-      constructor(alias2) {
-        this.alias = alias2;
+      constructor(alias3) {
+        this.alias = alias3;
       }
       static [entityKind] = "RelationTableAliasProxyHandler";
       get(target, prop) {
@@ -21653,10 +21653,10 @@ var init_alias = __esm({
   }
 });
 
-// node_modules/drizzle-orm/errors.js
+// ../personal-os/node_modules/drizzle-orm/errors.js
 var DrizzleError, DrizzleQueryError, TransactionRollbackError;
 var init_errors = __esm({
-  "node_modules/drizzle-orm/errors.js"() {
+  "../personal-os/node_modules/drizzle-orm/errors.js"() {
     init_entity();
     DrizzleError = class extends Error {
       static [entityKind] = "DrizzleError";
@@ -21686,10 +21686,10 @@ params: ${params}`);
   }
 });
 
-// node_modules/drizzle-orm/logger.js
+// ../personal-os/node_modules/drizzle-orm/logger.js
 var ConsoleLogWriter, DefaultLogger, NoopLogger;
 var init_logger = __esm({
-  "node_modules/drizzle-orm/logger.js"() {
+  "../personal-os/node_modules/drizzle-orm/logger.js"() {
     init_entity();
     ConsoleLogWriter = class {
       static [entityKind] = "ConsoleLogWriter";
@@ -21723,10 +21723,10 @@ var init_logger = __esm({
   }
 });
 
-// node_modules/drizzle-orm/query-promise.js
+// ../personal-os/node_modules/drizzle-orm/query-promise.js
 var QueryPromise;
 var init_query_promise = __esm({
-  "node_modules/drizzle-orm/query-promise.js"() {
+  "../personal-os/node_modules/drizzle-orm/query-promise.js"() {
     init_entity();
     QueryPromise = class {
       static [entityKind] = "QueryPromise";
@@ -21753,7 +21753,7 @@ var init_query_promise = __esm({
   }
 });
 
-// node_modules/drizzle-orm/utils.js
+// ../personal-os/node_modules/drizzle-orm/utils.js
 function mapResultRow(columns2, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns2.reduce(
@@ -21904,7 +21904,7 @@ function isConfig(data) {
 }
 var textDecoder2;
 var init_utils = __esm({
-  "node_modules/drizzle-orm/utils.js"() {
+  "../personal-os/node_modules/drizzle-orm/utils.js"() {
     init_column();
     init_entity();
     init_sql();
@@ -21915,10 +21915,10 @@ var init_utils = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/int.common.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/int.common.js
 var PgIntColumnBaseBuilder;
 var init_int_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/int.common.js"() {
     init_entity();
     init_common();
     PgIntColumnBaseBuilder = class extends PgColumnBuilder {
@@ -21961,7 +21961,7 @@ var init_int_common = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/bigint.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/bigint.js
 function bigint4(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3.mode === "number") {
@@ -21971,7 +21971,7 @@ function bigint4(a, b) {
 }
 var PgBigInt53Builder, PgBigInt53, PgBigInt64Builder, PgBigInt64;
 var init_bigint = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/bigint.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22024,7 +22024,7 @@ var init_bigint = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/bigserial.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/bigserial.js
 function bigserial(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3.mode === "number") {
@@ -22034,7 +22034,7 @@ function bigserial(a, b) {
 }
 var PgBigSerial53Builder, PgBigSerial53, PgBigSerial64Builder, PgBigSerial64;
 var init_bigserial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/bigserial.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22092,13 +22092,13 @@ var init_bigserial = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/boolean.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/boolean.js
 function boolean4(name2) {
   return new PgBooleanBuilder(name2 ?? "");
 }
 var PgBooleanBuilder, PgBoolean;
 var init_boolean = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/boolean.js"() {
     init_entity();
     init_common();
     PgBooleanBuilder = class extends PgColumnBuilder {
@@ -22120,14 +22120,14 @@ var init_boolean = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/char.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/char.js
 function char(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgCharBuilder(name2, config3);
 }
 var PgCharBuilder, PgChar;
 var init_char = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/char.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/char.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22157,13 +22157,13 @@ var init_char = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/cidr.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/cidr.js
 function cidr(name2) {
   return new PgCidrBuilder(name2 ?? "");
 }
 var PgCidrBuilder, PgCidr;
 var init_cidr = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/cidr.js"() {
     init_entity();
     init_common();
     PgCidrBuilder = class extends PgColumnBuilder {
@@ -22185,7 +22185,7 @@ var init_cidr = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/custom.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/custom.js
 function customType(customTypeParams) {
   return (a, b) => {
     const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
@@ -22194,7 +22194,7 @@ function customType(customTypeParams) {
 }
 var PgCustomColumnBuilder, PgCustomColumn;
 var init_custom = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/custom.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/custom.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22237,10 +22237,10 @@ var init_custom = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/date.common.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/date.common.js
 var PgDateColumnBaseBuilder;
 var init_date_common = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/date.common.js"() {
     init_entity();
     init_sql();
     init_common();
@@ -22253,7 +22253,7 @@ var init_date_common = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/date.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/date.js
 function date5(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3?.mode === "date") {
@@ -22263,7 +22263,7 @@ function date5(a, b) {
 }
 var PgDateBuilder, PgDate, PgDateStringBuilder, PgDateString;
 var init_date = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/date.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/date.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22317,13 +22317,13 @@ var init_date = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/double-precision.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/double-precision.js
 function doublePrecision(name2) {
   return new PgDoublePrecisionBuilder(name2 ?? "");
 }
 var PgDoublePrecisionBuilder, PgDoublePrecision;
 var init_double_precision = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/double-precision.js"() {
     init_entity();
     init_common();
     PgDoublePrecisionBuilder = class extends PgColumnBuilder {
@@ -22354,13 +22354,13 @@ var init_double_precision = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/inet.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/inet.js
 function inet(name2) {
   return new PgInetBuilder(name2 ?? "");
 }
 var PgInetBuilder, PgInet;
 var init_inet = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/inet.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/inet.js"() {
     init_entity();
     init_common();
     PgInetBuilder = class extends PgColumnBuilder {
@@ -22382,13 +22382,13 @@ var init_inet = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/integer.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/integer.js
 function integer2(name2) {
   return new PgIntegerBuilder(name2 ?? "");
 }
 var PgIntegerBuilder, PgInteger;
 var init_integer = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/integer.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/integer.js"() {
     init_entity();
     init_common();
     init_int_common();
@@ -22417,14 +22417,14 @@ var init_integer = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/interval.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/interval.js
 function interval(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgIntervalBuilder(name2, config3);
 }
 var PgIntervalBuilder, PgInterval;
 var init_interval = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/interval.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/interval.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22452,13 +22452,13 @@ var init_interval = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/json.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/json.js
 function json3(name2) {
   return new PgJsonBuilder(name2 ?? "");
 }
 var PgJsonBuilder, PgJson;
 var init_json = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/json.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/json.js"() {
     init_entity();
     init_common();
     PgJsonBuilder = class extends PgColumnBuilder {
@@ -22496,13 +22496,13 @@ var init_json = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/jsonb.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/jsonb.js
 function jsonb(name2) {
   return new PgJsonbBuilder(name2 ?? "");
 }
 var PgJsonbBuilder, PgJsonb;
 var init_jsonb = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/jsonb.js"() {
     init_entity();
     init_common();
     PgJsonbBuilder = class extends PgColumnBuilder {
@@ -22540,7 +22540,7 @@ var init_jsonb = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/line.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/line.js
 function line(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
@@ -22550,7 +22550,7 @@ function line(a, b) {
 }
 var PgLineBuilder, PgLineTuple, PgLineABCBuilder, PgLineABC;
 var init_line = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/line.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/line.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22609,13 +22609,13 @@ var init_line = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/macaddr.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/macaddr.js
 function macaddr(name2) {
   return new PgMacaddrBuilder(name2 ?? "");
 }
 var PgMacaddrBuilder, PgMacaddr;
 var init_macaddr = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/macaddr.js"() {
     init_entity();
     init_common();
     PgMacaddrBuilder = class extends PgColumnBuilder {
@@ -22637,13 +22637,13 @@ var init_macaddr = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/macaddr8.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/macaddr8.js
 function macaddr8(name2) {
   return new PgMacaddr8Builder(name2 ?? "");
 }
 var PgMacaddr8Builder, PgMacaddr8;
 var init_macaddr8 = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/macaddr8.js"() {
     init_entity();
     init_common();
     PgMacaddr8Builder = class extends PgColumnBuilder {
@@ -22665,7 +22665,7 @@ var init_macaddr8 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/numeric.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/numeric.js
 function numeric(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   const mode = config3?.mode;
@@ -22673,7 +22673,7 @@ function numeric(a, b) {
 }
 var PgNumericBuilder, PgNumeric, PgNumericNumberBuilder, PgNumericNumber, PgNumericBigIntBuilder, PgNumericBigInt;
 var init_numeric = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/numeric.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22790,7 +22790,7 @@ var init_numeric = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/point.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/point.js
 function point(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
@@ -22800,7 +22800,7 @@ function point(a, b) {
 }
 var PgPointTupleBuilder, PgPointTuple, PgPointObjectBuilder, PgPointObject;
 var init_point = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/point.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/point.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22865,7 +22865,7 @@ var init_point = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js
 function hexToBytes(hex3) {
   const bytes = [];
   for (let c = 0; c < hex3.length; c += 2) {
@@ -22904,11 +22904,11 @@ function parseEWKB(hex3) {
   throw new Error("Unsupported geometry type");
 }
 var init_utils2 = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/postgis_extension/utils.js"() {
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js
 function geometry(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (!config3?.mode || config3.mode === "tuple") {
@@ -22918,7 +22918,7 @@ function geometry(a, b) {
 }
 var PgGeometryBuilder, PgGeometry, PgGeometryObjectBuilder, PgGeometryObject;
 var init_geometry = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/postgis_extension/geometry.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -22977,13 +22977,13 @@ var init_geometry = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/real.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/real.js
 function real(name2) {
   return new PgRealBuilder(name2 ?? "");
 }
 var PgRealBuilder, PgReal;
 var init_real = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/real.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/real.js"() {
     init_entity();
     init_common();
     PgRealBuilder = class extends PgColumnBuilder {
@@ -23015,13 +23015,13 @@ var init_real = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/serial.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/serial.js
 function serial(name2) {
   return new PgSerialBuilder(name2 ?? "");
 }
 var PgSerialBuilder, PgSerial;
 var init_serial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/serial.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/serial.js"() {
     init_entity();
     init_common();
     PgSerialBuilder = class extends PgColumnBuilder {
@@ -23045,13 +23045,13 @@ var init_serial = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/smallint.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/smallint.js
 function smallint(name2) {
   return new PgSmallIntBuilder(name2 ?? "");
 }
 var PgSmallIntBuilder, PgSmallInt;
 var init_smallint = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/smallint.js"() {
     init_entity();
     init_common();
     init_int_common();
@@ -23080,13 +23080,13 @@ var init_smallint = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/smallserial.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/smallserial.js
 function smallserial(name2) {
   return new PgSmallSerialBuilder(name2 ?? "");
 }
 var PgSmallSerialBuilder, PgSmallSerial;
 var init_smallserial = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/smallserial.js"() {
     init_entity();
     init_common();
     PgSmallSerialBuilder = class extends PgColumnBuilder {
@@ -23113,14 +23113,14 @@ var init_smallserial = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/text.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/text.js
 function text(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgTextBuilder(name2, config3);
 }
 var PgTextBuilder, PgText;
 var init_text = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/text.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/text.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23145,14 +23145,14 @@ var init_text = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/time.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/time.js
 function time3(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgTimeBuilder(name2, config3.withTimezone ?? false, config3.precision);
 }
 var PgTimeBuilder, PgTime;
 var init_time = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/time.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/time.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23188,7 +23188,7 @@ var init_time = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/timestamp.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/timestamp.js
 function timestamp(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   if (config3?.mode === "string") {
@@ -23198,7 +23198,7 @@ function timestamp(a, b = {}) {
 }
 var PgTimestampBuilder, PgTimestamp, PgTimestampStringBuilder, PgTimestampString;
 var init_timestamp = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/timestamp.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23278,13 +23278,13 @@ var init_timestamp = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/uuid.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/uuid.js
 function uuid3(name2) {
   return new PgUUIDBuilder(name2 ?? "");
 }
 var PgUUIDBuilder, PgUUID;
 var init_uuid = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/uuid.js"() {
     init_entity();
     init_sql();
     init_common();
@@ -23313,14 +23313,14 @@ var init_uuid = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/varchar.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/varchar.js
 function varchar(a, b = {}) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgVarcharBuilder(name2, config3);
 }
 var PgVarcharBuilder, PgVarchar;
 var init_varchar = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/varchar.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23350,14 +23350,14 @@ var init_varchar = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js
 function bit(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgBinaryVectorBuilder(name2, config3);
 }
 var PgBinaryVectorBuilder, PgBinaryVector;
 var init_bit = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/bit.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23385,14 +23385,14 @@ var init_bit = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js
 function halfvec(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgHalfVectorBuilder(name2, config3);
 }
 var PgHalfVectorBuilder, PgHalfVector;
 var init_halfvec = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/halfvec.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23426,14 +23426,14 @@ var init_halfvec = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js
 function sparsevec(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgSparseVectorBuilder(name2, config3);
 }
 var PgSparseVectorBuilder, PgSparseVector;
 var init_sparsevec = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/sparsevec.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23461,14 +23461,14 @@ var init_sparsevec = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js
 function vector(a, b) {
   const { name: name2, config: config3 } = getColumnNameAndConfig(a, b);
   return new PgVectorBuilder(name2, config3);
 }
 var PgVectorBuilder, PgVector;
 var init_vector = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/vector_extension/vector.js"() {
     init_entity();
     init_utils();
     init_common();
@@ -23502,7 +23502,7 @@ var init_vector = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/all.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/all.js
 function getPgColumnBuilders() {
   return {
     bigint: bigint4,
@@ -23540,7 +23540,7 @@ function getPgColumnBuilders() {
   };
 }
 var init_all = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/all.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/all.js"() {
     init_bigint();
     init_bigserial();
     init_boolean();
@@ -23576,7 +23576,7 @@ var init_all = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/table.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/table.js
 function pgTableWithSchema(name2, columns2, extraConfig, schema, baseName = name2) {
   const rawTable = new PgTable(name2, schema, baseName);
   const parsedColumns = typeof columns2 === "function" ? columns2(getPgColumnBuilders()) : columns2;
@@ -23612,7 +23612,7 @@ function pgTableWithSchema(name2, columns2, extraConfig, schema, baseName = name
 }
 var InlineForeignKeys, EnableRLS, PgTable, pgTable;
 var init_table2 = __esm({
-  "node_modules/drizzle-orm/pg-core/table.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/table.js"() {
     init_entity();
     init_table();
     init_all();
@@ -23640,7 +23640,7 @@ var init_table2 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/primary-keys.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/primary-keys.js
 function primaryKey(...config3) {
   if (config3[0].columns) {
     return new PrimaryKeyBuilder(config3[0].columns, config3[0].name);
@@ -23649,7 +23649,7 @@ function primaryKey(...config3) {
 }
 var PrimaryKeyBuilder, PrimaryKey;
 var init_primary_keys = __esm({
-  "node_modules/drizzle-orm/pg-core/primary-keys.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/primary-keys.js"() {
     init_entity();
     init_table2();
     PrimaryKeyBuilder = class {
@@ -23683,7 +23683,7 @@ var init_primary_keys = __esm({
   }
 });
 
-// node_modules/drizzle-orm/sql/expressions/conditions.js
+// ../personal-os/node_modules/drizzle-orm/sql/expressions/conditions.js
 function bindIfParam(value, column) {
   if (isDriverValueEncoder(column) && !isSQLWrapper(value) && !is(value, Param) && !is(value, Placeholder) && !is(value, Column) && !is(value, Table) && !is(value, View)) {
     return new Param(value, column);
@@ -23781,7 +23781,7 @@ function notIlike(column, value) {
 }
 var eq, ne, gt, gte, lt, lte;
 var init_conditions = __esm({
-  "node_modules/drizzle-orm/sql/expressions/conditions.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/expressions/conditions.js"() {
     init_column();
     init_entity();
     init_table();
@@ -23807,7 +23807,7 @@ var init_conditions = __esm({
   }
 });
 
-// node_modules/drizzle-orm/sql/expressions/select.js
+// ../personal-os/node_modules/drizzle-orm/sql/expressions/select.js
 function asc(column) {
   return sql`${column} asc`;
 }
@@ -23815,20 +23815,20 @@ function desc(column) {
   return sql`${column} desc`;
 }
 var init_select = __esm({
-  "node_modules/drizzle-orm/sql/expressions/select.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/expressions/select.js"() {
     init_sql();
   }
 });
 
-// node_modules/drizzle-orm/sql/expressions/index.js
+// ../personal-os/node_modules/drizzle-orm/sql/expressions/index.js
 var init_expressions = __esm({
-  "node_modules/drizzle-orm/sql/expressions/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/expressions/index.js"() {
     init_conditions();
     init_select();
   }
 });
 
-// node_modules/drizzle-orm/relations.js
+// ../personal-os/node_modules/drizzle-orm/relations.js
 function getOperators() {
   return {
     and,
@@ -24038,7 +24038,7 @@ function mapRelationalRow(tablesConfig, tableConfig, row, buildQueryResultSelect
 }
 var Relation, Relations, One, Many;
 var init_relations = __esm({
-  "node_modules/drizzle-orm/relations.js"() {
+  "../personal-os/node_modules/drizzle-orm/relations.js"() {
     init_table();
     init_column();
     init_entity();
@@ -24100,49 +24100,49 @@ var init_relations = __esm({
   }
 });
 
-// node_modules/drizzle-orm/sql/functions/aggregate.js
+// ../personal-os/node_modules/drizzle-orm/sql/functions/aggregate.js
 var init_aggregate = __esm({
-  "node_modules/drizzle-orm/sql/functions/aggregate.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/functions/aggregate.js"() {
   }
 });
 
-// node_modules/drizzle-orm/sql/functions/vector.js
+// ../personal-os/node_modules/drizzle-orm/sql/functions/vector.js
 var init_vector2 = __esm({
-  "node_modules/drizzle-orm/sql/functions/vector.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/functions/vector.js"() {
   }
 });
 
-// node_modules/drizzle-orm/sql/functions/index.js
+// ../personal-os/node_modules/drizzle-orm/sql/functions/index.js
 var init_functions = __esm({
-  "node_modules/drizzle-orm/sql/functions/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/functions/index.js"() {
     init_aggregate();
     init_vector2();
   }
 });
 
-// node_modules/drizzle-orm/sql/index.js
+// ../personal-os/node_modules/drizzle-orm/sql/index.js
 var init_sql2 = __esm({
-  "node_modules/drizzle-orm/sql/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/sql/index.js"() {
     init_expressions();
     init_functions();
     init_sql();
   }
 });
 
-// node_modules/drizzle-orm/pg-core/alias.js
-function alias(table, alias2) {
-  return new Proxy(table, new TableAliasProxyHandler(alias2, false));
+// ../personal-os/node_modules/drizzle-orm/pg-core/alias.js
+function alias(table, alias22) {
+  return new Proxy(table, new TableAliasProxyHandler(alias22, false));
 }
 var init_alias2 = __esm({
-  "node_modules/drizzle-orm/pg-core/alias.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/alias.js"() {
     init_alias();
   }
 });
 
-// node_modules/drizzle-orm/pg-core/checks.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/checks.js
 var CheckBuilder, Check;
 var init_checks = __esm({
-  "node_modules/drizzle-orm/pg-core/checks.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/checks.js"() {
     init_entity();
     CheckBuilder = class {
       constructor(name2, value) {
@@ -24169,9 +24169,9 @@ var init_checks = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/columns/index.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/columns/index.js
 var init_columns = __esm({
-  "node_modules/drizzle-orm/pg-core/columns/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/columns/index.js"() {
     init_bigint();
     init_bigserial();
     init_boolean();
@@ -24210,10 +24210,10 @@ var init_columns = __esm({
   }
 });
 
-// node_modules/drizzle-orm/selection-proxy.js
+// ../personal-os/node_modules/drizzle-orm/selection-proxy.js
 var SelectionProxyHandler;
 var init_selection_proxy = __esm({
-  "node_modules/drizzle-orm/selection-proxy.js"() {
+  "../personal-os/node_modules/drizzle-orm/selection-proxy.js"() {
     init_alias();
     init_column();
     init_entity();
@@ -24289,7 +24289,7 @@ var init_selection_proxy = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/indexes.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/indexes.js
 function index(name2) {
   return new IndexBuilderOn(false, name2);
 }
@@ -24298,7 +24298,7 @@ function uniqueIndex(name2) {
 }
 var IndexBuilderOn, IndexBuilder, Index;
 var init_indexes = __esm({
-  "node_modules/drizzle-orm/pg-core/indexes.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/indexes.js"() {
     init_sql();
     init_entity();
     init_columns();
@@ -24409,10 +24409,10 @@ var init_indexes = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/policies.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/policies.js
 var PgPolicy;
 var init_policies = __esm({
-  "node_modules/drizzle-orm/pg-core/policies.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/policies.js"() {
     init_entity();
     PgPolicy = class {
       constructor(name2, config3) {
@@ -24441,15 +24441,15 @@ var init_policies = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/view-common.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/view-common.js
 var PgViewConfig;
 var init_view_common2 = __esm({
-  "node_modules/drizzle-orm/pg-core/view-common.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/view-common.js"() {
     PgViewConfig = /* @__PURE__ */ Symbol.for("drizzle:PgViewConfig");
   }
 });
 
-// node_modules/drizzle-orm/casing.js
+// ../personal-os/node_modules/drizzle-orm/casing.js
 function toSnakeCase(input2) {
   const words = input2.replace(/['\u2019]/g, "").match(/[\da-z]+|[A-Z]+(?![a-z])|[A-Z][\da-z]+/g) ?? [];
   return words.map((word) => word.toLowerCase()).join("_");
@@ -24466,7 +24466,7 @@ function noopCase(input2) {
 }
 var CasingCache;
 var init_casing = __esm({
-  "node_modules/drizzle-orm/casing.js"() {
+  "../personal-os/node_modules/drizzle-orm/casing.js"() {
     init_entity();
     init_table();
     CasingCache = class {
@@ -24508,10 +24508,10 @@ var init_casing = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/view-base.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/view-base.js
 var PgViewBase;
 var init_view_base = __esm({
-  "node_modules/drizzle-orm/pg-core/view-base.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/view-base.js"() {
     init_entity();
     init_sql();
     PgViewBase = class extends View {
@@ -24520,10 +24520,10 @@ var init_view_base = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/dialect.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/dialect.js
 var PgDialect;
 var init_dialect = __esm({
-  "node_modules/drizzle-orm/pg-core/dialect.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/dialect.js"() {
     init_alias();
     init_casing();
     init_column();
@@ -24624,8 +24624,8 @@ var init_dialect = __esm({
         const tableName = table[PgTable.Symbol.Name];
         const tableSchema = table[PgTable.Symbol.Schema];
         const origTableName = table[PgTable.Symbol.OriginalName];
-        const alias2 = tableName === origTableName ? void 0 : tableName;
-        const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}`;
+        const alias3 = tableName === origTableName ? void 0 : tableName;
+        const tableSql = sql`${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias3 && sql` ${sql.identifier(alias3)}`}`;
         const setSql = this.buildUpdateSet(table, set2);
         const fromSql = from && sql.join([sql.raw(" from "), this.buildFromTable(from)]);
         const joinsSql = this.buildJoins(joins);
@@ -24709,17 +24709,17 @@ var init_dialect = __esm({
             const tableName = table[PgTable.Symbol.Name];
             const tableSchema = table[PgTable.Symbol.Schema];
             const origTableName = table[PgTable.Symbol.OriginalName];
-            const alias2 = tableName === origTableName ? void 0 : joinMeta.alias;
+            const alias3 = tableName === origTableName ? void 0 : joinMeta.alias;
             joinsArray.push(
-              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
+              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${tableSchema ? sql`${sql.identifier(tableSchema)}.` : void 0}${sql.identifier(origTableName)}${alias3 && sql` ${sql.identifier(alias3)}`}${onSql}`
             );
           } else if (is(table, View)) {
             const viewName = table[ViewBaseConfig].name;
             const viewSchema = table[ViewBaseConfig].schema;
             const origViewName = table[ViewBaseConfig].originalName;
-            const alias2 = viewName === origViewName ? void 0 : joinMeta.alias;
+            const alias3 = viewName === origViewName ? void 0 : joinMeta.alias;
             joinsArray.push(
-              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias2 && sql` ${sql.identifier(alias2)}`}${onSql}`
+              sql`${sql.raw(joinMeta.joinType)} join${lateralSql} ${viewSchema ? sql`${sql.identifier(viewSchema)}.` : void 0}${sql.identifier(origViewName)}${alias3 && sql` ${sql.identifier(alias3)}`}${onSql}`
             );
           } else {
             joinsArray.push(
@@ -24761,7 +24761,7 @@ var init_dialect = __esm({
         const fieldsList = fieldsFlat ?? orderSelectedFields(fields);
         for (const f of fieldsList) {
           if (is(f.field, Column) && getTableName(f.field.table) !== (is(table, Subquery) ? table._.alias : is(table, PgViewBase) ? table[ViewBaseConfig].name : is(table, SQL) ? void 0 : getTableName(table)) && !((table2) => joins?.some(
-            ({ alias: alias2 }) => alias2 === (table2[Table.Symbol.IsAlias] ? getTableName(table2) : table2[Table.Symbol.BaseName])
+            ({ alias: alias3 }) => alias3 === (table2[Table.Symbol.IsAlias] ? getTableName(table2) : table2[Table.Symbol.BaseName])
           ))(f.field.table)) {
             const tableName = getTableName(f.field.table);
             throw new Error(
@@ -25645,10 +25645,10 @@ var init_dialect = __esm({
   }
 });
 
-// node_modules/drizzle-orm/query-builders/query-builder.js
+// ../personal-os/node_modules/drizzle-orm/query-builders/query-builder.js
 var TypedQueryBuilder;
 var init_query_builder = __esm({
-  "node_modules/drizzle-orm/query-builders/query-builder.js"() {
+  "../personal-os/node_modules/drizzle-orm/query-builders/query-builder.js"() {
     init_entity();
     TypedQueryBuilder = class {
       static [entityKind] = "TypedQueryBuilder";
@@ -25660,7 +25660,7 @@ var init_query_builder = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/select.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/select.js
 function createSetOperator(type, isAll) {
   return (leftSelect, rightSelect, ...restSelects) => {
     const setOperators = [rightSelect, ...restSelects].map((select) => ({
@@ -25680,7 +25680,7 @@ function createSetOperator(type, isAll) {
 }
 var PgSelectBuilder, PgSelectQueryBuilderBase, PgSelectBase, getPgSetOperators, union2, unionAll, intersect, intersectAll, except, exceptAll;
 var init_select2 = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/select.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/select.js"() {
     init_entity();
     init_view_base();
     init_query_builder();
@@ -26409,15 +26409,15 @@ var init_select2 = __esm({
         const { typings: _typings, ...rest } = this.dialect.sqlToQuery(this.getSQL());
         return rest;
       }
-      as(alias2) {
+      as(alias3) {
         const usedTables = [];
         usedTables.push(...extractUsedTable(this.config.table));
         if (this.config.joins) {
           for (const it of this.config.joins) usedTables.push(...extractUsedTable(it.table));
         }
         return new Proxy(
-          new Subquery(this.getSQL(), this.config.fields, alias2, false, [...new Set(usedTables)]),
-          new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+          new Subquery(this.getSQL(), this.config.fields, alias3, false, [...new Set(usedTables)]),
+          new SelectionProxyHandler({ alias: alias3, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
         );
       }
       /** @internal */
@@ -26494,10 +26494,10 @@ var init_select2 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/query-builder.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js
 var QueryBuilder;
 var init_query_builder2 = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/query-builder.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/query-builder.js"() {
     init_entity();
     init_dialect();
     init_selection_proxy();
@@ -26511,7 +26511,7 @@ var init_query_builder2 = __esm({
         this.dialect = is(dialect, PgDialect) ? dialect : void 0;
         this.dialectConfig = is(dialect, PgDialect) ? void 0 : dialect;
       }
-      $with = (alias2, selection) => {
+      $with = (alias3, selection) => {
         const queryBuilder = this;
         const as = (qb) => {
           if (typeof qb === "function") {
@@ -26521,10 +26521,10 @@ var init_query_builder2 = __esm({
             new WithSubquery(
               qb.getSQL(),
               selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-              alias2,
+              alias3,
               true
             ),
-            new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+            new SelectionProxyHandler({ alias: alias3, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
           );
         };
         return { as };
@@ -26591,7 +26591,7 @@ var init_query_builder2 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/view.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/view.js
 function pgViewWithSchema(name2, selection, schema) {
   if (selection) {
     return new ManualViewBuilder(name2, selection, schema);
@@ -26606,7 +26606,7 @@ function pgMaterializedViewWithSchema(name2, selection, schema) {
 }
 var DefaultViewBuilderCore, ViewBuilder, ManualViewBuilder, MaterializedViewBuilderCore, MaterializedViewBuilder, ManualMaterializedViewBuilder, PgView, PgMaterializedViewConfig, PgMaterializedView;
 var init_view = __esm({
-  "node_modules/drizzle-orm/pg-core/view.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/view.js"() {
     init_entity();
     init_selection_proxy();
     init_utils();
@@ -26840,7 +26840,7 @@ var init_view = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/utils.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/utils.js
 function extractUsedTable(table) {
   if (is(table, PgTable)) {
     return [table[Schema] ? `${table[Schema]}.${table[Table.Symbol.BaseName]}` : table[Table.Symbol.BaseName]];
@@ -26854,7 +26854,7 @@ function extractUsedTable(table) {
   return [];
 }
 var init_utils3 = __esm({
-  "node_modules/drizzle-orm/pg-core/utils.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/utils.js"() {
     init_entity();
     init_table2();
     init_sql();
@@ -26863,10 +26863,10 @@ var init_utils3 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/delete.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/delete.js
 var PgDeleteBase;
 var init_delete = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/delete.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/delete.js"() {
     init_entity();
     init_query_promise();
     init_selection_proxy();
@@ -26971,10 +26971,10 @@ var init_delete = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/insert.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/insert.js
 var PgInsertBuilder, PgInsertBase;
 var init_insert = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/insert.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/insert.js"() {
     init_entity();
     init_query_promise();
     init_selection_proxy();
@@ -27178,10 +27178,10 @@ var init_insert = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js
 var PgRefreshMaterializedView;
 var init_refresh_materialized_view = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/refresh-materialized-view.js"() {
     init_entity();
     init_query_promise();
     init_tracing();
@@ -27240,16 +27240,16 @@ var init_refresh_materialized_view = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/select.types.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/select.types.js
 var init_select_types = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/select.types.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/select.types.js"() {
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/update.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/update.js
 var PgUpdateBuilder, PgUpdateBase;
 var init_update = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/update.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/update.js"() {
     init_entity();
     init_table2();
     init_query_promise();
@@ -27473,9 +27473,9 @@ var init_update = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/index.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/index.js
 var init_query_builders = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/index.js"() {
     init_delete();
     init_insert();
     init_query_builder2();
@@ -27486,10 +27486,10 @@ var init_query_builders = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/count.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/count.js
 var PgCountBuilder;
 var init_count = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/count.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/count.js"() {
     init_entity();
     init_sql();
     PgCountBuilder = class _PgCountBuilder extends SQL {
@@ -27544,10 +27544,10 @@ var init_count = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/query.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/query.js
 var RelationalQueryBuilder, PgRelationalQuery;
 var init_query = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/query.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/query.js"() {
     init_entity();
     init_query_promise();
     init_relations();
@@ -27666,10 +27666,10 @@ var init_query = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/query-builders/raw.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/query-builders/raw.js
 var PgRaw;
 var init_raw = __esm({
-  "node_modules/drizzle-orm/pg-core/query-builders/raw.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/query-builders/raw.js"() {
     init_entity();
     init_query_promise();
     PgRaw = class extends QueryPromise {
@@ -27702,10 +27702,10 @@ var init_raw = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/db.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/db.js
 var PgDatabase;
 var init_db = __esm({
-  "node_modules/drizzle-orm/pg-core/db.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/db.js"() {
     init_entity();
     init_query_builders();
     init_selection_proxy();
@@ -27781,7 +27781,7 @@ var init_db = __esm({
        * const result = await db.with(sq).select({ name: sq.name }).from(sq);
        * ```
        */
-      $with = (alias2, selection) => {
+      $with = (alias3, selection) => {
         const self2 = this;
         const as = (qb) => {
           if (typeof qb === "function") {
@@ -27791,10 +27791,10 @@ var init_db = __esm({
             new WithSubquery(
               qb.getSQL(),
               selection ?? ("getSelectedFields" in qb ? qb.getSelectedFields() ?? {} : {}),
-              alias2,
+              alias3,
               true
             ),
-            new SelectionProxyHandler({ alias: alias2, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
+            new SelectionProxyHandler({ alias: alias3, sqlAliasedBehavior: "alias", sqlBehavior: "error" })
           );
         };
         return { as };
@@ -27995,10 +27995,10 @@ var init_db = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/roles.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/roles.js
 var PgRole;
 var init_roles = __esm({
-  "node_modules/drizzle-orm/pg-core/roles.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/roles.js"() {
     init_entity();
     PgRole = class {
       constructor(name2, config3) {
@@ -28026,13 +28026,13 @@ var init_roles = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/sequence.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/sequence.js
 function pgSequenceWithSchema(name2, options, schema) {
   return new PgSequence(name2, options, schema);
 }
 var PgSequence;
 var init_sequence = __esm({
-  "node_modules/drizzle-orm/pg-core/sequence.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/sequence.js"() {
     init_entity();
     PgSequence = class {
       constructor(seqName, seqOptions, schema) {
@@ -28045,10 +28045,10 @@ var init_sequence = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/schema.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/schema.js
 var PgSchema;
 var init_schema = __esm({
-  "node_modules/drizzle-orm/pg-core/schema.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/schema.js"() {
     init_entity();
     init_sql();
     init_enum();
@@ -28089,7 +28089,7 @@ var init_schema = __esm({
   }
 });
 
-// node_modules/drizzle-orm/cache/core/cache.js
+// ../personal-os/node_modules/drizzle-orm/cache/core/cache.js
 async function hashQuery(sql2, params) {
   const dataToHash = `${sql2}-${JSON.stringify(params)}`;
   const encoder = new TextEncoder();
@@ -28101,7 +28101,7 @@ async function hashQuery(sql2, params) {
 }
 var Cache, NoopCache;
 var init_cache = __esm({
-  "node_modules/drizzle-orm/cache/core/cache.js"() {
+  "../personal-os/node_modules/drizzle-orm/cache/core/cache.js"() {
     init_entity();
     Cache = class {
       static [entityKind] = "Cache";
@@ -28122,10 +28122,10 @@ var init_cache = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/session.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/session.js
 var PgPreparedQuery, PgSession, PgTransaction;
 var init_session = __esm({
-  "node_modules/drizzle-orm/pg-core/session.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/session.js"() {
     init_cache();
     init_entity();
     init_errors();
@@ -28293,22 +28293,22 @@ var init_session = __esm({
   }
 });
 
-// node_modules/drizzle-orm/pg-core/subquery.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/subquery.js
 var init_subquery2 = __esm({
-  "node_modules/drizzle-orm/pg-core/subquery.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/subquery.js"() {
   }
 });
 
-// node_modules/drizzle-orm/pg-core/utils/index.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/utils/index.js
 var init_utils4 = __esm({
-  "node_modules/drizzle-orm/pg-core/utils/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/utils/index.js"() {
     init_array();
   }
 });
 
-// node_modules/drizzle-orm/pg-core/index.js
+// ../personal-os/node_modules/drizzle-orm/pg-core/index.js
 var init_pg_core = __esm({
-  "node_modules/drizzle-orm/pg-core/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/pg-core/index.js"() {
     init_alias2();
     init_checks();
     init_columns();
@@ -28333,9 +28333,9 @@ var init_pg_core = __esm({
   }
 });
 
-// node_modules/postgres-array/index.js
+// ../personal-os/node_modules/postgres-array/index.js
 var require_postgres_array = __commonJS({
-  "node_modules/postgres-array/index.js"(exports) {
+  "../personal-os/node_modules/postgres-array/index.js"(exports) {
     "use strict";
     exports.parse = function(source, transform2) {
       return new ArrayParser(source, transform2).parse();
@@ -28427,9 +28427,9 @@ var require_postgres_array = __commonJS({
   }
 });
 
-// node_modules/pg-types/lib/arrayParser.js
+// ../personal-os/node_modules/pg-types/lib/arrayParser.js
 var require_arrayParser = __commonJS({
-  "node_modules/pg-types/lib/arrayParser.js"(exports, module) {
+  "../personal-os/node_modules/pg-types/lib/arrayParser.js"(exports, module) {
     var array2 = require_postgres_array();
     module.exports = {
       create: function(source, transform2) {
@@ -28443,9 +28443,9 @@ var require_arrayParser = __commonJS({
   }
 });
 
-// node_modules/postgres-date/index.js
+// ../personal-os/node_modules/postgres-date/index.js
 var require_postgres_date = __commonJS({
-  "node_modules/postgres-date/index.js"(exports, module) {
+  "../personal-os/node_modules/postgres-date/index.js"(exports, module) {
     "use strict";
     var DATE_TIME = /(\d{1,})-(\d{2})-(\d{2}) (\d{2}):(\d{2}):(\d{2})(\.\d{1,})?.*?( BC)?$/;
     var DATE = /^(\d{1,})-(\d{2})-(\d{2})( BC)?$/;
@@ -28465,7 +28465,7 @@ var require_postgres_date = __commonJS({
         year = bcYearToNegativeYear(year);
       }
       var month = parseInt(matches[2], 10) - 1;
-      var day3 = matches[3];
+      var day2 = matches[3];
       var hour = parseInt(matches[4], 10);
       var minute = parseInt(matches[5], 10);
       var second = parseInt(matches[6], 10);
@@ -28474,7 +28474,7 @@ var require_postgres_date = __commonJS({
       var date6;
       var offset = timeZoneOffset(isoDate);
       if (offset != null) {
-        date6 = new Date(Date.UTC(year, month, day3, hour, minute, second, ms));
+        date6 = new Date(Date.UTC(year, month, day2, hour, minute, second, ms));
         if (is0To99(year)) {
           date6.setUTCFullYear(year);
         }
@@ -28482,7 +28482,7 @@ var require_postgres_date = __commonJS({
           date6.setTime(date6.getTime() - offset);
         }
       } else {
-        date6 = new Date(year, month, day3, hour, minute, second, ms);
+        date6 = new Date(year, month, day2, hour, minute, second, ms);
         if (is0To99(year)) {
           date6.setFullYear(year);
         }
@@ -28500,8 +28500,8 @@ var require_postgres_date = __commonJS({
         year = bcYearToNegativeYear(year);
       }
       var month = parseInt(matches[2], 10) - 1;
-      var day3 = matches[3];
-      var date6 = new Date(year, month, day3);
+      var day2 = matches[3];
+      var date6 = new Date(year, month, day2);
       if (is0To99(year)) {
         date6.setFullYear(year);
       }
@@ -28530,9 +28530,9 @@ var require_postgres_date = __commonJS({
   }
 });
 
-// node_modules/xtend/mutable.js
+// ../personal-os/node_modules/xtend/mutable.js
 var require_mutable = __commonJS({
-  "node_modules/xtend/mutable.js"(exports, module) {
+  "../personal-os/node_modules/xtend/mutable.js"(exports, module) {
     module.exports = extend3;
     var hasOwnProperty = Object.prototype.hasOwnProperty;
     function extend3(target) {
@@ -28549,9 +28549,9 @@ var require_mutable = __commonJS({
   }
 });
 
-// node_modules/postgres-interval/index.js
+// ../personal-os/node_modules/postgres-interval/index.js
 var require_postgres_interval = __commonJS({
-  "node_modules/postgres-interval/index.js"(exports, module) {
+  "../personal-os/node_modules/postgres-interval/index.js"(exports, module) {
     "use strict";
     var extend3 = require_mutable();
     module.exports = PostgresInterval;
@@ -28640,9 +28640,9 @@ var require_postgres_interval = __commonJS({
   }
 });
 
-// node_modules/postgres-bytea/index.js
+// ../personal-os/node_modules/postgres-bytea/index.js
 var require_postgres_bytea = __commonJS({
-  "node_modules/postgres-bytea/index.js"(exports, module) {
+  "../personal-os/node_modules/postgres-bytea/index.js"(exports, module) {
     "use strict";
     var bufferFrom = Buffer.from || Buffer;
     module.exports = function parseBytea(input2) {
@@ -28676,9 +28676,9 @@ var require_postgres_bytea = __commonJS({
   }
 });
 
-// node_modules/pg-types/lib/textParsers.js
+// ../personal-os/node_modules/pg-types/lib/textParsers.js
 var require_textParsers = __commonJS({
-  "node_modules/pg-types/lib/textParsers.js"(exports, module) {
+  "../personal-os/node_modules/pg-types/lib/textParsers.js"(exports, module) {
     var array2 = require_postgres_array();
     var arrayParser = require_arrayParser();
     var parseDate2 = require_postgres_date();
@@ -28876,9 +28876,9 @@ var require_textParsers = __commonJS({
   }
 });
 
-// node_modules/pg-int8/index.js
+// ../personal-os/node_modules/pg-int8/index.js
 var require_pg_int8 = __commonJS({
-  "node_modules/pg-int8/index.js"(exports, module) {
+  "../personal-os/node_modules/pg-int8/index.js"(exports, module) {
     "use strict";
     var BASE = 1e6;
     function readInt8(buffer) {
@@ -28956,9 +28956,9 @@ var require_pg_int8 = __commonJS({
   }
 });
 
-// node_modules/pg-types/lib/binaryParsers.js
+// ../personal-os/node_modules/pg-types/lib/binaryParsers.js
 var require_binaryParsers = __commonJS({
-  "node_modules/pg-types/lib/binaryParsers.js"(exports, module) {
+  "../personal-os/node_modules/pg-types/lib/binaryParsers.js"(exports, module) {
     var parseInt64 = require_pg_int8();
     var parseBits = function(data, bits, offset, invert, callback) {
       offset = offset || 0;
@@ -29156,9 +29156,9 @@ var require_binaryParsers = __commonJS({
   }
 });
 
-// node_modules/pg-types/lib/builtins.js
+// ../personal-os/node_modules/pg-types/lib/builtins.js
 var require_builtins = __commonJS({
-  "node_modules/pg-types/lib/builtins.js"(exports, module) {
+  "../personal-os/node_modules/pg-types/lib/builtins.js"(exports, module) {
     module.exports = {
       BOOL: 16,
       BYTEA: 17,
@@ -29224,9 +29224,9 @@ var require_builtins = __commonJS({
   }
 });
 
-// node_modules/pg-types/index.js
+// ../personal-os/node_modules/pg-types/index.js
 var require_pg_types = __commonJS({
-  "node_modules/pg-types/index.js"(exports) {
+  "../personal-os/node_modules/pg-types/index.js"(exports) {
     var textParsers = require_textParsers();
     var binaryParsers = require_binaryParsers();
     var arrayParser = require_arrayParser();
@@ -29265,9 +29265,9 @@ var require_pg_types = __commonJS({
   }
 });
 
-// node_modules/pg/lib/defaults.js
+// ../personal-os/node_modules/pg/lib/defaults.js
 var require_defaults2 = __commonJS({
-  "node_modules/pg/lib/defaults.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/defaults.js"(exports, module) {
     "use strict";
     var user;
     try {
@@ -29334,9 +29334,9 @@ var require_defaults2 = __commonJS({
   }
 });
 
-// node_modules/pg/lib/utils.js
+// ../personal-os/node_modules/pg/lib/utils.js
 var require_utils2 = __commonJS({
-  "node_modules/pg/lib/utils.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/utils.js"(exports, module) {
     "use strict";
     var defaults2 = require_defaults2();
     var nodeUtils = __require("util");
@@ -29498,9 +29498,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// node_modules/pg/lib/crypto/utils.js
+// ../personal-os/node_modules/pg/lib/crypto/utils.js
 var require_utils3 = __commonJS({
-  "node_modules/pg/lib/crypto/utils.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/crypto/utils.js"(exports, module) {
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
@@ -29549,9 +29549,9 @@ var require_utils3 = __commonJS({
   }
 });
 
-// node_modules/pg/lib/crypto/cert-signatures.js
+// ../personal-os/node_modules/pg/lib/crypto/cert-signatures.js
 var require_cert_signatures = __commonJS({
-  "node_modules/pg/lib/crypto/cert-signatures.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/crypto/cert-signatures.js"(exports, module) {
     function x509Error(msg, cert) {
       return new Error("SASL channel binding: " + msg + " when parsing public certificate " + cert.toString("base64"));
     }
@@ -29662,9 +29662,9 @@ var require_cert_signatures = __commonJS({
   }
 });
 
-// node_modules/pg/lib/crypto/sasl.js
+// ../personal-os/node_modules/pg/lib/crypto/sasl.js
 var require_sasl = __commonJS({
-  "node_modules/pg/lib/crypto/sasl.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/crypto/sasl.js"(exports, module) {
     "use strict";
     var crypto3 = require_utils3();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
@@ -29847,9 +29847,9 @@ var require_sasl = __commonJS({
   }
 });
 
-// node_modules/pg/lib/type-overrides.js
+// ../personal-os/node_modules/pg/lib/type-overrides.js
 var require_type_overrides = __commonJS({
-  "node_modules/pg/lib/type-overrides.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/type-overrides.js"(exports, module) {
     "use strict";
     var types3 = require_pg_types();
     function TypeOverrides2(userTypes) {
@@ -29882,9 +29882,9 @@ var require_type_overrides = __commonJS({
   }
 });
 
-// node_modules/pg-connection-string/index.js
+// ../personal-os/node_modules/pg-connection-string/index.js
 var require_pg_connection_string = __commonJS({
-  "node_modules/pg-connection-string/index.js"(exports, module) {
+  "../personal-os/node_modules/pg-connection-string/index.js"(exports, module) {
     "use strict";
     function parse5(str, options = {}) {
       if (str.charAt(0) === "/") {
@@ -30070,9 +30070,9 @@ See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode de
   }
 });
 
-// node_modules/pg/lib/connection-parameters.js
+// ../personal-os/node_modules/pg/lib/connection-parameters.js
 var require_connection_parameters = __commonJS({
-  "node_modules/pg/lib/connection-parameters.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/connection-parameters.js"(exports, module) {
     "use strict";
     var dns = __require("dns");
     var defaults2 = require_defaults2();
@@ -30221,9 +30221,9 @@ var require_connection_parameters = __commonJS({
   }
 });
 
-// node_modules/pg/lib/result.js
+// ../personal-os/node_modules/pg/lib/result.js
 var require_result = __commonJS({
-  "node_modules/pg/lib/result.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/result.js"(exports, module) {
     "use strict";
     var types3 = require_pg_types();
     var matchRegexp = /^([A-Za-z]+)(?: (\d+))?(?: (\d+))?/;
@@ -30312,9 +30312,9 @@ var require_result = __commonJS({
   }
 });
 
-// node_modules/pg/lib/query.js
+// ../personal-os/node_modules/pg/lib/query.js
 var require_query = __commonJS({
-  "node_modules/pg/lib/query.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/query.js"(exports, module) {
     "use strict";
     var { EventEmitter } = __require("events");
     var Result2 = require_result();
@@ -30514,9 +30514,9 @@ var require_query = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/messages.js
+// ../personal-os/node_modules/pg-protocol/dist/messages.js
 var require_messages = __commonJS({
-  "node_modules/pg-protocol/dist/messages.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/messages.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.NoticeMessage = exports.DataRowMessage = exports.CommandCompleteMessage = exports.ReadyForQueryMessage = exports.NotificationResponseMessage = exports.BackendKeyDataMessage = exports.AuthenticationMD5Password = exports.ParameterStatusMessage = exports.ParameterDescriptionMessage = exports.RowDescriptionMessage = exports.Field = exports.CopyResponse = exports.CopyDataMessage = exports.DatabaseError = exports.copyDone = exports.emptyQuery = exports.replicationStart = exports.portalSuspended = exports.noData = exports.closeComplete = exports.bindComplete = exports.parseComplete = void 0;
@@ -30679,9 +30679,9 @@ var require_messages = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/buffer-writer.js
+// ../personal-os/node_modules/pg-protocol/dist/buffer-writer.js
 var require_buffer_writer = __commonJS({
-  "node_modules/pg-protocol/dist/buffer-writer.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/buffer-writer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Writer = void 0;
@@ -30792,9 +30792,9 @@ var require_buffer_writer = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/serializer.js
+// ../personal-os/node_modules/pg-protocol/dist/serializer.js
 var require_serializer2 = __commonJS({
-  "node_modules/pg-protocol/dist/serializer.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/serializer.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.serialize = void 0;
@@ -31006,9 +31006,9 @@ var require_serializer2 = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/buffer-reader.js
+// ../personal-os/node_modules/pg-protocol/dist/buffer-reader.js
 var require_buffer_reader = __commonJS({
-  "node_modules/pg-protocol/dist/buffer-reader.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/buffer-reader.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.BufferReader = void 0;
@@ -31065,9 +31065,9 @@ var require_buffer_reader = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/parser.js
+// ../personal-os/node_modules/pg-protocol/dist/parser.js
 var require_parser2 = __commonJS({
-  "node_modules/pg-protocol/dist/parser.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/parser.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Parser = void 0;
@@ -31372,9 +31372,9 @@ var require_parser2 = __commonJS({
   }
 });
 
-// node_modules/pg-protocol/dist/index.js
+// ../personal-os/node_modules/pg-protocol/dist/index.js
 var require_dist = __commonJS({
-  "node_modules/pg-protocol/dist/index.js"(exports) {
+  "../personal-os/node_modules/pg-protocol/dist/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DatabaseError = exports.serialize = void 0;
@@ -31396,18 +31396,18 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/pg-cloudflare/dist/empty.js
+// ../personal-os/node_modules/pg-cloudflare/dist/empty.js
 var require_empty = __commonJS({
-  "node_modules/pg-cloudflare/dist/empty.js"(exports) {
+  "../personal-os/node_modules/pg-cloudflare/dist/empty.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = {};
   }
 });
 
-// node_modules/pg/lib/stream.js
+// ../personal-os/node_modules/pg/lib/stream.js
 var require_stream = __commonJS({
-  "node_modules/pg/lib/stream.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/stream.js"(exports, module) {
     var { getStream, getSecureStream } = getStreamFuncs();
     module.exports = {
       /**
@@ -31471,9 +31471,9 @@ var require_stream = __commonJS({
   }
 });
 
-// node_modules/pg/lib/connection.js
+// ../personal-os/node_modules/pg/lib/connection.js
 var require_connection = __commonJS({
-  "node_modules/pg/lib/connection.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/connection.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var { parse: parse5, serialize: serialize2 } = require_dist();
@@ -31673,9 +31673,9 @@ var require_connection = __commonJS({
   }
 });
 
-// node_modules/split2/index.js
+// ../personal-os/node_modules/split2/index.js
 var require_split2 = __commonJS({
-  "node_modules/split2/index.js"(exports, module) {
+  "../personal-os/node_modules/split2/index.js"(exports, module) {
     "use strict";
     var { Transform } = __require("stream");
     var { StringDecoder } = __require("string_decoder");
@@ -31774,9 +31774,9 @@ var require_split2 = __commonJS({
   }
 });
 
-// node_modules/pgpass/lib/helper.js
+// ../personal-os/node_modules/pgpass/lib/helper.js
 var require_helper2 = __commonJS({
-  "node_modules/pgpass/lib/helper.js"(exports, module) {
+  "../personal-os/node_modules/pgpass/lib/helper.js"(exports, module) {
     "use strict";
     var path3 = __require("path");
     var Stream = __require("stream").Stream;
@@ -31945,9 +31945,9 @@ var require_helper2 = __commonJS({
   }
 });
 
-// node_modules/pgpass/lib/index.js
+// ../personal-os/node_modules/pgpass/lib/index.js
 var require_lib = __commonJS({
-  "node_modules/pgpass/lib/index.js"(exports, module) {
+  "../personal-os/node_modules/pgpass/lib/index.js"(exports, module) {
     "use strict";
     var path3 = __require("path");
     var fs2 = __require("fs");
@@ -31966,9 +31966,9 @@ var require_lib = __commonJS({
   }
 });
 
-// node_modules/pg/lib/client.js
+// ../personal-os/node_modules/pg/lib/client.js
 var require_client = __commonJS({
-  "node_modules/pg/lib/client.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/client.js"(exports, module) {
     var EventEmitter = __require("events").EventEmitter;
     var utils = require_utils2();
     var nodeUtils = __require("util");
@@ -32663,9 +32663,9 @@ var require_client = __commonJS({
   }
 });
 
-// node_modules/pg-pool/index.js
+// ../personal-os/node_modules/pg-pool/index.js
 var require_pg_pool = __commonJS({
-  "node_modules/pg-pool/index.js"(exports, module) {
+  "../personal-os/node_modules/pg-pool/index.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var NOOP = function() {
@@ -33089,9 +33089,9 @@ var require_pg_pool = __commonJS({
   }
 });
 
-// node_modules/pg/lib/native/query.js
+// ../personal-os/node_modules/pg/lib/native/query.js
 var require_query2 = __commonJS({
-  "node_modules/pg/lib/native/query.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/native/query.js"(exports, module) {
     "use strict";
     var EventEmitter = __require("events").EventEmitter;
     var util = __require("util");
@@ -33232,9 +33232,9 @@ var require_query2 = __commonJS({
   }
 });
 
-// node_modules/pg/lib/native/client.js
+// ../personal-os/node_modules/pg/lib/native/client.js
 var require_client2 = __commonJS({
-  "node_modules/pg/lib/native/client.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/native/client.js"(exports, module) {
     var nodeUtils = __require("util");
     var Native;
     try {
@@ -33570,17 +33570,17 @@ var require_client2 = __commonJS({
   }
 });
 
-// node_modules/pg/lib/native/index.js
+// ../personal-os/node_modules/pg/lib/native/index.js
 var require_native = __commonJS({
-  "node_modules/pg/lib/native/index.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/native/index.js"(exports, module) {
     "use strict";
     module.exports = require_client2();
   }
 });
 
-// node_modules/pg/lib/index.js
+// ../personal-os/node_modules/pg/lib/index.js
 var require_lib2 = __commonJS({
-  "node_modules/pg/lib/index.js"(exports, module) {
+  "../personal-os/node_modules/pg/lib/index.js"(exports, module) {
     "use strict";
     var Client2 = require_client();
     var defaults2 = require_defaults2();
@@ -33644,7 +33644,7 @@ var require_lib2 = __commonJS({
   }
 });
 
-// node_modules/pg/esm/index.mjs
+// ../personal-os/node_modules/pg/esm/index.mjs
 var esm_exports2 = {};
 __export(esm_exports2, {
   Client: () => Client,
@@ -33662,7 +33662,7 @@ __export(esm_exports2, {
 });
 var import_lib, Client, Pool, Connection, types, Query, DatabaseError, escapeIdentifier, escapeLiteral, Result, TypeOverrides, defaults, esm_default;
 var init_esm = __esm({
-  "node_modules/pg/esm/index.mjs"() {
+  "../personal-os/node_modules/pg/esm/index.mjs"() {
     import_lib = __toESM(require_lib2(), 1);
     Client = import_lib.default.Client;
     Pool = import_lib.default.Pool;
@@ -33679,17 +33679,17 @@ var init_esm = __esm({
   }
 });
 
-// node_modules/drizzle-orm/cache/core/index.js
+// ../personal-os/node_modules/drizzle-orm/cache/core/index.js
 var init_core = __esm({
-  "node_modules/drizzle-orm/cache/core/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/cache/core/index.js"() {
     init_cache();
   }
 });
 
-// node_modules/drizzle-orm/node-postgres/session.js
+// ../personal-os/node_modules/drizzle-orm/node-postgres/session.js
 var Pool2, types2, NodePgPreparedQuery, NodePgSession, NodePgTransaction;
 var init_session2 = __esm({
-  "node_modules/drizzle-orm/node-postgres/session.js"() {
+  "../personal-os/node_modules/drizzle-orm/node-postgres/session.js"() {
     init_esm();
     init_core();
     init_entity();
@@ -33916,7 +33916,7 @@ var init_session2 = __esm({
   }
 });
 
-// node_modules/drizzle-orm/node-postgres/driver.js
+// ../personal-os/node_modules/drizzle-orm/node-postgres/driver.js
 function construct(client, config3 = {}) {
   const dialect = new PgDialect({ casing: config3.casing });
   let logger;
@@ -33966,7 +33966,7 @@ function drizzle(...params) {
 }
 var NodePgDriver, NodePgDatabase;
 var init_driver = __esm({
-  "node_modules/drizzle-orm/node-postgres/driver.js"() {
+  "../personal-os/node_modules/drizzle-orm/node-postgres/driver.js"() {
     init_esm();
     init_entity();
     init_logger();
@@ -34001,7 +34001,7 @@ var init_driver = __esm({
   }
 });
 
-// node_modules/drizzle-orm/node-postgres/index.js
+// ../personal-os/node_modules/drizzle-orm/node-postgres/index.js
 var node_postgres_exports = {};
 __export(node_postgres_exports, {
   NodePgDatabase: () => NodePgDatabase,
@@ -34012,13 +34012,13 @@ __export(node_postgres_exports, {
   drizzle: () => drizzle
 });
 var init_node_postgres = __esm({
-  "node_modules/drizzle-orm/node-postgres/index.js"() {
+  "../personal-os/node_modules/drizzle-orm/node-postgres/index.js"() {
     init_driver();
     init_session2();
   }
 });
 
-// node_modules/drizzle-orm/migrator.js
+// ../personal-os/node_modules/drizzle-orm/migrator.js
 import crypto2 from "node:crypto";
 import fs from "node:fs";
 function readMigrationFiles(config3) {
@@ -34050,11 +34050,11 @@ function readMigrationFiles(config3) {
   return migrationQueries;
 }
 var init_migrator = __esm({
-  "node_modules/drizzle-orm/migrator.js"() {
+  "../personal-os/node_modules/drizzle-orm/migrator.js"() {
   }
 });
 
-// node_modules/drizzle-orm/node-postgres/migrator.js
+// ../personal-os/node_modules/drizzle-orm/node-postgres/migrator.js
 var migrator_exports = {};
 __export(migrator_exports, {
   migrate: () => migrate
@@ -34064,7 +34064,7 @@ async function migrate(db2, config3) {
   await db2.dialect.migrate(migrations, db2.session, config3);
 }
 var init_migrator2 = __esm({
-  "node_modules/drizzle-orm/node-postgres/migrator.js"() {
+  "../personal-os/node_modules/drizzle-orm/node-postgres/migrator.js"() {
     init_migrator();
   }
 });
@@ -34073,15 +34073,15 @@ var init_migrator2 = __esm({
 import { existsSync as existsSync2, readFileSync } from "node:fs";
 import path2 from "node:path";
 
-// node_modules/@hono/node-server/dist/constants-BLSFu_RU.mjs
+// ../personal-os/node_modules/@hono/node-server/dist/constants-BLSFu_RU.mjs
 var X_ALREADY_SENT = "x-hono-already-sent";
 
-// node_modules/@hono/node-server/dist/index.mjs
+// ../personal-os/node_modules/@hono/node-server/dist/index.mjs
 import { STATUS_CODES, ServerResponse, createServer } from "node:http";
 import { Http2ServerRequest, constants } from "node:http2";
 import { Readable } from "node:stream";
 
-// node_modules/hono/dist/helper/websocket/index.js
+// ../personal-os/node_modules/hono/dist/helper/websocket/index.js
 var defineWebSocketHelper = (handler) => {
   return ((...args) => {
     if (typeof args[0] === "function") {
@@ -34102,7 +34102,7 @@ var defineWebSocketHelper = (handler) => {
   });
 };
 
-// node_modules/@hono/node-server/dist/index.mjs
+// ../personal-os/node_modules/@hono/node-server/dist/index.mjs
 var RequestError = class extends Error {
   constructor(message, options) {
     super(message, options);
@@ -35454,7 +35454,7 @@ var serve = (options, listeningListener) => {
   return server2;
 };
 
-// node_modules/@hono/node-server/dist/utils/stream.mjs
+// ../personal-os/node_modules/@hono/node-server/dist/utils/stream.mjs
 import { Readable as Readable2 } from "node:stream";
 import { versions } from "node:process";
 var pr54206Applied = () => {
@@ -35516,7 +35516,7 @@ var createStreamBody = (stream, useNativeReadableToWeb = useReadableToWeb) => {
   });
 };
 
-// node_modules/hono/dist/utils/mime.js
+// ../personal-os/node_modules/hono/dist/utils/mime.js
 var getMimeType = (filename, mimes = baseMimes) => {
   const match2 = filename.match(/\.([a-zA-Z0-9]+?)$/);
   if (!match2) return;
@@ -35582,7 +35582,7 @@ var baseMimes = {
   glb: "model/gltf-binary"
 };
 
-// node_modules/@hono/node-server/dist/serve-static.mjs
+// ../personal-os/node_modules/@hono/node-server/dist/serve-static.mjs
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
 var COMPRESSIBLE_CONTENT_TYPE_REGEX = /^\s*(?:text\/[^;\s]+|application\/(?:javascript|json|xml|xml-dtd|ecmascript|dart|postscript|rtf|tar|toml|vnd\.dart|vnd\.ms-fontobject|vnd\.ms-opentype|wasm|x-httpd-php|x-javascript|x-ns-proxy-autoconfig|x-sh|x-tar|x-virtualbox-hdd|x-virtualbox-ova|x-virtualbox-ovf|x-virtualbox-vbox|x-virtualbox-vdi|x-virtualbox-vhd|x-virtualbox-vmdk|x-www-form-urlencoded)|font\/(?:otf|ttf)|image\/(?:bmp|vnd\.adobe\.photoshop|vnd\.microsoft\.icon|vnd\.ms-dds|x-icon|x-ms-bmp)|message\/rfc822|model\/gltf-binary|x-shader\/x-fragment|x-shader\/x-vertex|[^;\s]+?\+(?:json|text|xml|yaml))(?:[;\s]|$)/i;
@@ -35730,7 +35730,7 @@ var serveStatic = (options = { root: "" }) => {
   };
 };
 
-// node_modules/hono/dist/http-exception.js
+// ../personal-os/node_modules/hono/dist/http-exception.js
 var HTTPException = class extends Error {
   res;
   status;
@@ -35758,15 +35758,15 @@ var HTTPException = class extends Error {
   }
 };
 
-// node_modules/hono/dist/request/constants.js
+// ../personal-os/node_modules/hono/dist/request/constants.js
 var GET_MATCH_RESULT = /* @__PURE__ */ Symbol();
 
-// node_modules/hono/dist/utils/buffer.js
+// ../personal-os/node_modules/hono/dist/utils/buffer.js
 var bufferToFormData = (arrayBuffer, contentType2) => {
   return new Response(arrayBuffer, { headers: { "Content-Type": contentType2.replace(/^[^;]+/, (mediaType) => mediaType.toLowerCase()) } }).formData();
 };
 
-// node_modules/hono/dist/utils/body.js
+// ../personal-os/node_modules/hono/dist/utils/body.js
 var MAX_NESTED_OBJECTS = 1e4;
 var isRawRequest = (request) => "headers" in request;
 var parseBody = async (request, options = /* @__PURE__ */ Object.create(null)) => {
@@ -35830,7 +35830,7 @@ var throwNestingLimitExceeded = () => {
   throw new Error("Nesting limit exceeded");
 };
 
-// node_modules/hono/dist/utils/url.js
+// ../personal-os/node_modules/hono/dist/utils/url.js
 var splitPath = (path3) => {
   const paths = path3.split("/");
   if (paths[0] === "") paths.shift();
@@ -36012,7 +36012,7 @@ var getQueryParams = (url2, key) => {
 };
 var decodeURIComponent_ = decodeURIComponent;
 
-// node_modules/hono/dist/request.js
+// ../personal-os/node_modules/hono/dist/request.js
 var HonoRequest = class {
   /**
   * `.raw` can get the raw Request object.
@@ -36282,7 +36282,7 @@ var HonoRequest = class {
   }
 };
 
-// node_modules/hono/dist/utils/html.js
+// ../personal-os/node_modules/hono/dist/utils/html.js
 var HtmlEscapedCallbackPhase = {
   Stringify: 1,
   BeforeStream: 2,
@@ -36312,7 +36312,7 @@ var resolveCallback = async (str, phase, preserveCallbacks, context, buffer) => 
   else return resStr;
 };
 
-// node_modules/hono/dist/context.js
+// ../personal-os/node_modules/hono/dist/context.js
 var TEXT_PLAIN = "text/plain; charset=UTF-8";
 var setDefaultContentType = (contentType2, headers) => {
   return {
@@ -36690,7 +36690,7 @@ var Context = class {
   };
 };
 
-// node_modules/hono/dist/compose.js
+// ../personal-os/node_modules/hono/dist/compose.js
 var compose = (middleware, onError, onNotFound) => {
   return (context, next) => {
     let index2 = -1;
@@ -36721,11 +36721,11 @@ var compose = (middleware, onError, onNotFound) => {
   };
 };
 
-// node_modules/hono/dist/helper/route/index.js
+// ../personal-os/node_modules/hono/dist/helper/route/index.js
 var matchedRoutes = (c) => c.req[GET_MATCH_RESULT][0].map(([[, route]]) => route);
 var routePath = (c, index2) => matchedRoutes(c).at(index2 ?? c.req.routeIndex)?.path ?? "";
 
-// node_modules/hono/dist/router.js
+// ../personal-os/node_modules/hono/dist/router.js
 var METHODS = [
   "get",
   "post",
@@ -36739,10 +36739,10 @@ var MESSAGE_MATCHER_IS_ALREADY_BUILT = "Can not add a route since the matcher is
 var UnsupportedPathError = class extends Error {
 };
 
-// node_modules/hono/dist/utils/constants.js
+// ../personal-os/node_modules/hono/dist/utils/constants.js
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
 
-// node_modules/hono/dist/utils/mount.js
+// ../personal-os/node_modules/hono/dist/utils/mount.js
 var countTrailingSlashes = (path3) => {
   let index2 = path3.length;
   while (index2 > 0 && path3.charCodeAt(index2 - 1) === 47) index2--;
@@ -36797,7 +36797,7 @@ var createMountedRequest = (c, pathPrefix, routePath2) => {
   return new Request(url2, c.req.raw);
 };
 
-// node_modules/hono/dist/hono-base.js
+// ../personal-os/node_modules/hono/dist/hono-base.js
 var notFoundHandler = (c) => {
   return c.text("404 Not Found", 404);
 };
@@ -37135,10 +37135,10 @@ var Hono = class Hono2 {
   };
 };
 
-// node_modules/hono/dist/router/utils.js
+// ../personal-os/node_modules/hono/dist/router/utils.js
 var createNullObject = () => /* @__PURE__ */ Object.create(null);
 
-// node_modules/hono/dist/router/reg-exp-router/matcher.js
+// ../personal-os/node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
 function match(method, path3) {
   const matchers = this.buildAllMatchers();
@@ -37155,7 +37155,7 @@ function match(method, path3) {
   return match2(method, path3);
 }
 
-// node_modules/hono/dist/router/reg-exp-router/node.js
+// ../personal-os/node_modules/hono/dist/router/reg-exp-router/node.js
 var LABEL_REG_EXP_STR = "[^/]+";
 var ONLY_WILDCARD_REG_EXP_STR = "[^]*";
 var TAIL_WILDCARD_REG_EXP_STR = "(?:|/[^]*)";
@@ -37239,7 +37239,7 @@ var Node = class Node2 {
   }
 };
 
-// node_modules/hono/dist/router/reg-exp-router/trie.js
+// ../personal-os/node_modules/hono/dist/router/reg-exp-router/trie.js
 var Trie = class {
   #context = { varIndex: 0 };
   #root = new Node();
@@ -37314,7 +37314,7 @@ var Trie = class {
   }
 };
 
-// node_modules/hono/dist/router/reg-exp-router/router.js
+// ../personal-os/node_modules/hono/dist/router/reg-exp-router/router.js
 function endsWithWildcard(keys) {
   const tail = keys[keys.length - 1];
   return tail === "[^]*" || tail === "(?:|/[^]*)";
@@ -37396,7 +37396,7 @@ var RegExpRouter = class {
   }
 };
 
-// node_modules/hono/dist/router/smart-router/router.js
+// ../personal-os/node_modules/hono/dist/router/smart-router/router.js
 var SmartRouter = class {
   name = "SmartRouter";
   #routers = [];
@@ -37443,7 +37443,7 @@ var SmartRouter = class {
   }
 };
 
-// node_modules/hono/dist/router/trie-router/node.js
+// ../personal-os/node_modules/hono/dist/router/trie-router/node.js
 var emptyParams = createNullObject();
 var order = 0;
 var Node3 = class Node4 {
@@ -37575,7 +37575,7 @@ var Node3 = class Node4 {
   }
 };
 
-// node_modules/hono/dist/router/trie-router/router.js
+// ../personal-os/node_modules/hono/dist/router/trie-router/router.js
 var TrieRouter = class {
   name = "TrieRouter";
   #node = new Node3();
@@ -37587,7 +37587,7 @@ var TrieRouter = class {
   }
 };
 
-// node_modules/hono/dist/hono.js
+// ../personal-os/node_modules/hono/dist/hono.js
 var Hono3 = class extends Hono {
   /**
   * Creates an instance of the Hono class.
@@ -37600,7 +37600,7 @@ var Hono3 = class extends Hono {
   }
 };
 
-// node_modules/zod/v4/classic/external.js
+// ../personal-os/node_modules/zod/v4/classic/external.js
 var external_exports = {};
 __export(external_exports, {
   $brand: () => $brand,
@@ -37863,7 +37863,7 @@ __export(external_exports, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/core/index.js
+// ../personal-os/node_modules/zod/v4/core/index.js
 var core_exports2 = {};
 __export(core_exports2, {
   $ZodAny: () => $ZodAny,
@@ -38180,7 +38180,7 @@ __export(core_exports2, {
   withParser: () => withParser
 });
 
-// node_modules/zod/v4/core/util.js
+// ../personal-os/node_modules/zod/v4/core/util.js
 var util_exports = {};
 __export(util_exports, {
   BIGINT_FORMAT_RANGES: () => BIGINT_FORMAT_RANGES,
@@ -39036,7 +39036,7 @@ function constantCatch(value) {
   return fn;
 }
 
-// node_modules/zod/v4/core/core.js
+// ../personal-os/node_modules/zod/v4/core/core.js
 var _a;
 var NEVER = /* @__PURE__ */ Object.freeze({
   status: "aborted"
@@ -39158,7 +39158,7 @@ function config(newConfig) {
   return globalConfig;
 }
 
-// node_modules/zod/v4/core/errors.js
+// ../personal-os/node_modules/zod/v4/core/errors.js
 function _getMessage() {
   const internals = this._zod;
   internals.message ?? (internals.message = JSON.stringify(internals.def, jsonStringifyReplacer, 2));
@@ -39350,7 +39350,7 @@ function prettifyError(error62) {
   return lines.join("\n");
 }
 
-// node_modules/zod/v4/core/parse.js
+// ../personal-os/node_modules/zod/v4/core/parse.js
 function finalizeParams(callee, params) {
   return { callee: params?.callee ?? callee, Err: params?.Err };
 }
@@ -39510,7 +39510,7 @@ var _safeDecodeAsync = (_Err) => async (schema, value, _ctx) => {
 };
 var safeDecodeAsync = /* @__PURE__ */ _safeDecodeAsync($ZodRealError);
 
-// node_modules/zod/v4/core/regexes.js
+// ../personal-os/node_modules/zod/v4/core/regexes.js
 var regexes_exports = {};
 __export(regexes_exports, {
   anyString: () => anyString,
@@ -39682,7 +39682,7 @@ var sha512_hex = /^[0-9a-fA-F]{128}$/;
 var sha512_base64 = /* @__PURE__ */ fixedBase64(86, "==");
 var sha512_base64url = /* @__PURE__ */ fixedBase64url(86);
 
-// node_modules/zod/v4/core/checks.js
+// ../personal-os/node_modules/zod/v4/core/checks.js
 var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
   var _a3;
   inst._zod ?? (inst._zod = {});
@@ -40158,7 +40158,7 @@ var $ZodCheckOverwrite = /* @__PURE__ */ $constructor("$ZodCheckOverwrite", (ins
   };
 });
 
-// node_modules/zod/v4/core/doc.js
+// ../personal-os/node_modules/zod/v4/core/doc.js
 var Doc = class {
   constructor(args = [], closed = {}) {
     this.content = [];
@@ -40199,14 +40199,14 @@ ${content.join("\n")}
   }
 };
 
-// node_modules/zod/v4/core/versions.js
+// ../personal-os/node_modules/zod/v4/core/versions.js
 var version = {
   major: 4,
   minor: 6,
   patch: 7
 };
 
-// node_modules/zod/v4/core/schemas.js
+// ../personal-os/node_modules/zod/v4/core/schemas.js
 var $ZodType = /* @__PURE__ */ $constructor("$ZodType", (inst, def) => {
   var _a3;
   inst ?? (inst = {});
@@ -42648,7 +42648,7 @@ function handleRefineResult(result, payload, input2, inst) {
   }
 }
 
-// node_modules/zod/v4/core/memoizer.js
+// ../personal-os/node_modules/zod/v4/core/memoizer.js
 var $ZodCyclicError = class extends Error {
   constructor() {
     super(`Cannot parse a reference cycle that closes through a transform`);
@@ -42925,7 +42925,7 @@ function isBackEdge(ctx, value) {
   return backEdges !== void 0 && isRef(value) && backEdges.has(value);
 }
 
-// node_modules/zod/v4/locales/index.js
+// ../personal-os/node_modules/zod/v4/locales/index.js
 var locales_exports = {};
 __export(locales_exports, {
   ar: () => ar_default,
@@ -42993,7 +42993,7 @@ __export(locales_exports, {
   zhTW: () => zh_TW_default
 });
 
-// node_modules/zod/v4/locales/ar.js
+// ../personal-os/node_modules/zod/v4/locales/ar.js
 var error = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0641", verb: "\u0623\u0646 \u064A\u062D\u0648\u064A" },
@@ -43105,7 +43105,7 @@ function ar_default() {
   };
 }
 
-// node_modules/zod/v4/locales/az.js
+// ../personal-os/node_modules/zod/v4/locales/az.js
 var error2 = () => {
   const Sizable = {
     string: { unit: "simvol", verb: "olmal\u0131d\u0131r" },
@@ -43216,7 +43216,7 @@ function az_default() {
   };
 }
 
-// node_modules/zod/v4/locales/be.js
+// ../personal-os/node_modules/zod/v4/locales/be.js
 function getBelarusianPlural(count2, one, few, many) {
   const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
@@ -43385,7 +43385,7 @@ function be_default() {
   };
 }
 
-// node_modules/zod/v4/locales/bg.js
+// ../personal-os/node_modules/zod/v4/locales/bg.js
 var error4 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0430", verb: "\u0434\u0430 \u0441\u044A\u0434\u044A\u0440\u0436\u0430" },
@@ -43511,7 +43511,7 @@ function bg_default() {
   };
 }
 
-// node_modules/zod/v4/locales/bn.js
+// ../personal-os/node_modules/zod/v4/locales/bn.js
 var error5 = () => {
   const Sizable = {
     string: { unit: "\u0985\u0995\u09CD\u09B7\u09B0", verb: "\u09A5\u09BE\u0995\u09A4\u09C7 \u09B9\u09AC\u09C7" },
@@ -43625,7 +43625,7 @@ function bn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ca.js
+// ../personal-os/node_modules/zod/v4/locales/ca.js
 var error6 = () => {
   const Sizable = {
     string: { unit: "car\xE0cters", verb: "contenir" },
@@ -43739,7 +43739,7 @@ function ca_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ckb.js
+// ../personal-os/node_modules/zod/v4/locales/ckb.js
 var error7 = () => {
   const Sizable = {
     string: { unit: "\u067E\u06CC\u062A", verb: "\u0628\u06CE\u062A" },
@@ -43872,7 +43872,7 @@ function ckb_default() {
   };
 }
 
-// node_modules/zod/v4/locales/cs.js
+// ../personal-os/node_modules/zod/v4/locales/cs.js
 var error8 = () => {
   const Sizable = {
     string: { unit: "znak\u016F", verb: "m\xEDt" },
@@ -43989,7 +43989,7 @@ function cs_default() {
   };
 }
 
-// node_modules/zod/v4/locales/da.js
+// ../personal-os/node_modules/zod/v4/locales/da.js
 var error9 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "havde" },
@@ -44110,7 +44110,7 @@ function da_default() {
   };
 }
 
-// node_modules/zod/v4/locales/de.js
+// ../personal-os/node_modules/zod/v4/locales/de.js
 var error10 = () => {
   const Sizable = {
     string: { unit: "Zeichen", verb: "zu haben" },
@@ -44224,7 +44224,7 @@ function de_default() {
   };
 }
 
-// node_modules/zod/v4/locales/el.js
+// ../personal-os/node_modules/zod/v4/locales/el.js
 var error11 = () => {
   const Sizable = {
     string: { unit: "\u03C7\u03B1\u03C1\u03B1\u03BA\u03C4\u03AE\u03C1\u03B5\u03C2", verb: "\u03BD\u03B1 \u03AD\u03C7\u03B5\u03B9" },
@@ -44337,7 +44337,7 @@ function el_default() {
   };
 }
 
-// node_modules/zod/v4/locales/en.js
+// ../personal-os/node_modules/zod/v4/locales/en.js
 var error12 = () => {
   const Sizable = {
     string: { unit: "characters", verb: "to have" },
@@ -44462,7 +44462,7 @@ function en_default() {
   };
 }
 
-// node_modules/zod/v4/locales/eo.js
+// ../personal-os/node_modules/zod/v4/locales/eo.js
 var error13 = () => {
   const Sizable = {
     string: { unit: "karaktrojn", verb: "havi" },
@@ -44577,7 +44577,7 @@ function eo_default() {
   };
 }
 
-// node_modules/zod/v4/locales/es.js
+// ../personal-os/node_modules/zod/v4/locales/es.js
 var error14 = () => {
   const Sizable = {
     string: { unit: "caracteres", verb: "tener" },
@@ -44714,7 +44714,7 @@ function es_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fa.js
+// ../personal-os/node_modules/zod/v4/locales/fa.js
 var error15 = () => {
   const Sizable = {
     string: { unit: "\u06A9\u0627\u0631\u0627\u06A9\u062A\u0631", verb: "\u062F\u0627\u0634\u062A\u0647 \u0628\u0627\u0634\u062F" },
@@ -44834,7 +44834,7 @@ function fa_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fi.js
+// ../personal-os/node_modules/zod/v4/locales/fi.js
 var error16 = () => {
   const Sizable = {
     string: { unit: "merkki\xE4", subject: "merkkijonon" },
@@ -44952,7 +44952,7 @@ function fi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr.js
+// ../personal-os/node_modules/zod/v4/locales/fr.js
 var error17 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -45082,7 +45082,7 @@ function fr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/fr-CA.js
+// ../personal-os/node_modules/zod/v4/locales/fr-CA.js
 var error18 = () => {
   const Sizable = {
     string: { unit: "caract\xE8res", verb: "avoir" },
@@ -45195,7 +45195,7 @@ function fr_CA_default() {
   };
 }
 
-// node_modules/zod/v4/locales/gu.js
+// ../personal-os/node_modules/zod/v4/locales/gu.js
 var error19 = () => {
   const Sizable = {
     string: { unit: "\u0A85\u0A95\u0ACD\u0AB7\u0AB0", verb: "\u0AB9\u0ACB\u0AB5\u0ABE \u0A9C\u0ACB\u0A88\u0A8F" },
@@ -45309,7 +45309,7 @@ function gu_default() {
   };
 }
 
-// node_modules/zod/v4/locales/he.js
+// ../personal-os/node_modules/zod/v4/locales/he.js
 var error20 = () => {
   const TypeNames = {
     string: { label: "\u05DE\u05D7\u05E8\u05D5\u05D6\u05EA", gender: "f" },
@@ -45511,7 +45511,7 @@ function he_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hi.js
+// ../personal-os/node_modules/zod/v4/locales/hi.js
 var error21 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0930\u0916\u0928\u0947 \u0915\u0947 \u0932\u093F\u090F" },
@@ -45623,7 +45623,7 @@ function hi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hr.js
+// ../personal-os/node_modules/zod/v4/locales/hr.js
 var error22 = () => {
   const Sizable = {
     string: { unit: "znakova", verb: "imati" },
@@ -45750,7 +45750,7 @@ function hr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hu.js
+// ../personal-os/node_modules/zod/v4/locales/hu.js
 var error23 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "legyen" },
@@ -45864,7 +45864,7 @@ function hu_default() {
   };
 }
 
-// node_modules/zod/v4/locales/hy.js
+// ../personal-os/node_modules/zod/v4/locales/hy.js
 function getArmenianPlural(count2, one, many) {
   return Math.abs(count2) === 1 ? one : many;
 }
@@ -46023,7 +46023,7 @@ function hy_default() {
   };
 }
 
-// node_modules/zod/v4/locales/id.js
+// ../personal-os/node_modules/zod/v4/locales/id.js
 var error25 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "memiliki" },
@@ -46135,7 +46135,7 @@ function id_default() {
   };
 }
 
-// node_modules/zod/v4/locales/is.js
+// ../personal-os/node_modules/zod/v4/locales/is.js
 var error26 = () => {
   const Sizable = {
     string: { unit: "stafi", verb: "a\xF0 hafa" },
@@ -46250,7 +46250,7 @@ function is_default() {
   };
 }
 
-// node_modules/zod/v4/locales/it.js
+// ../personal-os/node_modules/zod/v4/locales/it.js
 var error27 = () => {
   const Sizable = {
     string: { unit: "caratteri", verb: "avere" },
@@ -46364,7 +46364,7 @@ function it_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ja.js
+// ../personal-os/node_modules/zod/v4/locales/ja.js
 var error28 = () => {
   const Sizable = {
     string: { unit: "\u6587\u5B57", verb: "\u3067\u3042\u308B" },
@@ -46477,7 +46477,7 @@ function ja_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ka.js
+// ../personal-os/node_modules/zod/v4/locales/ka.js
 var error29 = () => {
   const Sizable = {
     string: { unit: "\u10E1\u10D8\u10DB\u10D1\u10DD\u10DA\u10DD", verb: "\u10E3\u10DC\u10D3\u10D0 \u10E8\u10D4\u10D8\u10EA\u10D0\u10D5\u10D3\u10D4\u10E1" },
@@ -46595,7 +46595,7 @@ function ka_default() {
   };
 }
 
-// node_modules/zod/v4/locales/km.js
+// ../personal-os/node_modules/zod/v4/locales/km.js
 var error30 = () => {
   const Sizable = {
     string: { unit: "\u178F\u17BD\u17A2\u1780\u17D2\u179F\u179A", verb: "\u1782\u17BD\u179A\u1798\u17B6\u1793" },
@@ -46711,12 +46711,12 @@ function km_default() {
   };
 }
 
-// node_modules/zod/v4/locales/kh.js
+// ../personal-os/node_modules/zod/v4/locales/kh.js
 function kh_default() {
   return km_default();
 }
 
-// node_modules/zod/v4/locales/kn.js
+// ../personal-os/node_modules/zod/v4/locales/kn.js
 var error31 = () => {
   const Sizable = {
     string: { unit: "\u0C85\u0C95\u0CCD\u0CB7\u0CB0\u0C97\u0CB3\u0CC1", verb: "\u0CB9\u0CCA\u0C82\u0CA6\u0CB2\u0CC1" },
@@ -46832,7 +46832,7 @@ function kn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ko.js
+// ../personal-os/node_modules/zod/v4/locales/ko.js
 var error32 = () => {
   const Sizable = {
     string: { unit: "\uBB38\uC790", verb: "to have" },
@@ -46949,7 +46949,7 @@ function ko_default() {
   };
 }
 
-// node_modules/zod/v4/locales/lt.js
+// ../personal-os/node_modules/zod/v4/locales/lt.js
 var capitalizeFirstCharacter = (text2) => {
   return text2.charAt(0).toUpperCase() + text2.slice(1);
 };
@@ -47157,7 +47157,7 @@ function lt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/mk.js
+// ../personal-os/node_modules/zod/v4/locales/mk.js
 var error34 = () => {
   const Sizable = {
     string: { unit: "\u0437\u043D\u0430\u0446\u0438", verb: "\u0434\u0430 \u0438\u043C\u0430\u0430\u0442" },
@@ -47272,7 +47272,7 @@ function mk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ms.js
+// ../personal-os/node_modules/zod/v4/locales/ms.js
 var error35 = () => {
   const Sizable = {
     string: { unit: "aksara", verb: "mempunyai" },
@@ -47385,7 +47385,7 @@ function ms_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ne.js
+// ../personal-os/node_modules/zod/v4/locales/ne.js
 var error36 = () => {
   const Sizable = {
     string: { unit: "\u0905\u0915\u094D\u0937\u0930", verb: "\u0939\u0941\u0928\u0941\u092A\u0930\u094D\u091B" },
@@ -47497,7 +47497,7 @@ function ne_default() {
   };
 }
 
-// node_modules/zod/v4/locales/nl.js
+// ../personal-os/node_modules/zod/v4/locales/nl.js
 var error37 = () => {
   const Sizable = {
     string: { unit: "tekens", verb: "heeft" },
@@ -47613,7 +47613,7 @@ function nl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/nn.js
+// ../personal-os/node_modules/zod/v4/locales/nn.js
 var error38 = () => {
   const Sizable = {
     string: { unit: "teikn", verb: "\xE5 ha" },
@@ -47727,7 +47727,7 @@ function nn_default() {
   };
 }
 
-// node_modules/zod/v4/locales/no.js
+// ../personal-os/node_modules/zod/v4/locales/no.js
 var error39 = () => {
   const Sizable = {
     string: { unit: "tegn", verb: "\xE5 ha" },
@@ -47841,7 +47841,7 @@ function no_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ota.js
+// ../personal-os/node_modules/zod/v4/locales/ota.js
 var error40 = () => {
   const Sizable = {
     string: { unit: "harf", verb: "olmal\u0131d\u0131r" },
@@ -47956,7 +47956,7 @@ function ota_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ps.js
+// ../personal-os/node_modules/zod/v4/locales/ps.js
 var error41 = () => {
   const Sizable = {
     string: { unit: "\u062A\u0648\u06A9\u064A", verb: "\u0648\u0644\u0631\u064A" },
@@ -48076,7 +48076,7 @@ function ps_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pl.js
+// ../personal-os/node_modules/zod/v4/locales/pl.js
 var error42 = () => {
   const Sizable = {
     string: { unit: "znak\xF3w", verb: "mie\u0107" },
@@ -48191,7 +48191,7 @@ function pl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pt.js
+// ../personal-os/node_modules/zod/v4/locales/pt.js
 var error43 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -48335,7 +48335,7 @@ function pt_default() {
   };
 }
 
-// node_modules/zod/v4/locales/pt-BR.js
+// ../personal-os/node_modules/zod/v4/locales/pt-BR.js
 var error44 = () => {
   const Sizable = {
     string: { unit: "caracteres" },
@@ -48480,7 +48480,7 @@ function pt_BR_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ro.js
+// ../personal-os/node_modules/zod/v4/locales/ro.js
 var error45 = () => {
   const Sizable = {
     string: { unit: "caractere", verb: "s\u0103 aib\u0103" },
@@ -48603,7 +48603,7 @@ function ro_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ru.js
+// ../personal-os/node_modules/zod/v4/locales/ru.js
 function getRussianPlural(count2, one, few, many) {
   const absCount = Math.abs(count2);
   const lastDigit = absCount % 10;
@@ -48772,7 +48772,7 @@ function ru_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sk.js
+// ../personal-os/node_modules/zod/v4/locales/sk.js
 var error47 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "ma\u0165" },
@@ -48889,7 +48889,7 @@ function sk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sl.js
+// ../personal-os/node_modules/zod/v4/locales/sl.js
 var error48 = () => {
   const Sizable = {
     string: { unit: "znakov", verb: "imeti" },
@@ -49004,7 +49004,7 @@ function sl_default() {
   };
 }
 
-// node_modules/zod/v4/locales/sv.js
+// ../personal-os/node_modules/zod/v4/locales/sv.js
 var error49 = () => {
   const Sizable = {
     string: { unit: "tecken", verb: "att ha" },
@@ -49120,7 +49120,7 @@ function sv_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ta.js
+// ../personal-os/node_modules/zod/v4/locales/ta.js
 var error50 = () => {
   const Sizable = {
     string: { unit: "\u0B8E\u0BB4\u0BC1\u0BA4\u0BCD\u0BA4\u0BC1\u0B95\u0BCD\u0B95\u0BB3\u0BCD", verb: "\u0B95\u0BCA\u0BA3\u0BCD\u0B9F\u0BBF\u0BB0\u0BC1\u0B95\u0BCD\u0B95 \u0BB5\u0BC7\u0BA3\u0BCD\u0B9F\u0BC1\u0BAE\u0BCD" },
@@ -49236,7 +49236,7 @@ function ta_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tg.js
+// ../personal-os/node_modules/zod/v4/locales/tg.js
 var error51 = () => {
   const Sizable = {
     string: { unit: "\u0430\u043B\u043E\u043C\u0430\u0442", verb: "\u0434\u043E\u0448\u0442\u0430 \u0431\u043E\u0448\u0430\u0434" },
@@ -49353,7 +49353,7 @@ function tg_default() {
   };
 }
 
-// node_modules/zod/v4/locales/th.js
+// ../personal-os/node_modules/zod/v4/locales/th.js
 var error52 = () => {
   const Sizable = {
     string: { unit: "\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23", verb: "\u0E04\u0E27\u0E23\u0E21\u0E35" },
@@ -49469,7 +49469,7 @@ function th_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tk.js
+// ../personal-os/node_modules/zod/v4/locales/tk.js
 var error53 = () => {
   const Sizable = {
     string: { unit: "simwol", verb: "bolmaly" },
@@ -49577,7 +49577,7 @@ function tk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/tr.js
+// ../personal-os/node_modules/zod/v4/locales/tr.js
 var error54 = () => {
   const Sizable = {
     string: { unit: "karakter", verb: "olmal\u0131" },
@@ -49688,7 +49688,7 @@ function tr_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uk.js
+// ../personal-os/node_modules/zod/v4/locales/uk.js
 var error55 = () => {
   const Sizable = {
     string: { unit: "\u0441\u0438\u043C\u0432\u043E\u043B\u0456\u0432", verb: "\u043C\u0430\u0442\u0438\u043C\u0435" },
@@ -49802,12 +49802,12 @@ function uk_default() {
   };
 }
 
-// node_modules/zod/v4/locales/ua.js
+// ../personal-os/node_modules/zod/v4/locales/ua.js
 function ua_default() {
   return uk_default();
 }
 
-// node_modules/zod/v4/locales/ur.js
+// ../personal-os/node_modules/zod/v4/locales/ur.js
 var error56 = () => {
   const Sizable = {
     string: { unit: "\u062D\u0631\u0648\u0641", verb: "\u06C1\u0648\u0646\u0627" },
@@ -49923,7 +49923,7 @@ function ur_default() {
   };
 }
 
-// node_modules/zod/v4/locales/uz.js
+// ../personal-os/node_modules/zod/v4/locales/uz.js
 var error57 = () => {
   const Sizable = {
     string: { unit: "belgi", verb: "bo\u2018lishi kerak" },
@@ -50037,7 +50037,7 @@ function uz_default() {
   };
 }
 
-// node_modules/zod/v4/locales/vi.js
+// ../personal-os/node_modules/zod/v4/locales/vi.js
 var error58 = () => {
   const Sizable = {
     string: { unit: "k\xFD t\u1EF1", verb: "c\xF3" },
@@ -50151,7 +50151,7 @@ function vi_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-CN.js
+// ../personal-os/node_modules/zod/v4/locales/zh-CN.js
 var error59 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u7B26", verb: "\u5305\u542B" },
@@ -50266,7 +50266,7 @@ function zh_CN_default() {
   };
 }
 
-// node_modules/zod/v4/locales/zh-TW.js
+// ../personal-os/node_modules/zod/v4/locales/zh-TW.js
 var error60 = () => {
   const Sizable = {
     string: { unit: "\u5B57\u5143", verb: "\u64C1\u6709" },
@@ -50379,7 +50379,7 @@ function zh_TW_default() {
   };
 }
 
-// node_modules/zod/v4/locales/yo.js
+// ../personal-os/node_modules/zod/v4/locales/yo.js
 var error61 = () => {
   const Sizable = {
     string: { unit: "\xE0mi", verb: "n\xED" },
@@ -50492,7 +50492,7 @@ function yo_default() {
   };
 }
 
-// node_modules/zod/v4/core/registries.js
+// ../personal-os/node_modules/zod/v4/core/registries.js
 var _a2;
 var $output = /* @__PURE__ */ Symbol("ZodOutput");
 var $input = /* @__PURE__ */ Symbol("ZodInput");
@@ -50542,7 +50542,7 @@ function registry() {
 (_a2 = globalThis).__zod_globalRegistry ?? (_a2.__zod_globalRegistry = registry());
 var globalRegistry = globalThis.__zod_globalRegistry;
 
-// node_modules/zod/v4/core/compile.js
+// ../personal-os/node_modules/zod/v4/core/compile.js
 var INVALID = /* @__PURE__ */ Symbol.for("zod.compile.invalid");
 var FALLBACK_FLAG = /* @__PURE__ */ Symbol.for("zod.compile.fallback");
 var ZodCompileAsyncError = class extends Error {
@@ -51004,45 +51004,45 @@ var PATTERN_IS_COMPLETE = /* @__PURE__ */ new Set([
   "xid"
 ]);
 function generateStringFormatCheck(doc, ctx, def, accessor, needsValue = true) {
-  const fmt = def.format;
-  if (fmt === "base64") {
+  const fmt2 = def.format;
+  if (fmt2 === "base64") {
     const validator = addConstant(ctx, isValidBase64);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "base64url") {
+  if (fmt2 === "base64url") {
     const validator = addConstant(ctx, isValidBase64URL);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "jwt") {
+  if (fmt2 === "jwt") {
     const validator = addConstant(ctx, isValidJWT);
     const alg = addConstant(ctx, def.alg ?? null);
     doc.write(`if (!${validator}(${accessor}, ${alg})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "ipv6") {
+  if (fmt2 === "ipv6") {
     const validator = addConstant(ctx, isValidIPv6);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "cidrv6") {
+  if (fmt2 === "cidrv6") {
     const validator = addConstant(ctx, isValidCIDRv6);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "credit_card") {
+  if (fmt2 === "credit_card") {
     const validator = addConstant(ctx, isValidCreditCard);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (fmt === "iban") {
+  if (fmt2 === "iban") {
     const validator = addConstant(ctx, isValidIBAN);
     doc.write(`if (!${validator}(${accessor})) return INVALID;`);
     return accessor;
   }
   const formatDef = def;
-  if (fmt === "url" || fmt === "httpurl" || formatDef.normalize || formatDef.hostname !== void 0 || formatDef.protocol !== void 0) {
+  if (fmt2 === "url" || fmt2 === "httpurl" || formatDef.normalize || formatDef.hostname !== void 0 || formatDef.protocol !== void 0) {
     const parseConst = addConstant(ctx, validateURL);
     const defConst = addConstant(ctx, def);
     const trimVar = newVar(ctx);
@@ -51068,12 +51068,12 @@ function generateStringFormatCheck(doc, ctx, def, accessor, needsValue = true) {
   const customFn = def.fn;
   if (customFn) {
     if (isAsyncFunction(customFn))
-      throw new ZodCompileUnsupportedError(`async string format ${fmt}`);
+      throw new ZodCompileUnsupportedError(`async string format ${fmt2}`);
     const fnConst = addConstant(ctx, customFn);
     doc.write(`if (!${fnConst}(${accessor})) return INVALID;`);
     return accessor;
   }
-  if (PATTERN_IS_COMPLETE.has(fmt) && def.pattern) {
+  if (PATTERN_IS_COMPLETE.has(fmt2) && def.pattern) {
     const patternConst = addConstant(ctx, def.pattern);
     doc.write(`${patternConst}.lastIndex = 0;`);
     doc.write(`if (!${patternConst}.test(${accessor})) return INVALID;`);
@@ -52152,7 +52152,7 @@ function generateTransformCheck(doc, ctx, schema, accessor) {
   return accessor;
 }
 
-// node_modules/zod/v4/core/api.js
+// ../personal-os/node_modules/zod/v4/core/api.js
 function snapshotChecks(def) {
   if (def.checks)
     def.checks = [...def.checks];
@@ -53211,7 +53211,7 @@ function _stringFormat(Class2, format, fnOrRegex, _params = {}) {
   return inst;
 }
 
-// node_modules/zod/v4/core/to-json-schema.js
+// ../personal-os/node_modules/zod/v4/core/to-json-schema.js
 function assignProps(target, ...sources) {
   for (const source of sources) {
     for (const key of Reflect.ownKeys(source)) {
@@ -53741,7 +53741,7 @@ var createStandardJSONSchemaMethod = (schema, io, processors = {}) => (params) =
   return finalize(ctx, schema);
 };
 
-// node_modules/zod/v4/core/json-schema-processors.js
+// ../personal-os/node_modules/zod/v4/core/json-schema-processors.js
 var narrowMin = (agg, key, value) => {
   if (agg[key] === void 0 || value > agg[key])
     agg[key] = value;
@@ -54489,7 +54489,7 @@ function toJSONSchema(input2, params) {
   return finalize(ctx, input2);
 }
 
-// node_modules/zod/v4/core/json-schema-generator.js
+// ../personal-os/node_modules/zod/v4/core/json-schema-generator.js
 var JSONSchemaGenerator = class {
   /** @deprecated Access via ctx instead */
   get metadataRegistry() {
@@ -54567,10 +54567,10 @@ var JSONSchemaGenerator = class {
   }
 };
 
-// node_modules/zod/v4/core/json-schema.js
+// ../personal-os/node_modules/zod/v4/core/json-schema.js
 var json_schema_exports = {};
 
-// node_modules/zod/v4/classic/schemas.js
+// ../personal-os/node_modules/zod/v4/classic/schemas.js
 var schemas_exports2 = {};
 __export(schemas_exports2, {
   ZodAny: () => ZodAny,
@@ -54751,7 +54751,7 @@ __export(schemas_exports2, {
   xor: () => xor
 });
 
-// node_modules/zod/v4/classic/checks.js
+// ../personal-os/node_modules/zod/v4/classic/checks.js
 var checks_exports2 = {};
 __export(checks_exports2, {
   endsWith: () => _endsWith,
@@ -54786,7 +54786,7 @@ __export(checks_exports2, {
   uppercase: () => _uppercase
 });
 
-// node_modules/zod/v4/classic/errors.js
+// ../personal-os/node_modules/zod/v4/classic/errors.js
 var _installedErrorProtos = /* @__PURE__ */ new WeakSet([Object.prototype, Error.prototype]);
 function _lazyMethod(proto, key, make) {
   Object.defineProperty(proto, key, {
@@ -54832,7 +54832,7 @@ var ZodRealError = /* @__PURE__ */ $constructor("ZodError", initializer2, void 0
   Parent: Error
 });
 
-// node_modules/zod/v4/classic/parse.js
+// ../personal-os/node_modules/zod/v4/classic/parse.js
 var parse2 = /* @__PURE__ */ _parse(ZodRealError);
 var parseAsync2 = /* @__PURE__ */ _parseAsync(ZodRealError);
 var safeParse2 = /* @__PURE__ */ _safeParse(ZodRealError);
@@ -54846,7 +54846,7 @@ var safeDecode2 = /* @__PURE__ */ _safeDecode(ZodRealError);
 var safeEncodeAsync2 = /* @__PURE__ */ _safeEncodeAsync(ZodRealError);
 var safeDecodeAsync2 = /* @__PURE__ */ _safeDecodeAsync(ZodRealError);
 
-// node_modules/zod/v4/classic/schemas.js
+// ../personal-os/node_modules/zod/v4/classic/schemas.js
 function _ensureDefaultLocale() {
   if (!globalConfig.localeError)
     config(en_default());
@@ -56311,7 +56311,7 @@ function preprocess(fn, schema) {
   });
 }
 
-// node_modules/zod/v4/classic/compat.js
+// ../personal-os/node_modules/zod/v4/classic/compat.js
 var ZodIssueCode = {
   invalid_type: "invalid_type",
   too_big: "too_big",
@@ -56337,7 +56337,7 @@ var ZodFirstPartyTypeKind;
 /* @__PURE__ */ (function(ZodFirstPartyTypeKind2) {
 })(ZodFirstPartyTypeKind || (ZodFirstPartyTypeKind = {}));
 
-// node_modules/zod/v4/classic/iso.js
+// ../personal-os/node_modules/zod/v4/classic/iso.js
 var iso_exports = {};
 __export(iso_exports, {
   ZodISODate: () => ZodISODate,
@@ -56362,7 +56362,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/zod/v4/classic/from-json-schema.js
+// ../personal-os/node_modules/zod/v4/classic/from-json-schema.js
 var z = {
   ...schemas_exports2,
   ...checks_exports2,
@@ -57095,7 +57095,7 @@ function fromJSONSchema(schema, params) {
   return convertSchema(normalized, ctx);
 }
 
-// node_modules/zod/v4/core/visit.js
+// ../personal-os/node_modules/zod/v4/core/visit.js
 var RESOLVING = /* @__PURE__ */ Symbol("z.visit/resolving");
 function visit(schema, fnOrHandlers) {
   const fn = typeof fnOrHandlers === "function" ? fnOrHandlers : (node2, rewritten) => {
@@ -57250,7 +57250,7 @@ function visit(schema, fnOrHandlers) {
   return run(schema);
 }
 
-// node_modules/zod/v4/classic/deep-partial.js
+// ../personal-os/node_modules/zod/v4/classic/deep-partial.js
 function deepPartial(schema) {
   return visit(schema, {
     object: (s) => s.partial(),
@@ -57262,7 +57262,7 @@ function deepPartial(schema) {
   });
 }
 
-// node_modules/zod/v4/classic/in-out.js
+// ../personal-os/node_modules/zod/v4/classic/in-out.js
 function withChecks(side, checks) {
   if (!checks?.length)
     return side;
@@ -57292,7 +57292,7 @@ function output(schema) {
   });
 }
 
-// node_modules/zod/v4/classic/coerce.js
+// ../personal-os/node_modules/zod/v4/classic/coerce.js
 var coerce_exports = {};
 __export(coerce_exports, {
   bigint: () => bigint3,
@@ -57320,7 +57320,7 @@ function date4(params) {
 // server/auth.ts
 import { createHash, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
 var isoBase64URL_exports = {};
 __export(isoBase64URL_exports, {
   fromBuffer: () => fromBuffer,
@@ -57333,7 +57333,7 @@ __export(isoBase64URL_exports, {
   trimPadding: () => trimPadding
 });
 
-// node_modules/@hexagon/base64/src/base64.js
+// ../personal-os/node_modules/@hexagon/base64/src/base64.js
 var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 var charsUrl = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 var genLookup = (target) => {
@@ -57407,7 +57407,7 @@ base643.validate = (encoded, urlMode) => {
 base643.base64 = base643;
 var base64_default = base643;
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
 function toBuffer(base64urlString, from = "base64url") {
   const _buffer = base64_default.toArrayBuffer(base64urlString, from === "base64url");
   return new Uint8Array(_buffer);
@@ -57438,14 +57438,14 @@ function trimPadding(input2) {
   return input2.replace(/=/g, "");
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCBOR.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCBOR.js
 var isoCBOR_exports = {};
 __export(isoCBOR_exports, {
   decodeFirst: () => decodeFirst,
   encode: () => encode3
 });
 
-// node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
+// ../personal-os/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor_internal.js
 function decodeLength(data, argument, index2) {
   if (argument < 24) {
     return [argument, 1];
@@ -57546,7 +57546,7 @@ function encodeLength(major, argument) {
   }
 }
 
-// node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
+// ../personal-os/node_modules/@levischuck/tiny-cbor/esm/cbor/cbor.js
 var CBORTag = class {
   /**
    * Wrap a value with a tag number.
@@ -57890,7 +57890,7 @@ function encodeCBOR(data) {
   return output2;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCBOR.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCBOR.js
 function decodeFirst(input2) {
   const _input = new Uint8Array(input2);
   const decoded = decodePartialCBOR(_input, 0);
@@ -57901,7 +57901,7 @@ function encode3(input2) {
   return encodeCBOR(input2);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/index.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/index.js
 var isoCrypto_exports = {};
 __export(isoCrypto_exports, {
   digest: () => digest,
@@ -57909,7 +57909,7 @@ __export(isoCrypto_exports, {
   verify: () => verify
 });
 
-// node_modules/@simplewebauthn/server/esm/helpers/cose.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/cose.js
 function isCOSEPublicKeyOKP(cosePublicKey) {
   const kty = cosePublicKey.get(COSEKEYS.kty);
   return isCOSEKty(kty) && kty === COSEKTY.OKP;
@@ -57983,7 +57983,7 @@ function isPQCCOSEAlg(alg) {
   return [COSEALG.ML_DSA_44, COSEALG.ML_DSA_65, COSEALG.ML_DSA_87].indexOf(alg) >= 0;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/mapCoseAlgToWebCryptoHashAlgName.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/mapCoseAlgToWebCryptoHashAlgName.js
 function mapCoseAlgToWebCryptoHashAlgName(alg) {
   if ([COSEALG.RS1].indexOf(alg) >= 0) {
     return "SHA-1";
@@ -57997,7 +57997,7 @@ function mapCoseAlgToWebCryptoHashAlgName(alg) {
   throw new Error(`Could not map COSE alg value of ${alg} to a WebCrypto hash alg name`);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/getWebCrypto.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/getWebCrypto.js
 var webCrypto = void 0;
 function getWebCrypto() {
   const toResolve = new Promise((resolve, reject) => {
@@ -58028,7 +58028,7 @@ var _getWebCryptoInternals = {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/digest.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/digest.js
 async function digest(data, algorithm) {
   const WebCrypto = await getWebCrypto();
   const subtleAlgorithm = mapCoseAlgToWebCryptoHashAlgName(algorithm);
@@ -58036,14 +58036,14 @@ async function digest(data, algorithm) {
   return new Uint8Array(hashed);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/getRandomValues.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/getRandomValues.js
 async function getRandomValues(array2) {
   const WebCrypto = await getWebCrypto();
   WebCrypto.getRandomValues(array2);
   return array2;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertAAGUIDToString.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertAAGUIDToString.js
 function convertAAGUIDToString(aaguid) {
   const hex3 = isoUint8Array_exports.toHex(aaguid);
   const segments = [
@@ -58061,7 +58061,7 @@ function convertAAGUIDToString(aaguid) {
   return segments.join("-");
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertCOSEtoPKCS.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertCOSEtoPKCS.js
 function convertCOSEtoPKCS(cosePublicKey) {
   const struct = isoCBOR_exports.decodeFirst(cosePublicKey);
   const tag = Uint8Array.from([4]);
@@ -58076,7 +58076,7 @@ function convertCOSEtoPKCS(cosePublicKey) {
   return isoUint8Array_exports.concat([tag, x]);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/decodeAttestationObject.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/decodeAttestationObject.js
 function decodeAttestationObject(attestationObject) {
   return _decodeAttestationObjectInternals.stubThis(isoCBOR_exports.decodeFirst(attestationObject));
 }
@@ -58084,7 +58084,7 @@ var _decodeAttestationObjectInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/decodeClientDataJSON.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/decodeClientDataJSON.js
 function decodeClientDataJSON(data) {
   const toString = isoBase64URL_exports.toUTF8String(data);
   const clientData = JSON.parse(toString);
@@ -58094,7 +58094,7 @@ var _decodeClientDataJSONInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/decodeCredentialPublicKey.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/decodeCredentialPublicKey.js
 function decodeCredentialPublicKey(publicKey) {
   return _decodeCredentialPublicKeyInternals.stubThis(isoCBOR_exports.decodeFirst(publicKey));
 }
@@ -58102,7 +58102,7 @@ var _decodeCredentialPublicKeyInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/generateChallenge.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/generateChallenge.js
 async function generateChallenge() {
   const challenge = new Uint8Array(32);
   await isoCrypto_exports.getRandomValues(challenge);
@@ -58112,7 +58112,7 @@ var _generateChallengeInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/generateUserID.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/generateUserID.js
 async function generateUserID() {
   const newUserID = new Uint8Array(32);
   await isoCrypto_exports.getRandomValues(newUserID);
@@ -58122,7 +58122,7 @@ var _generateUserIDInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/getCertificateInfo.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/getCertificateInfo.js
 var import_asn1_schema = __toESM(require_cjs2(), 1);
 var import_asn1_x509 = __toESM(require_cjs3(), 1);
 var issuerSubjectIDKey = {
@@ -58186,11 +58186,11 @@ function issuerSubjectToString(input2) {
   return parts2.join(" : ");
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/isCertRevoked.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/isCertRevoked.js
 var import_reflect_metadata = __toESM(require_Reflect(), 1);
 var import_x509 = __toESM(require_x509_cjs(), 1);
 
-// node_modules/@simplewebauthn/server/esm/helpers/fetch.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/fetch.js
 function fetch2(...args) {
   return _fetchInternals.stubThis(...args);
 }
@@ -58198,7 +58198,7 @@ var _fetchInternals = {
   stubThis: (...args) => globalThis.fetch(...args)
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/isCertRevoked.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/isCertRevoked.js
 var cacheRevokedCerts = {};
 async function isCertRevoked(certificate, issuer) {
   if (!issuer) {
@@ -58277,7 +58277,7 @@ async function getIssuerKeyIdentifier(issuer) {
   return { keyIdentifier: computed.keyId, fromExtension: false };
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/decodeAuthenticatorExtensions.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/decodeAuthenticatorExtensions.js
 function decodeAuthenticatorExtensions(extensionData) {
   let toCBOR;
   try {
@@ -58300,7 +58300,7 @@ function convertMapToObjectDeep(input2) {
   return mapped;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/parseAuthenticatorData.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/parseAuthenticatorData.js
 function parseAuthenticatorData(authData) {
   if (authData.byteLength < 37) {
     throw new Error(`Authenticator data was ${authData.byteLength} bytes, expected at least 37 bytes`);
@@ -58389,7 +58389,7 @@ var _parseAuthenticatorDataInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/toHash.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/toHash.js
 function toHash(data, algorithm = -7) {
   if (typeof data === "string") {
     data = isoUint8Array_exports.fromUTF8String(data);
@@ -58398,11 +58398,11 @@ function toHash(data, algorithm = -7) {
   return digest2;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/validateCertificatePath.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/validateCertificatePath.js
 var import_reflect_metadata2 = __toESM(require_Reflect(), 1);
 var import_x5092 = __toESM(require_x509_cjs(), 1);
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/mapCoseAlgToWebCryptoKeyAlgName.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/mapCoseAlgToWebCryptoKeyAlgName.js
 function mapCoseAlgToWebCryptoKeyAlgName(alg) {
   if ([COSEALG.EdDSA].indexOf(alg) >= 0) {
     return "Ed25519";
@@ -58422,7 +58422,7 @@ function mapCoseAlgToWebCryptoKeyAlgName(alg) {
   throw new Error(`Could not map COSE alg value of ${alg} to a WebCrypto key alg name`);
 }
 
-// node_modules/@simplewebauthn/server/esm/errors/index.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/errors/index.js
 var SimpleWebAuthnError = class extends Error {
   constructor({ message, code, cause }) {
     super(message, { cause });
@@ -58444,7 +58444,7 @@ var PQCNotSupportedError = class extends SimpleWebAuthnError {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/validateCertificatePath.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/validateCertificatePath.js
 async function validateCertificatePath(x5cCertsPEM, trustAnchorsPEM = []) {
   if (trustAnchorsPEM.length === 0) {
     return true;
@@ -58581,14 +58581,14 @@ function assertCertIsWithinValidTimeWindow(certificate) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertX509PublicKeyToCOSE.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertX509PublicKeyToCOSE.js
 var import_asn1_schema2 = __toESM(require_cjs2(), 1);
 var import_asn1_x5092 = __toESM(require_cjs3(), 1);
 var import_asn1_ecc2 = __toESM(require_cjs6(), 1);
 var import_asn1_x509_post_quantum2 = __toESM(require_cjs13(), 1);
 var import_asn1_rsa2 = __toESM(require_cjs7(), 1);
 
-// node_modules/@simplewebauthn/server/esm/helpers/mapX509SignatureAlgToCOSEAlg.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/mapX509SignatureAlgToCOSEAlg.js
 var import_asn1_ecc = __toESM(require_cjs6(), 1);
 var import_asn1_rsa = __toESM(require_cjs7(), 1);
 var import_asn1_x509_post_quantum = __toESM(require_cjs13(), 1);
@@ -58620,7 +58620,7 @@ function mapX509SignatureAlgToCOSEAlg(signatureAlgorithm) {
   return alg;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertX509PublicKeyToCOSE.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertX509PublicKeyToCOSE.js
 function convertX509PublicKeyToCOSE(x509Certificate) {
   let cosePublicKey = /* @__PURE__ */ new Map();
   const x509 = import_asn1_schema2.AsnParser.parse(x509Certificate, import_asn1_x5092.Certificate);
@@ -58682,7 +58682,7 @@ function convertX509PublicKeyToCOSE(x509Certificate) {
   return cosePublicKey;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/verifySignature.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/verifySignature.js
 function verifySignature(opts) {
   const { signature, data, credentialPublicKey, x509Certificate, hashAlgorithm } = opts;
   if (!x509Certificate && !credentialPublicKey) {
@@ -58708,7 +58708,7 @@ var _verifySignatureInternals = {
   stubThis: (value) => value
 };
 
-// node_modules/@simplewebauthn/server/esm/metadata/parseJWT.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/metadata/parseJWT.js
 function parseJWT(jwt2) {
   const parts2 = jwt2.split(".");
   return [
@@ -58718,7 +58718,7 @@ function parseJWT(jwt2) {
   ];
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/mapJWSAlgToCOSEAlg.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/mapJWSAlgToCOSEAlg.js
 function mapJWSAlgToCOSEAlg(alg) {
   let algCOSE;
   if (alg === "ES256") {
@@ -58739,14 +58739,14 @@ function mapJWSAlgToCOSEAlg(alg) {
   return algCOSE;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/importJWKKey.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/importJWKKey.js
 async function importJWKKey(opts) {
   const WebCrypto = await getWebCrypto();
   const { keyData, algorithm } = opts;
   return WebCrypto.subtle.importKey("jwk", keyData, algorithm, false, ["verify"]);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyEC2.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyEC2.js
 async function verifyEC2(opts) {
   const { cosePublicKey, signature, data, shaHashOverride } = opts;
   const WebCrypto = await getWebCrypto();
@@ -58805,7 +58805,7 @@ async function verifyEC2(opts) {
   return WebCrypto.subtle.verify(verifyAlgorithm, key, signature, data);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyRSA.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyRSA.js
 async function verifyRSA(opts) {
   const { cosePublicKey, signature, data, shaHashOverride } = opts;
   const WebCrypto = await getWebCrypto();
@@ -58871,7 +58871,7 @@ async function verifyRSA(opts) {
   return WebCrypto.subtle.verify(verifyAlgorithm, key, signature, data);
 }
 
-// node_modules/@simplewebauthn/server/esm/metadata/verifyJWT.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/metadata/verifyJWT.js
 function verifyJWT(jwt2, leafCert) {
   const [header, payload, signature] = jwt2.split(".");
   const certCOSE = convertX509PublicKeyToCOSE(leafCert);
@@ -58898,13 +58898,13 @@ function verifyJWT(jwt2, leafCert) {
   throw new Error(`JWT verification with public key of kty ${kty} is not supported by this method`);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertPEMToBytes.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertPEMToBytes.js
 function convertPEMToBytes(pem) {
   const certBase64 = pem.replace("-----BEGIN CERTIFICATE-----", "").replace("-----END CERTIFICATE-----", "").replace(/[\n ]/g, "");
   return isoBase64URL_exports.toBuffer(certBase64, "base64");
 }
 
-// node_modules/@simplewebauthn/server/esm/metadata/verifyMDSBlob.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/metadata/verifyMDSBlob.js
 async function verifyMDSBlob(blob) {
   const parsedJWT = parseJWT(blob);
   const header = parsedJWT[0];
@@ -58930,12 +58930,12 @@ async function verifyMDSBlob(blob) {
       statements.push(entry.metadataStatement);
     }
   }
-  const [year, month, day3] = payload.nextUpdate.split("-");
+  const [year, month, day2] = payload.nextUpdate.split("-");
   const parsedNextUpdate = new Date(
     parseInt(year, 10),
     // Months need to be zero-indexed
     parseInt(month, 10) - 1,
-    parseInt(day3, 10)
+    parseInt(day2, 10)
   );
   return {
     statements,
@@ -58944,7 +58944,7 @@ async function verifyMDSBlob(blob) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyAKP.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyAKP.js
 async function verifyAKP(opts) {
   const { cosePublicKey, signature, data } = opts;
   const WebCrypto = await getWebCrypto();
@@ -58980,7 +58980,7 @@ async function verifyAKP(opts) {
   return WebCrypto.subtle.verify(webCryptoAlg, key, signature, data);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyOKP.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verifyOKP.js
 async function verifyOKP(opts) {
   const { cosePublicKey, signature, data } = opts;
   const WebCrypto = await getWebCrypto();
@@ -59023,7 +59023,7 @@ async function verifyOKP(opts) {
   return WebCrypto.subtle.verify(verifyAlgorithm, key, signature, data);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/unwrapEC2Signature.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/unwrapEC2Signature.js
 var import_asn1_schema3 = __toESM(require_cjs2(), 1);
 var import_asn1_ecc3 = __toESM(require_cjs6(), 1);
 function unwrapEC2Signature(signature, crv) {
@@ -59066,7 +59066,7 @@ function toNormalizedBytes(bytes, componentLength) {
   return normalizedBytes;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verify.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/verify.js
 function verify(opts) {
   const { cosePublicKey, signature, data, shaHashOverride } = opts;
   if (isCOSEPublicKeyEC2(cosePublicKey)) {
@@ -59092,7 +59092,7 @@ function verify(opts) {
   throw new Error(`Signature verification with public key of kty ${kty} is not supported by this method`);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoUint8Array.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoUint8Array.js
 var isoUint8Array_exports = {};
 __export(isoUint8Array_exports, {
   areEqual: () => areEqual,
@@ -59150,7 +59150,7 @@ function toDataView(array2) {
   return new DataView(array2.buffer, array2.byteOffset, array2.length);
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/convertCertBufferToPEM.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/convertCertBufferToPEM.js
 function convertCertBufferToPEM(certBuffer) {
   let b64cert;
   if (typeof certBuffer === "string") {
@@ -59176,7 +59176,7 @@ ${PEMKey}-----END CERTIFICATE-----
   return PEMKey;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/runtimeSupportsWebCryptoKeyAlg.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/iso/isoCrypto/runtimeSupportsWebCryptoKeyAlg.js
 function runtimeSupportsWebCryptoKeyAlg(alg) {
   const globalSubtleCrypto = globalThis.SubtleCrypto;
   if (typeof globalSubtleCrypto.supports !== "function") {
@@ -59189,7 +59189,7 @@ function runtimeSupportsWebCryptoKeyAlg(alg) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/android-safetynet.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/android-safetynet.js
 var GlobalSign_Root_CA = `-----BEGIN CERTIFICATE-----
 MIIDdTCCAl2gAwIBAgILBAAAAAABFUtaw5QwDQYJKoZIhvcNAQEFBQAwVzELMAkG
 A1UEBhMCQkUxGTAXBgNVBAoTEEdsb2JhbFNpZ24gbnYtc2ExEDAOBgNVBAsTB1Jv
@@ -59213,7 +59213,7 @@ HMUfpIBvFSDJ3gyICh3WZlXi/EjJKSZp4A==
 -----END CERTIFICATE-----
 `;
 
-// node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/android-key.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/android-key.js
 var Google_Hardware_Attestation_Root_2 = `-----BEGIN CERTIFICATE-----
 MIIFHDCCAwSgAwIBAgIJANUP8luj8tazMA0GCSqGSIb3DQEBCwUAMBsxGTAXBgNV
 BAUTEGY5MjAwOWU4NTNiNmIwNDUwHhcNMTkxMTIyMjAzNzU4WhcNMzQxMTE4MjAz
@@ -59326,7 +59326,7 @@ uR2zh/80lQyu9vAFCj6E4AXc+osmRg==
 -----END CERTIFICATE-----
 `;
 
-// node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/apple.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/apple.js
 var Apple_WebAuthn_Root_CA = `-----BEGIN CERTIFICATE-----
 MIICEjCCAZmgAwIBAgIQaB0BbHo84wIlpQGUKEdXcTAKBggqhkjOPQQDAzBLMR8w
 HQYDVQQDDBZBcHBsZSBXZWJBdXRobiBSb290IENBMRMwEQYDVQQKDApBcHBsZSBJ
@@ -59343,7 +59343,7 @@ jAGGiQIwHFj+dJZYUJR786osByBelJYsVZd2GbHQu209b5RCmGQ21gpSAk9QZW4B
 -----END CERTIFICATE-----
 `;
 
-// node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/mds.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/defaultRootCerts/mds.js
 var GlobalSign_Root_CA_R3 = `-----BEGIN CERTIFICATE-----
 MIIDXzCCAkegAwIBAgILBAAAAAABIVhTCKIwDQYJKoZIhvcNAQELBQAwTDEgMB4G
 A1UECxMXR2xvYmFsU2lnbiBSb290IENBIC0gUjMxEzARBgNVBAoTCkdsb2JhbFNp
@@ -59399,7 +59399,7 @@ vouXsXgxT7PntgMTzlSdriVZzH81Xwj3QEUxeCp6
 -----END CERTIFICATE-----
 `;
 
-// node_modules/@simplewebauthn/server/esm/services/settingsService.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/settingsService.js
 var BaseSettingsService = class {
   constructor() {
     Object.defineProperty(this, "pemCertificates", {
@@ -59463,7 +59463,7 @@ SettingsService.setRootCertificates({
   ]
 });
 
-// node_modules/@simplewebauthn/server/esm/registration/generateRegistrationOptions.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/generateRegistrationOptions.js
 var defaultAuthenticatorSelection = {
   residentKey: "preferred",
   userVerification: "preferred"
@@ -59545,7 +59545,7 @@ async function generateRegistrationOptions(options) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/parseBackupFlags.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/parseBackupFlags.js
 function parseBackupFlags({ be, bs }) {
   const credentialBackedUp = bs;
   let credentialDeviceType = "singleDevice";
@@ -59564,7 +59564,7 @@ var InvalidBackupFlags = class extends Error {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/assertValidExpectedRPID.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/assertValidExpectedRPID.js
 function assertValidExpectedRPID(rpID) {
   const asciiRPID = new URL(`https://${rpID}`).hostname;
   if (asciiRPID !== rpID) {
@@ -59575,7 +59575,7 @@ function assertValidExpectedRPID(rpID) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/matchExpectedRPID.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/matchExpectedRPID.js
 async function matchExpectedRPID(rpIDHash, expectedRPIDs) {
   for (const rpID of expectedRPIDs) {
     assertValidExpectedRPID(rpID);
@@ -59605,7 +59605,7 @@ async function matchExpectedRPID(rpIDHash, expectedRPIDs) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/services/helpers/serviceStateTracker.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/helpers/serviceStateTracker.js
 var SERVICE_STATE;
 (function(SERVICE_STATE2) {
   SERVICE_STATE2["DISABLED"] = "DISABLED";
@@ -59675,7 +59675,7 @@ var ServiceStateTracker = class {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/services/helpers/mdsCache.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/helpers/mdsCache.js
 var NonRefreshingURL = "";
 var MDSCache = class {
   constructor() {
@@ -59798,7 +59798,7 @@ var MDSCache = class {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/helpers/logging.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/logging.js
 var DefaultNoopLogger = {
   debug() {
   },
@@ -59826,7 +59826,7 @@ function buildLoggerAllMethods(logger) {
   return toReturn;
 }
 
-// node_modules/@simplewebauthn/server/esm/services/helpers/getInitCacheMessage.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/helpers/getInitCacheMessage.js
 function getInitCacheMessage(serviceName, cacheCount, numLocalFiles, numServers) {
   let message = `${serviceName} cached ${cacheCount} unique entries`;
   if (cacheCount) {
@@ -59846,7 +59846,7 @@ function getInitCacheMessage(serviceName, cacheCount, numLocalFiles, numServers)
   return message;
 }
 
-// node_modules/@simplewebauthn/server/esm/services/helpers/baseMDSService.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/helpers/baseMDSService.js
 var BaseMDSService = class {
   /**
    * @param serviceName Used in logs, e.g. `"MetadataService"`
@@ -60024,7 +60024,7 @@ var BaseMDSService = class {
   }
 };
 
-// node_modules/@simplewebauthn/server/esm/services/metadataService.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/metadataService.js
 var defaultURLMDS = "https://mds.fidoalliance.org/";
 var BaseMetadataService = class extends BaseMDSService {
   constructor() {
@@ -60163,7 +60163,7 @@ var BaseMetadataService = class extends BaseMDSService {
 };
 var MetadataService = new BaseMetadataService();
 
-// node_modules/@simplewebauthn/server/esm/services/convenienceMetadataService.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/services/convenienceMetadataService.js
 var defaultURLConvenienceMDS = "https://c-mds.fidoalliance.org/";
 var BaseConvenienceMetadataService = class extends BaseMDSService {
   constructor() {
@@ -60238,7 +60238,7 @@ var BaseConvenienceMetadataService = class extends BaseMDSService {
 };
 var ConvenienceMetadataService = new BaseConvenienceMetadataService();
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationFIDOU2F.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationFIDOU2F.js
 async function verifyAttestationFIDOU2F(options) {
   const { attStmt, clientDataHash, rpIdHash, credentialID, credentialPublicKey, aaguid, rootCertificates } = options;
   const reservedByte = Uint8Array.from([0]);
@@ -60276,7 +60276,7 @@ async function verifyAttestationFIDOU2F(options) {
   });
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/validateExtFIDOGenCEAAGUID.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/validateExtFIDOGenCEAAGUID.js
 var import_asn1_schema4 = __toESM(require_cjs2(), 1);
 var id_fido_gen_ce_aaguid = "1.3.6.1.4.1.45724.1.1.4";
 function validateExtFIDOGenCEAAGUID(certExtensions, aaguid) {
@@ -60298,7 +60298,7 @@ function validateExtFIDOGenCEAAGUID(certExtensions, aaguid) {
   return true;
 }
 
-// node_modules/@simplewebauthn/server/esm/metadata/verifyAttestationWithMetadata.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/metadata/verifyAttestationWithMetadata.js
 async function verifyAttestationWithMetadata({ statement, credentialPublicKey, x5c, attestationStatementAlg }) {
   const { authenticationAlgorithms, authenticatorGetInfo, attestationRootCertificates } = statement;
   const keypairCOSEAlgs = /* @__PURE__ */ new Set();
@@ -60389,7 +60389,7 @@ function stringifyCOSEInfo(info) {
   return toReturn;
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationPacked.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationPacked.js
 async function verifyAttestationPacked(options) {
   const { attStmt, clientDataHash, authData, credentialPublicKey, aaguid, rootCertificates } = options;
   const sig = attStmt.get("sig");
@@ -60482,7 +60482,7 @@ async function verifyAttestationPacked(options) {
   return verified;
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationAndroidSafetyNet.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationAndroidSafetyNet.js
 async function verifyAttestationAndroidSafetyNet(options) {
   const { attStmt, clientDataHash, authData, aaguid, rootCertificates, verifyTimestampMS = true, credentialPublicKey, attestationSafetyNetEnforceCTSCheck } = options;
   const alg = attStmt.get("alg");
@@ -60558,11 +60558,11 @@ async function verifyAttestationAndroidSafetyNet(options) {
   return verified;
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/verifyAttestationTPM.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/verifyAttestationTPM.js
 var import_asn1_schema5 = __toESM(require_cjs2(), 1);
 var import_asn1_x5093 = __toESM(require_cjs3(), 1);
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/constants.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/constants.js
 var TPM_ST = {
   196: "TPM_ST_RSP_COMMAND",
   32768: "TPM_ST_NULL",
@@ -60674,7 +60674,7 @@ var TPM_ECC_CURVE_COSE_CRV_MAP = {
   TPM_ECC_SM2_P256: COSECRV.P256
 };
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/parseCertInfo.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/parseCertInfo.js
 function parseCertInfo(certInfo) {
   let pointer = 0;
   const dataView = isoUint8Array_exports.toDataView(certInfo);
@@ -60689,13 +60689,13 @@ function parseCertInfo(certInfo) {
   const extraDataLength = dataView.getUint16(pointer);
   pointer += 2;
   const extraData = certInfo.slice(pointer, pointer += extraDataLength);
-  const clock2 = certInfo.slice(pointer, pointer += 8);
+  const clock3 = certInfo.slice(pointer, pointer += 8);
   const resetCount = dataView.getUint32(pointer);
   pointer += 4;
   const restartCount = dataView.getUint32(pointer);
   pointer += 4;
-  const safe2 = !!certInfo.slice(pointer, pointer += 1);
-  const clockInfo = { clock: clock2, resetCount, restartCount, safe: safe2 };
+  const safe = !!certInfo.slice(pointer, pointer += 1);
+  const clockInfo = { clock: clock3, resetCount, restartCount, safe };
   const firmwareVersion = certInfo.slice(pointer, pointer += 8);
   const attestedNameLength = dataView.getUint16(pointer);
   pointer += 2;
@@ -60721,7 +60721,7 @@ function parseCertInfo(certInfo) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/parsePubArea.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/parsePubArea.js
 function parsePubArea(pubArea) {
   let pointer = 0;
   const dataView = isoUint8Array_exports.toDataView(pubArea);
@@ -60806,13 +60806,13 @@ function parsePubArea(pubArea) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/isValidTPMManufacturerID.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/isValidTPMManufacturerID.js
 function getTPMManufacturerInfo(id) {
   const _normalized = `id:${id.substring(3).toUpperCase()}`;
   return TPM_MANUFACTURERS[_normalized];
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/verifyAttestationTPM.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/tpm/verifyAttestationTPM.js
 async function verifyAttestationTPM(options) {
   const { aaguid, attStmt, authData, credentialPublicKey, clientDataHash, rootCertificates } = options;
   const ver = attStmt.get("ver");
@@ -61047,7 +61047,7 @@ function attestedNameAlgToCOSEAlg(alg) {
   throw new Error(`Unexpected TPM attested name alg ${alg}`);
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationAndroidKey.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationAndroidKey.js
 var import_asn1_schema6 = __toESM(require_cjs2(), 1);
 var import_asn1_x5094 = __toESM(require_cjs3(), 1);
 var import_asn1_android = __toESM(require_cjs15(), 1);
@@ -61127,7 +61127,7 @@ async function verifyAttestationAndroidKey(options) {
   });
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationApple.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifications/verifyAttestationApple.js
 var import_asn1_schema7 = __toESM(require_cjs2(), 1);
 var import_asn1_x5095 = __toESM(require_cjs3(), 1);
 async function verifyAttestationApple(options) {
@@ -61165,7 +61165,7 @@ async function verifyAttestationApple(options) {
   return true;
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/assertValidExpectedOrigin.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/assertValidExpectedOrigin.js
 function assertValidExpectedOrigin(origin) {
   if (!origin.startsWith("https://")) {
     return;
@@ -61185,7 +61185,7 @@ function assertValidExpectedOrigin(origin) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/helpers/matchExpectedOrigin.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/helpers/matchExpectedOrigin.js
 function matchExpectedOrigin(origin, expectedOrigin) {
   let _expectedOrigins = [];
   if (typeof expectedOrigin === "string") {
@@ -61204,7 +61204,7 @@ function matchExpectedOrigin(origin, expectedOrigin) {
   }
 }
 
-// node_modules/@simplewebauthn/server/esm/registration/verifyRegistrationResponse.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/registration/verifyRegistrationResponse.js
 async function verifyRegistrationResponse(options) {
   const { response, expectedChallenge, expectedOrigin, expectedRPID, expectedType, requireUserPresence = true, requireUserVerification = true, supportedAlgorithmIDs = getDefaultSupportedAlgorithmIDs(), attestationSafetyNetEnforceCTSCheck = true } = options;
   const { id, rawId, type: credentialType, response: attestationResponse } = response;
@@ -61249,7 +61249,7 @@ async function verifyRegistrationResponse(options) {
   }
   const attestationObject = isoBase64URL_exports.toBuffer(attestationResponse.attestationObject);
   const decodedAttestationObject = decodeAttestationObject(attestationObject);
-  const fmt = decodedAttestationObject.get("fmt");
+  const fmt2 = decodedAttestationObject.get("fmt");
   const authData = decodedAttestationObject.get("authData");
   const attStmt = decodedAttestationObject.get("attStmt");
   const parsedAuthData = parseAuthenticatorData(authData);
@@ -61292,7 +61292,7 @@ async function verifyRegistrationResponse(options) {
     throw new PQCNotSupportedError(pubKeyAlg);
   }
   const clientDataHash = await toHash(isoBase64URL_exports.toBuffer(attestationResponse.clientDataJSON));
-  const rootCertificates = SettingsService.getRootCertificates({ identifier: fmt });
+  const rootCertificates = SettingsService.getRootCertificates({ identifier: fmt2 });
   const verifierOpts = {
     aaguid,
     attStmt,
@@ -61305,25 +61305,25 @@ async function verifyRegistrationResponse(options) {
     attestationSafetyNetEnforceCTSCheck
   };
   let verified = false;
-  if (fmt === "fido-u2f") {
+  if (fmt2 === "fido-u2f") {
     verified = await verifyAttestationFIDOU2F(verifierOpts);
-  } else if (fmt === "packed") {
+  } else if (fmt2 === "packed") {
     verified = await verifyAttestationPacked(verifierOpts);
-  } else if (fmt === "android-safetynet") {
+  } else if (fmt2 === "android-safetynet") {
     verified = await verifyAttestationAndroidSafetyNet(verifierOpts);
-  } else if (fmt === "android-key") {
+  } else if (fmt2 === "android-key") {
     verified = await verifyAttestationAndroidKey(verifierOpts);
-  } else if (fmt === "tpm") {
+  } else if (fmt2 === "tpm") {
     verified = await verifyAttestationTPM(verifierOpts);
-  } else if (fmt === "apple") {
+  } else if (fmt2 === "apple") {
     verified = await verifyAttestationApple(verifierOpts);
-  } else if (fmt === "none") {
+  } else if (fmt2 === "none") {
     if (attStmt.size > 0) {
       throw new Error("None attestation had unexpected attestation statement");
     }
     verified = true;
   } else {
-    throw new Error(`Unsupported Attestation Format: ${fmt}`);
+    throw new Error(`Unsupported Attestation Format: ${fmt2}`);
   }
   if (!verified) {
     return { verified: false };
@@ -61334,7 +61334,7 @@ async function verifyRegistrationResponse(options) {
   return {
     verified: true,
     registrationInfo: {
-      fmt,
+      fmt: fmt2,
       aaguid: formattedAAGUID,
       passkeyProviderMetadata: providerMetadata,
       credentialType,
@@ -61355,7 +61355,7 @@ async function verifyRegistrationResponse(options) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/authentication/generateAuthenticationOptions.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/authentication/generateAuthenticationOptions.js
 async function generateAuthenticationOptions(options) {
   const { allowCredentials, challenge = await generateChallenge(), timeout = 6e4, userVerification = "preferred", extensions, rpID } = options;
   let _challenge = challenge;
@@ -61381,7 +61381,7 @@ async function generateAuthenticationOptions(options) {
   };
 }
 
-// node_modules/@simplewebauthn/server/esm/authentication/verifyAuthenticationResponse.js
+// ../personal-os/node_modules/@simplewebauthn/server/esm/authentication/verifyAuthenticationResponse.js
 async function verifyAuthenticationResponse(options) {
   const { response, expectedChallenge, expectedOrigin, expectedRPID, expectedType, expectedTopOrigin, credential, requireUserVerification = true, advancedFIDOConfig } = options;
   const { id, rawId, type: credentialType, response: assertionResponse } = response;
@@ -61521,7 +61521,7 @@ async function verifyAuthenticationResponse(options) {
   return toReturn;
 }
 
-// node_modules/hono/dist/utils/cookie.js
+// ../personal-os/node_modules/hono/dist/utils/cookie.js
 var validCookieNameRegEx = /^[\w!#$%&'*.^`|~+-]+$/;
 var relaxedCookieNameRegEx = /^[!#-:<>-[\]-~]+$/;
 var validCookieValueRegEx = /^[ !#-:<-[\]-~]*$/;
@@ -61598,7 +61598,7 @@ var serialize = (name2, value, opt) => {
   return _serialize(name2, value, opt);
 };
 
-// node_modules/hono/dist/helper/cookie/index.js
+// ../personal-os/node_modules/hono/dist/helper/cookie/index.js
 var getCookie = (c, key, prefix) => {
   const cookie = c.req.raw.headers.get("Cookie");
   if (typeof key === "string") {
@@ -62134,11 +62134,11 @@ function addDays(d, n) {
 }
 function addMonths(d, n) {
   const x = toUTC(d);
-  const day3 = x.getUTCDate();
+  const day2 = x.getUTCDate();
   x.setUTCDate(1);
   x.setUTCMonth(x.getUTCMonth() + n);
   const last = new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate();
-  x.setUTCDate(Math.min(day3, last));
+  x.setUTCDate(Math.min(day2, last));
   return fromUTC(x);
 }
 function weekday(d) {
@@ -62840,8 +62840,8 @@ var DAY_RE = "(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(
 var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 var MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
 var toUTC2 = (d) => {
-  const [y, m, day3] = d.split("-").map(Number);
-  return Date.UTC(y, m - 1, day3);
+  const [y, m, day2] = d.split("-").map(Number);
+  return Date.UTC(y, m - 1, day2);
 };
 var fromUTC2 = (ms) => new Date(ms).toISOString().slice(0, 10);
 var plusDays = (d, n) => fromUTC2(toUTC2(d) + n * 864e5);
@@ -63002,7 +63002,424 @@ function parseCapture(raw2, today, areas2 = []) {
 
 // server/export/vault.ts
 import { createHash as createHash2 } from "node:crypto";
-var MANAGED = ["Projects/", "Tasks/", "Notes/", "Meetings/", "Daily/", "People/", "Lists/", "Habits/", "README.md"];
+
+// server/export/markdown.ts
+var VAULT_FOLDERS = ["Tasks/", "Events/", "Daily/", "Notes/", "Meetings/", "People/", "Lists/", "Habits/"];
+var FOLDER_NOTES = {
+  "Tasks/": "one list per area, with due dates, times, steps, and what\u2019s done. A task with notes, steps, or links gets its own page in its area\u2019s folder.",
+  "Events/": "your own calendar events, one page each, with when, where, who, and their notes.",
+  "Daily/": "your daily notes, with that day\u2019s schedule, what got done, and what went well.",
+  "Notes/": "your notes, one page each.",
+  "Meetings/": "notes from meetings on your connected calendars.",
+  "People/": "one page per person, with their details, events together, and meetings.",
+  "Lists/": "your hobby lists and groceries.",
+  "Habits/": "what you track, plus a table for each month."
+};
+function safeName(s) {
+  let out = s.replace(/:\s+/g, " - ").replace(/[\\/:]/g, "-").replace(/[*?"<>|#^[\]\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+  out = out.replace(/^[.\s-]+|[.\s]+$/g, "");
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(out)) out += "-";
+  return out || "Untitled";
+}
+var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
+var fmt = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts });
+var LONG = fmt({ weekday: "long", year: "numeric", month: "long", day: "numeric" });
+var PLAIN = fmt({ year: "numeric", month: "long", day: "numeric" });
+var NO_YEAR = fmt({ month: "long", day: "numeric" });
+var longDate = (d) => LONG.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
+function niceDate(d) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return PLAIN.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
+  const m = d.match(/^--(\d{2})-(\d{2})$/);
+  return m ? NO_YEAR.format(/* @__PURE__ */ new Date(`2000-${m[1]}-${m[2]}T12:00:00Z`)) : d;
+}
+function clock2(t) {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var andList = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
+var weekdaysOf = (rule2) => rule2.slice(7).split(",").map((d) => DAY_NAMES[Number(d)]);
+function repeatText(rule2) {
+  const simple = { daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month", yearly: "Every year" };
+  if (simple[rule2]) return simple[rule2];
+  if (rule2.startsWith("weekly:")) return `Every ${andList(weekdaysOf(rule2))}`;
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return m[1] === "1" ? `Every ${m[2].slice(0, -1)}` : `Every ${m[1]} ${m[2]}`;
+  return rule2;
+}
+function tasksRule(rule2) {
+  const simple = { daily: "every day", weekdays: "every weekday", weekly: "every week", monthly: "every month", yearly: "every year" };
+  if (simple[rule2]) return simple[rule2];
+  if (rule2.startsWith("weekly:")) return `every week on ${weekdaysOf(rule2).join(", ")}`;
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return `every ${m[1]} ${m[2]}`;
+  return rule2;
+}
+function habitDays(bits) {
+  const b = bits || 127;
+  if (b === 127) return "Every day";
+  if (b === 62) return "Weekdays";
+  if (b === 65) return "Weekends";
+  return DAY_NAMES.filter((_, i) => b & 1 << i).map((d) => d.slice(0, 3)).join(", ");
+}
+function frontmatter(obj) {
+  const lines = Object.entries(obj).filter(([, v]) => v !== null && v !== void 0 && v !== "" && v !== false && !(Array.isArray(v) && v.length === 0)).map(([k, v]) => Array.isArray(v) ? `${k}:
+${v.map((x) => `  - ${JSON.stringify(x)}`).join("\n")}` : `${k}: ${JSON.stringify(v)}`);
+  return lines.length ? `---
+${lines.join("\n")}
+---` : "";
+}
+var page = (...blocks) => `${blocks.filter((b) => !!b && !!b.trim()).map((b) => b.replace(/\s+$/, "")).join("\n\n")}
+`;
+var section = (title, lines) => lines.length ? `## ${title}
+
+${lines.join("\n")}` : "";
+var cell = (s) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+var alias2 = (s) => s.replace(/[[\]]/g, "");
+var wiki = (stem, label) => label === void 0 || label === stem ? `[[${stem}]]` : `[[${stem}|${alias2(label)}]]`;
+var statusOf = (t) => t.status === "done" || t.status === "dropped" ? t.status : "open";
+function taskLine(t, name2) {
+  const status2 = statusOf(t);
+  const box = status2 === "done" ? "[x]" : status2 === "dropped" ? "[-]" : "[ ]";
+  const bits = [name2];
+  if (t.dueTime && t.dueDate) bits.push(`\u23F0 ${clock2(t.dueTime)}`);
+  if (t.flagged) bits.push("\u23EB");
+  if (t.recurrence) bits.push(`\u{1F501} ${tasksRule(t.recurrence)}`);
+  if (t.dueDate) bits.push(`\u{1F4C5} ${t.dueDate}`);
+  if (status2 === "done" && t.completedAt) bits.push(`\u2705 ${localDay(t.completedAt)}`);
+  return `- ${box} ${bits.join(" ")}`;
+}
+var nest = (body) => body.replace(/\s+$/, "").split("\n").map((l) => `	${l}`).join("\n");
+function whenText(e) {
+  const multi = !!e.endDate && e.endDate > e.date;
+  if (!e.startTime) return multi ? `${longDate(e.date)} to ${longDate(e.endDate)}, all day` : `${longDate(e.date)}, all day`;
+  const start = clock2(e.startTime);
+  if (multi) return `${longDate(e.date)}, ${start} to ${longDate(e.endDate)}${e.endTime ? `, ${clock2(e.endTime)}` : ""}`;
+  return e.endTime ? `${longDate(e.date)}, ${start} to ${clock2(e.endTime)}` : `${longDate(e.date)} at ${start}`;
+}
+var MENTION_RE = /\[\[(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\|([^\]]*))?\]\]/gi;
+var LINK_RE = /\[\[([^\]|#]+)((?:[|#][^\]]*)?)\]\]/g;
+async function renderVault(opts = {}) {
+  const [areaRows, allTasks, allNotes, allPeople, attendees, allEvents, eventWho, allLists, allItems, habitRows, logs, closedDays] = await Promise.all([
+    db.select().from(areas).orderBy(asc(areas.sort), asc(areas.name)),
+    db.select().from(tasks).orderBy(asc(tasks.sort), asc(tasks.createdAt), asc(tasks.id)),
+    db.select().from(notes).orderBy(asc(notes.date), asc(notes.startTime), asc(notes.createdAt), asc(notes.id)),
+    db.select().from(people).orderBy(asc(people.name), asc(people.id)),
+    db.select().from(meetingPeople),
+    db.select().from(events).orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt), asc(events.id)),
+    db.select().from(eventPeople),
+    db.select().from(lists).orderBy(asc(lists.section), asc(lists.sort), asc(lists.createdAt), asc(lists.id)),
+    db.select().from(listItems).orderBy(asc(listItems.sort), asc(listItems.createdAt), asc(listItems.id)),
+    db.select().from(habits).orderBy(asc(habits.sort), asc(habits.name)),
+    db.select().from(habitLogs).orderBy(asc(habitLogs.date)),
+    db.select().from(days).orderBy(asc(days.date))
+  ]);
+  const files = /* @__PURE__ */ new Map();
+  const areaName = new Map(areaRows.map((a) => [a.id, a.name]));
+  const nameOfArea = (id) => id ? areaName.get(id) ?? id : null;
+  const top = allTasks.filter((t) => !t.parentId);
+  const parentOf = new Map(allTasks.filter((t) => t.parentId).map((t) => [t.id, t.parentId]));
+  const stepsOf = /* @__PURE__ */ new Map();
+  for (const t of allTasks) if (t.parentId) stepsOf.set(t.parentId, [...stepsOf.get(t.parentId) ?? [], t]);
+  const notesOf = /* @__PURE__ */ new Map();
+  for (const n of allNotes) if (n.taskId) notesOf.set(n.taskId, [...notesOf.get(n.taskId) ?? [], n]);
+  const dailyNotes = allNotes.filter((n) => n.kind === "daily" && n.date);
+  const meetings = allNotes.filter((n) => n.kind === "meeting");
+  const plainNotes = allNotes.filter((n) => n.kind !== "daily" && n.kind !== "meeting");
+  const byText = /* @__PURE__ */ new Map();
+  const learn = (text2, id) => {
+    const k = text2?.trim().toLowerCase();
+    if (k && !byText.has(k)) byText.set(k, id);
+  };
+  for (const t of top) learn(t.title, t.id);
+  for (const p of allPeople) learn(p.name, p.id);
+  for (const n of allNotes) learn(n.kind === "daily" ? n.date : n.title, n.id);
+  const owner = (id) => parentOf.get(id) ?? id;
+  const mentions = (body2) => {
+    const out = /* @__PURE__ */ new Set();
+    for (const m of body2.matchAll(MENTION_RE)) out.add(owner(m[2].toLowerCase()));
+    for (const m of body2.matchAll(LINK_RE)) {
+      const id = byText.get(m[1].trim().toLowerCase());
+      if (id) out.add(owner(id));
+    }
+    return out;
+  };
+  const mentionedBy = /* @__PURE__ */ new Map();
+  const sources = [
+    ...allNotes.map((n) => ({ id: n.id, body: n.body })),
+    ...allEvents.map((e) => ({ id: e.id, body: e.body })),
+    ...allPeople.map((p) => ({ id: p.id, body: p.body })),
+    ...allTasks.map((t) => ({ id: owner(t.id), body: t.body }))
+  ];
+  for (const s of sources) {
+    for (const target of mentions(s.body)) {
+      if (target === s.id) continue;
+      mentionedBy.set(target, (mentionedBy.get(target) ?? /* @__PURE__ */ new Set()).add(s.id));
+    }
+  }
+  const ownPage = (t) => !!t.body.trim() || stepsOf.has(t.id) || notesOf.has(t.id) || mentionedBy.has(t.id);
+  const taken = /* @__PURE__ */ new Set();
+  const stem = /* @__PURE__ */ new Map();
+  const claim2 = (key, wanted) => {
+    let s = safeName(wanted);
+    if (taken.has(s.toLowerCase())) s = safeName(`${s.slice(0, 92)} ${key.replace(/-/g, "").slice(0, 6)}`);
+    for (let i = 2; taken.has(s.toLowerCase()); i++) s = safeName(`${wanted.slice(0, 90)} ${i}`);
+    taken.add(s.toLowerCase());
+    stem.set(key, s);
+    return s;
+  };
+  claim2("readme", "README");
+  const groups = [
+    { key: "area:", name: "Inbox", tasks: top.filter((t) => !t.area || !areaName.has(t.area)) },
+    ...areaRows.map((a) => ({ key: `area:${a.id}`, name: a.name, tasks: top.filter((t) => t.area === a.id) }))
+  ].filter((g) => g.tasks.length);
+  for (const g of groups) claim2(g.key, g.name);
+  const shownLists = allLists.filter((l) => l.section !== "gifts");
+  for (const l of shownLists) claim2(l.id, l.name);
+  const months = [...new Set(logs.map((l) => l.date.slice(0, 7)))].sort();
+  if (habitRows.length) claim2("habits", "Habits");
+  for (const m of months) claim2(`habits:${m}`, m);
+  for (const p of allPeople) claim2(p.id, p.name);
+  for (const e of allEvents) claim2(e.id, `${e.date} ${e.title}`);
+  const wentWell = new Map(closedDays.filter((d) => d.wentWell.trim()).map((d) => [d.date, d.wentWell.trim()]));
+  const dailyByDate = new Map(dailyNotes.map((n) => [n.date, n]));
+  const dailyDates = [.../* @__PURE__ */ new Set([...dailyByDate.keys(), ...wentWell.keys()])].sort();
+  for (const d of dailyDates) claim2(dailyByDate.get(d)?.id ?? `day:${d}`, d);
+  for (const n of meetings) claim2(n.id, `${n.date ?? ""} ${n.title || "Meeting"}`);
+  for (const n of [...plainNotes].sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id))) claim2(n.id, n.title || "Untitled");
+  const pagedTasks = top.filter(ownPage).sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id));
+  for (const t of pagedTasks) claim2(t.id, t.title);
+  const stemOf = (id) => id ? stem.get(id) ?? stem.get(owner(id)) ?? null : null;
+  const link = (id, label) => {
+    const s = stemOf(id);
+    return s ? wiki(s, label) : null;
+  };
+  const fixLinks = (body2) => body2.replace(MENTION_RE, (_m, _type, id, label) => {
+    const s = stemOf(id.toLowerCase());
+    return s ? wiki(s, label ?? s) : label ?? "";
+  }).replace(LINK_RE, (m, text2, rest) => {
+    const t = text2.trim();
+    if (taken.has(t.toLowerCase())) return m;
+    const s = stemOf(byText.get(t.toLowerCase()) ?? null);
+    if (!s) return m;
+    return rest ? `[[${s}${rest}]]` : wiki(s, t);
+  });
+  const body = (text2) => fixLinks(text2).replace(/\s+$/, "");
+  const mentionedIn = (id, skip = []) => section(
+    "Mentioned in",
+    [...mentionedBy.get(id) ?? []].filter((s) => !skip.includes(s)).map((s) => stemOf(s)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`)
+  );
+  const taskLabel = (t) => link(t.id, t.title) ?? t.title;
+  const byDue = (a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") || a.sort - b.sort || +a.createdAt - +b.createdAt;
+  const byRecent = (a, b) => +(b.completedAt ?? b.updatedAt) - +(a.completedAt ?? a.updatedAt) || a.id.localeCompare(b.id);
+  const withSteps = (t) => [taskLine(t, taskLabel(t)), ...(stepsOf.get(t.id) ?? []).map((s) => `	${taskLine(s, s.title)}`)].join("\n");
+  for (const g of groups) {
+    const folder = stem.get(g.key);
+    const open2 = g.tasks.filter((t) => statusOf(t) === "open").sort(byDue);
+    const done = g.tasks.filter((t) => statusOf(t) === "done").sort(byRecent);
+    const dropped = g.tasks.filter((t) => statusOf(t) === "dropped").sort(byRecent);
+    files.set(`Tasks/${folder}.md`, page(`# ${g.name}`, open2.map(withSteps).join("\n") || "_Nothing open_", section("Done", done.map(withSteps)), section("Dropped", dropped.map(withSteps))));
+    for (const t of g.tasks.filter(ownPage)) {
+      const fm = frontmatter({
+        area: nameOfArea(t.area),
+        status: statusOf(t),
+        due: t.dueDate,
+        time: t.dueDate ? t.dueTime : null,
+        flagged: t.flagged,
+        repeat: t.recurrence ? repeatText(t.recurrence) : null,
+        created: localDay(t.createdAt),
+        completed: statusOf(t) === "done" ? localDay(t.completedAt) : null
+      });
+      const steps = (stepsOf.get(t.id) ?? []).map((s) => [taskLine(s, s.title), s.body.trim() ? nest(fixLinks(s.body)) : ""].filter(Boolean).join("\n"));
+      const attached = notesOf.get(t.id) ?? [];
+      files.set(
+        `Tasks/${folder}/${stem.get(t.id)}.md`,
+        page(
+          fm,
+          `# ${t.title}`,
+          body(t.body),
+          section("Steps", steps),
+          section("Notes", attached.map((n) => `- ${link(n.id)}`)),
+          mentionedIn(
+            t.id,
+            attached.map((n) => n.id)
+          )
+        )
+      );
+    }
+  }
+  const whoAt = (eventId) => eventWho.filter((w) => w.eventId === eventId).map((w) => stemOf(w.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b));
+  for (const e of allEvents) {
+    const who = whoAt(e.id);
+    const fm = frontmatter({
+      date: e.date,
+      end_date: e.endDate && e.endDate > e.date ? e.endDate : null,
+      start: e.startTime,
+      end: e.startTime ? e.endTime : null,
+      all_day: !e.startTime,
+      location: e.location,
+      area: nameOfArea(e.area),
+      repeat: e.recurrence ? repeatText(e.recurrence) : null,
+      until: e.recurrence ? e.until : null,
+      people: who.map((s) => `[[${s}]]`)
+    });
+    const details = [`- **When:** ${whenText(e)}`];
+    if (e.recurrence) details.push(`- **Repeats:** ${repeatText(e.recurrence)}${e.until ? `, until ${longDate(e.until)}` : ""}`);
+    if (e.location) details.push(`- **Where:** ${e.location}`);
+    if (who.length) details.push(`- **With:** ${who.map((s) => `[[${s}]]`).join(", ")}`);
+    const notesPart = body(e.body);
+    files.set(`Events/${stem.get(e.id)}.md`, page(fm, `# ${e.title}`, details.join("\n"), notesPart && `## Notes
+
+${notesPart}`, mentionedIn(e.id)));
+  }
+  const schedule = /* @__PURE__ */ new Map();
+  const addTo = (d, sortKey, line2) => schedule.set(d, [...schedule.get(d) ?? [], { sortKey, line: line2 }]);
+  if (dailyDates.length) {
+    const want = new Set(dailyDates);
+    const [first, last] = [dailyDates[0], dailyDates[dailyDates.length - 1]];
+    for (const e of allEvents) {
+      const span = e.endDate && e.endDate > e.date ? Math.round((Date.parse(e.endDate) - Date.parse(e.date)) / 864e5) : 0;
+      for (const s of startDates(e, first, last)) {
+        for (let k = 0; k <= span; k++) {
+          const d = addDays(s, k);
+          if (!want.has(d)) continue;
+          const when = !e.startTime ? "All day" : k === 0 ? clock2(e.startTime) : "Continues";
+          addTo(d, !e.startTime ? "0" : k === 0 ? `1${e.startTime}` : "0", `- ${when}: ${link(e.id, e.title)}`);
+        }
+      }
+    }
+    for (const m of meetings) {
+      if (!m.date || !want.has(m.date)) continue;
+      addTo(m.date, m.startTime ? `1${m.startTime.slice(0, 5)}` : "0", `- ${m.startTime ? clock2(m.startTime) : "All day"}: ${link(m.id, m.title || "Meeting")}`);
+    }
+  }
+  const finishedOn = /* @__PURE__ */ new Map();
+  for (const t of allTasks) {
+    if (statusOf(t) !== "done" || !t.completedAt) continue;
+    const d = localDay(t.completedAt);
+    finishedOn.set(d, [...finishedOn.get(d) ?? [], t]);
+  }
+  for (const d of dailyDates) {
+    const n = dailyByDate.get(d);
+    const key = n?.id ?? `day:${d}`;
+    const plan = (schedule.get(d) ?? []).sort((a, b) => a.sortKey.localeCompare(b.sortKey)).map((x) => x.line);
+    const done = (finishedOn.get(d) ?? []).map((t) => {
+      const parent3 = t.parentId ? allTasks.find((x) => x.id === t.parentId) : null;
+      return taskLine(t, parent3 ? `${t.title} (${taskLabel(parent3)})` : taskLabel(t));
+    });
+    const well = wentWell.get(d);
+    files.set(
+      `Daily/${stem.get(key)}.md`,
+      page(frontmatter({ date: d }), `# ${longDate(d)}`, n && body(n.body), section("Schedule", plan), section("Done", done), well && section("What went well", [well]), n && mentionedIn(n.id))
+    );
+  }
+  for (const n of meetings) {
+    const who = attendees.filter((a) => a.noteId === n.id).map((a) => stemOf(a.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `[[${s}]]`);
+    const fm = frontmatter({ date: n.date, start: n.startTime?.slice(0, 5), end: n.endTime?.slice(0, 5), area: nameOfArea(n.area), task: link(n.taskId), people: who });
+    files.set(`Meetings/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Meeting"}`, body(n.body), mentionedIn(n.id)));
+  }
+  for (const n of plainNotes) {
+    const fm = frontmatter({ area: nameOfArea(n.area), task: link(n.taskId), created: localDay(n.createdAt), updated: localDay(n.updatedAt) });
+    files.set(`Notes/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Untitled"}`, body(n.body), mentionedIn(n.id)));
+  }
+  for (const p of allPeople) files.set(`People/${stem.get(p.id)}.md`, personPage(p));
+  function personPage(p) {
+    const f = p.fields ?? {};
+    const fm = frontmatter({
+      first_name: p.firstName,
+      last_name: p.lastName,
+      area: nameOfArea(p.area),
+      title: p.title,
+      organization: p.company,
+      birthday: p.birthday,
+      email: f.email,
+      phone: f.phone,
+      address: f.address,
+      nickname: f.nickname,
+      pronouns: f.pronouns,
+      how_met: f.howMet,
+      website: f.website,
+      partner: f.partner,
+      kids: f.kids,
+      keep_in_touch: p.keepInTouchWeeks ? p.keepInTouchWeeks === 1 ? "Every week" : `Every ${p.keepInTouchWeeks} weeks` : null,
+      last_caught_up: p.lastCaughtUp
+    });
+    const dates = [...p.birthday ? [{ label: "Birthday", date: p.birthday }] : [], ...f.dates ?? []].map((d) => `- ${d.label}: ${niceDate(d.date)}`);
+    const together = eventWho.filter((w) => w.personId === p.id).map((w) => stemOf(w.eventId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
+    const met = attendees.filter((a) => a.personId === p.id).map((a) => stemOf(a.noteId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
+    const notesPart = body(p.body);
+    return page(fm, `# ${p.name}`, section("Important dates", dates), notesPart && `## Notes
+
+${notesPart}`, section("Events", together), section("Meetings", met), mentionedIn(p.id));
+  }
+  for (const l of shownLists) {
+    const its = allItems.filter((i) => i.listId === l.id);
+    const open2 = its.filter((i) => !i.done).map((i) => `- [ ] ${i.title}`);
+    const done = its.filter((i) => i.done).sort((a, b) => +(b.doneAt ?? b.createdAt) - +(a.doneAt ?? a.createdAt) || a.id.localeCompare(b.id)).map((i) => `- [x] ${i.title}${i.doneAt ? ` \u2705 ${localDay(i.doneAt)}` : ""}`);
+    files.set(`Lists/${stem.get(l.id)}.md`, page(frontmatter({ section: l.section }), `# ${l.name}`, open2.join("\n") || "_Nothing here yet_", section("Done", done)));
+  }
+  if (habitRows.length) {
+    const goal = (h) => h.kind === "count" ? `${h.target} ${h.unit.trim() || (h.target === 1 ? "time" : "times")} a day` : "Once a day";
+    const cols2 = [
+      ["Habit", (h) => `${h.name}${h.archived ? " (archived)" : ""}`],
+      ["Goal", goal],
+      ["Days", (h) => habitDays(h.days)]
+    ];
+    if (habitRows.some((h) => h.area)) cols2.push(["Area", (h) => nameOfArea(h.area) ?? ""]);
+    if (habitRows.some((h) => h.note.trim())) cols2.push(["Note", (h) => h.note.trim()]);
+    const head = `| ${cols2.map(([c]) => c).join(" | ")} |
+|${cols2.map(() => "---").join("|")}|`;
+    const row = (h) => `| ${cols2.map(([, f]) => cell(f(h))).join(" | ")} |`;
+    const monthLinks = [...months].reverse().map((m) => `- [[${stem.get(`habits:${m}`)}]]`);
+    files.set("Habits/Habits.md", page("# Habits", `${head}
+${habitRows.map(row).join("\n")}`, section("By month", monthLinks)));
+  }
+  for (const m of months) {
+    const inMonth = logs.filter((l) => l.date.startsWith(m));
+    const shown = habitRows.filter((h) => inMonth.some((l) => l.habitId === h.id));
+    const dates = [...new Set(inMonth.map((l) => l.date))].sort();
+    const value = (h, d) => {
+      const v = inMonth.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0;
+      if (!v) return "";
+      if (h.kind !== "count") return "\u2713";
+      return v >= h.target ? `${v}/${h.target} \u2713` : `${v}/${h.target}`;
+    };
+    const head = `| Date | ${shown.map((h) => cell(h.name)).join(" | ")} |
+|---|${shown.map(() => "---").join("|")}|`;
+    const rows = dates.map((d) => `| ${d} | ${shown.map((h) => value(h, d)).join(" | ")} |`).join("\n");
+    const title = fmt({ year: "numeric", month: "long" }).format(/* @__PURE__ */ new Date(`${m}-15T12:00:00Z`));
+    files.set(`Habits/${stem.get(`habits:${m}`)}.md`, page(`# Habits, ${title}`, `${head}
+${rows}`));
+  }
+  const present = VAULT_FOLDERS.filter((f) => [...files.keys()].some((p) => p.startsWith(f)));
+  const made = opts.madeAt ? `made on ${longDate(localDay(opts.madeAt))}` : "kept up to date automatically";
+  files.set(
+    "README.md",
+    `# Doin\u2019 My Best
+
+A readable copy of everything in Doin\u2019 My Best, ${made}.
+
+Every file is plain Markdown, so it opens in any text editor. For links between everything, open this folder as a vault in Obsidian.
+
+## What\u2019s inside
+
+${present.map((f) => `- **${f.slice(0, -1)}**: ${FOLDER_NOTES[f]}`).join("\n")}
+
+## Good to know
+
+- Task lines follow the Obsidian Tasks format: \u{1F4C5} due date, \u23F0 time, \u23EB flagged, \u{1F501} repeats, and \u2705 the day it got done.
+- Names in double brackets are links between tasks, notes, people, and events.
+- Calendar links, passwords, and sign-in details are never included.
+- For one file with absolutely everything, ready for another app, download the Full backup from Export.
+`
+  );
+  return files;
+}
+
+// server/export/vault.ts
+var RETIRED = ["Projects/"];
+var MANAGED = [...VAULT_FOLDERS, "README.md", ...RETIRED];
+var managed = (path3) => MANAGED.some((m) => path3 === m || path3.startsWith(m));
 var config2 = () => ({
   token: process.env.GITHUB_TOKEN,
   repo: process.env.VAULT_REPO,
@@ -63036,229 +63453,6 @@ function startVaultSchedule() {
   }), 1e4).unref();
   setInterval(() => void syncVault().catch(() => {
   }), 60 * 6e4).unref();
-}
-var safe = (s) => s.replace(/[\\/:*?"<>|#^[\]]/g, "-").replace(/\s+/g, " ").trim().slice(0, 100) || "Untitled";
-var day = (d) => d ? new Date(d).toISOString().slice(0, 10) : "";
-var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
-function frontmatter(obj) {
-  const lines = Object.entries(obj).filter(([, v]) => v !== null && v !== void 0 && v !== "" && !(Array.isArray(v) && v.length === 0)).map(([k, v]) => Array.isArray(v) ? `${k}:
-${v.map((x) => `  - ${JSON.stringify(x)}`).join("\n")}` : `${k}: ${JSON.stringify(v)}`);
-  return `---
-${lines.join("\n")}
----
-`;
-}
-function taskLine(t, label) {
-  const box = t.status === "done" ? "[x]" : t.status === "dropped" ? "[-]" : "[ ]";
-  const bits = [label ?? (t.number ? `${t.number} ${t.title}` : t.title)];
-  if (t.flagged) bits.push("\u23EB");
-  if (t.recurrence) bits.push(`\u{1F501} ${describeRule(t.recurrence).toLowerCase()}`);
-  if (t.dueDate) bits.push(`\u{1F4C5} ${t.dueDate}`);
-  if (t.status === "waiting") bits.push("#waiting");
-  if (t.status === "someday") bits.push("#someday");
-  if (t.completedAt && t.status === "done") bits.push(`\u2705 ${day(t.completedAt)}`);
-  return `- ${box} ${bits.join(" ")}`;
-}
-async function renderVault() {
-  const files = /* @__PURE__ */ new Map();
-  const areaNames = new Map((await db.select().from(areas)).map((a) => [a.id, a.name]));
-  const used = /* @__PURE__ */ new Set();
-  const uniquePath = (p, id) => {
-    let path3 = p;
-    if (used.has(path3.toLowerCase())) path3 = p.replace(/\.md$/, ` ${id.slice(0, 6)}.md`);
-    used.add(path3.toLowerCase());
-    return path3;
-  };
-  const allTasks = await db.select().from(tasks).orderBy(asc(tasks.number), asc(tasks.dueDate), asc(tasks.createdAt));
-  const allNotes = await db.select().from(notes).orderBy(asc(notes.date), asc(notes.createdAt));
-  const allPeople = await db.select().from(people).orderBy(asc(people.name));
-  const attendees = await db.select().from(meetingPeople);
-  const allLists = await db.select().from(lists).orderBy(asc(lists.sort));
-  const allItems = await db.select().from(listItems).orderBy(asc(listItems.done), asc(listItems.createdAt));
-  const top = allTasks.filter((t) => !t.parentId);
-  const kids = (id) => allTasks.filter((t) => t.parentId === id);
-  const ownFile = (t) => !!t.number || !!t.body.trim() || kids(t.id).length > 0;
-  const stem = /* @__PURE__ */ new Map();
-  for (const t of top) if (ownFile(t)) stem.set(t.id, safe(t.number ? `${t.number} ${t.title}` : t.title));
-  for (const p of allPeople) stem.set(p.id, safe(p.name));
-  for (const n of allNotes) {
-    if (n.kind === "daily") stem.set(n.id, n.date ?? safe(n.title));
-    else if (n.kind === "meeting") stem.set(n.id, safe(`${n.date ?? ""} ${n.title || "Meeting"}`));
-    else stem.set(n.id, safe(n.title || "Untitled"));
-  }
-  const lookup2 = /* @__PURE__ */ new Map();
-  for (const t of top) {
-    const s = stem.get(t.id);
-    if (!s) continue;
-    if (t.number) lookup2.set(t.number.toLowerCase(), s);
-    lookup2.set(t.title.toLowerCase(), s);
-    lookup2.set(`${t.number ?? ""} ${t.title}`.trim().toLowerCase(), s);
-  }
-  for (const p of allPeople) lookup2.set(p.name.toLowerCase(), stem.get(p.id));
-  for (const n of allNotes) if (n.title) lookup2.set(n.title.toLowerCase(), stem.get(n.id));
-  const fixLinks = (body) => extractWikilinks(
-    body = body.replace(
-      /\[\[(?:task|note|person|event):([0-9a-f-]{36})\|([^\]]+)\]\]/gi,
-      (_m, id, label2) => stem.get(id.toLowerCase()) ? `[[${stem.get(id.toLowerCase())}|${label2}]]` : label2
-    )
-  ).reduce((b, text2) => {
-    const key = text2.match(/^A\d{6}\b/i)?.[0].toLowerCase() ?? text2.toLowerCase();
-    const target = lookup2.get(key) ?? lookup2.get(text2.toLowerCase());
-    if (!target || target === text2) return b;
-    return b.split(`[[${text2}]]`).join(`[[${target}|${text2}]]`);
-  }, body);
-  const link = (id) => id && stem.get(id) ? `[[${stem.get(id)}]]` : null;
-  const label = (t) => {
-    const name2 = t.number ? `${t.number} ${t.title}` : t.title;
-    const s = stem.get(t.id);
-    return s ? s === name2 ? `[[${s}]]` : `[[${s}|${name2}]]` : name2;
-  };
-  files.set(
-    "README.md",
-    "# Personal OS vault\n\nA markdown copy of everything in Personal OS, updated automatically. Open this folder in Obsidian (or any editor) any time.\n"
-  );
-  const groups = /* @__PURE__ */ new Map();
-  for (const t of top) {
-    const key = t.area ? areaNames.get(t.area) ?? t.area : "Inbox";
-    groups.set(key, [...groups.get(key) ?? [], t]);
-  }
-  for (const [name2, list] of groups) {
-    const closed = (t) => t.status === "done" || t.status === "dropped";
-    const lines = (ts) => ts.map((t) => [taskLine(t, label(t)), ...kids(t.id).map((k) => `    ${taskLine(k)}`)].join("\n")).join("\n");
-    let md = `# ${name2}
-
-${lines(list.filter((t) => !closed(t))) || "_Nothing open_"}
-`;
-    const done = list.filter(closed);
-    if (done.length) md += `
-## Done
-
-${lines(done)}
-`;
-    files.set(`Tasks/${name2}.md`, md);
-    for (const t of list.filter(ownFile)) {
-      const fm = frontmatter({
-        number: t.number,
-        area: t.area,
-        status: t.status,
-        due: t.dueDate,
-        flagged: t.flagged || null,
-        repeat: t.recurrence ? describeRule(t.recurrence) : null,
-        created: day(t.createdAt),
-        completed: day(t.completedAt),
-        aliases: t.number ? [t.number, t.title] : []
-      });
-      let body = `${fm}
-# ${t.number ? `${t.number} ` : ""}${t.title}
-
-`;
-      if (t.body.trim()) body += `${fixLinks(t.body.trim())}
-
-`;
-      const subs = kids(t.id);
-      if (subs.length) body += `## Sub-tasks
-
-${subs.map((k) => taskLine(k)).join("\n")}
-`;
-      files.set(uniquePath(`Tasks/${name2}/${stem.get(t.id)}.md`, t.id), body);
-    }
-  }
-  for (const n of allNotes) {
-    if (n.kind === "daily") {
-      const meetings = allNotes.filter((m) => m.kind === "meeting" && m.date === n.date);
-      const finished = allTasks.filter((t) => t.status === "done" && localDay(t.completedAt) === n.date);
-      let extra = "";
-      if (meetings.length) extra += `- **Meetings**
-${meetings.map((m) => `	- ${m.startTime ? `${m.startTime.slice(0, 5)} ` : ""}${link(m.id)}`).join("\n")}
-`;
-      if (finished.length) extra += `- **Done**
-${finished.map((t) => `	${taskLine(t)}`).join("\n")}
-`;
-      files.set(uniquePath(`Daily/${stem.get(n.id)}.md`, n.id), `${frontmatter({ date: n.date })}
-${fixLinks(n.body).replace(/\s+$/, "")}
-${extra}`);
-      continue;
-    }
-    if (n.kind === "meeting") {
-      const who = attendees.filter((a) => a.noteId === n.id).map((a) => link(a.personId)).filter(Boolean);
-      const fm2 = frontmatter({ date: n.date, start: n.startTime, end: n.endTime, task: link(n.taskId), people: who });
-      files.set(uniquePath(`Meetings/${stem.get(n.id)}.md`, n.id), `${fm2}
-# ${n.title || "Meeting"}
-
-${fixLinks(n.body)}
-`);
-      continue;
-    }
-    const fm = frontmatter({ created: day(n.createdAt), updated: day(n.updatedAt), task: link(n.taskId), area: n.area });
-    files.set(uniquePath(`Notes/${stem.get(n.id)}.md`, n.id), `${fm}
-# ${n.title || "Untitled"}
-
-${fixLinks(n.body)}
-`);
-  }
-  for (const p of allPeople) {
-    const meetings = allNotes.filter((n) => n.kind === "meeting" && attendees.some((a) => a.noteId === n.id && a.personId === p.id));
-    const f = p.fields ?? {};
-    const fm = frontmatter({
-      first_name: p.firstName,
-      last_name: p.lastName,
-      area: p.area,
-      title: p.title,
-      organization: p.company,
-      birthday: p.birthday,
-      email: f.email,
-      phone: f.phone,
-      address: f.address,
-      nickname: f.nickname,
-      pronouns: f.pronouns,
-      how_met: f.howMet,
-      website: f.website,
-      partner: f.partner,
-      kids: f.kids,
-      keep_in_touch_weeks: p.keepInTouchWeeks
-    });
-    let md = `${fm}
-# ${p.name}
-
-`;
-    if (f.dates?.length) md += `${f.dates.map((d) => `- ${d.label}: ${d.date}`).join("\n")}
-
-`;
-    if (p.body.trim()) md += `${fixLinks(p.body.trim())}
-
-`;
-    if (meetings.length) md += `## Meetings
-
-${meetings.map((m) => `- ${link(m.id)}`).join("\n")}
-`;
-    files.set(uniquePath(`People/${stem.get(p.id)}.md`, p.id), md);
-  }
-  for (const l of allLists.filter((x) => x.section !== "gifts")) {
-    const its = allItems.filter((i) => i.listId === l.id);
-    files.set(
-      uniquePath(`Lists/${safe(l.name)}.md`, l.id),
-      `${frontmatter({ section: l.section })}
-# ${l.name}
-
-${its.map((i) => `- [${i.done ? "x" : " "}] ${i.title}`).join("\n")}
-`
-    );
-  }
-  const habitRows = await db.select().from(habits).orderBy(asc(habits.sort));
-  const logs = await db.select().from(habitLogs).orderBy(asc(habitLogs.date));
-  const months = [...new Set(logs.map((l) => l.date.slice(0, 7)))];
-  for (const m of months) {
-    const dates = [...new Set(logs.filter((l) => l.date.startsWith(m)).map((l) => l.date))];
-    const head = `| Date | ${habitRows.map((h) => h.name).join(" | ")} |
-|---|${habitRows.map(() => "---").join("|")}|
-`;
-    const rows = dates.map((d) => `| ${d} | ${habitRows.map((h) => logs.find((l) => l.habitId === h.id && l.date === d)?.value ?? "").join(" | ")} |`).join("\n");
-    files.set(`Habits/${m}.md`, `# Habits ${m}
-
-${head}${rows}
-`);
-  }
-  return files;
 }
 var blobSha = (content) => {
   const buf = Buffer.from(content, "utf8");
@@ -63316,8 +63510,7 @@ async function doSync({ force }) {
       }
     }
     for (const [path3, sha] of existing) {
-      const managed = MANAGED.some((m) => path3 === m || path3.startsWith(m));
-      if (!managed) entries.push({ path: path3, mode: "100644", type: "blob", sha });
+      if (!managed(path3)) entries.push({ path: path3, mode: "100644", type: "blob", sha });
       else if (!files.has(path3)) changed++;
     }
     if (changed === 0) {
@@ -63372,7 +63565,7 @@ notesApi.get("/notes", async (c) => {
   const q = c.req.query("q")?.trim();
   const area2 = c.req.query("area");
   const month = c.req.query("month");
-  const day3 = c.req.query("day");
+  const day2 = c.req.query("day");
   const sort = c.req.query("sort") === "title" ? "title" : "recent";
   const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 40));
   const offset = Math.max(0, Number(c.req.query("offset")) || 0);
@@ -63388,7 +63581,7 @@ notesApi.get("/notes", async (c) => {
     );
   if (area2 === "none") conds.push(sql`${notes.area} is null`);
   else if (area2) conds.push(eq(notes.area, area2));
-  if (day3 && isDate(day3)) conds.push(eq(notes.date, day3));
+  if (day2 && isDate(day2)) conds.push(eq(notes.date, day2));
   else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
   const dated = kind === "meeting" || kind === "daily";
   const order2 = sort === "title" ? [asc(sql`lower(${notes.title})`)] : dated ? [desc(notes.date), desc(notes.startTime)] : [desc(notes.updatedAt)];
@@ -63635,8 +63828,8 @@ notesApi.delete("/people/:id", async (c) => {
 // server/api/misc.ts
 var misc = new Hono3();
 misc.get("/lists", requireAuth, async (c) => {
-  const section = c.req.query("section");
-  const rows = await db.select().from(lists).where(section ? eq(lists.section, section) : inArray(lists.section, ["hobbies", "home"])).orderBy(asc(lists.sort), asc(lists.createdAt));
+  const section2 = c.req.query("section");
+  const rows = await db.select().from(lists).where(section2 ? eq(lists.section, section2) : inArray(lists.section, ["hobbies", "home"])).orderBy(asc(lists.sort), asc(lists.createdAt));
   const ids = rows.map((r) => r.id);
   const itemRows = ids.length ? await db.select().from(listItems).where(inArray(listItems.listId, ids)).orderBy(asc(listItems.done), desc(listItems.createdAt)) : [];
   return c.json(rows.map((l) => ({ ...l, items: itemRows.filter((i) => i.listId === l.id) })));
@@ -64036,7 +64229,7 @@ misc.post("/vault/sync", requireAuth, async (c) => {
 // server/api/calendar.ts
 import { randomUUID } from "node:crypto";
 
-// node_modules/ical.js/dist/ical.js
+// ../personal-os/node_modules/ical.js/dist/ical.js
 var Binary = class _Binary {
   /**
    * Creates a binary value from the given string.
@@ -65106,11 +65299,11 @@ var Time = class _Time {
    * @param {Number} second           The second to set
    * @param {Timezone} timezone       The timezone to set
    */
-  resetTo(year, month, day3, hour, minute, second, timezone) {
+  resetTo(year, month, day2, hour, minute, second, timezone) {
     this.fromData({
       year,
       month,
-      day: day3,
+      day: day2,
       hour,
       minute,
       second,
@@ -65404,8 +65597,8 @@ var Time = class _Time {
     if (aPos === 0 && dow === aDayOfWeek) {
       return true;
     }
-    let day3 = this.nthWeekDay(aDayOfWeek, aPos);
-    if (day3 === this.day) {
+    let day2 = this.nthWeekDay(aDayOfWeek, aPos);
+    if (day2 === this.day) {
       return true;
     }
     return false;
@@ -65462,16 +65655,16 @@ var Time = class _Time {
     let second = this.second;
     let minute = this.minute;
     let hour = this.hour;
-    let day3 = this.day;
+    let day2 = this.day;
     second += mult * aDuration.seconds;
     minute += mult * aDuration.minutes;
     hour += mult * aDuration.hours;
-    day3 += mult * aDuration.days;
-    day3 += mult * 7 * aDuration.weeks;
+    day2 += mult * aDuration.days;
+    day2 += mult * 7 * aDuration.weeks;
     this.second = second;
     this.minute = minute;
     this.hour = hour;
-    this.day = day3;
+    this.day = day2;
     this._cachedUnixTime = null;
   }
   /**
@@ -65632,7 +65825,7 @@ var Time = class _Time {
    */
   adjust(aExtraDays, aExtraHours, aExtraMinutes, aExtraSeconds, aTime) {
     let minutesOverflow, hoursOverflow, daysOverflow = 0, yearsOverflow = 0;
-    let second, minute, hour, day3;
+    let second, minute, hour, day2;
     let daysInMonth;
     let time6 = aTime || this._time;
     if (!time6.isDate) {
@@ -65665,11 +65858,11 @@ var Time = class _Time {
     }
     time6.year += yearsOverflow;
     time6.month -= 12 * yearsOverflow;
-    day3 = time6.day + aExtraDays + daysOverflow;
-    if (day3 > 0) {
+    day2 = time6.day + aExtraDays + daysOverflow;
+    if (day2 > 0) {
       for (; ; ) {
         daysInMonth = _Time.daysInMonth(time6.month, time6.year);
-        if (day3 <= daysInMonth) {
+        if (day2 <= daysInMonth) {
           break;
         }
         time6.month++;
@@ -65677,20 +65870,20 @@ var Time = class _Time {
           time6.year++;
           time6.month = 1;
         }
-        day3 -= daysInMonth;
+        day2 -= daysInMonth;
       }
     } else {
-      while (day3 <= 0) {
+      while (day2 <= 0) {
         if (time6.month == 1) {
           time6.year--;
           time6.month = 12;
         } else {
           time6.month--;
         }
-        day3 += _Time.daysInMonth(time6.month, time6.year);
+        day2 += _Time.daysInMonth(time6.month, time6.year);
       }
     }
-    time6.day = day3;
+    time6.day = day2;
     this._cachedUnixTime = null;
     return this;
   }
@@ -67584,11 +67777,11 @@ var RecurIterator = class _RecurIterator {
       let setpos_total = 0;
       if (this.has_by_data("BYSETPOS")) {
         let last_day = this.last.day;
-        for (let day4 = 1; day4 <= daysInMonth; day4++) {
-          this.last.day = day4;
+        for (let day3 = 1; day3 <= daysInMonth; day3++) {
+          this.last.day = day3;
           if (this.is_day_in_byday(this.last)) {
             setpos_total++;
-            if (day4 <= last_day) {
+            if (day3 <= last_day) {
               setpos++;
             }
           }
@@ -67596,9 +67789,9 @@ var RecurIterator = class _RecurIterator {
         this.last.day = last_day;
       }
       data_valid = 0;
-      let day3;
-      for (day3 = this.last.day + 1; day3 <= daysInMonth; day3++) {
-        this.last.day = day3;
+      let day2;
+      for (day2 = this.last.day + 1; day2 <= daysInMonth; day2++) {
+        this.last.day = day2;
         if (this.is_day_in_byday(this.last)) {
           if (!this.has_by_data("BYSETPOS") || this.check_set_position(++setpos) || this.check_set_position(setpos - setpos_total - 1)) {
             data_valid = 1;
@@ -67606,7 +67799,7 @@ var RecurIterator = class _RecurIterator {
           }
         }
       }
-      if (day3 > daysInMonth) {
+      if (day2 > daysInMonth) {
         this.last.day = 1;
         this.increment_month();
         if (this.is_day_in_byday(this.last)) {
@@ -67627,15 +67820,15 @@ var RecurIterator = class _RecurIterator {
         }
       }
       let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      let day3 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
-      if (day3 < 0) {
-        day3 = daysInMonth + day3 + 1;
+      let day2 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
+      if (day2 < 0) {
+        day2 = daysInMonth + day2 + 1;
       }
-      if (day3 > daysInMonth) {
+      if (day2 > daysInMonth) {
         this.last.day = 1;
         data_valid = this.is_day_in_byday(this.last);
       } else {
-        this.last.day = day3;
+        this.last.day = day2;
       }
     } else {
       this.increment_month();
@@ -67912,10 +68105,10 @@ var RecurIterator = class _RecurIterator {
         let last_dow = t.dayOfWeek();
         if (this.has_by_data("BYSETPOS")) {
           let by_month_day = [];
-          for (let day3 = 1; day3 <= daysInMonth; day3++) {
-            t.day = day3;
+          for (let day2 = 1; day2 <= daysInMonth; day2++) {
+            t.day = day2;
             if (this.is_day_in_byday(t)) {
-              by_month_day.push(day3);
+              by_month_day.push(day2);
             }
           }
           for (let spIndex = 0; spIndex < by_month_day.length; spIndex++) {
@@ -67932,8 +68125,8 @@ var RecurIterator = class _RecurIterator {
             let first_matching_day = (dow + 7 - first_dow) % 7 + 1;
             let last_matching_day = daysInMonth - (last_dow + 7 - dow) % 7;
             if (pos == 0) {
-              for (let day3 = first_matching_day; day3 <= daysInMonth; day3 += 7) {
-                this.days.push(doy_offset + day3);
+              for (let day2 = first_matching_day; day2 <= daysInMonth; day2 += 7) {
+                this.days.push(doy_offset + day2);
               }
             } else if (pos > 0) {
               month_day = first_matching_day + (pos - 1) * 7;
@@ -67954,27 +68147,27 @@ var RecurIterator = class _RecurIterator {
       });
     } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day3 of expandedDays) {
-        let tt = Time.fromDayOfYear(day3, aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
         if (this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day3);
+          this.days.push(day2);
         }
       }
     } else if (partCount == 3 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day3 of expandedDays) {
-        let tt = Time.fromDayOfYear(day3, aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
         if (this.by_data.BYMONTH.indexOf(tt.month) >= 0 && this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day3);
+          this.days.push(day2);
         }
       }
     } else if (partCount == 2 && "BYDAY" in parts2 && "BYWEEKNO" in parts2) {
       let expandedDays = this.expand_by_day(aYear);
-      for (let day3 of expandedDays) {
-        let tt = Time.fromDayOfYear(day3, aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
         let weekno = tt.weekNumber(this.rule.wkst);
         if (this.by_data.BYWEEKNO.indexOf(weekno)) {
-          this.days.push(day3);
+          this.days.push(day2);
         }
       }
     } else if (partCount == 3 && "BYDAY" in parts2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
@@ -68015,8 +68208,8 @@ var RecurIterator = class _RecurIterator {
     tmp.isDate = true;
     let end_dow = tmp.dayOfWeek();
     let end_year_day = tmp.dayOfYear();
-    for (let day3 of this.by_data.BYDAY) {
-      let parts2 = this.ruleDayOfWeek(day3);
+    for (let day2 of this.by_data.BYDAY) {
+      let parts2 = this.ruleDayOfWeek(day2);
       let pos = parts2[0];
       let dow = parts2[1];
       if (pos == 0) {
@@ -68047,8 +68240,8 @@ var RecurIterator = class _RecurIterator {
   }
   is_day_in_byday(tt) {
     if (this.by_data.BYDAY) {
-      for (let day3 of this.by_data.BYDAY) {
-        let parts2 = this.ruleDayOfWeek(day3);
+      for (let day2 of this.by_data.BYDAY) {
+        let parts2 = this.ruleDayOfWeek(day2);
         let pos = parts2[0];
         let dow = parts2[1];
         let this_dow = tt.dayOfWeek();
@@ -71577,8 +71770,8 @@ async function birthdaysBetween(from, to) {
     const born = b.startsWith("--") ? null : Number(b.slice(0, 4));
     for (const y of years) {
       const leap = new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29;
-      const day3 = m === "02" && d === "29" && !leap ? "28" : d;
-      const date6 = `${y}-${m}-${day3}`;
+      const day2 = m === "02" && d === "29" && !leap ? "28" : d;
+      const date6 = `${y}-${m}-${day2}`;
       if (date6 < from || date6 > to) continue;
       const age = born && y > born ? y - born : null;
       const first = r.name.split(/\s+/)[0];
@@ -71651,17 +71844,17 @@ calendarApi.post("/events/note", async (c) => {
 
 // server/api/events.ts
 var time5 = external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 13:30");
-var day2 = external_exports.string().refine(isDate, "Use a date like 2026-12-05");
+var day = external_exports.string().refine(isDate, "Use a date like 2026-12-05");
 var EventInput = external_exports.object({
   title: external_exports.string().trim().min(1).max(300),
-  date: day2,
-  endDate: day2.nullable().optional(),
+  date: day,
+  endDate: day.nullable().optional(),
   startTime: time5.nullable().optional(),
   endTime: time5.nullable().optional(),
   location: external_exports.string().trim().max(300).nullable().optional(),
   area: external_exports.string().trim().min(1).max(60).nullable().optional(),
   recurrence: external_exports.string().refine(isValidRule, "Unknown repeat rule").nullable().optional(),
-  until: day2.nullable().optional(),
+  until: day.nullable().optional(),
   body: external_exports.string().max(2e5).optional(),
   personIds: external_exports.array(external_exports.string().uuid()).max(100).optional()
 });
@@ -71927,15 +72120,15 @@ async function recapSchedule() {
     recapSeen: await getSetting("recapSeen", null)
   };
 }
-function weekEndFor(d, day3) {
-  return addDays(d, (day3 - weekday(d) + 7) % 7);
+function weekEndFor(d, day2) {
+  return addDays(d, (day2 - weekday(d) + 7) % 7);
 }
 function hourIn(tz = APP_TZ) {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(/* @__PURE__ */ new Date()));
 }
-function lastReady(today, hour, day3, at) {
-  if (weekday(today) === day3 && hour >= at) return today;
-  const back = (weekday(today) - day3 + 7) % 7 || 7;
+function lastReady(today, hour, day2, at) {
+  if (weekday(today) === day2 && hour >= at) return today;
+  const back = (weekday(today) - day2 + 7) % 7 || 7;
   return addDays(today, -back);
 }
 function countWords(body) {
@@ -71983,8 +72176,8 @@ async function recapFor(weekEnd, today = todayIn()) {
   const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
   const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
   const occ = (await ownOccurrences(start, end)).filter((o) => {
-    const day3 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
-    return day3 >= start && day3 <= end;
+    const day2 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
+    return day2 >= start && day2 <= end;
   });
   const seen = /* @__PURE__ */ new Map();
   for (const o of occ) for (const p of o.people) seen.set(p.id, { ...p, times: (seen.get(p.id)?.times ?? 0) + 1 });
@@ -72208,10 +72401,10 @@ var dayNum = (d) => Math.round(Date.parse(`${d}T12:00:00Z`) / 864e5);
 function statsFrom(input2) {
   const byDay = /* @__PURE__ */ new Map();
   for (const d of input2.done) {
-    const day3 = byDay.get(d.date) ?? { n: 0, areas: /* @__PURE__ */ new Set() };
-    day3.n++;
-    if (d.area) day3.areas.add(d.area);
-    byDay.set(d.date, day3);
+    const day2 = byDay.get(d.date) ?? { n: 0, areas: /* @__PURE__ */ new Set() };
+    day2.n++;
+    if (d.area) day2.areas.add(d.area);
+    byDay.set(d.date, day2);
   }
   const days2 = [...byDay.keys()].map(dayNum).sort((a, b) => a - b);
   let fiveOfSeven = false;
@@ -72512,6 +72705,107 @@ async function backfillPeople() {
   }
 }
 
+// server/export/zip.ts
+import { deflateRawSync } from "node:zlib";
+var CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 4294967295;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function dosStamp(parts2) {
+  const year = Math.min(Math.max(parts2.year, 1980), 2107);
+  return {
+    time: parts2.hour << 11 | parts2.minute << 5 | Math.floor(parts2.second / 2),
+    date: year - 1980 << 9 | parts2.month << 5 | parts2.day
+  };
+}
+function wallClock(at, timeZone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((x) => [x.type, Number(x.value)])
+  );
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
+}
+var UTF8 = 2048;
+var MADE_BY = 3 << 8 | 20;
+var FILE_MODE = 33188 << 16;
+var DIR_MODE = 16877 << 16 | 16;
+function zipFiles(files, opts = {}) {
+  const { time: time6, date: date6 } = dosStamp(wallClock(opts.at ?? /* @__PURE__ */ new Date(), opts.timeZone ?? "UTC"));
+  const entries = [];
+  const dirs = /* @__PURE__ */ new Set();
+  for (const [path3, content] of files) {
+    const parts2 = path3.split("/");
+    for (let i = 1; i < parts2.length; i++) {
+      const dir = `${parts2.slice(0, i).join("/")}/`;
+      if (dirs.has(dir)) continue;
+      dirs.add(dir);
+      entries.push({ name: Buffer.from(dir, "utf8"), data: Buffer.alloc(0), method: 0, crc: 0, size: 0, dir: true });
+    }
+    const raw2 = Buffer.from(content, "utf8");
+    const packed = raw2.length > 64 ? deflateRawSync(raw2, { level: 9 }) : null;
+    const deflate = !!packed && packed.length < raw2.length;
+    entries.push({ name: Buffer.from(path3, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
+  }
+  if (entries.length > 65535) throw new Error("Too many files for one zip");
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const local2 = Buffer.alloc(30);
+    local2.writeUInt32LE(67324752, 0);
+    local2.writeUInt16LE(20, 4);
+    local2.writeUInt16LE(UTF8, 6);
+    local2.writeUInt16LE(e.method, 8);
+    local2.writeUInt16LE(time6, 10);
+    local2.writeUInt16LE(date6, 12);
+    local2.writeUInt32LE(e.crc, 14);
+    local2.writeUInt32LE(e.data.length, 18);
+    local2.writeUInt32LE(e.size, 22);
+    local2.writeUInt16LE(e.name.length, 26);
+    local2.writeUInt16LE(0, 28);
+    chunks.push(local2, e.name, e.data);
+    const head = Buffer.alloc(46);
+    head.writeUInt32LE(33639248, 0);
+    head.writeUInt16LE(MADE_BY, 4);
+    head.writeUInt16LE(20, 6);
+    head.writeUInt16LE(UTF8, 8);
+    head.writeUInt16LE(e.method, 10);
+    head.writeUInt16LE(time6, 12);
+    head.writeUInt16LE(date6, 14);
+    head.writeUInt32LE(e.crc, 16);
+    head.writeUInt32LE(e.data.length, 20);
+    head.writeUInt32LE(e.size, 24);
+    head.writeUInt16LE(e.name.length, 28);
+    head.writeUInt32LE((e.dir ? DIR_MODE : FILE_MODE) >>> 0, 38);
+    head.writeUInt32LE(offset, 42);
+    central.push(head, e.name);
+    offset += local2.length + e.name.length + e.data.length;
+  }
+  const cdSize = central.reduce((n, b) => n + b.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(101010256, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cdSize, 12);
+  end.writeUInt32LE(offset, 16);
+  const out = new Uint8Array(offset + cdSize + end.length);
+  let at = 0;
+  for (const b of [...chunks, ...central, end]) {
+    out.set(b, at);
+    at += b.length;
+  }
+  return out;
+}
+
 // server/api/data.ts
 var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError"];
 function scrub(key, value) {
@@ -72591,6 +72885,14 @@ dataApi.get("/export", async (c) => {
   c.header("Cache-Control", "no-store");
   return c.body(body);
 });
+dataApi.get("/export/markdown", async (c) => {
+  const at = /* @__PURE__ */ new Date();
+  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: APP_TZ });
+  c.header("Content-Type", "application/zip");
+  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.zip"`);
+  c.header("Cache-Control", "no-store");
+  return c.body(zip);
+});
 dataApi.post("/reset", async (c) => {
   const { confirm } = await c.req.json().catch(() => ({ confirm: void 0 }));
   if ((confirm ?? "").trim().toLowerCase() !== "start fresh") throw new HTTPException(400, { message: "Type \u201Cstart fresh\u201D to confirm." });
@@ -72602,8 +72904,8 @@ dataApi.post("/reset", async (c) => {
 var graphApi = new Hono3();
 var dayLabel = (d) => {
   if (!d) return "Daily note";
-  const [y, m, day3] = d.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, day3)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const [y, m, day2] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day2)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 async function buildGraph(opts = {}) {
   const [noteRows, taskRows, personRows, eventRows, linkRows, meetRows, evPeopleRows] = await Promise.all([

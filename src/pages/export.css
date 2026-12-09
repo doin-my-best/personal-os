@@ -1,0 +1,83 @@
+/* ---------- Export: a readable copy and a full backup ---------- */
+
+.export-lede {
+  margin: -12px 0 0;
+  font-size: 15px;
+}
+
+.export-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 640px) {
+  .export-choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.export-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.export-choice p {
+  margin: 0 0 6px;
+}
+.export-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 4px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.export-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* The buttons line up across both cards, whatever the length of the text above them. */
+.export-btn {
+  margin-top: auto;
+}
+
+.export-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.export-foot p {
+  margin: 0;
+}
+.export-auto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text-2);
+}
+.export-auto-icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+.export-auto a {
+  color: var(--accent-text);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.export-auto a:hover {
+  text-decoration: underline;
+}
+.export-foot .faint {
+  padding-left: 26px;
+}

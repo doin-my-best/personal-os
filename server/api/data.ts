@@ -20,7 +20,9 @@ import {
   settings,
   tasks,
 } from '../db/schema.js';
-import { todayIn } from '../lib/dates.js';
+import { renderVault } from '../export/markdown.js';
+import { zipFiles } from '../export/zip.js';
+import { APP_TZ, todayIn } from '../lib/dates.js';
 import { seed, seedAreas } from '../lib/seed.js';
 
 /**
@@ -112,6 +114,16 @@ dataApi.get('/export', async (c) => {
   c.header('Content-Disposition', `attachment; filename="doin-my-best-${todayIn()}.json"`);
   c.header('Cache-Control', 'no-store');
   return c.body(body);
+});
+
+/** The readable copy: the markdown vault (the same files the GitHub backup writes) in a .zip. */
+dataApi.get('/export/markdown', async (c) => {
+  const at = new Date();
+  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: APP_TZ });
+  c.header('Content-Type', 'application/zip');
+  c.header('Content-Disposition', `attachment; filename="doin-my-best-${todayIn()}.zip"`);
+  c.header('Cache-Control', 'no-store');
+  return c.body(zip);
 });
 
 dataApi.post('/reset', async (c) => {

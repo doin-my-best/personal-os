@@ -114,3 +114,21 @@ test('renaming a project replaces the old file', async () => {
   assert.ok(files().includes('Tasks/Work/Holiday card.md'));
   assert.ok(!files().includes('Tasks/Work/Renamed later.md'));
 });
+
+test('events sync, and folders older versions wrote are cleared out', async () => {
+  // A leftover from when the vault had a Projects folder.
+  const t = new Map(trees.get(commits.get(head!)!.tree)!);
+  t.set('Projects/Old project.md', sha('old'));
+  const tid = id('t');
+  trees.set(tid, t);
+  const c = id('c');
+  commits.set(c, { tree: tid, parent: head });
+  head = c;
+
+  await call('POST', '/api/events', { title: 'Team lunch', date: '2026-12-11', startTime: '12:00', endTime: '13:00' });
+  const r = await syncVault({ force: true });
+  assert.equal(r.ok, true, r.error);
+  assert.ok(files().includes('Events/2026-12-11 Team lunch.md'));
+  assert.ok(!files().some((f) => f.startsWith('Projects/')));
+  assert.ok(files().includes('My scratch.md'), 'your own files still stay');
+});
