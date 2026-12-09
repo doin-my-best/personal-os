@@ -800,3 +800,50 @@
 .ob-values-list li {
   padding: 10px 16px;
 }
+
+/* Notes & more: off tiles step back clearly, without extra parts. */
+.ob-tile {
+  transition: opacity 0.5s ease, transform 0.5s ease, background 0.5s ease, border-color 0.5s ease;
+}
+.ob-tile.off {
+  opacity: 0.32;
+  transform: scale(0.94);
+  border-style: dashed;
+}
+
+/* Welcome: a push to turn the page. */
+.ob-nudge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 22px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ob-nudge svg {
+  animation: ob-nudge 1.6s ease-in-out infinite;
+}
+@keyframes ob-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+.ob-stage.still .ob-nudge svg {
+  animation: none;
+}
+
+/* Last slide: a sky over the day. */
+.ob-whole {
+  gap: 6px;
+}
+.ob-sky {
+  display: block;
+  width: calc(100% - 108px);
+  margin: 0 54px;
+}

@@ -31,6 +31,8 @@ type Slide = {
   /** Where this lives in the app (a tab, the + button), shown as a small tab-like label over the title. */
   where?: string;
   hint?: string;
+  /** A friendly push to the next slide, under the words (the welcome). */
+  nudge?: string;
   /** Words first, picture under them. */
   artBelow?: boolean;
 };
@@ -77,10 +79,11 @@ function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
  * The last slide: a whole day in a few seconds. The dot runs down the line, the trail grows in every color,
  * and the count climbs, then it rests at the end of the day before going again.
  */
-const RUN = 4200;
-const REST = 2200;
+const RUN = 6500;
+const REST = 2500;
 function WholeDay({ still }: { still: boolean }) {
   const [t, setT] = useState(still ? 1 : 0);
+  const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (still) {
       setT(1);
@@ -88,33 +91,71 @@ function WholeDay({ still }: { still: boolean }) {
     }
     let raf = 0;
     let last = 0;
-    const t0 = performance.now();
+    let t0 = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       if (now - last < 33) return;
       last = now;
-      const k = ((now - t0) % (RUN + REST)) / RUN;
-      setT(Math.min(1, k));
+      // Waits at morning until you reach the slide, so the day always starts when you arrive.
+      if (!box.current?.closest('.ob-slide')?.classList.contains('on')) {
+        t0 = now;
+        setT(0);
+        return;
+      }
+      setT(Math.min(1, ((now - t0) % (RUN + REST)) / RUN));
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [still]);
-  const ease = 1 - (1 - t) ** 2;
+  // Even and steady: a gentle start and finish, the same pace through the middle.
+  const ease = t * t * (3 - 2 * t);
   const at = 0.04 + 0.86 * ease;
   const when = ease < 0.3 ? 'Morning' : ease < 0.62 ? 'Afternoon' : ease < 0.95 ? 'Evening' : 'Tonight';
   return (
-    <div className="ob-days" aria-hidden="true">
-      <DayLine at={at} progress={0.85 * ease} label={when} done={`${Math.round(11 * ease)} done`} still={still} mix={MIX_ALL} />
+    <div className="ob-days ob-whole" aria-hidden="true" ref={box}>
+      <Sky t={ease} />
+      {/* The trail is drawn still and simply grows, so it never spins up mid-day. */}
+      <DayLine at={at} progress={0.85 * ease} label={when} done={`${Math.round(11 * ease)} done`} still mix={MIX_ALL} />
     </div>
   );
 }
 
+/** A quiet sky over the line: the sun climbs and sets, then the moon rises, in step with the day. */
+function Sky({ t }: { t: number }) {
+  const W = 240;
+  const H = 60;
+  // The sun has the first 70% of the day, the moon the rest.
+  const sunK = Math.min(1, t / 0.7);
+  const moonK = Math.max(0, (t - 0.62) / 0.38);
+  const arc = (k: number) => ({ x: 20 + (W - 40) * k, y: H - 8 - Math.sin(Math.PI * k) * (H - 22) });
+  const sun = arc(sunK);
+  const moon = arc(0.15 + moonK * 0.45);
+  const sunUp = t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.08);
+  const moonUp = Math.min(1, moonK * 3);
+  return (
+    <svg className="ob-sky" viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
+      <path d={`M20 ${H - 8} Q ${W / 2} ${-H + 30} ${W - 20} ${H - 8}`} fill="none" stroke="var(--line)" strokeDasharray="2 5" />
+      <g opacity={sunUp} transform={`translate(${sun.x} ${sun.y})`}>
+        <circle r="13" fill="#f2b84b" opacity="0.18" />
+        <circle r="7.5" fill="#f2b84b" />
+      </g>
+      <g opacity={moonUp} transform={`translate(${moon.x} ${moon.y})`}>
+        <circle r="7.5" fill="var(--text-3)" />
+        <circle r="7" cx="3.5" cy="-2.5" fill="var(--bg)" />
+      </g>
+    </svg>
+  );
+}
+
 /** A small Today made of tiles: weather and habits side by side, then the day's tasks with a starred pick. */
-function TodayArt() {
+function TodayArt({ still }: { still: boolean }) {
+  // The morning goes by: a task, a habit, another task, then the starred pick, a pause, and again.
+  const step = useTick(1300, 7, still);
+  const at = still ? 2 : step;
   const rows: [string, boolean, string, boolean][] = [
-    ['Draft the newsletter', false, C[2], true],
-    ['Call the dentist', true, C[0], false],
-    ['Pick up dry cleaning', false, C[4], false],
+    ['Draft the newsletter', at >= 4, C[2], true],
+    ['Call the dentist', at >= 1, C[0], false],
+    ['Pick up dry cleaning', at >= 3, C[4], false],
   ];
   return (
     <div className="ob-today-tiles" aria-hidden="true">
@@ -129,7 +170,7 @@ function TodayArt() {
         <span className="ob-mini-habits">
           <i className="on" style={{ '--c': C[0] } as CSSProperties} />
           <i className="on" style={{ '--c': C[2] } as CSSProperties} />
-          <i style={{ '--c': C[4] } as CSSProperties} />
+          <i className={at >= 2 ? 'on' : undefined} style={{ '--c': C[4] } as CSSProperties} />
         </span>
       </div>
       <div className="ob-mini wide">
@@ -407,8 +448,7 @@ function MoreArt({ still }: { still: boolean }) {
 const slides = (still: boolean): Slide[] => [
   {
     id: 'welcome',
-    icon: 'clock',
-    where: 'Let’s show you around · 30 seconds',
+    nudge: 'Let’s show you around · 30 seconds',
     title: 'Welcome',
     text: (
       <>
@@ -423,7 +463,7 @@ const slides = (still: boolean): Slide[] => [
     where: 'Today tab',
     title: 'Today',
     text: <>Your day at a glance, made of tiles you pick and arrange. Start the morning with Daybreak to plan your day in a minute.</>,
-    art: <TodayArt />,
+    art: <TodayArt still={still} />,
   },
   {
     id: 'catchup',
@@ -622,6 +662,12 @@ export function Onboarding() {
               <h2 className="ob-title">{s.title}</h2>
               <p className="ob-text">{s.text}</p>
               {s.artBelow && <div className="ob-art below">{s.art}</div>}
+              {s.nudge && (
+                <button type="button" className="ob-nudge" onClick={() => go(i + 1)} tabIndex={i === at ? 0 : -1}>
+                  {s.nudge}
+                  <Icon name="chevronRight" size={16} />
+                </button>
+              )}
               {s.hint && <p className="ob-hint">{s.hint}</p>}
             </section>
           ))}
