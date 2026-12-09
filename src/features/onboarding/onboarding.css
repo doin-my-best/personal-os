@@ -583,3 +583,9 @@
   color: var(--text-2);
 }
 
+
+/* A picture under the words (What we believe): a little room above it instead of below. */
+.ob-art.below {
+  margin: 8px 0 0;
+  min-height: 0;
+}

@@ -21,7 +21,7 @@ export const playOnboarding = () => window.dispatchEvent(new Event('dmb:onboardi
 
 const C = AREA_COLORS;
 
-type Slide = { id: string; title: string; text: ReactNode; art: ReactNode; icon?: IconName; hint?: string };
+type Slide = { id: string; title: string; text: ReactNode; art: ReactNode; icon?: IconName; hint?: string; /** Words first, picture under them. */ artBelow?: boolean };
 
 const MIX: AreaShare[] = [
   { id: 'a', color: C[0], share: 0.5 },
@@ -297,6 +297,7 @@ const slides = (still: boolean): Slide[] => [
     title: 'What we believe',
     text: <>A few promises this app will always keep.</>,
     art: <ValuesArt />,
+    artBelow: true,
   },
   {
     id: 'today',
@@ -316,7 +317,7 @@ const slides = (still: boolean): Slide[] => [
     id: 'calendar',
     icon: 'calendar',
     title: 'Calendar',
-    text: <>Type an event the way you’d say it, and each dot on the month is something you’ve got going on.</>,
+    text: <>Use natural language to add events. You know the drill.</>,
     art: <CalendarArt />,
   },
   {
@@ -477,7 +478,7 @@ export function Onboarding() {
         <div className="ob-strip" style={{ transform: `translateX(calc(${-at * 100}% + ${dx}px))` }}>
           {SLIDES.map((s, i) => (
             <section key={s.id} className={`ob-slide${i === at ? ' on' : ''}`} aria-hidden={i !== at} aria-roledescription="slide" aria-label={`${i + 1} of ${SLIDES.length}`}>
-              <div className="ob-art">{s.art}</div>
+              {!s.artBelow && <div className="ob-art">{s.art}</div>}
               {s.icon && (
                 <span className="ob-icon" aria-hidden="true">
                   <Icon name={s.icon} size={18} />
@@ -485,6 +486,7 @@ export function Onboarding() {
               )}
               <h2 className="ob-title">{s.title}</h2>
               <p className="ob-text">{s.text}</p>
+              {s.artBelow && <div className="ob-art below">{s.art}</div>}
               {s.hint && <p className="ob-hint">{s.hint}</p>}
             </section>
           ))}
