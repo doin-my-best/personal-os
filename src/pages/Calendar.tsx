@@ -958,15 +958,8 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
                 </span>
                 <span className="agenda-main">
                   <span className="agenda-title">{o.title}</span>
-                  {o.source === 'birthday' ? (
-                    <span className="small muted">Birthday</span>
-                  ) : (
-                    (o.location || o.source === 'calendar') && (
-                      <span className="small muted">
-                        {[o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}
-                      </span>
-                    )
-                  )}
+                  {/* Just the name here; the details are a tap away. */}
+                  {o.source === 'birthday' && <span className="small muted">Birthday</span>}
                 </span>
                 {o.recurrence && <Icon name="repeat" size={14} className="faint" />}
               </button>
