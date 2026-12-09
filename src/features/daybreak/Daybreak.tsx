@@ -32,7 +32,7 @@ export function DaybreakCard() {
       <Icon name="sun" size={22} className="db-card-icon" />
       <Link to="/daybreak" className="db-card-main">
         <span className="db-card-title">Daybreak</span>
-        <span className="small muted">Plan your day · about two minutes</span>
+        <span className="small muted">It just takes a minute to put your day on a good path.</span>
       </Link>
       <Link to="/daybreak" className="btn sm primary">
         Start
