@@ -1,3 +1,4 @@
+import { fmtDate } from '../../lib/clock';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -185,7 +186,7 @@ function StateLine({ kind, label }: { kind: Kind; label: string | null }) {
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
         <div className={`day-dot${kind === 'future' ? ' dv-hollow' : ''}`} style={{ left: pct }} aria-hidden="true" />
       </div>
-      <span className="day-time">{label ?? now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+      <span className="day-time">{label ?? fmtDate(now, { full: true })}</span>
     </div>
   );
 }
@@ -526,7 +527,7 @@ function DoneList({ items }: { items: Item[] }) {
               <TitleText text={i.title} />
             </span>
           </button>
-          {i.completedAt && <span className="dv-when">{new Date(i.completedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>}
+          {i.completedAt && <span className="dv-when">{fmtDate(new Date(i.completedAt), { full: true })}</span>}
           <AreaMark id={i.area} />
         </li>
       ))}

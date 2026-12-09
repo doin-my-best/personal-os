@@ -1,3 +1,4 @@
+import { fmtDate } from '../../lib/clock';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../components/Icon';
@@ -118,7 +119,7 @@ export function WeatherPage() {
       </section>
 
       <p className="wxp-foot small faint">
-        {dataUpdatedAt ? `Updated ${new Date(dataUpdatedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} · ` : ''}
+        {dataUpdatedAt ? `Updated ${fmtDate(new Date(dataUpdatedAt), { full: true })} · ` : ''}
         <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">
           {CREDIT}
         </a>

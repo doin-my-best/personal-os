@@ -1,3 +1,4 @@
+import { fmtMinutes } from '../lib/clock';
 /**
  * The weekly recap: a few bold, full-screen cards about your week, in the spirit of a year-in-review,
  * but every week. It turns up on the day and hour you pick, and you can open it any time.
@@ -32,7 +33,7 @@ export type RecapSettings = { recapDay: number; recapHour: number; recapSeen: st
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const short = (d: string) => parseDate(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 const weekdayOf = (d: string) => parseDate(d).toLocaleDateString(undefined, { weekday: 'long' });
-const hourLabel = (h: number) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+const hourLabel = (h: number) => fmtMinutes(h * 60);
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
 const list = (names: string[]) =>
   names.length < 3 ? names.join(' and ') : `${names.slice(0, -1).join(', ')}, and ${names[names.length - 1]}`;

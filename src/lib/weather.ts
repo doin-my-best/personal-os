@@ -1,3 +1,4 @@
+import { fmtDate } from './clock';
 import type { IconName } from '../components/Icon';
 
 /**
@@ -126,7 +127,7 @@ export function uvLabel(uv: number) {
 export function wallClock(iso: string, { minutes = false } = {}) {
   const [hh, mm] = iso.slice(11, 16).split(':').map(Number);
   const d = new Date(2000, 0, 1, hh, mm);
-  return d.toLocaleTimeString([], minutes || mm ? { hour: 'numeric', minute: '2-digit' } : { hour: 'numeric' });
+  return fmtDate(d, { full: minutes || !!mm });
 }
 
 /** Towns and postal codes ("North Kingstown" or "02852"). */

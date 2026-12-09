@@ -1,3 +1,4 @@
+import { fmtHHMM } from '../lib/clock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
@@ -268,12 +269,7 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
 }
 
 /** "14:30" as "2:30 PM", "14:00" as "2 PM". */
-const timeLabel = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  const suffix = h < 12 ? 'AM' : 'PM';
-  const hour = h % 12 || 12;
-  return m ? `${hour}:${String(m).padStart(2, '0')} ${suffix}` : `${hour} ${suffix}`;
-};
+const timeLabel = (hhmm: string) => fmtHHMM(hhmm);
 
 /**
  * Inline "add a task" line. With `requireArea`, the task needs an area before it's added: pick one

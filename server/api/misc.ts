@@ -444,7 +444,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -473,6 +473,7 @@ misc.get('/settings', requireAuth, async (c) => {
       getSetting('recapLook', 'classic'),
       // Which optional details show for people in each area; an area not listed uses the defaults.
       getSetting<Record<string, string[]>>('peopleFields', {}),
+      getSetting<'12' | '24'>('clock', '12'),
     ]);
   return c.json({
     accent,
@@ -498,6 +499,8 @@ misc.get('/settings', requireAuth, async (c) => {
     finishStyle,
     recapLook,
     peopleFields,
+    // Stored values can come back as numbers; the app expects '12' or '24'.
+    clock: String(clock) === '24' ? '24' : '12',
   });
 });
 
@@ -519,6 +522,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       dailyTemplate: z.string().max(5000).optional(),
       weatherUnit: z.enum(['F', 'C']).optional(),
       windUnit: z.enum(['mph', 'kmh']).optional(),
+      clock: z.enum(['12', '24']).optional(),
       weatherLocation: z
         .object({ name: z.string().trim().min(1).max(120), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
         .nullable()
