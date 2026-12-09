@@ -87,10 +87,18 @@ export function TodayPage() {
       } else fit[id] = { w: 'full', span: rows[id] || 1 };
     }
   }
-  const drag = useTileDrag(editing, ordered, setPreview, (o) => {
-    dropOrder(o);
-    setPreview(null);
-  });
+  // While editing: press and hold (or drag with a mouse) to move a tile; a plain tap opens its sheet.
+  const [tapped, setTapped] = useState<TodayModule | null>(null);
+  const drag = useTileDrag(
+    editing,
+    ordered,
+    setPreview,
+    (o) => {
+      dropOrder(o);
+      setPreview(null);
+    },
+    setTapped,
+  );
 
   const render = (id: TodayModule) => {
     if (id === 'weather') return settings ? <WeatherModule settings={settings} size={sizeOf(layout, 'weather')} /> : null;
@@ -144,6 +152,7 @@ export function TodayPage() {
       />
 
       <DaybreakCard />
+      {editing && <p className="small muted tile-hint">Hold a tile to move it. Tap it for its size.</p>}
       <div className={`today-grid${side ? '' : ' solo'}`}>
         <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px`, ['--unit' as string]: `${row * 2 + GAP}px` }} {...drag}>
           {ordered.map((id) => {
@@ -187,6 +196,24 @@ export function TodayPage() {
         <button type="button" className="tile-done" onClick={() => setEditing(false)}>
           <Icon name="check" size={16} /> Done
         </button>
+      )}
+      {tapped && editing && (
+        <TileSheet
+          id={tapped}
+          w={widthOf(slotOf(tapped))}
+          size={SIZED_MODULES[tapped] ? sizeOf(layout, tapped) : undefined}
+          canWidth={!TILE_WIDTH[tapped].fixed}
+          onShape={(nw, ns) => update(tapped, { ...(nw ? { w: nw } : {}), ...(ns ? { size: ns } : {}) })}
+          onChoose={
+            tapped === 'shortcuts'
+              ? () => (setTapped(null), setChoosing(true))
+              : tapped === 'countdown' || tapped === 'countup'
+                ? () => (setTapped(null), setCounter(tapped))
+                : undefined
+          }
+          onRemove={() => (update(tapped, { on: false }), setTapped(null))}
+          onClose={() => setTapped(null)}
+        />
       )}
       {choosing && <ChooseShortcuts onClose={() => setChoosing(false)} />}
       {counter && <CounterEditor kind={counter} onClose={() => setCounter(null)} />}
@@ -234,11 +261,11 @@ function rowsFor(height: number, row: number) {
 }
 
 /** A tiny picture of a tile's shape: a grid of small squares with its footprint filled in. */
-function Pictogram({ w, tall }: { w: 'half' | 'full'; tall?: boolean }) {
+function Pictogram({ w, tall, big }: { w: 'half' | 'full'; tall?: boolean; big?: boolean }) {
   const cols = w === 'full' ? 4 : 2;
   const rows = tall ? 3 : 2;
   return (
-    <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true">
+    <svg width={big ? 55 : 22} height={big ? 40 : 16} viewBox="0 0 22 16" aria-hidden="true">
       {Array.from({ length: 12 }, (_, i) => {
         const c = i % 4;
         const r = Math.floor(i / 4);
@@ -253,7 +280,7 @@ function Pictogram({ w, tall }: { w: 'half' | 'full'; tall?: boolean }) {
 function shapes(canWidth: boolean, canSize: boolean, w: 'half' | 'full') {
   const widths = canWidth ? (['half', 'full'] as const) : [w];
   const sizes = canSize ? (['1x', '2x'] as const) : [undefined];
-  return widths.flatMap((ww) => sizes.map((ss) => ({ w: ww as 'half' | 'full', s: ss as ModuleSize | undefined, label: `${ww === 'half' ? 'Half' : 'Full'} width${ss ? (ss === '2x' ? ', tall' : ', short') : ''}` })));
+  return widths.flatMap((ww) => sizes.map((ss) => ({ w: ww as 'half' | 'full', s: ss as ModuleSize | undefined, label: `${ww === 'half' ? 'Half' : 'Full'} width${ss ? (ss === '2x' ? ', tall' : ', short') : ''}`, short: `${ww === 'half' ? 'Half' : 'Full'}${ss === '2x' ? ', tall' : ''}` })));
 }
 
 type DragState = { id: TodayModule; el: HTMLElement; x: number; y: number; gx: number; gy: number; started: boolean; timer: number; touch: boolean };
@@ -262,7 +289,7 @@ type DragState = { id: TodayModule; el: HTMLElement; x: number; y: number; gx: n
  * Drag tiles to rearrange them while editing. With a mouse, drag right away; on a touchscreen, press and hold a
  * moment first, so scrolling still works. The tile follows your finger and the others make room as you go.
  */
-function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: TodayModule[]) => void, onDrop: (o: TodayModule[]) => void) {
+function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: TodayModule[]) => void, onDrop: (o: TodayModule[]) => void, onTap: (id: TodayModule) => void) {
   const st = useRef<DragState | null>(null);
   const live = useRef(order);
   live.current = order;
@@ -295,7 +322,10 @@ function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: Toda
     if (!d) return;
     clearTimeout(d.timer);
     st.current = null;
-    if (!d.started) return;
+    if (!d.started) {
+      if (drop) onTap(d.id);
+      return;
+    }
     d.el.classList.remove('dragging');
     d.el.style.transform = '';
     if (drop) onDrop(live.current);
@@ -417,25 +447,6 @@ function Tile(props: {
           <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
             <Icon name="minus" size={14} stroke={2.4} />
           </button>
-          <div className="tile-tools" role="group" aria-label={`Size of ${props.label}`}>
-            {(props.onWidth || props.size) && (
-              <span className="tile-seg">
-                {shapes(!!props.onWidth, !!props.size, props.w).map((o) => {
-                  const on = o.w === props.w && (!props.size || o.s === props.size);
-                  return (
-                    <button key={o.label} type="button" className={on ? 'on' : ''} onClick={() => props.onShape(o.w, o.s)} aria-pressed={on} aria-label={o.label}>
-                      <Pictogram w={o.w} tall={o.s === '2x'} />
-                    </button>
-                  );
-                })}
-              </span>
-            )}
-            {props.onChoose && (
-              <button type="button" className="tile-choose" onClick={props.onChoose}>
-                Choose
-              </button>
-            )}
-          </div>
         </>
       )}
     </div>
@@ -503,6 +514,63 @@ function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; 
             More to add when you turn on {sleeping.map((f) => f.name).join(', ')} in <Link to="/settings/features" onClick={onClose}>Settings › Features</Link>.
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** A tile's sheet while editing: its shapes as larger pictures, then Choose (where it has one) and Remove. */
+function TileSheet(props: {
+  id: TodayModule;
+  w: 'half' | 'full';
+  size?: ModuleSize;
+  canWidth: boolean;
+  onShape: (w?: 'half' | 'full', s?: ModuleSize) => void;
+  onChoose?: () => void;
+  onRemove: () => void;
+  onClose: () => void;
+}) {
+  const opts = shapes(props.canWidth, !!props.size, props.w);
+  const { onClose } = props;
+  // The tap that opened the sheet also sends a click a moment later; it shouldn't close it straight away.
+  const opened = useRef(Date.now());
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="tile-sheet-back" onClick={() => Date.now() - opened.current > 450 && onClose()}>
+      <div className="tile-sheet" role="dialog" aria-label={TODAY_MODULES[props.id]} onClick={(e) => e.stopPropagation()}>
+        <div className="tile-sheet-head">
+          <h2 className="h2">{TODAY_MODULES[props.id]}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        {opts.length > 1 && (
+          <div className="shape-pick" role="group" aria-label="Size">
+            {opts.map((o) => {
+              const on = o.w === props.w && (!props.size || o.s === props.size);
+              return (
+                <button key={o.label} type="button" className={on ? 'on' : ''} onClick={() => props.onShape(o.w, o.s)} aria-pressed={on}>
+                  <Pictogram w={o.w} tall={o.s === '2x'} big />
+                  <span>{o.short}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <div className="tile-sheet-actions">
+          {props.onChoose && (
+            <button type="button" className="btn" onClick={props.onChoose}>
+              {props.id === 'shortcuts' ? 'Choose shortcuts' : 'Change name and date'}
+            </button>
+          )}
+          <button type="button" className="btn ghost" onClick={props.onRemove}>
+            Take off Today
+          </button>
+        </div>
       </div>
     </div>
   );

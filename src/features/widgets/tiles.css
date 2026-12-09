@@ -507,3 +507,46 @@
   color: var(--text-3, var(--text-2));
   z-index: 1;
 }
+
+/* Editing: a one-line hint, and the tile sheet's shapes drawn large. */
+.tile-hint {
+  margin: -6px 0 10px;
+  text-align: center;
+}
+.shape-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 10px;
+  margin: 6px 0 16px;
+}
+.shape-pick button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-3, var(--text-2));
+  font-size: 13px;
+}
+.shape-pick button span {
+  color: var(--text-2);
+}
+.shape-pick button.on {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+.shape-pick button.on span {
+  color: var(--text);
+  font-weight: 600;
+}
+.tile-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tile-sheet-actions .btn {
+  justify-content: center;
+}
