@@ -541,3 +541,121 @@
   font-size: 13px;
   color: var(--text-3);
 }
+
+/* ---------- What we believe ---------- */
+
+/* List: a card of six rows, headline and a line each. */
+.ob-values-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+}
+.ob-values-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ob-values-list li:last-child {
+  border-bottom: 0;
+}
+.ob-values-list svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+.ob-values-list b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-values-list span span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+/* Stack: the headlines arrive one by one, like a list being written. */
+.ob-values-stack {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.ob-values-stack li {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  opacity: 0;
+  animation: ob-value-in 0.45s ease forwards;
+}
+.ob-values-stack li:nth-child(even) {
+  margin-left: 22px;
+}
+.ob-values-stack svg {
+  color: var(--accent-text);
+}
+.ob-slide:not(.on) .ob-values-stack li {
+  opacity: 1;
+}
+@keyframes ob-value-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-values-stack li {
+    opacity: 1;
+  }
+}
+
+/* Grid: six tiles, icon and headline. */
+.ob-values-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ob-value-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 92px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent-text);
+  text-align: left;
+}
+.ob-value-tile span {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}

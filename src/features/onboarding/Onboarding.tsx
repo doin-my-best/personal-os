@@ -233,6 +233,70 @@ function PlusArt() {
   );
 }
 
+/* ---------- What we believe ---------- */
+
+const VALUES: { icon: IconName; title: string; line: string }[] = [
+  { icon: 'trophy', title: 'Celebrate your wins', line: 'Don’t bury them under what’s left.' },
+  { icon: 'clock', title: 'Nothing is ever overdue', line: 'Things wait for you, and catching up is gentle.' },
+  { icon: 'download', title: 'Your data is yours', line: 'Export it to Markdown any time.' },
+  { icon: 'lock', title: 'Private by default', line: 'Nothing is shared unless you share it.' },
+  { icon: 'box', title: 'Only what you need', line: 'Turn features on when you want them, off when you don’t.' },
+  { icon: 'heart', title: 'You don’t have to be perfect', line: 'Just do your best.' },
+];
+
+/** For review: which layout the values slide uses (?values=list|stack|grid sticks on this device). */
+function valuesLook(): 'list' | 'stack' | 'grid' {
+  try {
+    const q = new URLSearchParams(window.location.search).get('values');
+    if (q === 'list' || q === 'stack' || q === 'grid') localStorage.setItem('pos-values-look', q);
+    const v = localStorage.getItem('pos-values-look');
+    return v === 'stack' || v === 'grid' ? v : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
+function ValuesArt() {
+  const look = valuesLook();
+  if (look === 'grid') {
+    return (
+      <div className="ob-values-grid" aria-hidden="true">
+        {VALUES.map((v) => (
+          <div key={v.title} className="ob-value-tile">
+            <Icon name={v.icon} size={20} />
+            <span>{v.title}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (look === 'stack') {
+    return (
+      <ol className="ob-values-stack" aria-hidden="true">
+        {VALUES.map((v, i) => (
+          <li key={v.title} style={{ animationDelay: `${0.15 + i * 0.35}s` }}>
+            <Icon name={v.icon} size={16} />
+            {v.title}
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  return (
+    <ul className="ob-values-list" aria-hidden="true">
+      {VALUES.map((v) => (
+        <li key={v.title}>
+          <Icon name={v.icon} size={18} />
+          <span>
+            <b>{v.title}</b>
+            <span>{v.line}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MoreArt() {
   const items: [IconName, string][] = [
     ['notes', 'Notes'],
@@ -264,6 +328,12 @@ const slides = (still: boolean): Slide[] => [
       </>
     ),
     art: <DayArt still={still} />,
+  },
+  {
+    id: 'values',
+    title: 'What we believe',
+    text: <>Good design should do the work, so you can get on with your day. Here’s what this app is built on.</>,
+    art: <ValuesArt />,
   },
   {
     id: 'today',
@@ -309,7 +379,7 @@ const slides = (still: boolean): Slide[] => [
   },
 ];
 
-const COUNT = 7;
+const COUNT = 8;
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
