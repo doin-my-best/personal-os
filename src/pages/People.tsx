@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { friendlyDate, today, useAct, useApi, useRemove, newId } from '../api';
 import { Icon } from '../components/Icon';
@@ -10,6 +10,7 @@ import { AreaChips, useAreaParam } from '../components/AreaFilter';
 import { AreaChips as PickArea } from '../components/AreaPick';
 import { PERSON_FIELDS, type PersonFieldKey, fieldsForArea, useSettings } from '../settings';
 import { KeepInTouch, useCaughtUp } from '../features/people/keepInTouch';
+import { Rolodex, RolodexHeading, fileLetter, rolodexKey } from '../features/people/Rolodex';
 import '../features/people/people.css';
 
 export type Person = {
@@ -132,6 +133,8 @@ function BirthdayInput({ value, onChange }: { value: string | null; onChange: (b
 
 /** Past this many people, the list gets a filter box. */
 const FILTER_AT = 12;
+/** How many people before the Rolodex band shows up. */
+const ROLODEX_AT = 8;
 
 const fieldValue = (p: Person, key: PersonFieldKey): string => {
   if (key === 'title') return p.title ?? '';
@@ -168,9 +171,16 @@ export function PeoplePage() {
   const all = data ?? [];
   const needle = q.trim().toLowerCase();
   const inArea = area ? all.filter((p) => (area === 'none' ? !p.area : p.area === area)) : all;
-  const list = needle
-    ? inArea.filter((p) => [p.name, p.title, p.company, p.fields?.nickname, p.fields?.email].some((x) => x?.toLowerCase().includes(needle)))
-    : inArea;
+  const list = (
+    needle ? inArea.filter((p) => [p.name, p.title, p.company, p.fields?.nickname, p.fields?.email].some((x) => x?.toLowerCase().includes(needle))) : inArea
+  )
+    .slice()
+    .sort((a, b) => rolodexKey(a).localeCompare(rolodexKey(b)));
+  // The Rolodex shows once there are enough people to flip through, and steps aside while you search.
+  const rolodex = list.length >= ROLODEX_AT && !needle;
+  const present = new Set(list.map(fileLetter));
+  const [letter, setLetter] = useState('');
+  const current = letter && present.has(letter) ? letter : (list[0] ? fileLetter(list[0]) : 'A');
   return (
     <div className="page narrow">
       <PageHeader
@@ -189,13 +199,17 @@ export function PeoplePage() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Find someone among ${all.length}`} aria-label="Find someone" />
         </label>
       )}
+      {rolodex && <Rolodex present={present} current={current} onCurrent={setLetter} />}
       {list.length > 0 && (
         <ul className="rows section">
-          {list.map((p) => {
+          {list.map((p, i) => {
             const role = [p.title, p.company].filter(Boolean).join(' · ');
             const bday = p.birthday ? nextBirthday(p.birthday) : null;
+            const l = fileLetter(p);
             return (
-              <li key={p.id}>
+              <Fragment key={p.id}>
+              {rolodex && (i === 0 || fileLetter(list[i - 1]) !== l) && <RolodexHeading letter={l} />}
+              <li>
                 <Link to={`/people/${p.id}`} className="row">
                   <span className="person-dot" style={{ background: areas.color(p.area) }} title={areas.name(p.area)} aria-hidden="true" />
                   <span className="person-main">
@@ -206,6 +220,7 @@ export function PeoplePage() {
                   <Icon name="chevron" size={14} className="faint" />
                 </Link>
               </li>
+              </Fragment>
             );
           })}
         </ul>
