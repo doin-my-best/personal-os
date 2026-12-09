@@ -42,9 +42,11 @@ type RowProps = {
   handle?: ReactNode;
   /** Ask for an area before a task without one can be completed (Today). Steps take their task's area. */
   requireArea?: boolean;
+  /** One of your Daybreak picks for today: a small star by the title. */
+  starred?: boolean;
 };
 
-export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle, requireArea }: RowProps) {
+export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle, requireArea, starred }: RowProps) {
   const act = useAct();
   const ui = useUI();
   const [completing, setCompleting] = useState(false);
@@ -123,6 +125,11 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
           <TitleText text={item.title} />
+          {starred && (
+            <span className="chip pick" aria-label="One of today’s picks">
+              <Icon name="star" size={13} stroke={2} />
+            </span>
+          )}
           {item.flagged && (
             <span className="chip flag" aria-label="Priority">
               <Icon name="flag" size={13} stroke={2} />
@@ -240,7 +247,13 @@ function StepsPeek({ id }: { id: string }) {
  * A list of task rows. With `reorderable`, rows can be dragged into a new order (a handle on
  * hover on desktop; press and hold on a phone), saved through POST /api/tasks/reorder.
  */
-export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]; empty?: string; reorderable?: boolean } & Omit<RowProps, 'item' | 'handle'>) {
+export function ItemList({
+  items,
+  empty,
+  reorderable,
+  stars,
+  ...rest
+}: { items: Item[]; empty?: string; reorderable?: boolean; stars?: Set<string> } & Omit<RowProps, 'item' | 'handle' | 'starred'>) {
   const act = useAct();
   const ui = useUI();
   if (!items.length) return empty ? <p className="empty">{empty}</p> : null;
@@ -251,7 +264,7 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
         onReorder={(ids) => act({ path: '/api/tasks/reorder', body: { ids } }).catch((e: Error) => ui.toast(e.message))}
         renderRow={(item, d) => (
           <div {...d.holdProps}>
-            <ItemRow item={item} handle={d.handle} {...rest} />
+            <ItemRow item={item} handle={d.handle} starred={stars?.has(item.id)} {...rest} />
           </div>
         )}
       />
@@ -261,7 +274,7 @@ export function ItemList({ items, empty, reorderable, ...rest }: { items: Item[]
     <ul className="rows">
       {items.map((i) => (
         <li key={i.id}>
-          <ItemRow item={i} {...rest} />
+          <ItemRow item={i} starred={stars?.has(i.id)} {...rest} />
         </li>
       ))}
     </ul>

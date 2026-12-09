@@ -203,6 +203,7 @@ function SettingsMenu({ current }: { current: string | null }) {
       <ul className="rows settings-list">{sections.map((x) => row(x.id, x.icon, x.label, { to: `/settings/${x.id}`, on: current === x.id }))}</ul>
       <h3 className="settings-group-h">The app</h3>
       <ul className="rows settings-list">
+        {on('daybreak') && row('daybreak', 'sun', 'Daybreak', { to: '/daybreak', note: 'Plan your day' })}
         {row('messages', 'inbox', 'Messages', { to: '/messages', note: unread ? `${unread} new` : undefined })}
         {row('export', 'download', 'Export and backup', { to: '/export' })}
         {row('tour', 'guide', 'Intro tour', { onClick: playOnboarding })}

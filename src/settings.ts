@@ -63,6 +63,8 @@ export type Settings = {
   clock?: '12' | '24';
   /** The countdown and count-up tiles: a name and a date each. */
   counters?: Partial<Record<'countdown' | 'countup', Counter>>;
+  /** Daybreak, the morning plan: which day it last ran, how it ended, and the tasks you picked for that day. */
+  daybreak?: { date: string; state: 'done' | 'skipped'; picks: string[] };
   weatherLocation: Place | null;
   todayModules: { id: string; on: boolean; size?: ModuleSize | '4x'; w?: TileWidth }[];
   /** Optional features that are on (a feature not listed is on). */

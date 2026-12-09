@@ -11,6 +11,7 @@ import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
 import type { IconName } from '../components/Icon';
 import '../features/widgets/tiles.css';
 import { HalfTile, SHORTCUT_META } from '../features/widgets/Widgets';
+import { DaybreakCard } from '../features/daybreak/Daybreak';
 import { SHORTCUTS, type ShortcutId } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
@@ -62,6 +63,10 @@ export function TodayPage() {
   const side = wide && shown.includes('schedule');
   const main = side ? shown.filter((id) => id !== 'schedule') : shown;
   const ordered = preview && preview.length === main.length ? preview : main;
+  // Today's Daybreak picks get a star and lead the list.
+  const picks = settings?.daybreak?.date === d ? settings.daybreak.picks : [];
+  const stars = picks.length ? new Set(picks) : undefined;
+  const picksFirst = stars && data ? [...data.items.filter((i) => stars.has(i.id)), ...data.items.filter((i) => !stars.has(i.id))] : (data?.items ?? []);
   // Each tile reports how many rows its content needs (0 when it has nothing to show today).
   const [rows, setRows] = useState<Partial<Record<TodayModule, number>>>({});
   const report = useCallback((id: TodayModule, n: number) => setRows((p) => (p[id] === n ? p : { ...p, [id]: n })), []);
@@ -100,7 +105,7 @@ export function TodayPage() {
             <h2 className="h2">
               Today <span className="count">{data.items.length}</span>
             </h2>
-            <ItemList items={data.items} showDate={false} reorderable requireArea />
+            <ItemList items={picksFirst} stars={stars} showDate={false} reorderable requireArea />
             {!data.items.length && <p className="empty">Nothing on today. Enjoy the room to breathe, or add something below.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add a task or event" requireArea events={{ date: d }} />
           </section>
@@ -139,6 +144,7 @@ export function TodayPage() {
         }
       />
 
+      <DaybreakCard />
       <div className={`today-grid${side ? '' : ' solo'}`}>
         <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }} {...drag}>
           {ordered.map((id) => {

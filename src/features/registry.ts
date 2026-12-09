@@ -7,7 +7,7 @@ import { useSettings } from '../settings';
  * page in Settings that says what it is, switches it on or off, and lists what you get.
  */
 
-export type FeatureId = 'people' | 'habits' | 'groceries' | 'hobbies' | 'weather' | 'recap' | 'collection' | 'breather';
+export type FeatureId = 'people' | 'habits' | 'groceries' | 'hobbies' | 'weather' | 'recap' | 'collection' | 'breather' | 'daybreak';
 
 export type Feature = {
   id: FeatureId;
@@ -26,6 +26,21 @@ export type Feature = {
 };
 
 export const FEATURES: Feature[] = [
+  {
+    id: 'daybreak',
+    short: 'A two-minute morning plan',
+    name: 'Daybreak',
+    icon: 'sun',
+    route: '/daybreak',
+    blurb: 'A short, gentle start to the day: look back at what you got done, catch up, see the shape of today, and pick what matters most.',
+    perks: [
+      { icon: 'trophy', text: 'Yesterday’s wins, first thing' },
+      { icon: 'review', text: 'Catch up on anything that slipped' },
+      { icon: 'calendar', text: 'Today’s events and free time' },
+      { icon: 'star', text: 'Up to three picks, starred on Today' },
+    ],
+    tiles: [],
+  },
   {
     id: 'people',
     short: 'Folks you know, birthdays, keeping in touch',

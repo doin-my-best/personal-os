@@ -1,0 +1,242 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { type Occurrence, type TaskItem, type TodayData, addDays, today, useAct, useApi } from '../../api';
+import { useAreas } from '../../areas';
+import { Icon } from '../../components/Icon';
+import { fmtDate, fmtMinutes } from '../../lib/clock';
+import { useDaySpan, useSettings } from '../../settings';
+import { CatchUpDeck } from '../catchup';
+import type { DoneDot } from '../../components/DayLine';
+import { useFeatures } from '../registry';
+import '../catchup.css';
+import './daybreak.css';
+
+/*
+ * Daybreak · Plan your day. A short, skippable morning walk-through: yesterday's wins, catch up (only when
+ * something slipped), the shape of today, and up to three picks that get a star at the top of Today.
+ * The card offers itself on Today until you start it or wave it off; Settings can run it any time.
+ */
+
+type Step = 'back' | 'catchup' | 'shape' | 'picks' | 'set';
+
+/** The Daybreak card on Today, until you've started or skipped it for the day. */
+export function DaybreakCard() {
+  const { on } = useFeatures();
+  const { data: settings } = useSettings();
+  const act = useAct();
+  const d = today();
+  if (!settings || !on('daybreak') || settings.daybreak?.date === d) return null;
+  const skip = () => act({ path: '/api/settings', method: 'PATCH', body: { daybreak: { date: d, state: 'skipped', picks: [] } } });
+  return (
+    <div className="db-card">
+      <Icon name="sun" size={22} className="db-card-icon" />
+      <Link to="/daybreak" className="db-card-main">
+        <span className="db-card-title">Daybreak</span>
+        <span className="small muted">Plan your day · about two minutes</span>
+      </Link>
+      <Link to="/daybreak" className="btn sm primary">
+        Start
+      </Link>
+      <button type="button" className="icon-btn db-card-x" onClick={() => void skip()} aria-label="Skip Daybreak today">
+        <Icon name="x" size={16} />
+      </button>
+    </div>
+  );
+}
+
+export function DaybreakPage() {
+  const d = today();
+  const nav = useNavigate();
+  const act = useAct();
+  const { data: settings } = useSettings();
+  const { data } = useApi<TodayData>('/api/today', ['today', d]);
+  const [picks, setPicks] = useState<string[]>(() => (settings?.daybreak?.date === d ? settings.daybreak.picks : []));
+  // Catch up only shows up when something slipped (decided once, so the step doesn't vanish mid-swipe).
+  const [slipped, setSlipped] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (data && slipped === null) setSlipped((data.counts.catchup ?? 0) > 0);
+  }, [data, slipped]);
+  const steps: Step[] = slipped ? ['back', 'catchup', 'shape', 'picks', 'set'] : ['back', 'shape', 'picks', 'set'];
+  const [at, setAt] = useState(0);
+  const step = steps[Math.min(at, steps.length - 1)];
+
+  const finish = (state: 'done' | 'skipped') => {
+    void act({ path: '/api/settings', method: 'PATCH', body: { daybreak: { date: d, state, picks: state === 'done' ? picks : [] } } });
+    nav('/', { replace: true });
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && nav('/');
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [nav]);
+
+  return (
+    <div className="db" role="dialog" aria-modal="true" aria-label="Daybreak">
+      <div className="db-top">
+        <span className="eyebrow db-brand">
+          <Icon name="sun" size={14} /> Daybreak
+        </span>
+        <span className="db-dots" aria-hidden="true">
+          {steps.map((s, i) => (
+            <i key={s} className={i === at ? 'on' : i < at ? 'past' : ''} />
+          ))}
+        </span>
+        {step !== 'set' ? (
+          <button type="button" className="db-skip" onClick={() => finish('skipped')}>
+            Skip for today
+          </button>
+        ) : (
+          <span className="db-skip" />
+        )}
+      </div>
+
+      <div className="db-body" key={step}>
+        {step === 'back' && <LookBack />}
+        {step === 'catchup' && (
+          <div className="db-step">
+            <p className="db-kicker">Catch up</p>
+            <h1 className="db-h">A few things from earlier</h1>
+            <div className="catchup db-catchup">
+              <CatchUpDeck
+                doneAction={
+                  <button type="button" className="btn primary" onClick={() => setAt(at + 1)}>
+                    On to today
+                  </button>
+                }
+              />
+            </div>
+          </div>
+        )}
+        {step === 'shape' && <Shape />}
+        {step === 'picks' && <Picks items={data?.items ?? []} picks={picks} setPicks={setPicks} />}
+        {step === 'set' && (
+          <div className="db-step db-set">
+            <span className="db-sun" aria-hidden="true">
+              <Icon name="sun" size={34} stroke={1.6} />
+            </span>
+            <h1 className="db-h">You’re set. Do your best today.</h1>
+            <p className="muted">{picks.length ? `Your ${picks.length === 1 ? 'pick is' : `${picks.length} picks are`} starred at the top of Today.` : 'Today’s list is waiting for you.'}</p>
+          </div>
+        )}
+      </div>
+
+      <div className="db-foot">
+        <button type="button" className="btn ghost" onClick={() => (at ? setAt(at - 1) : nav('/'))}>
+          {at ? 'Back' : 'Not now'}
+        </button>
+        {step === 'set' ? (
+          <button type="button" className="btn primary" onClick={() => finish('done')}>
+            Let’s go
+          </button>
+        ) : (
+          <button type="button" className="btn primary" onClick={() => setAt(at + 1)}>
+            {step === 'catchup' ? 'Skip the rest' : 'Next'}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Step 1: yesterday's wins. */
+function LookBack() {
+  const y = addDays(today(), -1);
+  const { data } = useApi<DoneDot[]>(`/api/days/${y}/done`, ['done-dots', y]);
+  const areas = useAreas();
+  const n = data?.length ?? 0;
+  return (
+    <div className="db-step">
+      <p className="db-kicker">Look back</p>
+      <h1 className="db-h">{!data ? 'Yesterday…' : n ? `Yesterday you finished ${n} ${n === 1 ? 'thing' : 'things'}` : 'Yesterday was a quiet one'}</h1>
+      {data && !n && <p className="muted">Rest counts too. Today’s a fresh page.</p>}
+      {n > 0 && (
+        <ul className="db-wins">
+          {data!.slice(0, 5).map((x) => (
+            <li key={x.id}>
+              <i style={{ background: x.area ? areas.color(x.area) : 'var(--text-3)' }} />
+              <span>{x.title}</span>
+            </li>
+          ))}
+          {n > 5 && <li className="muted small">and {n - 5} more</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/** Step 3: today's events and the best stretch of free time. */
+function Shape() {
+  const d = today();
+  const { data } = useApi<{ events: Occurrence[] }>(`/api/events?from=${d}&to=${d}`, ['db-events', d]);
+  const span = useDaySpan();
+  const events = (data?.events ?? []).filter((e) => e.allDay || e.start.slice(0, 10) <= d);
+  const timed = events.filter((e) => !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
+  const mins = (iso: string) => {
+    const t = new Date(iso);
+    return t.getHours() * 60 + t.getMinutes();
+  };
+  // The longest free stretch from now (or the day's start) to the day's end.
+  const free = useMemo(() => {
+    const now = new Date();
+    let from = Math.max(span.start, now.getHours() * 60 + now.getMinutes());
+    const end = span.end || 1440;
+    let best: [number, number] | null = null;
+    for (const e of [...timed.map((t) => [mins(t.start), mins(t.end)] as const), [end, end] as const]) {
+      const gap: [number, number] = [from, Math.min(e[0], end)];
+      if (gap[1] - gap[0] > (best ? best[1] - best[0] : 0)) best = gap;
+      from = Math.max(from, e[1]);
+    }
+    return best && best[1] - best[0] >= 60 ? best : null;
+  }, [timed, span.start, span.end]);
+  return (
+    <div className="db-step">
+      <p className="db-kicker">Today’s shape</p>
+      <h1 className="db-h">{!data ? 'Looking at today…' : events.length ? `${events.length} ${events.length === 1 ? 'thing' : 'things'} on the calendar` : 'A wide open day'}</h1>
+      {events.length > 0 && (
+        <ul className="db-events">
+          {events.map((e) => (
+            <li key={e.id}>
+              <span className="db-when">{e.allDay ? 'All day' : fmtDate(new Date(e.start), { full: true })}</span>
+              <span>{e.title}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {free && (
+        <p className="db-free">
+          <Icon name="clock" size={16} /> Free from {fmtMinutes(free[0], { full: true })} to {fmtMinutes(free[1], { full: true })}, a good stretch for what matters.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Step 4: up to three picks from today's list. */
+function Picks({ items, picks, setPicks }: { items: TaskItem[] | TodayData['items']; picks: string[]; setPicks: (p: string[]) => void }) {
+  const open = (items as TaskItem[]).filter((i) => i.status !== 'done' && !i.parentId);
+  const toggle = (id: string) => setPicks(picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < 3 ? [...picks, id] : picks);
+  return (
+    <div className="db-step">
+      <p className="db-kicker">What matters most</p>
+      <h1 className="db-h">Pick up to three</h1>
+      <p className="muted">{picks.length < 3 ? 'They get a star at the top of Today. The rest can wait if they need to.' : 'That’s three. Tap one to swap it out.'}</p>
+      {open.length ? (
+        <ul className="db-picks">
+          {open.map((i) => {
+            const on = picks.includes(i.id);
+            return (
+              <li key={i.id}>
+                <button type="button" className={on ? 'on' : ''} onClick={() => toggle(i.id)} aria-pressed={on}>
+                  <Icon name="star" size={18} stroke={on ? 2.2 : 1.6} />
+                  <span>{i.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="muted">Nothing on today’s list yet. Add something with the + button any time.</p>
+      )}
+    </div>
+  );
+}

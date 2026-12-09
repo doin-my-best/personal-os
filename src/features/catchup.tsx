@@ -4,7 +4,7 @@
  * the later it goes.
  */
 import { useQueryClient } from '@tanstack/react-query';
-import { type CSSProperties, type PointerEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type TaskItem, addDays, api, nextWeekday, parseDate, scheduleRefresh, today, useApi } from '../api';
 import { AreaTag } from '../components/AreaTag';
@@ -101,6 +101,18 @@ export function CatchUpLine() {
 type Was = { id: string; status: TaskItem['status']; dueDate: string | null };
 
 export function CatchUpPage() {
+  return (
+    <div className="page narrow catchup">
+      <CatchUpDeck header={(left) => <PageHeader back={{ to: '/', label: 'Today' }} title="Catch up" aside={left > 0 && <span className="eyebrow">{left} left</span>} />} />
+    </div>
+  );
+}
+
+/**
+ * The swipe deck itself, on its own page or inside Daybreak. `header` gets how many are left; `doneAction` replaces
+ * the Back to Today button once the deck is empty.
+ */
+export function CatchUpDeck({ header, doneAction }: { header?: (left: number) => ReactNode; doneAction?: ReactNode }) {
   // A new visit to the page gets the peek demo again.
   useEffect(() => () => void (peeked = false), []);
   const t = today();
@@ -196,8 +208,8 @@ export function CatchUpPage() {
   }, [top, choosing, send, tiers.length]);
 
   return (
-    <div className="page narrow catchup">
-      <PageHeader back={{ to: '/', label: 'Today' }} title="Catch up" aside={deck.length > 0 && <span className="eyebrow">{deck.length} left</span>} />
+    <>
+      {header?.(deck.length)}
 
       {data && !deck.length && (
         <div className="catchup-done">
@@ -206,9 +218,11 @@ export function CatchUpPage() {
           </span>
           <h2>All caught up</h2>
           <p className="muted">Nothing from earlier is waiting on you. Nice work.</p>
-          <Link to="/" className="btn">
-            Back to Today
-          </Link>
+          {doneAction ?? (
+            <Link to="/" className="btn">
+              Back to Today
+            </Link>
+          )}
         </div>
       )}
 
@@ -264,7 +278,7 @@ export function CatchUpPage() {
           )}
         </>
       )}
-    </div>
+    </>
   );
 }
 

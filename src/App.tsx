@@ -18,6 +18,7 @@ import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { DayViewPage } from './features/dayview/DayView';
+import { DaybreakPage } from './features/daybreak/Daybreak';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
@@ -270,6 +271,7 @@ function Shell() {
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
             <Route path="/day/:date" element={<DayViewPage />} />
+            <Route path="/daybreak" element={<DaybreakPage />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>

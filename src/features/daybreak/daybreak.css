@@ -1,0 +1,220 @@
+/* ---------- Daybreak: the card on Today and the walk-through ---------- */
+
+.db-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 12px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  margin-bottom: 14px;
+}
+.db-card-icon {
+  color: var(--accent-text);
+  flex: none;
+}
+.db-card-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+}
+.db-card-title {
+  font-weight: 650;
+}
+.db-card-x {
+  color: var(--text-2);
+}
+
+.db {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  padding: calc(var(--safe-top, 0px) + 14px) 22px calc(env(safe-area-inset-bottom) + 16px);
+  animation: db-open 0.25s ease-out;
+}
+@keyframes db-open {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.db-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 40px;
+}
+.db-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.db-dots {
+  display: flex;
+  gap: 6px;
+}
+.db-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line-2);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.db-dots i.past {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.db-dots i.on {
+  width: 18px;
+  background: var(--accent);
+}
+.db-skip {
+  justify-self: end;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.db-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  animation: db-step 0.25s ease-out;
+}
+@keyframes db-step {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+.db-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+}
+.db-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.db-h {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: calc(28px * var(--display-fit, 1));
+  line-height: 1.2;
+  color: var(--text);
+}
+.db-step p {
+  margin: 0;
+}
+.db-wins,
+.db-events,
+.db-picks {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 4px 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.db-wins li,
+.db-events li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.db-wins li:last-child,
+.db-events li:last-child,
+.db-picks li:last-child button {
+  border-bottom: 0;
+}
+.db-wins i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.db-when {
+  min-width: 74px;
+  font-size: 14px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.db-free {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-size: 14.5px;
+}
+.db-picks button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+}
+.db-picks button svg {
+  color: var(--text-3, var(--text-2));
+  flex: none;
+}
+.db-picks button.on svg {
+  color: var(--accent-text);
+  fill: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.db-catchup {
+  margin-top: 4px;
+}
+.db-set {
+  align-items: center;
+  text-align: center;
+}
+.db-sun {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent-text);
+  margin-bottom: 6px;
+}
+.db-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.db-foot .btn.primary {
+  min-width: 120px;
+  justify-content: center;
+}
+
+/* A Daybreak pick on Today's list. */
+.chip.pick {
+  color: var(--accent-text);
+}
