@@ -613,7 +613,7 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
             <Icon name="x" />
           </button>
         </div>
-        <p className="small muted">{shown.length < 4 ? 'Pick up to four, in the order you want them. A half-width tile shows the first two.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
+        <p className="small muted">{shown.length < 4 ? 'Pick up to four, in the order you want them.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
         <div className="shortcut-pick">
           {all.map((k) => {
             const n = shown.indexOf(k);

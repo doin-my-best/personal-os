@@ -243,44 +243,6 @@
   border-color: var(--text-3, var(--line-2));
 }
 
-/* Shortcuts: one card one unit tall, round buttons in a row: two in a half tile, four across a full one. */
-.shortcuts {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  height: var(--unit, 76px);
-  padding: 0 10px;
-}
-.shortcut {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: calc(var(--unit, 76px) - 24px);
-  height: calc(var(--unit, 76px) - 24px);
-  border-radius: 50%;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  color: var(--text);
-  transition: transform 0.12s ease;
-}
-.shortcut:active {
-  transform: scale(0.94);
-}
-.shortcut-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 11.5px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
 
 /* The Add to Today sheet. */
 .tile-sheet-back {
@@ -563,7 +525,7 @@
 }
 
 /* Small, glanceable tiles sit in the middle of their space when the tile beside them is taller. */
-.today-tile:is([data-id='weather'], [data-id='shortcuts'], [data-id='countdown'], [data-id='countup'], [data-id='habits'], [data-id='hobbies']) {
+.today-tile:is([data-id='weather'], [data-id='countdown'], [data-id='countup'], [data-id='habits']) {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -589,10 +551,15 @@
 }
 
 /* Hobbies: your lists as icons, with how many are waiting in each. */
-.tile-in > .hobby-icons {
-  padding: 12px 8px;
+.tile-in > .hobby-icons,
+.tile-in > .shortcuts-card {
+  padding: 12px 10px 10px;
 }
-.hobby-icons ul {
+.hobby-icons h2,
+.shortcuts-card h2 {
+  margin: 0 6px 10px;
+}
+.hobby-icons-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -600,10 +567,16 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   row-gap: 10px;
 }
-.today-tile.half .hobby-icons ul {
+.today-tile.half .hobby-icons-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.hobby-icons a {
+.hobby-icons-list a,
+.hobby-icons-list button {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  padding: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -644,4 +617,31 @@
   white-space: nowrap;
   font-size: 12px;
   color: var(--text-2);
+}
+
+/* In a half tile, the icon grids tighten so a title and two rows fit in two units on a phone. */
+.today-tile.half .tile-in > .hobby-icons,
+.today-tile.half .tile-in > .shortcuts-card {
+  padding: 10px 8px 8px;
+}
+.today-tile.half :is(.hobby-icons, .shortcuts-card) h2 {
+  margin: 0 6px 6px;
+}
+.today-tile.half .hobby-icons-list {
+  row-gap: 4px;
+}
+.today-tile.half .hobby-icons-list :is(a, button) {
+  gap: 3px;
+}
+.today-tile.half .hobby-icon {
+  width: 34px;
+  height: 34px;
+}
+.today-tile.half .hobby-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.today-tile.half .hobby-name {
+  font-size: 11px;
+  line-height: 14px;
 }

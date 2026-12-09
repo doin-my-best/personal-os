@@ -235,7 +235,12 @@ function Hobbies() {
   // Just your lists, as icons with their names and how many are waiting: what's in them stays on the Hobbies page.
   return (
     <section className="section panel hobby-icons">
-      <ul>
+      <h2 className="h2">
+        <Link to="/hobbies" className="widget-title-link">
+          Hobbies <Icon name="chevron" size={12} className="faint" />
+        </Link>
+      </h2>
+      <ul className="hobby-icons-list">
         {data.slice(0, 4).map((l) => {
           const open = l.items.filter((i) => !i.done).length;
           return (
@@ -354,39 +359,42 @@ function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
     const f = SHORTCUT_META[k]?.feature;
     return SHORTCUT_META[k] && (!f || on(f));
   });
-  // One row: two in a half tile, four across a full one.
-  const shown = picked.slice(0, wide ? 4 : 2);
+  // Up to four, each a small round icon with its name: a 2×2 block in a half tile, a row across a full one.
+  const shown = picked.slice(0, 4);
   const badge = (k: ShortcutId) => (k === 'groceries' && toGet ? String(toGet) : k === 'catchup' && catchup ? String(catchup) : null);
   return (
-    <div className={`shortcuts${wide ? ' wide' : ''}`} role="group" aria-label="Shortcuts">
-      {shown.map((k) => {
-        const m = SHORTCUT_META[k];
-        const b = badge(k);
-        const inner = (
-          <>
-            <Icon name={m.icon} size={24} />
-            {b && <span className="shortcut-badge">{b}</span>}
-          </>
-        );
-        const label = `${SHORTCUTS[k]}${b ? `, ${b}` : ''}`;
-        return m.to ? (
-          <Link key={k} to={m.to} className="shortcut" aria-label={label} title={SHORTCUTS[k]}>
-            {inner}
-          </Link>
-        ) : (
-          <button
-            key={k}
-            type="button"
-            className="shortcut"
-            aria-label={label}
-            title={SHORTCUTS[k]}
-            onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}
-          >
-            {inner}
-          </button>
-        );
-      })}
-    </div>
+    <section className={`section panel shortcuts-card${wide ? ' wide' : ''}`}>
+      <h2 className="h2">Shortcuts</h2>
+      <ul className="hobby-icons-list" role="group" aria-label="Shortcuts">
+        {shown.map((k) => {
+          const m = SHORTCUT_META[k];
+          const b = badge(k);
+          const inner = (
+            <>
+              <span className="hobby-icon">
+                <Icon name={m.icon} size={20} />
+                {b && <b>{b}</b>}
+              </span>
+              <span className="hobby-name">{SHORTCUTS[k]}</span>
+            </>
+          );
+          const label = `${SHORTCUTS[k]}${b ? `, ${b}` : ''}`;
+          return (
+            <li key={k}>
+              {m.to ? (
+                <Link to={m.to} aria-label={label}>
+                  {inner}
+                </Link>
+              ) : (
+                <button type="button" aria-label={label} onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}>
+                  {inner}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 
