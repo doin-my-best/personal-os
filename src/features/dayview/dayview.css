@@ -1,0 +1,455 @@
+/* ---------- The day view: looking back and ahead, in a layer of its own over the whole app ---------- */
+
+.dv {
+  position: fixed;
+  inset: 0;
+  /* Over the sidebar, the tab bar, and its + (30); under a task's drawer (50), the capture sheet, and toasts. */
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  outline: none;
+  animation: dv-open 0.2s ease-out;
+}
+@keyframes dv-open {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.dv-inner {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+/* The header stays put while the day scrolls under it; a hairline shows once it does. */
+.dv-head {
+  flex: none;
+  padding: 24px 48px 0;
+  transition: box-shadow 0.2s;
+}
+.dv-head.scrolled {
+  box-shadow: 0 1px 0 var(--line);
+}
+.dv-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.dv-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 34px;
+  padding: 0 14px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+  color: var(--text-2);
+  font-weight: 500;
+}
+.dv-close:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.dv-pick {
+  position: relative;
+}
+.dv-cal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.dv-cal:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.dv-cal[aria-expanded='true'] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+.dv-picker {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -4px;
+  z-index: 2;
+  width: min(340px, calc(100vw - 28px));
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  animation: pop 0.14s ease-out;
+}
+.dv-picker .cal-title {
+  min-width: 0;
+  flex: 1;
+}
+
+.dv-eyebrow {
+  margin: 0 0 4px;
+}
+.dv-year {
+  color: var(--text-3);
+}
+.dv-title {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The day line: the same hairline as every header, standing still. A day ahead waits with a hollow dot. */
+.dv-line {
+  margin-top: 12px;
+}
+.day-dot.dv-hollow {
+  background: var(--bg);
+  box-shadow:
+    inset 0 0 0 1.5px var(--accent-text),
+    0 0 0 3px var(--bg);
+}
+
+/* ---------- The strip of days ---------- */
+
+.dv-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 2px 0 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Days fade at the edges, a hint that there are more. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+.dv-strip::-webkit-scrollbar {
+  display: none;
+}
+.dv-chip {
+  flex: none;
+  position: relative;
+  scroll-snap-align: center;
+  width: 44px;
+  height: 58px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-variant-numeric: tabular-nums;
+  transition: background-color 0.15s;
+}
+.dv-chip-wd {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--text-3);
+}
+.dv-chip-n {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--text);
+}
+@media (hover: hover) {
+  .dv-chip:hover {
+    background: var(--hover);
+  }
+}
+.dv-chip.today .dv-chip-n {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+/* Today wears a small dot under its number. */
+.dv-chip.today::after {
+  content: '';
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+.dv-chip.sel,
+.dv-chip.sel:hover {
+  background: var(--accent);
+}
+.dv-chip.sel .dv-chip-wd,
+.dv-chip.sel .dv-chip-n {
+  color: var(--on-accent);
+}
+.dv-chip.sel .dv-chip-wd {
+  opacity: 0.8;
+}
+.dv-chip.sel.today::after {
+  background: var(--on-accent);
+}
+/* A month's name, set sideways where it begins. */
+.dv-mo {
+  flex: none;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  padding: 0 2px;
+  font-family: var(--display);
+  font-size: 10px;
+  font-weight: var(--display-small-weight);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ---------- The day ---------- */
+
+.dv-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  /* Up and down scroll; sideways is the swipe between days. */
+  touch-action: pan-y;
+  padding: 16px 48px calc(56px + var(--safe-b));
+}
+.dv-content {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  transition:
+    transform 0.2s ease-out,
+    opacity 0.2s ease-out;
+}
+.dv-content.dragging {
+  transition: none;
+}
+.dv-content.in-next {
+  animation: dv-in-next 0.22s ease-out;
+}
+.dv-content.in-prev {
+  animation: dv-in-prev 0.22s ease-out;
+}
+@keyframes dv-in-next {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+@keyframes dv-in-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-36px);
+  }
+}
+.dv-wait {
+  min-height: 240px;
+}
+
+.dv-lede {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text);
+}
+.dv-lede b {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.dv-empty {
+  color: var(--text-3);
+  padding: 8px 2px 10px;
+}
+
+/* Compact rows: one line each, long names stop at the edge. */
+.dv-list > li + li {
+  border-top: 1px solid var(--line);
+}
+.dv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 2px;
+}
+.dv-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.dv-row-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dv-flag {
+  flex: none;
+  color: var(--flag);
+}
+.dv-when {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dv-area {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--area-fg);
+  background: var(--area-soft);
+}
+.dv-area.none {
+  background: none;
+}
+.dv-tick {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+.dv-row.is-done .dv-row-title {
+  color: var(--text-2);
+}
+@media (pointer: coarse) {
+  .dv-tick {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Checked: the check fills in the area's color, then the row tucks away (the same moment as Today's rows). */
+.dv-row.leaving {
+  overflow: hidden;
+  animation: finish-tuck 260ms ease-in 550ms forwards;
+}
+.dv-row.leaving .check.on {
+  background: var(--area-c, var(--accent));
+  border-color: var(--area-c, var(--accent));
+  color: #fff;
+}
+.dv-row.leaving .check svg path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: finish-draw 240ms ease-out 70ms forwards;
+}
+.dv-row.leaving .dv-row-title {
+  color: var(--text-3);
+  transition: color 0.3s ease;
+}
+
+.dv-ev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 2px;
+}
+.dv-ev-time {
+  flex: none;
+  width: 62px;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dv-ev-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.dv-ev-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dv-habits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px 0 10px;
+}
+.dv-habit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px 0 9px;
+  border-radius: 999px;
+  background: var(--area-soft);
+  font-size: 13px;
+}
+.dv-habit svg {
+  color: var(--area-fg);
+}
+
+@media (max-width: 819px) {
+  .dv-head {
+    padding: var(--safe-top) 18px 0;
+  }
+  .dv-body {
+    padding: 6px 18px calc(32px + var(--safe-b));
+  }
+  .dv-content {
+    gap: 14px;
+  }
+  .dv-lede {
+    padding: 4px 2px 2px;
+  }
+  .dv-title {
+    font-size: calc(26px * var(--display-scale, 1));
+  }
+  @media (pointer: coarse) {
+    .dv-close {
+      height: 38px;
+    }
+    .dv-cal {
+      width: 38px;
+      height: 38px;
+      margin-right: -4px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dv,
+  .dv-picker,
+  .dv-content.in-next,
+  .dv-content.in-prev {
+    animation: none;
+  }
+  .dv-content {
+    transition: none;
+  }
+  .dv-row.leaving {
+    animation: none;
+  }
+  .dv-row.leaving .check svg path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { type TodayData, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -21,6 +21,7 @@ export function TodayPage() {
   const mobile = useIsMobile();
   const wide = useMedia('(min-width: 1024px)');
   const [showDone, setShowDone] = useState(false);
+  const nav = useNavigate();
   const date = parseDate(d);
   const layout = todayLayout(settings?.todayModules);
   const shown = layout
@@ -70,6 +71,8 @@ export function TodayPage() {
     <div className="page">
       <PageHeader
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+        // The time on the day line opens the day view; "from" lets its close button step back here.
+        onDayTime={() => nav(`/day/${d}`, { state: { from: 'today' } })}
         aside={
           /* catch-up line mounts here */
           <>

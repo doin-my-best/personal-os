@@ -18,6 +18,7 @@ import type { ListT } from './pages/Hobbies';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
+import { DayViewPage } from './features/dayview/DayView';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile, useUI } from './ui';
@@ -153,8 +154,13 @@ function Shell() {
 
   useEffect(() => setItem(null), [loc.pathname]);
 
+  // The day view is its own mode: the app's shortcuts wait until you're back out of it.
+  const inDayView = useRef(false);
+  inDayView.current = loc.pathname.startsWith('/day/');
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (inDayView.current) return;
       const typing = /input|textarea|select/i.test((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -261,6 +267,7 @@ function Shell() {
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/collection" element={<CollectionPage />} />
             <Route path="/days" element={<Navigate to="/" replace />} />
+            <Route path="/day/:date" element={<DayViewPage />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
         </main>
