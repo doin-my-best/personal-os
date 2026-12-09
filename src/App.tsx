@@ -1,11 +1,10 @@
-import { fmtMinutes, is24, setClock24 } from './lib/clock';
+import { is24, setClock24 } from './lib/clock';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api, useApi } from './api';
+import { type Item, type TaskItem, api } from './api';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
-import { PageHeader } from './components/PageHeader';
 import { BrandMark } from './components/BrandMark';
 import { TaskDrawer } from './components/ItemDrawer';
 import { HobbiesPage } from './pages/Hobbies';
@@ -14,33 +13,28 @@ import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Not
 import { PeoplePage, PersonPage } from './pages/People';
 import { SettingsPage } from './pages/Settings';
 import { AreaTasksPage, TaskPage, TasksPage } from './pages/Tasks';
-import { GroceriesPage, ListRedirect, groceriesNote } from './pages/Groceries';
-import type { ListT } from './pages/Hobbies';
+import { GroceriesPage, ListRedirect } from './pages/Groceries';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
 import { DayViewPage } from './features/dayview/DayView';
 import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
-import { UIProvider, useIsMobile, useUI } from './ui';
+import { UIProvider, useIsMobile } from './ui';
 import { applyPreset, presetBg } from './features/looks/themes';
 import './features/looks/looks.css';
-import { MessagesPage, useMessages, useUnread } from './features/messages';
-import { playOnboarding } from './features/onboarding/Onboarding';
+import { MessagesPage, useUnread } from './features/messages';
 import { type FeatureId, useFeatures } from './features/registry';
 import { BreatherPage } from './features/play/Breather';
-import { useForecast, RainWatch } from './features/weather/Weather';
+import { RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
 import { AboutPage } from './pages/About';
 import { AllTasksPage, NoDatePage } from './pages/TaskViews';
-import './pages/more-tiles.css';
 import { WeatherPage } from './features/weather/WeatherPage';
-import { conditions } from './lib/weather';
-import { RecapPage, useRecapSettings } from './features/recap';
+import { RecapPage } from './features/recap';
 import { HabitsPage } from './features/habits/HabitsPage';
 import { CollectionPage } from './features/collection/Collection';
 import { UnlockMoment } from './features/collection/UnlockMoment';
-import { setDevMode, useCollection, useDevMode } from './features/collection/useUnlocked';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -326,125 +320,3 @@ function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; lab
   );
 }
 
-function MorePage() {
-  const ui = useUI();
-  const { data: people } = useApi<{ id: string }[]>('/api/people');
-  const { data: recap } = useRecapSettings();
-  const { data: settings } = useSettings();
-  const { data: wx } = useForecast(settings);
-  const { data: inbox } = useMessages();
-  const { data: coll } = useCollection();
-  const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
-  const dev = useDevMode();
-  const place = settings?.weatherLocation;
-  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const hour = (h: number) => (h === 12 && !is24() ? 'noon' : fmtMinutes(h * 60));
-  const items: { to: string; label: string; icon: IconName; note: string }[] = [
-    {
-      to: '/notes',
-      label: 'Notes',
-      icon: 'notes',
-      note: 'Dailies, event agendas, and general notes',
-    },
-    {
-      to: '/people',
-      label: 'People',
-      icon: 'people',
-      note: people ? (people.length === 1 ? '1 person' : `${people.length} people`) : 'Who you know',
-    },
-    {
-      to: '/weather',
-      label: 'Weather',
-      icon: 'cloudSun',
-      note: !place ? 'Set a location' : wx ? `${Math.round(wx.temp)}° · ${conditions(wx.code, wx.day).label}` : `Forecast for ${place.name}`,
-    },
-    {
-      to: '/groceries',
-      label: 'Groceries',
-      icon: 'cart',
-      note: groceriesNote(homeLists),
-    },
-    {
-      to: '/hobbies',
-      label: 'Hobbies',
-      icon: 'hobbies',
-      note: 'Lists for the fun stuff',
-    },
-    {
-      to: '/recap',
-      label: 'Weekly recap',
-      icon: 'sparkle',
-      note: recap ? `${DAYS[recap.recapDay]}s at ${hour(recap.recapHour)}` : 'Your week, wrapped',
-    },
-    {
-      to: '/breather',
-      label: 'Breather',
-      icon: 'leaf',
-      note: 'Fidgets and tiny puzzles',
-    },
-    {
-      to: '/collection',
-      label: 'Collection',
-      icon: 'trophy',
-      note: coll ? `${coll.found} of ${coll.total} found` : 'What you’ve earned',
-    },
-    {
-      to: '/messages',
-      label: 'Messages',
-      icon: 'inbox',
-      note: !inbox ? 'Notes from the app' : inbox.unread ? `${inbox.unread} new` : 'All caught up',
-    },
-    {
-      to: '/settings',
-      label: 'Settings',
-      icon: 'settings',
-      note: 'Looks, your day, people, and more',
-    },
-  ];
-  // Small icon-only tiles, a few to one card's space.
-  const minis: { to: string; label: string; icon: IconName }[] = [
-    { to: '/export', label: 'Export', icon: 'download' },
-    { to: '/about', label: 'About', icon: 'info' },
-  ];
-  return (
-    <div className="page narrow">
-      <PageHeader title="More" />
-      <div className="more-grid">
-        {items.map((i) => (
-          <Link key={i.to} to={i.to} className="area-card more-card">
-            <Icon name={i.icon} size={22} className="area-icon" />
-            <span className="area-name">{i.label}</span>
-            <span className="small muted">{i.note}</span>
-          </Link>
-        ))}
-        <div className="more-minis">
-          {minis.map((m) => (
-            <Link key={m.to} to={m.to} className="more-mini" aria-label={m.label} title={m.label}>
-              <Icon name={m.icon} size={22} />
-            </Link>
-          ))}
-          <button type="button" className="more-mini" onClick={playOnboarding} aria-label="Intro tour" title="Intro tour">
-            <Icon name="guide" size={22} />
-          </button>
-          {/* Sending a message comes later; for now it says so. */}
-          <button
-            type="button"
-            className="more-mini"
-            onClick={() => ui.toast('Messaging is coming soon. Thanks for wanting to reach out.')}
-            aria-label="Send a message"
-            title="Send a message"
-          >
-            <Icon name="chat" size={22} />
-          </button>
-        </div>
-      </div>
-      {/* Temporary, for testing: everything unlocked on this device. */}
-      <label className="dev-toggle">
-        <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
-        <span>
-          <b>Dev mode</b> <span className="muted">Unlock everything on this device, for testing</span>
-        </span>
-      </label>
-    </div>
-  );
-}

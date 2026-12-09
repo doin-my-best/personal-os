@@ -335,7 +335,7 @@ function ComingUp() {
 
 /* ---------- Shortcuts: icon-only squares, two to a half tile, four across a full one ---------- */
 
-const SHORTCUT_META: Record<ShortcutId, { icon: IconName; to?: string; feature?: FeatureId }> = {
+export const SHORTCUT_META: Record<ShortcutId, { icon: IconName; to?: string; feature?: FeatureId }> = {
   search: { icon: 'search' },
   newnote: { icon: 'notes' },
   groceries: { icon: 'cart', to: '/groceries', feature: 'groceries' },
@@ -344,6 +344,9 @@ const SHORTCUT_META: Record<ShortcutId, { icon: IconName; to?: string; feature?:
   collection: { icon: 'trophy', to: '/collection', feature: 'collection' },
   catchup: { icon: 'review', to: '/catch-up' },
   weather: { icon: 'cloudSun', to: '/weather', feature: 'weather' },
+  people: { icon: 'people', to: '/people', feature: 'people' },
+  hobbies: { icon: 'hobbies', to: '/hobbies', feature: 'hobbies' },
+  habits: { icon: 'leaf', to: '/habits', feature: 'habits' },
 };
 
 function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {

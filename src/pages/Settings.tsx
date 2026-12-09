@@ -30,6 +30,7 @@ import { clearCache } from '../lib/cache';
 import { FEATURES, type FeatureId, featureById, useFeatures } from '../features/registry';
 import { FeaturePage, FeaturesIndex } from './Features';
 import { useUnread } from '../features/messages';
+import { setDevMode, useDevMode } from '../features/collection/useUnlocked';
 import { playOnboarding } from '../features/onboarding/Onboarding';
 
 /** Teal, blue, and ink are yours from the start; the rest unlock in your Collection. */
@@ -167,6 +168,7 @@ function SettingsMenu({ current }: { current: string | null }) {
   const { on } = useFeatures();
   const ui = useUI();
   const unread = useUnread();
+  const dev = useDevMode();
   const count = FEATURES.filter((f) => on(f.id)).length;
   const sections = SECTIONS.filter((x) => !SECTION_FEATURE[x.id] || on(SECTION_FEATURE[x.id]));
   const row = (key: string, icon: IconName, label: string, opts: { to?: string; onClick?: () => void; note?: string; on?: boolean } = {}) => {
@@ -207,6 +209,13 @@ function SettingsMenu({ current }: { current: string | null }) {
         {row('about', 'info', 'About', { to: '/about', note: 'Soon' })}
         {row('message', 'chat', 'Send a message', { onClick: () => ui.toast('Messaging is coming soon. Thanks for wanting to reach out.') })}
       </ul>
+      {/* Temporary, for testing: everything unlocked on this device. */}
+      <label className="dev-toggle">
+        <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
+        <span>
+          <b>Dev mode</b> <span className="muted">Unlock everything on this device, for testing</span>
+        </span>
+      </label>
     </div>
   );
 }

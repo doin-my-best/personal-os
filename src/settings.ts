@@ -206,6 +206,9 @@ export const SHORTCUTS = {
   collection: 'Collection',
   catchup: 'Catch up',
   weather: 'Weather',
+  people: 'People',
+  hobbies: 'Hobbies',
+  habits: 'Habits',
 } as const;
 export type ShortcutId = keyof typeof SHORTCUTS;
 

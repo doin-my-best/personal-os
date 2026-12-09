@@ -233,6 +233,33 @@ function PlusArt() {
   );
 }
 
+/* ---------- What we believe ---------- */
+
+const VALUES: { icon: IconName; title: string; line: string }[] = [
+  { icon: 'trophy', title: 'Celebrate your wins', line: 'Don’t bury them under what’s left.' },
+  { icon: 'clock', title: 'Nothing is ever overdue', line: 'Things wait for you, and catching up is gentle.' },
+  { icon: 'download', title: 'Your data is yours', line: 'Export it to Markdown any time.' },
+  { icon: 'lock', title: 'Private by default', line: 'Nothing is shared unless you share it.' },
+  { icon: 'box', title: 'Only what you need', line: 'Turn features on when you want them, off when you don’t.' },
+  { icon: 'heart', title: 'You don’t have to be perfect', line: 'Just do your best.' },
+];
+
+function ValuesArt() {
+  return (
+    <ul className="ob-values-list" aria-hidden="true">
+      {VALUES.map((v) => (
+        <li key={v.title}>
+          <Icon name={v.icon} size={18} />
+          <span>
+            <b>{v.title}</b>
+            <span>{v.line}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function MoreArt() {
   const items: [IconName, string][] = [
     ['notes', 'Notes'],
@@ -266,6 +293,12 @@ const slides = (still: boolean): Slide[] => [
     art: <DayArt still={still} />,
   },
   {
+    id: 'values',
+    title: 'What we believe',
+    text: <>A few promises this app will always keep.</>,
+    art: <ValuesArt />,
+  },
+  {
     id: 'today',
     icon: 'today',
     title: 'Today',
@@ -295,9 +328,9 @@ const slides = (still: boolean): Slide[] => [
   },
   {
     id: 'more',
-    icon: 'moreCircle',
-    title: 'More',
-    text: <>Notes, people, weather, and a weekly recap of everything you got done.</>,
+    icon: 'notes',
+    title: 'Notes and more',
+    text: <>Notes have their own tab. People, weather, habits, and a weekly recap are features you can turn on or off in Settings.</>,
     art: <MoreArt />,
   },
   {
@@ -305,11 +338,11 @@ const slides = (still: boolean): Slide[] => [
     title: 'Doin’ your best',
     text: <>You won’t get to everything, and you don’t have to. Do what you can today, and let yourself see that it counted.</>,
     art: <DayArt still={still} end />,
-    hint: 'You can find this tour again in More.',
+    hint: 'You can find this tour again in Settings.',
   },
 ];
 
-const COUNT = 7;
+const COUNT = 8;
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 

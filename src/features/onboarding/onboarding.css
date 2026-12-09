@@ -541,3 +541,45 @@
   font-size: 13px;
   color: var(--text-3);
 }
+
+/* ---------- What we believe ---------- */
+
+/* List: a card of six rows, headline and a line each. */
+.ob-values-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  width: 100%;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+}
+.ob-values-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.ob-values-list li:last-child {
+  border-bottom: 0;
+}
+.ob-values-list svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--accent-text);
+}
+.ob-values-list b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.ob-values-list span span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+

@@ -437,7 +437,7 @@ const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcomi
 /** Features you can switch off entirely; off means gone from Today, the menus, and the + sheet. */
 export const FEATURE_IDS = ['people', 'habits', 'groceries', 'hobbies', 'weather', 'recap', 'collection', 'breather'] as const;
 /** The little icon-only buttons a Shortcuts tile can hold. */
-const SHORTCUT_IDS = ['search', 'newnote', 'groceries', 'breather', 'recap', 'collection', 'catchup', 'weather'] as const;
+const SHORTCUT_IDS = ['search', 'newnote', 'groceries', 'breather', 'recap', 'collection', 'catchup', 'weather', 'people', 'hobbies', 'habits'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
 
 /** The span the day line runs across, on the half hour. The day can end as late as midnight (24:00). */

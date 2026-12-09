@@ -11,7 +11,8 @@ import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
 import type { IconName } from '../components/Icon';
 import '../features/widgets/tiles.css';
 import { useUnread } from '../features/messages';
-import { HalfTile } from '../features/widgets/Widgets';
+import { HalfTile, SHORTCUT_META } from '../features/widgets/Widgets';
+import { SHORTCUTS, type ShortcutId } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
@@ -34,6 +35,7 @@ export function TodayPage() {
   const unread = useUnread();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   // A tile belongs to a feature; a feature that's off takes its tiles with it.
   const allowed = (id: TodayModule) => {
     const f = featureOfTile(id);
@@ -130,6 +132,7 @@ export function TodayPage() {
                 onSize={SIZED_MODULES[id] ? () => update(id, { size: sizeOf(layout, id) === '1x' ? '2x' : '1x' }) : undefined}
                 sizeLabel={sizeOf(layout, id) === '1x' ? 'Taller' : 'Shorter'}
                 onRemove={() => update(id, { on: false })}
+                onChoose={id === 'shortcuts' ? () => setChoosing(true) : undefined}
               >
                 {render(id)}
               </Tile>
@@ -146,6 +149,7 @@ export function TodayPage() {
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
+      {choosing && <ChooseShortcuts onClose={() => setChoosing(false)} />}
       {adding && (
         <AddToToday
           layout={layout}
@@ -202,6 +206,7 @@ function Tile(props: {
   onSize?: () => void;
   sizeLabel: string;
   onRemove: () => void;
+  onChoose?: () => void;
   children: ReactNode;
 }) {
   const [height, setHeight] = useState(0);
@@ -250,6 +255,11 @@ function Tile(props: {
             {props.onSize && (
               <button type="button" onClick={props.onSize}>
                 {props.sizeLabel}
+              </button>
+            )}
+            {props.onChoose && (
+              <button type="button" onClick={props.onChoose}>
+                Choose
               </button>
             )}
           </div>
@@ -318,6 +328,54 @@ function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; 
             More to add when you turn on {sleeping.map((f) => f.name).join(', ')} in <Link to="/settings/features" onClick={onClose}>Settings › Features</Link>.
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Pick the four shortcuts, in the order you tap them. */
+function ChooseShortcuts({ onClose }: { onClose: () => void }) {
+  const { on, settings } = useFeatures();
+  const act = useAct();
+  const saved = (settings?.shortcuts ?? ['search', 'newnote', 'groceries', 'breather']) as ShortcutId[];
+  const [picked, setPicked] = useState<ShortcutId[]>(saved);
+  const all = (Object.keys(SHORTCUTS) as ShortcutId[]).filter((k) => {
+    const f = SHORTCUT_META[k].feature;
+    return !f || on(f);
+  });
+  const shown = picked.filter((k) => all.includes(k));
+  const toggle = (k: ShortcutId) => {
+    const next = shown.includes(k) ? shown.filter((x) => x !== k) : shown.length < 4 ? [...shown, k] : shown;
+    setPicked(next);
+    void act({ path: '/api/settings', method: 'PATCH', body: { shortcuts: next } });
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="tile-sheet-back" onClick={onClose}>
+      <div className="tile-sheet" role="dialog" aria-label="Choose shortcuts" onClick={(e) => e.stopPropagation()}>
+        <div className="tile-sheet-head">
+          <h2 className="h2">Shortcuts</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        <p className="small muted">{shown.length < 4 ? 'Pick up to four. They show in the order you pick them.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
+        <div className="shortcut-pick">
+          {all.map((k) => {
+            const n = shown.indexOf(k);
+            return (
+              <button key={k} type="button" className={n >= 0 ? 'on' : ''} onClick={() => toggle(k)} aria-pressed={n >= 0}>
+                <Icon name={SHORTCUT_META[k].icon} size={22} />
+                <span>{SHORTCUTS[k]}</span>
+                {n >= 0 && <b>{n + 1}</b>}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

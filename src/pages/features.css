@@ -22,26 +22,6 @@
   gap: 14px;
   padding-bottom: 32px;
 }
-.feat-variants {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  border: 1px dashed var(--line-2);
-  border-radius: 12px;
-  align-self: flex-start;
-}
-.feat-variants button {
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.feat-variants button.on {
-  background: var(--text);
-  color: var(--bg);
-}
 .feat-lede {
   margin: 0;
   color: var(--text-2);
@@ -98,116 +78,20 @@
   opacity: 0.55;
 }
 
-/* Cards */
-.feat-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-.feat-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  min-height: 132px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.feat-card-link {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-}
-.feat-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  padding-bottom: 14px;
-}
-.feat-card-top .switch {
-  position: relative;
-  z-index: 1;
-}
-.feat-card-name {
-  font-weight: 650;
-}
-.feat-card.off {
-  background: transparent;
-  border-style: dashed;
-}
-.feat-card.off > :not(.feat-card-top),
-.feat-card.off .feat-card-top > svg {
-  opacity: 0.55;
-}
-
-/* A: Hero */
-.feat-hero {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 12px;
-  padding: 18px 8px 6px;
-}
-.feat-hero-icon {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  border-radius: 24px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.feat-hero-blurb {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.45;
-  max-width: 34ch;
-}
+/* The switch card */
 .feat-switch-card {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  padding: 16px 18px;
   border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
 .feat-switch-card .row-title {
   flex: 1;
-}
-.feat-switch-card.big {
-  padding: 16px 18px;
-}
-.feat-switch-card.big .row-title {
   font-size: 17px;
 }
-.feat-perks {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border-radius: 16px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.feat-perks li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-}
-.feat-perks li:last-child {
-  border-bottom: 0;
-}
-.feat-perks svg {
-  color: var(--text-2);
-  flex: none;
-}
-
-/* B: Switch first */
 .feat-foot {
   margin: -6px 4px 0;
   line-height: 1.45;
@@ -233,68 +117,3 @@
   opacity: 0.55;
 }
 
-/* C: Story */
-.feat-story-lede {
-  margin: 4px 0 0;
-  font-size: 20px;
-  line-height: 1.4;
-  font-weight: 500;
-}
-.feat-story {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.feat-story li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 0;
-  position: relative;
-}
-.feat-story li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  left: 17px;
-  top: 44px;
-  height: 12px;
-  border-left: 1px solid var(--line-2);
-}
-.feat-story-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  flex: none;
-  color: var(--text-2);
-}
-.feat-story-bar {
-  position: sticky;
-  bottom: calc(84px + env(safe-area-inset-bottom));
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px 12px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--surface);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.08);
-}
-.feat-story-bar .row-title {
-  flex: 1;
-}
-.feat-story-open {
-  color: var(--accent-ink, var(--accent));
-  font-weight: 600;
-}
-@media (min-width: 820px) {
-  .feat-story-bar {
-    bottom: 20px;
-  }
-}
