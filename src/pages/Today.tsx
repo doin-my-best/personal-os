@@ -47,7 +47,6 @@ export function TodayPage() {
     return !f || feats.on(f);
   };
   const shown = layout.filter((m) => m.on && allowed(m.id)).map((m) => m.id);
-  const [gridRef, row] = useGridRow();
   const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
   const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   // Drag to rearrange while editing: the tiles reflow as you go, and the new order saves when you let go.
@@ -67,26 +66,23 @@ export function TodayPage() {
   const picks = settings?.daybreak?.date === d ? settings.daybreak.picks : [];
   const stars = picks.length ? new Set(picks) : undefined;
   const picksFirst = stars && data ? [...data.items.filter((i) => stars.has(i.id)), ...data.items.filter((i) => !stars.has(i.id))] : (data?.items ?? []);
-  // Each tile reports how many rows its content needs (0 when it has nothing to show today).
+  // Each tile reports how tall its content is (0 when it has nothing to show today).
   const [rows, setRows] = useState<Partial<Record<TodayModule, number>>>({});
   const report = useCallback((id: TodayModule, n: number) => setRows((p) => (p[id] === n ? p : { ...p, [id]: n })), []);
   const slotOf = (id: TodayModule) => layout.find((m) => m.id === id) ?? { id, on: true };
-  // No holes: half tiles pair up side by side and share the taller one's height (in whole squares), and a half
-  // tile with no partner next to it spreads across the row.
-  const fit: Partial<Record<TodayModule, { w: 'half' | 'full'; span: number }>> = {};
-  // Most tiles top out at two units (four rows); only the long lists grow with what's in them.
-  const cap = (id: TodayModule, n: number) => (GROWS.has(id) ? n : Math.min(n, 4));
+  // Tiles are as tall as what's in them. No holes: half tiles pair up side by side (the row takes the taller one's
+  // height), and a half tile with no partner next to it spreads across the row.
+  const fit: Partial<Record<TodayModule, { w: 'half' | 'full' }>> = {};
   {
     const seen = ordered.filter((id) => editing || (rows[id] ?? 1) > 0);
     for (let i = 0; i < seen.length; i++) {
       const id = seen[i];
       const next = seen[i + 1];
       if (widthOf(slotOf(id)) === 'half' && next && widthOf(slotOf(next)) === 'half') {
-        const n = Math.max(cap(id, rows[id] || 2), cap(next, rows[next] || 2));
-        fit[id] = { w: 'half', span: n };
-        fit[next] = { w: 'half', span: n };
+        fit[id] = { w: 'half' };
+        fit[next] = { w: 'half' };
         i++;
-      } else fit[id] = { w: 'full', span: cap(id, rows[id] || 1) };
+      } else fit[id] = { w: 'full' };
     }
   }
   // While editing: press and hold (or drag with a mouse) to move a tile; a plain tap opens its sheet.
@@ -156,7 +152,7 @@ export function TodayPage() {
       <DaybreakCard />
       {editing && <p className="small muted tile-hint">Hold a tile to move it. Tap it for its size.</p>}
       <div className={`today-grid${side ? '' : ' solo'}`}>
-        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px`, ['--unit' as string]: `${row * 2 + GAP}px` }} {...drag}>
+        <div className={`today-main today-tiles${editing ? ' editing' : ''}`} {...drag}>
           {ordered.map((id) => {
             const w = widthOf(slotOf(id));
             return (
@@ -165,9 +161,9 @@ export function TodayPage() {
                 id={id}
                 w={w}
                 shown={fit[id]?.w ?? w}
-                span={fit[id]?.span}
+                placed={!!fit[id]}
+                grows={GROWS.has(id)}
                 onRows={report}
-                row={row}
                 editing={editing}
                 label={TODAY_MODULES[id]}
                 onWidth={TILE_WIDTH[id].fixed ? undefined : (nw) => update(id, { w: nw })}
@@ -180,7 +176,7 @@ export function TodayPage() {
               </Tile>
             );
           })}
-          <div className="today-tile full bare tile-add-row" style={{ gridRowEnd: `span ${rowsFor(48, row)}` }}>
+          <div className="today-tile full bare tile-add-row">
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
               <Icon name="plus" size={16} /> Add to Today
             </button>
@@ -233,39 +229,9 @@ export function TodayPage() {
 
 /* ---------- Tiles: Today as a two-column grid of half and full width tiles ---------- */
 
-const GAP = 14;
-
-/** Tiles that grow with their contents; the rest stop at two units tall. */
+/** Tiles that grow with their contents; the rest stop at a comfortable height and fade out if there's more. */
 const GROWS = new Set<TodayModule>(['tasks', 'schedule', 'done', 'daily']);
-
-/**
- * The grid is strict, like Control Center. A small square is a quarter of the width (two to a half tile), and a row
- * is half a square, so squares are two rows. Returns a ref for the grid and its row height in pixels.
- */
-function useGridRow() {
-  const [row, setRow] = useState(30);
-  const ro = useRef<ResizeObserver | null>(null);
-  const ref = useCallback((el: HTMLDivElement | null) => {
-    ro.current?.disconnect();
-    if (!el) return;
-    const fit = () => {
-      // A quarter of the width, but never bigger than a comfortable square: on a wide screen the columns stay
-      // wide while tiles keep phone-like heights instead of turning into big empty boxes.
-      const square = Math.min((el.clientWidth - 3 * GAP) / 4, 96);
-      setRow(Math.max(10, (square - GAP) / 2));
-    };
-    fit();
-    ro.current = new ResizeObserver(fit);
-    ro.current.observe(el);
-  }, []);
-  return [ref, row] as const;
-}
-
-/** Rows a tile needs for its content, rounded up to whole squares (two rows each), so every tile is 1, 2, or more units tall. */
-function rowsFor(height: number, row: number) {
-  const n = Math.max(1, Math.ceil((height + GAP) / (row + GAP) - 0.02));
-  return n + (n % 2);
-}
+const CAP = 300;
 
 /** A tiny picture of a tile's shape: a grid of small squares with its footprint filled in. */
 function Pictogram({ w, tall, big }: { w: 'half' | 'full'; tall?: boolean; big?: boolean }) {
@@ -393,16 +359,16 @@ function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: Toda
   };
 }
 
-/** One tile: it measures its content and spans whole grid rows, so every edge lands on the grid. */
+/** One tile: as tall as its content (most stop at a cap), measured so an empty one can step out of the way. */
 function Tile(props: {
   id: TodayModule;
   /** The width you picked, and the width it shows at (a half tile with no partner spreads across the row). */
   w: 'half' | 'full';
   shown: 'half' | 'full';
-  /** Rows to span, worked out with its neighbor; undefined while it's hidden. */
-  span?: number;
+  /** Whether it has a place in the grid (false while it has nothing to show). */
+  placed: boolean;
+  grows: boolean;
   onRows: (id: TodayModule, n: number) => void;
-  row: number;
   bare?: boolean;
   editing: boolean;
   label: string;
@@ -427,17 +393,16 @@ function Tile(props: {
   }, []);
   // Nothing to show today (no content, or a card that stays out of the way): hidden, or a placeholder while editing.
   const empty = !props.children || height === 0;
-  const need = empty ? (props.editing ? rowsFor(60, props.row) : 0) : rowsFor(height, props.row);
+  const need = empty ? (props.editing ? 60 : 0) : height;
   const { onRows, id } = props;
   useEffect(() => onRows(id, need), [onRows, id, need]);
   if (!props.children && !props.editing) return null;
   // A tile with nothing to show today stays mounted but out of the way, so it notices when it has something.
-  const hidden = !props.span;
+  const hidden = !props.placed;
   return (
     <div
       data-id={props.id}
-      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}${props.span && need > props.span ? ' clipped' : ''}`}
-      style={hidden ? undefined : { gridRowEnd: `span ${props.span}` }}
+      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}${!props.grows && need > CAP ? ' clipped' : ''}${props.grows ? '' : ' capped'}`}
       aria-hidden={hidden || undefined}
     >
       <div ref={inner} className="tile-in">

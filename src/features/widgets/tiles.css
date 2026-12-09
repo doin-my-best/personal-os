@@ -3,11 +3,11 @@
 .today-main.today-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: var(--row, 30px);
+  grid-auto-rows: auto;
   position: relative;
   gap: 14px;
 }
-/* The tile draws the card and fills its grid space, so every edge lands on the grid. The card inside goes clear. */
+/* The tile draws the card; the card inside goes clear. A tile is as tall as its row (the taller of a pair). */
 .today-tile {
   min-width: 0;
   position: relative;
@@ -36,18 +36,12 @@
   border: 0 !important;
   border-radius: 0;
   box-shadow: none;
-  padding: 12px 16px 6px;
+  /* One padding for every tile, half or full, phone or desktop. */
+  padding: 14px 16px 10px;
 }
 .tile-in > .section .rows > li:last-child .row,
 .tile-in > .section .add-row {
   border-bottom: 0;
-}
-.today-tile.half .tile-in > .section {
-  padding: 12px 14px 8px;
-}
-.today-tile.half .tile-in > .section h2,
-.today-tile.half .tile-in > .section .h2 {
-  font-size: 15px;
 }
 .today-tile > .tile-empty {
   margin: 0;
@@ -417,70 +411,6 @@
   margin-top: 2px;
 }
 
-/* Habits as rings: names under, two across a half tile, four across a full one. */
-.hb-orbs {
-  position: relative;
-}
-.tile-in > .hb-orbs {
-  padding: 10px 8px 8px;
-}
-.hb-orbs ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 6px;
-}
-.today-tile.half .hb-orbs ul {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hb-orbs li button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  padding: 4px 2px;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-}
-.hb-orbs .hb-mark svg {
-  width: 34px;
-  height: 34px;
-}
-.hb-orb-name {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: var(--text-2);
-}
-.hb-orbs li.met .hb-orb-name {
-  color: var(--text);
-}
-/* A habit that's done fills its ring, same as the list on the Habits page. */
-.hb-orbs li.met .hb-circle {
-  fill: var(--hb);
-  stroke: var(--hb);
-}
-.hb-orbs li button:active .hb-mark {
-  transform: scale(0.92);
-}
-.hb-orbs .hb-mark {
-  transition: transform 0.12s ease;
-}
-.hb-orbs-open {
-  position: absolute;
-  top: 6px;
-  right: 8px;
-  color: var(--text-3, var(--text-2));
-  z-index: 1;
-}
-
 /* Editing: a one-line hint, and the tile sheet's shapes drawn large. */
 .tile-hint {
   margin: -6px 0 10px;
@@ -525,13 +455,16 @@
 }
 
 /* Small, glanceable tiles sit in the middle of their space when the tile beside them is taller. */
-.today-tile:is([data-id='weather'], [data-id='countdown'], [data-id='countup'], [data-id='habits']) {
+.today-tile:is([data-id='weather'], [data-id='countdown'], [data-id='countup']) {
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
-/* A tile with more than fits in two units shows what fits and fades out at the bottom. */
+/* Most tiles stop at a comfortable height; one with more shows what fits and fades out at the bottom. */
+.today-tile.capped {
+  max-height: 300px;
+}
 .today-tile {
   overflow: hidden;
 }
@@ -550,120 +483,107 @@
   pointer-events: none;
 }
 
-/* Hobbies: your lists as icons, with how many are waiting in each. */
-.tile-in > .hobby-icons,
-.tile-in > .shortcuts-card {
-  padding: 12px 10px 10px;
-}
-.hobby-icons h2,
-.shortcuts-card h2 {
-  margin: 0 6px 10px;
-}
-.hobby-icons-list {
+
+/* Pills: Habits, Hobbies, and Shortcuts. Each item is a pill (icon, name, a count), and they wrap to fit any width,
+   so the same tile reads well on a phone and a wide screen. */
+.tile-pills {
   list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 10px;
-}
-.today-tile.half .hobby-icons-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hobby-icons-list a,
-.hobby-icons-list button {
-  width: 100%;
-  border: 0;
-  background: none;
-  font: inherit;
+  margin: 2px 0 8px;
   padding: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  color: inherit;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.hobby-icon {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
+.tile-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 5px 12px 5px 10px;
+  border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--bg);
   color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
 }
-.hobby-icon b {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--line);
+.tile-pill:active {
+  transform: scale(0.96);
+}
+.tile-pill > svg {
+  flex: none;
   color: var(--text-2);
-  font-size: 10.5px;
-  font-weight: 600;
-  display: grid;
-  place-items: center;
 }
-.hobby-name {
-  max-width: 100%;
+.tile-pill-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.tile-pill-count {
   font-size: 12px;
   color: var(--text-2);
+  font-variant-numeric: tabular-nums;
 }
-
-/* In a half tile, the icon grids tighten so a title and two rows fit in two units on a phone. */
-.today-tile.half .tile-in > .hobby-icons,
-.today-tile.half .tile-in > .shortcuts-card {
-  padding: 10px 8px 8px;
+.tile-aside {
+  font-family: var(--body, inherit);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-2);
 }
-.today-tile.half :is(.hobby-icons, .shortcuts-card) h2 {
-  margin: 0 6px 6px;
+/* A habit's check or ring sits at the start of its pill; done fills it in. */
+.hb-tile .hb-mark svg {
+  width: 22px;
+  height: 22px;
+  display: block;
 }
-.today-tile.half .hobby-icons-list {
-  row-gap: 4px;
+.hb-tile li.met .hb-circle {
+  fill: var(--hb);
+  stroke: var(--hb);
 }
-.today-tile.half .hobby-icons-list :is(a, button) {
-  gap: 3px;
+.hb-tile li.met .tile-pill {
+  border-color: color-mix(in srgb, var(--hb) 35%, var(--line));
 }
-.today-tile.half .hobby-icon {
-  width: 34px;
-  height: 34px;
+/* A counter's name in the same title style as every tile. */
+.counter-h {
+  margin-bottom: 2px;
 }
-.today-tile.half .hobby-icon svg {
-  width: 18px;
-  height: 18px;
+/* In a half tile, the pills become a two-column grid of small buttons, icon over name, so they stay compact on a
+   phone and fill the width on a wide screen. */
+.today-tile.half .tile-pills {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
-.today-tile.half .hobby-name {
-  font-size: 11px;
-  line-height: 14px;
-}
-
-/* The phone's schedule in a tile: the tile is the card, so the inner one goes clear. */
-.tile-in > .up-next-card {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 12px 16px 14px;
-}
-.up-next-h {
-  margin: 0;
-}
-.allday .event-chip {
-  padding: 3px 12px;
-  line-height: 1.5;
-  border-radius: 999px;
-}
-/* Icon tiles across a full row sit in the middle of their two units. */
-.today-tile.full:is([data-id='shortcuts'], [data-id='hobbies']) {
-  display: flex;
+.today-tile.half .tile-pill {
+  position: relative;
   flex-direction: column;
   justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 3px;
+  border-radius: 14px;
+  font-size: 11.5px;
+  letter-spacing: -0.01em;
+}
+.today-tile.half .tile-pill-name {
+  max-width: 100%;
+}
+.today-tile.half .tile-pill-count {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  font-size: 11px;
+}
+.hb-tile .hb-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
 }

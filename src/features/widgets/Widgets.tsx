@@ -232,25 +232,23 @@ function Hobbies() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
   const icons = useIcons();
   if (!data?.length) return null;
-  // Just your lists, as icons with their names and how many are waiting: what's in them stays on the Hobbies page.
+  // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page.
   return (
-    <section className="section panel hobby-icons">
+    <section className="section panel">
       <h2 className="h2">
         <Link to="/hobbies" className="widget-title-link">
           Hobbies <Icon name="chevron" size={12} className="faint" />
         </Link>
       </h2>
-      <ul className="hobby-icons-list">
-        {data.slice(0, 4).map((l) => {
+      <ul className="tile-pills">
+        {data.map((l) => {
           const open = l.items.filter((i) => !i.done).length;
           return (
             <li key={l.id}>
-              <Link to="/hobbies" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>
-                <span className="hobby-icon">
-                  <Icon name={icons.list(l)} size={20} />
-                  {open > 0 && <b>{open}</b>}
-                </span>
-                <span className="hobby-name">{l.name}</span>
+              <Link to="/hobbies" className="tile-pill" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>
+                <Icon name={icons.list(l)} size={16} />
+                <span className="tile-pill-name">{l.name}</span>
+                {open > 0 && <span className="tile-pill-count">{open}</span>}
               </Link>
             </li>
           );
@@ -359,34 +357,32 @@ function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
     const f = SHORTCUT_META[k]?.feature;
     return SHORTCUT_META[k] && (!f || on(f));
   });
-  // Up to four, each a small round icon with its name: a 2×2 block in a half tile, a row across a full one.
+  // Up to four, each a pill with its icon and name; they wrap to fit any width.
   const shown = picked.slice(0, 4);
   const badge = (k: ShortcutId) => (k === 'groceries' && toGet ? String(toGet) : k === 'catchup' && catchup ? String(catchup) : null);
   return (
-    <section className={`section panel shortcuts-card${wide ? ' wide' : ''}`}>
+    <section className="section panel">
       <h2 className="h2">Shortcuts</h2>
-      <ul className="hobby-icons-list" role="group" aria-label="Shortcuts">
+      <ul className="tile-pills" role="group" aria-label="Shortcuts">
         {shown.map((k) => {
           const m = SHORTCUT_META[k];
           const b = badge(k);
           const inner = (
             <>
-              <span className="hobby-icon">
-                <Icon name={m.icon} size={20} />
-                {b && <b>{b}</b>}
-              </span>
-              <span className="hobby-name">{SHORTCUTS[k]}</span>
+              <Icon name={m.icon} size={16} />
+              <span className="tile-pill-name">{SHORTCUTS[k]}</span>
+              {b && <span className="tile-pill-count">{b}</span>}
             </>
           );
           const label = `${SHORTCUTS[k]}${b ? `, ${b}` : ''}`;
           return (
             <li key={k}>
               {m.to ? (
-                <Link to={m.to} aria-label={label}>
+                <Link to={m.to} className="tile-pill" aria-label={label}>
                   {inner}
                 </Link>
               ) : (
-                <button type="button" aria-label={label} onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}>
+                <button type="button" className="tile-pill" aria-label={label} onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}>
                   {inner}
                 </button>
               )}
@@ -460,7 +456,7 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
     return (
       <section className="section panel widget counter empty">
         <button type="button" className="counter-set" onClick={() => editCounter(kind)}>
-          <Icon name={kind === 'countdown' ? 'calendar' : 'flag'} size={20} />
+          <span className="h2 counter-h">{kind === 'countdown' ? 'Countdown' : 'Count up'}</span>
           <span className="counter-label">{kind === 'countdown' ? 'Count down to a day' : 'Count the days since'}</span>
           <span className="small muted">Set a date</span>
         </button>
@@ -499,7 +495,7 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
   return (
     <section className={`section panel widget counter ${kind}`}>
       <button type="button" className="counter-body" onClick={() => editCounter(kind)} aria-label={`${c.label || TODAY_LABEL[kind]}: ${big} ${unit}. Edit`}>
-        <span className="counter-label">{c.label || TODAY_LABEL[kind]}</span>
+        <span className="h2 counter-h">{c.label || TODAY_LABEL[kind]}</span>
         <span className="counter-num">
           {big}
           {unit && <small>{unit}</small>}
