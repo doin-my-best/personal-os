@@ -563,8 +563,85 @@
 }
 
 /* Small, glanceable tiles sit in the middle of their space when the tile beside them is taller. */
-.today-tile:is([data-id='weather'], [data-id='shortcuts'], [data-id='countdown'], [data-id='countup'], [data-id='habits']) {
+.today-tile:is([data-id='weather'], [data-id='shortcuts'], [data-id='countdown'], [data-id='countup'], [data-id='habits'], [data-id='hobbies']) {
   display: flex;
   flex-direction: column;
   justify-content: center;
+}
+
+/* A tile with more than fits in two units shows what fits and fades out at the bottom. */
+.today-tile {
+  overflow: hidden;
+}
+.today-tiles.editing .today-tile {
+  overflow: visible;
+}
+.today-tile.clipped::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  height: 30px;
+  border-radius: 0 0 17px 17px;
+  background: linear-gradient(transparent, var(--surface));
+  pointer-events: none;
+}
+
+/* Hobbies: your lists as icons, with how many are waiting in each. */
+.tile-in > .hobby-icons {
+  padding: 12px 8px;
+}
+.hobby-icons ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  row-gap: 10px;
+}
+.today-tile.half .hobby-icons ul {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hobby-icons a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+}
+.hobby-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+}
+.hobby-icon b {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+.hobby-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--text-2);
 }

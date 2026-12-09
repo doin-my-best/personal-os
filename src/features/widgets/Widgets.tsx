@@ -232,33 +232,26 @@ function Hobbies() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
   const icons = useIcons();
   if (!data?.length) return null;
+  // Just your lists, as icons with their names and how many are waiting: what's in them stays on the Hobbies page.
   return (
-    <Card title="Hobbies" to="/hobbies">
-      <ul className="rows">
+    <section className="section panel hobby-icons">
+      <ul>
         {data.slice(0, 4).map((l) => {
-          const open = l.items.filter((i) => !i.done);
+          const open = l.items.filter((i) => !i.done).length;
           return (
             <li key={l.id}>
-              <Link to="/hobbies" className="row widget-row" onClick={() => remember(l.id)}>
-                <Icon name={icons.list(l)} size={16} className="faint" />
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span>{l.name}</span>
-                  {open.length > 0 && (
-                    <span className="small muted one-line widget-sub">
-                      {open
-                        .slice(0, 3)
-                        .map((i) => i.title)
-                        .join(', ')}
-                    </span>
-                  )}
+              <Link to="/hobbies" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>
+                <span className="hobby-icon">
+                  <Icon name={icons.list(l)} size={20} />
+                  {open > 0 && <b>{open}</b>}
                 </span>
-                <span className="small muted nowrap">{open.length || ''}</span>
+                <span className="hobby-name">{l.name}</span>
               </Link>
             </li>
           );
         })}
       </ul>
-    </Card>
+    </section>
   );
 }
 
@@ -433,11 +426,12 @@ const goalName = (d: number) => (d % 365 === 0 ? `${d / 365} ${d === 365 ? 'year
  * A countdown fills toward its day; a count up fills toward its next milestone.
  */
 function DaySquares({ total, done }: { total: number; done: number }) {
-  const week = total > 70;
-  const n = week ? Math.ceil(total / 7) : total;
-  const filled = Math.min(n, week ? Math.floor(done / 7) : done);
+  // Two rows at most, so the tile stays two units tall: days, then weeks, then months as the span grows.
+  const per = total <= 28 ? 1 : total <= 28 * 7 ? 7 : 30;
+  const n = Math.ceil(total / per);
+  const filled = Math.min(n, Math.floor(done / per));
   return (
-    <span className={`day-squares${week ? ' weeks' : ''}`} aria-hidden="true">
+    <span className="day-squares" aria-hidden="true">
       {Array.from({ length: n }, (_, i) => (
         <i key={i} className={i < filled ? 'on' : i === filled ? 'now' : ''} />
       ))}
@@ -489,7 +483,7 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
   if (kind === 'countdown' && n > 0) {
     const from = c.from && c.from <= d ? c.from : d;
     const total = Math.max(1, daysBetween(from, c.date));
-    squares = { total, done: daysBetween(from, d), caption: total > 70 ? 'A square for each week' : '' };
+    squares = { total, done: daysBetween(from, d), caption: '' };
   } else if (kind === 'countup' && n >= 0) {
     const g = nextGoal(n);
     squares = { total: g.next - g.prev, done: n - g.prev, caption: `${g.next - n} to go until ${goalName(g.next)}` };
@@ -502,7 +496,7 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
           {big}
           {unit && <small>{unit}</small>}
         </span>
-        {note && <span className="small muted counter-note">{note}</span>}
+        {note && !(kind === 'countup' && squares) && <span className="small muted counter-note">{note}</span>}
         {squares && <DaySquares total={squares.total} done={squares.done} />}
         {squares?.caption && <span className="small faint counter-cap">{squares.caption}</span>}
       </button>

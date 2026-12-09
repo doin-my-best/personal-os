@@ -74,17 +74,19 @@ export function TodayPage() {
   // No holes: half tiles pair up side by side and share the taller one's height (in whole squares), and a half
   // tile with no partner next to it spreads across the row.
   const fit: Partial<Record<TodayModule, { w: 'half' | 'full'; span: number }>> = {};
+  // Most tiles top out at two units (four rows); only the long lists grow with what's in them.
+  const cap = (id: TodayModule, n: number) => (GROWS.has(id) ? n : Math.min(n, 4));
   {
     const seen = ordered.filter((id) => editing || (rows[id] ?? 1) > 0);
     for (let i = 0; i < seen.length; i++) {
       const id = seen[i];
       const next = seen[i + 1];
       if (widthOf(slotOf(id)) === 'half' && next && widthOf(slotOf(next)) === 'half') {
-        const n = Math.max(rows[id] || 2, rows[next] || 2);
+        const n = Math.max(cap(id, rows[id] || 2), cap(next, rows[next] || 2));
         fit[id] = { w: 'half', span: n };
         fit[next] = { w: 'half', span: n };
         i++;
-      } else fit[id] = { w: 'full', span: rows[id] || 1 };
+      } else fit[id] = { w: 'full', span: cap(id, rows[id] || 1) };
     }
   }
   // While editing: press and hold (or drag with a mouse) to move a tile; a plain tap opens its sheet.
@@ -232,6 +234,9 @@ export function TodayPage() {
 /* ---------- Tiles: Today as a two-column grid of half and full width tiles ---------- */
 
 const GAP = 14;
+
+/** Tiles that grow with their contents; the rest stop at two units tall. */
+const GROWS = new Set<TodayModule>(['tasks', 'schedule', 'done', 'daily']);
 
 /**
  * The grid is strict, like Control Center. A small square is a quarter of the width (two to a half tile), and a row
@@ -429,7 +434,7 @@ function Tile(props: {
   return (
     <div
       data-id={props.id}
-      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}`}
+      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}${props.span && need > props.span ? ' clipped' : ''}`}
       style={hidden ? undefined : { gridRowEnd: `span ${props.span}` }}
       aria-hidden={hidden || undefined}
     >
