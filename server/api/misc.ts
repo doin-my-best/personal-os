@@ -538,7 +538,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       // The countdown and count-up tiles: a short name and a date for each.
       counters: z
         .object({
-          countdown: z.object({ label: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
+          countdown: z.object({ label: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional(),
           countup: z.object({ label: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
         })
         .optional(),

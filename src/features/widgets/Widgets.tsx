@@ -419,6 +419,32 @@ function span(from: string, to: string) {
 /** Days worth a quiet note on a count up, plus every anniversary. */
 const MILESTONES = [7, 30, 60, 90, 100, 180, 200, 300, 500, 1000];
 
+/** The next goal a count up is heading for: the milestones, then each year after. */
+function nextGoal(n: number) {
+  const marks = [7, 30, 60, 90, 180, 365];
+  const next = marks.find((m) => m > n) ?? Math.ceil((n + 1) / 365) * 365;
+  const prev = [...marks].reverse().find((m) => m <= n) ?? (n >= 365 ? Math.floor(n / 365) * 365 : 0);
+  return { prev: next > 365 ? next - 365 : prev, next };
+}
+const goalName = (d: number) => (d % 365 === 0 ? `${d / 365} ${d === 365 ? 'year' : 'years'}` : `${d} days`);
+
+/**
+ * A grid of small squares, one per day (or per week once there are too many to fit), the ones gone by filled in.
+ * A countdown fills toward its day; a count up fills toward its next milestone.
+ */
+function DaySquares({ total, done }: { total: number; done: number }) {
+  const week = total > 70;
+  const n = week ? Math.ceil(total / 7) : total;
+  const filled = Math.min(n, week ? Math.floor(done / 7) : done);
+  return (
+    <span className={`day-squares${week ? ' weeks' : ''}`} aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => (
+        <i key={i} className={i < filled ? 'on' : i === filled ? 'now' : ''} />
+      ))}
+    </span>
+  );
+}
+
 /**
  * A countdown to a day ahead, or a count up from a day behind (a streak, a fresh start, sober days). Counting
  * up is gentle on purpose: changing the date is a fresh start, never a broken streak.
@@ -458,6 +484,16 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
       note = anniversary ? `${t.getFullYear() - a.getFullYear()} ${t.getFullYear() - a.getFullYear() === 1 ? 'year' : 'years'} today` : MILESTONES.includes(n) ? `${n} days. That’s a milestone` : n >= 60 ? span(c.date, d) : `since ${when}`;
     }
   }
+  // The squares: a countdown from the day you set it, a count up toward its next milestone.
+  let squares: { total: number; done: number; caption: string } | null = null;
+  if (kind === 'countdown' && n > 0) {
+    const from = c.from && c.from <= d ? c.from : d;
+    const total = Math.max(1, daysBetween(from, c.date));
+    squares = { total, done: daysBetween(from, d), caption: total > 70 ? 'A square for each week' : '' };
+  } else if (kind === 'countup' && n >= 0) {
+    const g = nextGoal(n);
+    squares = { total: g.next - g.prev, done: n - g.prev, caption: `${g.next - n} to go until ${goalName(g.next)}` };
+  }
   return (
     <section className={`section panel widget counter ${kind}`}>
       <button type="button" className="counter-body" onClick={() => editCounter(kind)} aria-label={`${c.label || TODAY_LABEL[kind]}: ${big} ${unit}. Edit`}>
@@ -467,6 +503,8 @@ function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
           {unit && <small>{unit}</small>}
         </span>
         {note && <span className="small muted counter-note">{note}</span>}
+        {squares && <DaySquares total={squares.total} done={squares.done} />}
+        {squares?.caption && <span className="small faint counter-cap">{squares.caption}</span>}
       </button>
     </section>
   );

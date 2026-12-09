@@ -4,7 +4,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: var(--row, 30px);
-  grid-auto-flow: row dense;
+  position: relative;
   gap: 14px;
 }
 /* The tile draws the card and fills its grid space, so every edge lands on the grid. The card inside goes clear. */
@@ -48,6 +48,13 @@
 .today-tile.half .tile-in > .section h2,
 .today-tile.half .tile-in > .section .h2 {
   font-size: 15px;
+}
+.today-tile > .tile-empty {
+  margin: 0;
+  padding: 12px 14px;
+  background: transparent;
+  border: 0;
+  color: var(--text-2);
 }
 .tile-empty {
   min-height: 84px;
@@ -322,9 +329,12 @@
 }
 
 
-/* A tile whose card has nothing to show today (like an empty schedule) takes no room, even while editing. */
-.today-tile:not(.tile-add-row):not(:has(.tile-in > .section, .tile-in > section, .tile-in > .shortcuts)) {
-  display: none;
+/* A tile with nothing to show today stays mounted (so it notices when it does) but takes no room. */
+.today-tile.tile-hidden {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  width: calc(50% - 7px);
 }
 
 /* Choosing shortcuts: a grid of the same squares, numbered in the order picked. */
@@ -424,4 +434,29 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 18px;
+}
+
+/* A counter's days as small squares, the ones gone by filled in; today's square has a ring. */
+.day-squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: 8px;
+  max-width: 100%;
+}
+.day-squares i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2.5px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.day-squares i.on {
+  background: var(--accent);
+}
+.day-squares i.now {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: transparent;
+}
+.counter-cap {
+  margin-top: 2px;
 }

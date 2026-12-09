@@ -62,6 +62,27 @@ export function TodayPage() {
   const side = wide && shown.includes('schedule');
   const main = side ? shown.filter((id) => id !== 'schedule') : shown;
   const ordered = preview && preview.length === main.length ? preview : main;
+  // Each tile reports how many rows its content needs (0 when it has nothing to show today).
+  const [rows, setRows] = useState<Partial<Record<TodayModule, number>>>({});
+  const report = useCallback((id: TodayModule, n: number) => setRows((p) => (p[id] === n ? p : { ...p, [id]: n })), []);
+  const slotOf = (id: TodayModule) => layout.find((m) => m.id === id) ?? { id, on: true };
+  // No holes: half tiles pair up side by side and share the taller one's height (in whole squares), and a half
+  // tile with no partner next to it spreads across the row.
+  const fit: Partial<Record<TodayModule, { w: 'half' | 'full'; span: number }>> = {};
+  {
+    const seen = ordered.filter((id) => editing || (rows[id] ?? 1) > 0);
+    for (let i = 0; i < seen.length; i++) {
+      const id = seen[i];
+      const next = seen[i + 1];
+      if (widthOf(slotOf(id)) === 'half' && next && widthOf(slotOf(next)) === 'half') {
+        let n = Math.max(rows[id] || 1, rows[next] || 1);
+        n += n % 2;
+        fit[id] = { w: 'half', span: n };
+        fit[next] = { w: 'half', span: n };
+        i++;
+      } else fit[id] = { w: 'full', span: rows[id] || 1 };
+    }
+  }
   const drag = useTileDrag(editing, ordered, setPreview, (o) => {
     dropOrder(o);
     setPreview(null);
@@ -99,7 +120,7 @@ export function TodayPage() {
       case 'habits':
         return <HabitsPanel habits={data.habits} date={d} />;
       default:
-        return <TodayWidget id={id} data={data} wide={widthOf(layout.find((m) => m.id === id) ?? { id }) === 'full'} />;
+        return <TodayWidget id={id} data={data} wide={(fit[id]?.w ?? widthOf(slotOf(id))) === 'full'} />;
     }
   };
 
@@ -121,19 +142,21 @@ export function TodayPage() {
       <div className={`today-grid${side ? '' : ' solo'}`}>
         <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }} {...drag}>
           {ordered.map((id) => {
-            const slot = layout.find((m) => m.id === id) ?? { id, on: true };
-            const w = widthOf(slot);
+            const w = widthOf(slotOf(id));
             return (
               <Tile
                 key={id}
                 id={id}
                 w={w}
+                shown={fit[id]?.w ?? w}
+                span={fit[id]?.span}
+                onRows={report}
                 row={row}
                 editing={editing}
                 label={TODAY_MODULES[id]}
                 onWidth={TILE_WIDTH[id].fixed ? undefined : (nw) => update(id, { w: nw })}
                 size={SIZED_MODULES[id] ? sizeOf(layout, id) : undefined}
-                onSize={(ns) => update(id, { size: ns })}
+                onShape={(nw, ns) => update(id, { ...(nw ? { w: nw } : {}), ...(ns ? { size: ns } : {}) })}
                 onRemove={() => update(id, { on: false })}
                 onChoose={id === 'shortcuts' ? () => setChoosing(true) : id === 'countdown' || id === 'countup' ? () => setCounter(id) : undefined}
               >
@@ -205,14 +228,27 @@ function rowsFor(height: number, row: number, half: boolean) {
   return half ? n + (n % 2) : n;
 }
 
-/** A tiny picture of a tile's shape: half or full width, short or tall, drawn in a two-column frame. */
+/** A tiny picture of a tile's shape: a grid of small squares with its footprint filled in. */
 function Pictogram({ w, tall }: { w: 'half' | 'full'; tall?: boolean }) {
+  const cols = w === 'full' ? 4 : 2;
+  const rows = tall ? 3 : 2;
   return (
-    <svg width="24" height="18" viewBox="0 0 24 18" aria-hidden="true">
-      <rect x="0.75" y="0.75" width="22.5" height="16.5" rx="3.5" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2" />
-      <rect x="3" y={tall ? 3 : 6} width={w === 'full' ? 18 : 8} height={tall ? 12 : 6} rx="1.8" fill="currentColor" />
+    <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true">
+      {Array.from({ length: 12 }, (_, i) => {
+        const c = i % 4;
+        const r = Math.floor(i / 4);
+        const fill = c < cols && r < rows;
+        return <rect key={i} x={c * 5.5 + 0.5} y={r * 5.5 + 0.25} width="4.5" height="4.5" rx="1.1" fill="currentColor" opacity={fill ? 1 : 0.22} />;
+      })}
     </svg>
   );
+}
+
+/** The shapes a tile can take: half or full width (if it can change), short or tall (if it has sizes). */
+function shapes(canWidth: boolean, canSize: boolean, w: 'half' | 'full') {
+  const widths = canWidth ? (['half', 'full'] as const) : [w];
+  const sizes = canSize ? (['1x', '2x'] as const) : [undefined];
+  return widths.flatMap((ww) => sizes.map((ss) => ({ w: ww as 'half' | 'full', s: ss as ModuleSize | undefined, label: `${ww === 'half' ? 'Half' : 'Full'} width${ss ? (ss === '2x' ? ', tall' : ', short') : ''}` })));
 }
 
 type DragState = { id: TodayModule; el: HTMLElement; x: number; y: number; gx: number; gy: number; started: boolean; timer: number; touch: boolean };
@@ -318,14 +354,19 @@ function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: Toda
 /** One tile: it measures its content and spans whole grid rows, so every edge lands on the grid. */
 function Tile(props: {
   id: TodayModule;
+  /** The width you picked, and the width it shows at (a half tile with no partner spreads across the row). */
   w: 'half' | 'full';
+  shown: 'half' | 'full';
+  /** Rows to span, worked out with its neighbor; undefined while it's hidden. */
+  span?: number;
+  onRows: (id: TodayModule, n: number) => void;
   row: number;
   bare?: boolean;
   editing: boolean;
   label: string;
   onWidth?: (w: 'half' | 'full') => void;
   size?: ModuleSize;
-  onSize: (s: ModuleSize) => void;
+  onShape: (w?: 'half' | 'full', s?: ModuleSize) => void;
   onRemove: () => void;
   onChoose?: () => void;
   children: ReactNode;
@@ -342,42 +383,46 @@ function Tile(props: {
     ro.current = new ResizeObserver(fit);
     ro.current.observe(el);
   }, []);
-  const empty = !props.children;
-  if (empty && !props.editing) return null;
+  // Nothing to show today (no content, or a card that stays out of the way): hidden, or a placeholder while editing.
+  const empty = !props.children || height === 0;
+  const need = empty ? (props.editing ? rowsFor(84, props.row, false) : 0) : rowsFor(height, props.row, false);
+  const { onRows, id } = props;
+  useEffect(() => onRows(id, need), [onRows, id, need]);
+  if (!props.children && !props.editing) return null;
+  // A tile with nothing to show today stays mounted but out of the way, so it notices when it has something.
+  const hidden = !props.span;
   return (
-    <div data-id={props.id} className={`today-tile ${props.w}${props.bare ? ' bare' : ''}`} style={{ gridRowEnd: `span ${rowsFor(height, props.row, props.w === 'half')}` }}>
+    <div
+      data-id={props.id}
+      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}`}
+      style={hidden ? undefined : { gridRowEnd: `span ${props.span}` }}
+      aria-hidden={hidden || undefined}
+    >
       <div ref={inner} className="tile-in">
-        <HalfTile.Provider value={props.w === 'half'}>
-          {props.children ?? (
-            <div className="section panel tile-empty">
-              {props.label}
-              <span className="small muted">Shows up when there’s something to show</span>
-            </div>
-          )}
-        </HalfTile.Provider>
+        <HalfTile.Provider value={props.shown === 'half'}>{props.children}</HalfTile.Provider>
       </div>
+      {empty && props.editing && (
+        <div className="section panel tile-empty">
+          {props.label}
+          <span className="small muted">Shows up when there’s something to show</span>
+        </div>
+      )}
       {props.editing && (
         <>
           <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
             <Icon name="minus" size={14} stroke={2.4} />
           </button>
           <div className="tile-tools" role="group" aria-label={`Size of ${props.label}`}>
-            {props.onWidth && (
+            {(props.onWidth || props.size) && (
               <span className="tile-seg">
-                {(['half', 'full'] as const).map((w) => (
-                  <button key={w} type="button" className={props.w === w ? 'on' : ''} onClick={() => props.onWidth!(w)} aria-pressed={props.w === w} aria-label={w === 'half' ? 'Half width' : 'Full width'}>
-                    <Pictogram w={w} />
-                  </button>
-                ))}
-              </span>
-            )}
-            {props.size && (
-              <span className="tile-seg">
-                {(['1x', '2x'] as const).map((z) => (
-                  <button key={z} type="button" className={props.size === z ? 'on' : ''} onClick={() => props.onSize(z)} aria-pressed={props.size === z} aria-label={z === '1x' ? 'Short' : 'Tall'}>
-                    <Pictogram w={props.w} tall={z === '2x'} />
-                  </button>
-                ))}
+                {shapes(!!props.onWidth, !!props.size, props.w).map((o) => {
+                  const on = o.w === props.w && (!props.size || o.s === props.size);
+                  return (
+                    <button key={o.label} type="button" className={on ? 'on' : ''} onClick={() => props.onShape(o.w, o.s)} aria-pressed={on} aria-label={o.label}>
+                      <Pictogram w={o.w} tall={o.s === '2x'} />
+                    </button>
+                  );
+                })}
               </span>
             )}
             {props.onChoose && (
@@ -532,7 +577,10 @@ function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClo
         onClick={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
-          if (date) save({ ...(settings?.counters ?? {}), [kind]: { label: label.trim(), date } });
+          if (!date) return;
+          // A countdown remembers when it started, so its squares can shade in as the days go by.
+          const from = !up ? (saved?.date === date && saved?.from ? saved.from : today()) : undefined;
+          save({ ...(settings?.counters ?? {}), [kind]: { label: label.trim(), date, ...(from ? { from } : {}) } });
         }}
       >
         <div className="tile-sheet-head">

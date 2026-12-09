@@ -202,7 +202,8 @@ export const TILE_WIDTH: Record<TodayModule, { w: TileWidth; fixed?: boolean }> 
 export const widthOf = (slot: { id: TodayModule; w?: TileWidth }): TileWidth =>
   TILE_WIDTH[slot.id].fixed ? TILE_WIDTH[slot.id].w : (slot.w ?? TILE_WIDTH[slot.id].w);
 
-export type Counter = { label: string; date: string };
+/** A counter tile: its name and day; a countdown also remembers the day you set it, to shade the days gone by. */
+export type Counter = { label: string; date: string; from?: string };
 
 /** The little icon-only buttons a Shortcuts tile can hold. */
 export const SHORTCUTS = {

@@ -3481,3 +3481,24 @@ button.add-row {
     flex-direction: column;
   }
 }
+@media (max-width: 819px) {
+  /* The pinned top line gets the same soft edge as the status bar band, only once the page scrolls under it. */
+  .ph-top::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 14px;
+    background: linear-gradient(var(--bg), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+  }
+  .scrolled .ph-top::after {
+    opacity: 1;
+  }
+  .scrolled .top-shield::after {
+    opacity: 0;
+  }
+}

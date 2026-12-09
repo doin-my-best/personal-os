@@ -64203,7 +64203,7 @@ misc.patch("/settings", requireAuth, async (c) => {
     clock: external_exports.enum(["12", "24"]).optional(),
     // The countdown and count-up tiles: a short name and a date for each.
     counters: external_exports.object({
-      countdown: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
+      countdown: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), from: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional(),
       countup: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional()
     }).optional(),
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
