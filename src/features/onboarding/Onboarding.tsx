@@ -66,11 +66,77 @@ function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; 
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
   if (end) return <WholeDay still={still} />;
+  return <ClearPath still={still} />;
+}
+
+/**
+ * Welcome: a few to-dos wait along the day. As the dot reaches each one it checks off and settles into the
+ * trail, and the count climbs. Then a pause, and the day starts again.
+ */
+const PATH: { title: string; at: number; color: string }[] = [
+  { title: 'Dentist', at: 0.22, color: C[0] },
+  { title: 'Groceries', at: 0.52, color: C[1] },
+  { title: 'Walk', at: 0.82, color: C[2] },
+];
+const PATH_RUN = 7000;
+const PATH_REST = 2200;
+function ClearPath({ still }: { still: boolean }) {
+  const [t, setT] = useState(still ? 1 : 0);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (still) {
+      setT(1);
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    let t0 = performance.now();
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      if (now - last < 33) return;
+      last = now;
+      if (!box.current?.closest('.ob-slide')?.classList.contains('on')) {
+        t0 = now;
+        setT(0);
+        return;
+      }
+      setT(Math.min(1, ((now - t0) % (PATH_RUN + PATH_REST)) / PATH_RUN));
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [still]);
+  const ease = t * t * (3 - 2 * t);
+  const at = 0.03 + 0.9 * ease;
+  const done = PATH.filter((p) => at >= p.at).length;
+  const when = ease < 0.33 ? 'Morning' : ease < 0.66 ? 'Afternoon' : ease < 0.97 ? 'Evening' : 'Tonight';
   return (
-    <div className="ob-days" aria-hidden="true">
-      <DayLine at={0.3} progress={0.2} label="9 AM" done="2 done" still={still} />
-      <DayLine at={0.58} progress={0.55} label="1 PM" done="5 done" still={still} />
-      <DayLine at={0.86} progress={0.9} label="6 PM" done="9 done" still={still} />
+    <div className="ob-days ob-clear" aria-hidden="true" ref={box}>
+      <div className="ob-clear-row">
+        <span />
+        <span className="ob-clear-stage">
+          {PATH.map((p, i) => {
+            // 0 while waiting; climbs to 1 as it checks, drops to the line, and fades.
+            const k = Math.max(0, Math.min(1, (at - p.at) / 0.07));
+            return (
+              <span
+                key={p.title}
+                className={`ob-chip${at >= p.at ? ' on' : ''}${i % 2 ? ' high' : ''}`}
+                style={{ left: `${p.at * 100}%`, '--c': p.color, '--k': k } as CSSProperties}
+              >
+                <span className="ob-chip-pill">
+                  <i>
+                    <Icon name="check" size={9} stroke={3} />
+                  </i>
+                  {p.title}
+                </span>
+                <span className="ob-chip-stem" />
+              </span>
+            );
+          })}
+        </span>
+        <span />
+      </div>
+      <DayLine at={at} progress={done / PATH.length} label={when} done={`${done} done`} still mix={MIX_ALL} />
     </div>
   );
 }
