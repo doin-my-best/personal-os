@@ -472,8 +472,6 @@ function Planned({ date, kind, items }: { date: string; kind: Kind; items: Item[
     }
   };
 
-  const when = friendlyDate(date);
-  const label = kind === 'today' || date === addDays(today(), 1) ? when.toLowerCase() : when;
   return (
     <section className="section panel">
       <h2 className="h2">
@@ -488,7 +486,7 @@ function Planned({ date, kind, items }: { date: string; kind: Kind; items: Item[
       ) : (
         <p className="dv-empty">{kind === 'today' ? 'Nothing left on today. Enjoy the room to breathe.' : 'Nothing planned yet.'}</p>
       )}
-      <AddTask defaults={{ dueDate: date }} placeholder={`Add a task or event for ${label}`} requireArea events={{ date }} />
+      <AddTask defaults={{ dueDate: date }} placeholder="Add a task or event" requireArea events={{ date }} />
     </section>
   );
 }
