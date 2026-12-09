@@ -64108,7 +64108,7 @@ var PRESET_IDS = [
 ];
 var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
-var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch", "shortcuts"];
+var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch", "shortcuts", "countdown", "countup"];
 var FEATURE_IDS = ["people", "habits", "groceries", "hobbies", "weather", "recap", "collection", "breather"];
 var SHORTCUT_IDS = ["search", "newnote", "groceries", "breather", "recap", "collection", "catchup", "weather", "people", "hobbies", "habits"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
@@ -64117,7 +64117,7 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock3] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock3, counters2] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -64145,7 +64145,8 @@ misc.get("/settings", requireAuth, async (c) => {
     getSetting("recapLook", "classic"),
     // Which optional details show for people in each area; an area not listed uses the defaults.
     getSetting("peopleFields", {}),
-    getSetting("clock", "12")
+    getSetting("clock", "12"),
+    getSetting("counters", {})
   ]);
   const [features, shortcuts] = await Promise.all([
     getSetting("features", {}),
@@ -64178,7 +64179,8 @@ misc.get("/settings", requireAuth, async (c) => {
     features,
     shortcuts,
     // Stored values can come back as numbers; the app expects '12' or '24'.
-    clock: String(clock3) === "24" ? "24" : "12"
+    clock: String(clock3) === "24" ? "24" : "12",
+    counters: counters2
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -64199,6 +64201,11 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
     windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     clock: external_exports.enum(["12", "24"]).optional(),
+    // The countdown and count-up tiles: a short name and a date for each.
+    counters: external_exports.object({
+      countdown: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
+      countup: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional()
+    }).optional(),
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
     todayModules: external_exports.array(
       external_exports.object({

@@ -108,8 +108,64 @@
   font-size: 12px;
   font-weight: 600;
 }
-.tile-tools button:disabled {
-  opacity: 0.3;
+.tile-seg {
+  display: inline-flex;
+  gap: 2px;
+}
+.tile-seg button {
+  padding: 0 7px;
+  color: var(--text-3, var(--text-2));
+}
+.tile-seg button.on {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+/* Dragging: the content doesn't take taps while editing, and the tile you hold lifts and follows your finger. */
+.today-tiles.editing .tile-in {
+  pointer-events: none;
+}
+.today-tiles.editing .today-tile {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: grab;
+}
+.today-tile.dragging {
+  z-index: 20;
+  pointer-events: none;
+  cursor: grabbing;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  transition: box-shadow 0.15s ease;
+}
+.today-tile.dragging .tile-tools,
+.today-tile.dragging .tile-x {
+  opacity: 0;
+}
+
+/* Done floats over the page while editing. */
+.tile-done {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-weight: 650;
+  font-size: 15px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+}
+@media (min-width: 820px) {
+  .tile-done {
+    bottom: 28px;
+  }
 }
 
 /* Half tiles: cards tighten up. Row details drop to their own line, wide layouts stack. */
@@ -145,8 +201,16 @@
 .today-tile.half .wx-empty > .faint {
   display: none;
 }
-.today-tile.half .wx-hl {
+/* Half-width weather: just the condition icon and temperature, with the high and low beside them. */
+.today-tile.half .wx-what {
   display: none;
+}
+.today-tile.half .wx-now {
+  justify-content: space-between;
+  gap: 8px;
+}
+.today-tile.half .wx-hl {
+  margin-left: auto;
 }
 
 /* Add and Edit, at the end. */
@@ -172,11 +236,12 @@
   border-color: var(--text-3, var(--line-2));
 }
 
-/* Shortcuts: icon-only squares, two to a half tile. */
+/* Shortcuts: one card with four round buttons, a 2×2 block in a half tile and a row across a full one. */
 .shortcuts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
+  padding: 14px;
 }
 .shortcuts.wide {
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -186,19 +251,25 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  border-radius: 18px;
-  background: var(--surface);
+  border-radius: 50%;
+  background: var(--bg);
   border: 1px solid var(--line);
   color: var(--text);
   transition: transform 0.12s ease;
 }
+.shortcuts.wide .shortcut {
+  max-height: 84px;
+  justify-self: center;
+  width: 100%;
+  max-width: 84px;
+}
 .shortcut:active {
-  transform: scale(0.95);
+  transform: scale(0.94);
 }
 .shortcut-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 0;
+  right: 0;
   min-width: 20px;
   height: 20px;
   padding: 0 6px;
@@ -250,20 +321,6 @@
   margin-top: 14px;
 }
 
-/* Today's Settings gear, beside search on a phone. */
-.ph-search + .ph-gear {
-  margin-left: 4px;
-  position: relative;
-}
-.ph-gear .dot {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-}
 
 /* A tile whose card has nothing to show today (like an empty schedule) takes no room, even while editing. */
 .today-tile:not(.tile-add-row):not(:has(.tile-in > .section, .tile-in > section, .tile-in > .shortcuts)) {
@@ -306,4 +363,65 @@
   font-size: 11px;
   display: grid;
   place-items: center;
+}
+
+/* Countdown and count up: a name, a big number, and a quiet line under it. */
+.counter-body,
+.counter-set {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 0 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.counter-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-text);
+  letter-spacing: 0.02em;
+}
+.counter-num {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--display);
+  font-weight: var(--display-title-weight);
+  font-size: calc(40px * var(--display-fit, 1));
+  line-height: 1.05;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.counter-num small {
+  font-family: var(--body, inherit);
+  font-size: 14px;
+  color: var(--text-2);
+}
+.counter-note {
+  line-height: 1.3;
+}
+.counter-set {
+  gap: 8px;
+  color: var(--text-2);
+}
+.counter-set .counter-label {
+  color: var(--text);
+  font-size: 15px;
+}
+.counter-editor .counter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+.counter-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
 }

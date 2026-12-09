@@ -3419,3 +3419,65 @@ button.add-row {
   opacity: 0;
   pointer-events: none;
 }
+
+/* Today's title opens other days: it reads as the title, with a small chevron as the only hint. */
+.title-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.title-btn .title-chev {
+  color: var(--text-3, var(--text-2));
+  opacity: 0.7;
+  transform: translateY(1px);
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+.title-btn:hover .title-chev,
+.title-btn:focus-visible .title-chev {
+  opacity: 1;
+  transform: translate(2px, 1px);
+}
+
+/* The Settings gear, beside search on a phone. */
+.ph-top .ph-search + .ph-gear {
+  margin-left: 4px;
+  position: relative;
+}
+.ph-gear .dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* On a phone, the top line (the app's name, search, and Settings) stays put as you scroll; the title and day
+   line scroll away under it. The header lets its parts sit in the page directly, so the top line can stick for
+   the whole page rather than just the header. */
+@media (max-width: 819px) {
+  .ph {
+    display: contents;
+  }
+  .ph-top {
+    position: sticky;
+    top: var(--safe-top);
+    z-index: 26;
+    height: 44px;
+    margin: -12px -18px -26px;
+    padding: 0 18px;
+    background: var(--bg);
+  }
+  .ph-body {
+    display: flex;
+    flex-direction: column;
+  }
+}

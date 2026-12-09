@@ -12,7 +12,7 @@ const FIRST = 16;
 /** One little bird perched on the line, facing right (flip with scale(-1, 1)). */
 function Bird({ x, y, color, face, delay, flap, still }: { x: number; y: number; color: string; face: 1 | -1; delay: number; flap: boolean; still: boolean }) {
   return (
-    <g className={still ? '' : 'tl-bird-hop'} style={{ animationDelay: `${delay.toFixed(2)}s` }}>
+    <g className={still ? '' : 'tl-bird-hop'} style={{ ['--d' as string]: `${delay.toFixed(2)}s` }}>
       <g transform={`translate(${x.toFixed(1)} ${y}) scale(${face} 1)`}>
         <path d="M-5 -4 L-9 -2 L-5 -2.5 Z" fill={color} />
         <path d="M-6 -3.6 Q-5 -8.6 1 -8.2 Q5.6 -8 5.4 -4 Q5.2 -0.8 0 -0.8 L-4 -0.8 Q-6.6 -1.2 -6 -3.6 Z" fill={color} />

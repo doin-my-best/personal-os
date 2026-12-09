@@ -7,7 +7,7 @@ import { AreaTag } from '../../components/AreaTag';
 import { Icon, type IconName } from '../../components/Icon';
 import type { NoteRow } from '../../pages/Notes';
 import type { ListT } from '../../pages/Hobbies';
-import { SHORTCUTS, type ShortcutId, useIcons } from '../../settings';
+import { SHORTCUTS, type ShortcutId, useIcons, useSettings } from '../../settings';
 import { type FeatureId, useFeatures } from '../registry';
 import { useUI } from '../../ui';
 import { groceriesOf } from '../../pages/Groceries';
@@ -17,7 +17,7 @@ import './widgets.css';
 /* Optional cards for Today, switched on in Settings → Today. Each makes one cached request and
    either shows something useful or quietly stays out of the way. */
 
-export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming' | 'keepintouch' | 'shortcuts';
+export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming' | 'keepintouch' | 'shortcuts' | 'countdown' | 'countup';
 
 export function TodayWidget({ id, data, wide }: { id: WidgetId; data: TodayData; wide?: boolean }) {
   switch (id) {
@@ -37,6 +37,9 @@ export function TodayWidget({ id, data, wide }: { id: WidgetId; data: TodayData;
       return <ComingUp />;
     case 'keepintouch':
       return <KeepInTouchCard />;
+    case 'countdown':
+    case 'countup':
+      return <CounterTile kind={id} />;
   }
 }
 
@@ -393,3 +396,79 @@ function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
     </div>
   );
 }
+
+/* ---------- Countdown and count up ---------- */
+
+/** Asks Today to open the editor for a counter tile. */
+export const editCounter = (kind: 'countdown' | 'countup') => window.dispatchEvent(new CustomEvent('dmb:counter', { detail: kind }));
+
+const daysBetween = (a: string, b: string) => Math.round((parseDate(b).getTime() - parseDate(a).getTime()) / 86_400_000);
+
+/** "4 months", "1 year, 3 months": the long view for a count up past two months. */
+function span(from: string, to: string) {
+  const a = parseDate(from);
+  const b = parseDate(to);
+  let months = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+  if (b.getDate() < a.getDate()) months--;
+  const y = Math.floor(months / 12);
+  const m = months % 12;
+  const part = (n: number, w: string) => (n ? `${n} ${w}${n === 1 ? '' : 's'}` : '');
+  return [part(y, 'year'), part(m, 'month')].filter(Boolean).join(', ');
+}
+
+/** Days worth a quiet note on a count up, plus every anniversary. */
+const MILESTONES = [7, 30, 60, 90, 100, 180, 200, 300, 500, 1000];
+
+/**
+ * A countdown to a day ahead, or a count up from a day behind (a streak, a fresh start, sober days). Counting
+ * up is gentle on purpose: changing the date is a fresh start, never a broken streak.
+ */
+function CounterTile({ kind }: { kind: 'countdown' | 'countup' }) {
+  const { data: settings } = useSettings();
+  const c = settings?.counters?.[kind];
+  const d = today();
+  if (!settings) return null;
+  if (!c) {
+    return (
+      <section className="section panel widget counter empty">
+        <button type="button" className="counter-set" onClick={() => editCounter(kind)}>
+          <Icon name={kind === 'countdown' ? 'calendar' : 'flag'} size={20} />
+          <span className="counter-label">{kind === 'countdown' ? 'Count down to a day' : 'Count the days since'}</span>
+          <span className="small muted">Set a date</span>
+        </button>
+      </section>
+    );
+  }
+  const n = kind === 'countdown' ? daysBetween(d, c.date) : daysBetween(c.date, d);
+  const when = parseDate(c.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: parseDate(c.date).getFullYear() === parseDate(d).getFullYear() ? undefined : 'numeric' });
+  let big = String(Math.abs(n));
+  let unit = Math.abs(n) === 1 ? 'day' : 'days';
+  let note = '';
+  if (kind === 'countdown') {
+    if (n === 0) [big, unit, note] = ['Today', '', 'It’s here'];
+    else if (n < 0) note = `${Math.abs(n) === 1 ? 'Yesterday' : `${Math.abs(n)} days ago`}. Tap to set the next one`;
+    else note = `until ${when}`;
+    if (n < 0) [big, unit] = ['Done', ''];
+  } else {
+    if (n < 0) [big, unit, note] = [String(-n), -n === 1 ? 'day' : 'days', `until it starts, ${when}`];
+    else {
+      const a = parseDate(c.date);
+      const t = parseDate(d);
+      const anniversary = n > 0 && a.getMonth() === t.getMonth() && a.getDate() === t.getDate();
+      note = anniversary ? `${t.getFullYear() - a.getFullYear()} ${t.getFullYear() - a.getFullYear() === 1 ? 'year' : 'years'} today` : MILESTONES.includes(n) ? `${n} days. That’s a milestone` : n >= 60 ? span(c.date, d) : `since ${when}`;
+    }
+  }
+  return (
+    <section className={`section panel widget counter ${kind}`}>
+      <button type="button" className="counter-body" onClick={() => editCounter(kind)} aria-label={`${c.label || TODAY_LABEL[kind]}: ${big} ${unit}. Edit`}>
+        <span className="counter-label">{c.label || TODAY_LABEL[kind]}</span>
+        <span className="counter-num">
+          {big}
+          {unit && <small>{unit}</small>}
+        </span>
+        {note && <span className="small muted counter-note">{note}</span>}
+      </button>
+    </section>
+  );
+}
+const TODAY_LABEL = { countdown: 'Countdown', countup: 'Count up' } as const;

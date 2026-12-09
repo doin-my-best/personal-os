@@ -278,3 +278,13 @@
 .tl-tile.locked .tl-tile-stage {
   opacity: 0.4;
 }
+
+/* Every page has its own day line, so the looping motions run on the page's clock (--tl-phase, set by the
+   line) and pick up mid-motion when you switch pages instead of starting over. Each piece keeps its own offset (--d). */
+.day-line .tl-box *:not(.tl-pop) {
+  animation-delay: calc(var(--tl-phase, 0s) + var(--d, 0s));
+}
+/* After the first page, the line doesn't fade in again. */
+.day-line.settled .tl-comet {
+  animation: none;
+}

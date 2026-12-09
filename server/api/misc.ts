@@ -433,7 +433,7 @@ export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'se
 /** Today's built-in sections, shown by default. */
 const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 /** Optional widgets people can add to Today; off until switched on. */
-const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts'] as const;
+const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts', 'countdown', 'countup'] as const;
 /** Features you can switch off entirely; off means gone from Today, the menus, and the + sheet. */
 export const FEATURE_IDS = ['people', 'habits', 'groceries', 'hobbies', 'weather', 'recap', 'collection', 'breather'] as const;
 /** The little icon-only buttons a Shortcuts tile can hold. */
@@ -448,7 +448,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -478,6 +478,7 @@ misc.get('/settings', requireAuth, async (c) => {
       // Which optional details show for people in each area; an area not listed uses the defaults.
       getSetting<Record<string, string[]>>('peopleFields', {}),
       getSetting<'12' | '24'>('clock', '12'),
+      getSetting<Record<string, { label: string; date: string }>>('counters', {}),
     ]);
   const [features, shortcuts] = await Promise.all([
     getSetting<Record<string, boolean>>('features', {}),
@@ -511,6 +512,7 @@ misc.get('/settings', requireAuth, async (c) => {
     shortcuts,
     // Stored values can come back as numbers; the app expects '12' or '24'.
     clock: String(clock) === '24' ? '24' : '12',
+    counters,
   });
 });
 
@@ -533,6 +535,13 @@ misc.patch('/settings', requireAuth, async (c) => {
       weatherUnit: z.enum(['F', 'C']).optional(),
       windUnit: z.enum(['mph', 'kmh']).optional(),
       clock: z.enum(['12', '24']).optional(),
+      // The countdown and count-up tiles: a short name and a date for each.
+      counters: z
+        .object({
+          countdown: z.object({ label: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
+          countup: z.object({ label: z.string().trim().max(60), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional(),
+        })
+        .optional(),
       weatherLocation: z
         .object({ name: z.string().trim().min(1).max(120), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
         .nullable()

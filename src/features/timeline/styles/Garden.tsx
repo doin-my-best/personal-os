@@ -32,7 +32,7 @@ function GardenView({ progress: p, mix, room }: StyleProps) {
         const bloom = p >= 1 || g >= 0.98;
         const c = colors[k];
         return (
-          <g key={k} className="tl-sway" style={{ animationDelay: `${(rand(k) * 3).toFixed(2)}s`, transformOrigin: `${x}px ${base}px` }}>
+          <g key={k} className="tl-sway" style={{ ['--d' as string]: `${(rand(k) * 3).toFixed(2)}s`, transformOrigin: `${x}px ${base}px` }}>
             <path d={`M${x} ${base} L${x} ${top}`} stroke="#5B8A3C" strokeWidth="1.3" strokeLinecap="round" />
             {g > 0.3 && <path d={`M${x} ${base - h * 0.45} q-5 -1.5 -6 -5 q5 0.8 6 5`} fill="#8DBE5A" />}
             {g > 0.55 && k % 2 === 1 && <path d={`M${x} ${base - h * 0.65} q5 -1.5 6 -5 q-5 0.8 -6 5`} fill="#8DBE5A" />}

@@ -29,7 +29,7 @@ function BuntingView({ progress: p, mix, room }: StyleProps) {
               <path
                 key={k}
                 className="tl-sway"
-                style={{ animationDelay: `${(k * 0.21).toFixed(2)}s`, transformOrigin: `${x}px ${yy}px` }}
+                style={{ ['--d' as string]: `${(k * 0.21).toFixed(2)}s`, transformOrigin: `${x}px ${yy}px` }}
                 d={`M${x - 5} ${yy} L${x + 5} ${yy} L${x} ${yy + 10} Z`}
                 fill={c}
               />

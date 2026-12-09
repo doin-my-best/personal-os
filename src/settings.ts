@@ -61,6 +61,8 @@ export type Settings = {
   windUnit: 'mph' | 'kmh';
   /** 12 hour ("3:30 PM") or 24 hour ("15:30"), everywhere a time shows. */
   clock?: '12' | '24';
+  /** The countdown and count-up tiles: a name and a date each. */
+  counters?: Partial<Record<'countdown' | 'countup', Counter>>;
   weatherLocation: Place | null;
   todayModules: { id: string; on: boolean; size?: ModuleSize | '4x'; w?: TileWidth }[];
   /** Optional features that are on (a feature not listed is on). */
@@ -169,10 +171,12 @@ export const TODAY_MODULES = {
   upcoming: 'Coming up',
   keepintouch: 'Keep in touch',
   shortcuts: 'Shortcuts',
+  countdown: 'Countdown',
+  countup: 'Count up',
 } as const;
 export type TodayModule = keyof typeof TODAY_MODULES;
 /** Optional widgets from around the app. They start switched off. */
-export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts'];
+export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts', 'countdown', 'countup'];
 
 /** Today is a two-column grid: a tile is half or full width. */
 export type TileWidth = 'half' | 'full';
@@ -192,9 +196,13 @@ export const TILE_WIDTH: Record<TodayModule, { w: TileWidth; fixed?: boolean }> 
   upcoming: { w: 'half' },
   keepintouch: { w: 'half' },
   shortcuts: { w: 'half' },
+  countdown: { w: 'half' },
+  countup: { w: 'half' },
 };
 export const widthOf = (slot: { id: TodayModule; w?: TileWidth }): TileWidth =>
   TILE_WIDTH[slot.id].fixed ? TILE_WIDTH[slot.id].w : (slot.w ?? TILE_WIDTH[slot.id].w);
+
+export type Counter = { label: string; date: string };
 
 /** The little icon-only buttons a Shortcuts tile can hold. */
 export const SHORTCUTS = {

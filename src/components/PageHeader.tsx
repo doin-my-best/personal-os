@@ -4,6 +4,7 @@ import { DayLine } from './DayLine';
 import { useUI } from '../ui';
 import { BrandGlyph } from './Brand';
 import { Icon } from './Icon';
+import { useUnread } from '../features/messages';
 
 type Props = {
   /** A plain string becomes the page title; pass an element for an icon title or an editable title. */
@@ -16,18 +17,19 @@ type Props = {
   aside?: ReactNode;
   /** Buttons at the right end of the title line. */
   actions?: ReactNode;
-  /** Makes the time at the end of the day line a quiet button (Today uses it to open other days). */
+  /** Makes the title a quiet button with a small chevron (Today uses it to open other days). */
   onDayTime?: () => void;
-  /** A Settings gear beside search on a phone (Today has it, since the tab bar no longer does). Pass a note to show a dot. */
-  gear?: boolean | string;
 };
 
 /**
  * Every screen's header. The top line, title line, and day line have fixed heights,
  * so titles and day lines sit at the same height on every screen.
  */
-export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime, gear }: Props) {
+export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: Props) {
   const ui = useUI();
+  // Settings sits beside search on every page on a phone (the tab bar has no room for it); a dot means new messages.
+  const unread = useUnread();
+  const gear = unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true;
   return (
     <header className="ph">
       <div className="ph-top">
@@ -56,11 +58,24 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime, ge
           </Link>
         )}
       </div>
+      <div className="ph-body">
       <div className="ph-main">
-        <div className="ph-title">{typeof title === 'string' ? <h1 className="title">{title}</h1> : title}</div>
+        <div className="ph-title">
+          {typeof title === 'string' && onDayTime ? (
+            <button type="button" className="title-btn" onClick={onDayTime} aria-label={`${title}. See other days`}>
+              <h1 className="title">{title}</h1>
+              <Icon name="chevronRight" size={16} className="title-chev" />
+            </button>
+          ) : typeof title === 'string' ? (
+            <h1 className="title">{title}</h1>
+          ) : (
+            title
+          )}
+        </div>
         {actions && <div className="ph-actions">{actions}</div>}
       </div>
-      <DayLine onTime={onDayTime} />
+      <DayLine />
+      </div>
     </header>
   );
 }

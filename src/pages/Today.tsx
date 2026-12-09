@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type TodayData, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
@@ -6,11 +6,10 @@ import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
 import { Schedule, UpNext } from '../components/Schedule';
-import { TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, SIZED_MODULES, sizeOf, todayLayout, useSettings, widthOf } from '../settings';
+import { type ModuleSize, TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, type Settings, SIZED_MODULES, sizeOf, todayLayout, useSettings, widthOf } from '../settings';
 import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
 import type { IconName } from '../components/Icon';
 import '../features/widgets/tiles.css';
-import { useUnread } from '../features/messages';
 import { HalfTile, SHORTCUT_META } from '../features/widgets/Widgets';
 import { SHORTCUTS, type ShortcutId } from '../settings';
 import { useIsMobile, useMedia } from '../ui';
@@ -32,10 +31,15 @@ export function TodayPage() {
   const layout = todayLayout(settings?.todayModules);
   const feats = useFeatures();
   const act = useAct();
-  const unread = useUnread();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [counter, setCounter] = useState<'countdown' | 'countup' | null>(null);
+  useEffect(() => {
+    const open = (e: Event) => setCounter((e as CustomEvent<'countdown' | 'countup'>).detail);
+    window.addEventListener('dmb:counter', open);
+    return () => window.removeEventListener('dmb:counter', open);
+  }, []);
   // A tile belongs to a feature; a feature that's off takes its tiles with it.
   const allowed = (id: TodayModule) => {
     const f = featureOfTile(id);
@@ -45,20 +49,23 @@ export function TodayPage() {
   const [gridRef, row] = useGridRow();
   const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
   const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
-  const move = (id: TodayModule, dir: -1 | 1) => {
-    const on = layout.filter((m) => m.on && allowed(m.id));
-    const i = on.findIndex((m) => m.id === id);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= on.length) return;
-    const a = layout.indexOf(on[i]);
-    const b = layout.indexOf(on[j]);
-    const next = layout.slice();
-    [next[a], next[b]] = [next[b], next[a]];
-    void saveLayout(next);
+  // Drag to rearrange while editing: the tiles reflow as you go, and the new order saves when you let go.
+  const [preview, setPreview] = useState<TodayModule[] | null>(null);
+  const dropOrder = (order: TodayModule[]) => {
+    const set = new Set(order);
+    let k = 0;
+    const byId = new Map(layout.map((m) => [m.id, m]));
+    // The tiles on screen take their new order; tiles that are off keep their places.
+    void saveLayout(layout.map((m) => (set.has(m.id) ? (byId.get(order[k++]) ?? m) : m)));
   };
   // On a wide screen the schedule has its own column; otherwise it takes its place in the order.
   const side = wide && shown.includes('schedule');
   const main = side ? shown.filter((id) => id !== 'schedule') : shown;
+  const ordered = preview && preview.length === main.length ? preview : main;
+  const drag = useTileDrag(editing, ordered, setPreview, (o) => {
+    dropOrder(o);
+    setPreview(null);
+  });
 
   const render = (id: TodayModule) => {
     if (id === 'weather') return settings ? <WeatherModule settings={settings} size={sizeOf(layout, 'weather')} /> : null;
@@ -102,7 +109,6 @@ export function TodayPage() {
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
         // The time on the day line opens the day view; "from" lets its close button step back here.
         onDayTime={() => nav(`/day/${d}`, { state: { from: 'today' } })}
-        gear={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true}
         aside={
           /* catch-up line mounts here */
           <>
@@ -113,26 +119,23 @@ export function TodayPage() {
       />
 
       <div className={`today-grid${side ? '' : ' solo'}`}>
-        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }}>
-          {main.map((id, i) => {
+        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }} {...drag}>
+          {ordered.map((id) => {
             const slot = layout.find((m) => m.id === id) ?? { id, on: true };
             const w = widthOf(slot);
             return (
               <Tile
                 key={id}
+                id={id}
                 w={w}
                 row={row}
-                bare={id === 'shortcuts'}
                 editing={editing}
                 label={TODAY_MODULES[id]}
-                first={i === 0}
-                last={i === main.length - 1}
-                onMove={(d) => move(id, d)}
-                onWidth={TILE_WIDTH[id].fixed ? undefined : () => update(id, { w: w === 'half' ? 'full' : 'half' })}
-                onSize={SIZED_MODULES[id] ? () => update(id, { size: sizeOf(layout, id) === '1x' ? '2x' : '1x' }) : undefined}
-                sizeLabel={sizeOf(layout, id) === '1x' ? 'Taller' : 'Shorter'}
+                onWidth={TILE_WIDTH[id].fixed ? undefined : (nw) => update(id, { w: nw })}
+                size={SIZED_MODULES[id] ? sizeOf(layout, id) : undefined}
+                onSize={(ns) => update(id, { size: ns })}
                 onRemove={() => update(id, { on: false })}
-                onChoose={id === 'shortcuts' ? () => setChoosing(true) : undefined}
+                onChoose={id === 'shortcuts' ? () => setChoosing(true) : id === 'countdown' || id === 'countup' ? () => setCounter(id) : undefined}
               >
                 {render(id)}
               </Tile>
@@ -142,14 +145,23 @@ export function TodayPage() {
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
               <Icon name="plus" size={16} /> Add to Today
             </button>
-            <button type="button" className="btn ghost sm" onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
-              {editing ? 'Done' : 'Edit'}
-            </button>
+            {!editing && (
+              <button type="button" className="btn ghost sm" onClick={() => setEditing(true)}>
+                Edit
+              </button>
+            )}
           </div>
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
+      {/* While editing, Done floats above everything, so you can finish from anywhere on the page. */}
+      {editing && (
+        <button type="button" className="tile-done" onClick={() => setEditing(false)}>
+          <Icon name="check" size={16} /> Done
+        </button>
+      )}
       {choosing && <ChooseShortcuts onClose={() => setChoosing(false)} />}
+      {counter && <CounterEditor kind={counter} onClose={() => setCounter(null)} />}
       {adding && (
         <AddToToday
           layout={layout}
@@ -193,18 +205,127 @@ function rowsFor(height: number, row: number, half: boolean) {
   return half ? n + (n % 2) : n;
 }
 
+/** A tiny picture of a tile's shape: half or full width, short or tall, drawn in a two-column frame. */
+function Pictogram({ w, tall }: { w: 'half' | 'full'; tall?: boolean }) {
+  return (
+    <svg width="24" height="18" viewBox="0 0 24 18" aria-hidden="true">
+      <rect x="0.75" y="0.75" width="22.5" height="16.5" rx="3.5" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.2" />
+      <rect x="3" y={tall ? 3 : 6} width={w === 'full' ? 18 : 8} height={tall ? 12 : 6} rx="1.8" fill="currentColor" />
+    </svg>
+  );
+}
+
+type DragState = { id: TodayModule; el: HTMLElement; x: number; y: number; gx: number; gy: number; started: boolean; timer: number; touch: boolean };
+
+/**
+ * Drag tiles to rearrange them while editing. With a mouse, drag right away; on a touchscreen, press and hold a
+ * moment first, so scrolling still works. The tile follows your finger and the others make room as you go.
+ */
+function useTileDrag(enabled: boolean, order: TodayModule[], onPreview: (o: TodayModule[]) => void, onDrop: (o: TodayModule[]) => void) {
+  const st = useRef<DragState | null>(null);
+  const live = useRef(order);
+  live.current = order;
+  const place = () => {
+    const d = st.current;
+    if (!d?.started) return;
+    d.el.style.transform = 'none';
+    const r = d.el.getBoundingClientRect();
+    d.el.style.transform = `translate(${d.x - d.gx - r.left}px, ${d.y - d.gy - r.top}px) scale(1.03)`;
+  };
+  useLayoutEffect(place, [order]);
+  useEffect(() => {
+    // Once a drag starts, the page holds still under your finger.
+    const block = (e: TouchEvent) => {
+      if (st.current?.started) e.preventDefault();
+    };
+    document.addEventListener('touchmove', block, { passive: false });
+    return () => document.removeEventListener('touchmove', block);
+  }, []);
+  const begin = () => {
+    const d = st.current;
+    if (!d) return;
+    d.started = true;
+    d.el.classList.add('dragging');
+    navigator.vibrate?.(8);
+    place();
+  };
+  const end = (drop: boolean) => {
+    const d = st.current;
+    if (!d) return;
+    clearTimeout(d.timer);
+    st.current = null;
+    if (!d.started) return;
+    d.el.classList.remove('dragging');
+    d.el.style.transform = '';
+    if (drop) onDrop(live.current);
+  };
+  if (!enabled) return {};
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLDivElement>) => {
+      const t = e.target as HTMLElement;
+      if (t.closest('button, a, input, textarea')) return;
+      const el = t.closest<HTMLElement>('.today-tile[data-id]');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const touch = e.pointerType !== 'mouse';
+      st.current = { id: el.dataset.id as TodayModule, el, x: e.clientX, y: e.clientY, gx: e.clientX - r.left, gy: e.clientY - r.top, started: false, timer: 0, touch };
+      e.currentTarget.setPointerCapture(e.pointerId);
+      if (touch) st.current.timer = window.setTimeout(begin, 280);
+    },
+    onPointerMove: (e: React.PointerEvent<HTMLDivElement>) => {
+      const d = st.current;
+      if (!d) return;
+      if (!d.started) {
+        const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+        if (d.touch) {
+          if (moved > 8) end(false);
+          return;
+        }
+        if (moved < 4) return;
+        begin();
+      }
+      d.x = e.clientX;
+      d.y = e.clientY;
+      // The tile under the finger (the dragged one lets the pointer through while it moves).
+      const over = document.elementFromPoint(d.x, d.y)?.closest<HTMLElement>('.today-tile[data-id]');
+      const target = over?.dataset.id as TodayModule | undefined;
+      if (target && over && target !== d.id) {
+        const cur = live.current;
+        // Only once you're past the middle of the tile you're moving onto, so tiles don't bounce back and forth.
+        const r = over.getBoundingClientRect();
+        const fy = (d.y - r.top) / r.height;
+        const at = over.classList.contains('full') ? fy : (fy + (d.x - r.left) / r.width) / 2;
+        const earlier = cur.indexOf(d.id) > cur.indexOf(target);
+        if (earlier ? at > 0.5 : at < 0.5) {
+          place();
+          return;
+        }
+        const next = cur.filter((x) => x !== d.id);
+        const i = next.indexOf(target);
+        next.splice(cur.indexOf(d.id) < cur.indexOf(target) ? i + 1 : i, 0, d.id);
+        if (next.join() !== cur.join()) {
+          onPreview(next);
+          return;
+        }
+      }
+      place();
+    },
+    onPointerUp: () => end(true),
+    onPointerCancel: () => end(false),
+  };
+}
+
+/** One tile: it measures its content and spans whole grid rows, so every edge lands on the grid. */
 function Tile(props: {
+  id: TodayModule;
   w: 'half' | 'full';
   row: number;
   bare?: boolean;
   editing: boolean;
   label: string;
-  first: boolean;
-  last: boolean;
-  onMove: (d: -1 | 1) => void;
-  onWidth?: () => void;
-  onSize?: () => void;
-  sizeLabel: string;
+  onWidth?: (w: 'half' | 'full') => void;
+  size?: ModuleSize;
+  onSize: (s: ModuleSize) => void;
   onRemove: () => void;
   onChoose?: () => void;
   children: ReactNode;
@@ -224,7 +345,7 @@ function Tile(props: {
   const empty = !props.children;
   if (empty && !props.editing) return null;
   return (
-    <div className={`today-tile ${props.w}${props.bare ? ' bare' : ''}`} style={{ gridRowEnd: `span ${rowsFor(height, props.row, props.w === 'half')}` }}>
+    <div data-id={props.id} className={`today-tile ${props.w}${props.bare ? ' bare' : ''}`} style={{ gridRowEnd: `span ${rowsFor(height, props.row, props.w === 'half')}` }}>
       <div ref={inner} className="tile-in">
         <HalfTile.Provider value={props.w === 'half'}>
           {props.children ?? (
@@ -240,25 +361,27 @@ function Tile(props: {
           <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
             <Icon name="minus" size={14} stroke={2.4} />
           </button>
-          <div className="tile-tools" role="group" aria-label={`Arrange ${props.label}`}>
-            <button type="button" onClick={() => props.onMove(-1)} disabled={props.first} aria-label={`Move ${props.label} earlier`}>
-              <Icon name="arrowLeft" size={15} />
-            </button>
-            <button type="button" onClick={() => props.onMove(1)} disabled={props.last} aria-label={`Move ${props.label} later`}>
-              <Icon name="arrowRight" size={15} />
-            </button>
+          <div className="tile-tools" role="group" aria-label={`Size of ${props.label}`}>
             {props.onWidth && (
-              <button type="button" onClick={props.onWidth} aria-label={props.w === 'half' ? 'Make it full width' : 'Make it half width'}>
-                {props.w === 'half' ? 'Full' : 'Half'}
-              </button>
+              <span className="tile-seg">
+                {(['half', 'full'] as const).map((w) => (
+                  <button key={w} type="button" className={props.w === w ? 'on' : ''} onClick={() => props.onWidth!(w)} aria-pressed={props.w === w} aria-label={w === 'half' ? 'Half width' : 'Full width'}>
+                    <Pictogram w={w} />
+                  </button>
+                ))}
+              </span>
             )}
-            {props.onSize && (
-              <button type="button" onClick={props.onSize}>
-                {props.sizeLabel}
-              </button>
+            {props.size && (
+              <span className="tile-seg">
+                {(['1x', '2x'] as const).map((z) => (
+                  <button key={z} type="button" className={props.size === z ? 'on' : ''} onClick={() => props.onSize(z)} aria-pressed={props.size === z} aria-label={z === '1x' ? 'Short' : 'Tall'}>
+                    <Pictogram w={props.w} tall={z === '2x'} />
+                  </button>
+                ))}
+              </span>
             )}
             {props.onChoose && (
-              <button type="button" onClick={props.onChoose}>
+              <button type="button" className="tile-choose" onClick={props.onChoose}>
                 Choose
               </button>
             )}
@@ -285,6 +408,8 @@ const TILE_INFO: Record<TodayModule, { icon: IconName; blurb: string }> = {
   upcoming: { icon: 'calendar', blurb: 'The next few days' },
   keepintouch: { icon: 'heart', blurb: 'Someone to reach out to' },
   shortcuts: { icon: 'bolt', blurb: 'Icon buttons for quick jumps' },
+  countdown: { icon: 'calendar', blurb: 'Days until something you’re looking forward to' },
+  countup: { icon: 'flag', blurb: 'Days since a fresh start' },
 };
 
 function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; allowed: (id: TodayModule) => boolean; onAdd: (id: TodayModule) => void; onClose: () => void }) {
@@ -377,6 +502,73 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
           })}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Name a countdown or count up and pick its day. */
+function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClose: () => void }) {
+  const { data: settings } = useSettings();
+  const act = useAct();
+  const saved = settings?.counters?.[kind];
+  const [label, setLabel] = useState(saved?.label ?? '');
+  const [date, setDate] = useState(saved?.date ?? '');
+  const up = kind === 'countup';
+  const save = (next: Settings['counters']) => {
+    void act({ path: '/api/settings', method: 'PATCH', body: { counters: next } });
+    onClose();
+  };
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="tile-sheet-back" onClick={onClose}>
+      <form
+        className="tile-sheet counter-editor"
+        role="dialog"
+        aria-label={up ? 'Count up' : 'Countdown'}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (date) save({ ...(settings?.counters ?? {}), [kind]: { label: label.trim(), date } });
+        }}
+      >
+        <div className="tile-sheet-head">
+          <h2 className="h2">{up ? 'Count up' : 'Countdown'}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        <p className="small muted">{up ? 'Counts the days since a fresh start. Moving the date is a fresh start too, never a broken streak.' : 'Counts the days until something you’re looking forward to.'}</p>
+        <label className="counter-field">
+          <span className="small muted">Name</span>
+          <input className="input" value={label} maxLength={60} onChange={(e) => setLabel(e.target.value)} placeholder={up ? 'Days strong' : 'Beach trip'} />
+        </label>
+        <label className="counter-field">
+          <span className="small muted">{up ? 'Since' : 'Until'}</span>
+          <input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+        </label>
+        <div className="counter-actions">
+          {saved && (
+            <button
+              type="button"
+              className="btn ghost"
+              onClick={() => {
+                const rest = { ...(settings?.counters ?? {}) };
+                delete rest[kind];
+                save(rest);
+              }}
+            >
+              Clear
+            </button>
+          )}
+          <button type="submit" className="btn primary" disabled={!date}>
+            Save
+          </button>
+        </div>
+      </form>
     </div>
   );
 }

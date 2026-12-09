@@ -24,7 +24,7 @@ function FirefliesView({ progress: p, mix, room }: StyleProps) {
           const y = MID + Math.sin(a) * r * (full ? 0.9 : 0.62);
           const core = 1.3 + p * 0.8;
           return (
-            <g key={k} className="tl-twinkle" style={{ animationDelay: `${(rand(k + 5) * 2.4).toFixed(2)}s` }}>
+            <g key={k} className="tl-twinkle" style={{ ['--d' as string]: `${(rand(k + 5) * 2.4).toFixed(2)}s` }}>
               <circle cx={x} cy={y} r={core * 2.8} fill={c} opacity={0.1 + p * 0.08} />
               <circle cx={x} cy={y} r={core} fill={c} />
             </g>

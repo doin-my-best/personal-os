@@ -93,8 +93,16 @@ function DoneTip({ nowAt }: { nowAt: number }) {
  * The hairline under every page title that fills with the accent color as the day goes. Behind the dot,
  * the chosen timeline style shows how much of today's plan is done (Settings → Appearance → Timeline).
  */
-export function DayLine({ onTime }: { onTime?: () => void } = {}) {
+/** Whether a day line has already been on screen this visit; later pages skip the fade-in. */
+let shown = false;
+
+export function DayLine() {
   const now = useNow();
+  const [settled] = useState(() => shown);
+  const [phase] = useState(() => `${(-performance.now() / 1000).toFixed(3)}s`);
+  useEffect(() => {
+    shown = true;
+  }, []);
   const saving = useSaving();
   const tl = useTimeline();
   const { progress, mix } = useDayProgress();
@@ -114,17 +122,12 @@ export function DayLine({ onTime }: { onTime?: () => void } = {}) {
   const figure = isFigure(dotStyle) ? dotStyle : null;
   const above = Math.max(tl.style?.above ?? 0, figure ? FIGURE_ROOM : 0);
   const below = tl.style?.below ?? 0;
-  const hh = String(now.getHours()).padStart(2, '0');
-  const mm = String(now.getMinutes()).padStart(2, '0');
-  const time = (
-    <time className="day-time" dateTime={`${hh}:${mm}`}>
-      <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
-      {fmtDate(now, { full: true })}
-    </time>
-  );
   return (
     // The style's extra room above and below the line, so it never crowds the title or the page.
-    <div className={`day-line${figure ? ' has-figure' : ''}`} style={above || below ? { paddingTop: above, paddingBottom: below } : undefined}>
+    <div
+      className={`day-line${figure ? ' has-figure' : ''}${settled ? ' settled' : ''}`}
+      style={{ ['--tl-phase' as string]: phase, ...(above || below ? { paddingTop: above, paddingBottom: below } : {}) }}
+    >
       <div className="day-track">
         <div className="day-fill" style={{ width: pct }} aria-hidden="true" />
         {tl.style && <StyleBox style={tl.style} nowAt={at} progress={progress} mix={mix} still={tl.still} />}
@@ -135,19 +138,11 @@ export function DayLine({ onTime }: { onTime?: () => void } = {}) {
           <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
         )}
       </div>
-      {/* The weekday rides with the time, now that Today's header shows the app's name instead. */}
-      {/* A change that's been waiting a while (a weak signal) shows here, quietly, until it's saved. */}
-      {saving ? (
+      {/* The line runs the full width; a change that's been waiting a while (a weak signal) shows here, quietly, until it's saved. */}
+      {saving && (
         <span className="day-time day-saving" role="status">
           Saving…
         </span>
-      ) : onTime ? (
-        // On Today the time is also the way into other days. It looks the same; only the cursor and a soft color say so.
-        <button type="button" className="day-time-btn" aria-label="See other days" title="See other days" onClick={onTime}>
-          {time}
-        </button>
-      ) : (
-        time
       )}
     </div>
   );

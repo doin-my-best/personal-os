@@ -93,7 +93,8 @@ export function useCanvas(
     let h = 0;
     let raf = 0;
     let last = 0;
-    let t = 0;
+    // On the page's clock, not this canvas's, so moving to another page picks up mid-motion instead of starting over.
+    let t = performance.now() / 1000;
 
     const size = () => {
       const r = canvas.getBoundingClientRect();

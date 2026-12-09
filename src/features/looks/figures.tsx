@@ -836,7 +836,8 @@ export function FigureCanvas({ id, still, className, style }: { id: FigureId; st
       return;
     }
     let raf = 0;
-    let start = performance.now();
+    // The page's clock, so a figure keeps its step when you move between pages.
+    let start = 0;
     let pausedAt = 0;
     const tick = (now: number) => {
       paint((now - start) / 1000);
