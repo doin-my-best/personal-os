@@ -229,6 +229,7 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
 
   return (
     <div className="up-next-card">
+      <h2 className="h2 up-next-h">Schedule</h2>
       <Problems data={data} />
       {allDay.length > 0 && (
         <div className="allday">

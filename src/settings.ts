@@ -185,7 +185,8 @@ export type TileWidth = 'half' | 'full';
 /** Each module's width when it hasn't been set, and whether it can be the other one. */
 export const TILE_WIDTH: Record<TodayModule, { w: TileWidth; fixed?: boolean }> = {
   weather: { w: 'half' },
-  schedule: { w: 'full' },
+  // The day's events read best across the row; a half tile squeezes them.
+  schedule: { w: 'full', fixed: true },
   tasks: { w: 'full', fixed: true },
   done: { w: 'full' },
   daily: { w: 'full' },

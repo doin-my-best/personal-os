@@ -645,3 +645,25 @@
   font-size: 11px;
   line-height: 14px;
 }
+
+/* The phone's schedule in a tile: the tile is the card, so the inner one goes clear. */
+.tile-in > .up-next-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 12px 16px 14px;
+}
+.up-next-h {
+  margin: 0;
+}
+.allday .event-chip {
+  padding: 3px 12px;
+  line-height: 1.5;
+  border-radius: 999px;
+}
+/* Icon tiles across a full row sit in the middle of their two units. */
+.today-tile.full:is([data-id='shortcuts'], [data-id='hobbies']) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
