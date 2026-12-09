@@ -354,7 +354,8 @@ function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
     const f = SHORTCUT_META[k]?.feature;
     return SHORTCUT_META[k] && (!f || on(f));
   });
-  const shown = picked.slice(0, wide ? 4 : 2);
+  // Four squares either way: a 2×2 block in a half tile, one row across a full one.
+  const shown = picked.slice(0, 4);
   const badge = (k: ShortcutId) => (k === 'groceries' && toGet ? String(toGet) : k === 'catchup' && catchup ? String(catchup) : null);
   return (
     <div className={`shortcuts${wide ? ' wide' : ''}`} role="group" aria-label="Shortcuts">

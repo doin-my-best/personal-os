@@ -40,6 +40,7 @@ export function TodayPage() {
     return !f || feats.on(f);
   };
   const shown = layout.filter((m) => m.on && allowed(m.id)).map((m) => m.id);
+  const [gridRef, row] = useGridRow();
   const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
   const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
   const move = (id: TodayModule, dir: -1 | 1) => {
@@ -110,7 +111,7 @@ export function TodayPage() {
       />
 
       <div className={`today-grid${side ? '' : ' solo'}`}>
-        <div className={`today-main today-tiles${editing ? ' editing' : ''}`}>
+        <div ref={gridRef} className={`today-main today-tiles${editing ? ' editing' : ''}`} style={{ ['--row' as string]: `${row}px` }}>
           {main.map((id, i) => {
             const slot = layout.find((m) => m.id === id) ?? { id, on: true };
             const w = widthOf(slot);
@@ -118,6 +119,8 @@ export function TodayPage() {
               <Tile
                 key={id}
                 w={w}
+                row={row}
+                bare={id === 'shortcuts'}
                 editing={editing}
                 label={TODAY_MODULES[id]}
                 first={i === 0}
@@ -132,7 +135,7 @@ export function TodayPage() {
               </Tile>
             );
           })}
-          <div className="today-tile full tile-add-row" style={{ gridRowEnd: 'span 16' }}>
+          <div className="today-tile full bare tile-add-row" style={{ gridRowEnd: `span ${rowsFor(48, row, false)}` }}>
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
               <Icon name="plus" size={16} /> Add to Today
             </button>
@@ -157,15 +160,39 @@ export function TodayPage() {
 
 /* ---------- Tiles: Today as a two-column grid of half and full width tiles ---------- */
 
-const ROW = 4;
-// The 14px gap between tiles is padding at the bottom of each tile, so a tile spans its content plus the gap.
+const GAP = 14;
 
 /**
- * One tile. It measures itself and spans just enough small grid rows, so half tiles of different heights sit side
- * by side and the grid packs them tightly (like Control Center), while keeping your order as much as it can.
+ * The grid is strict, like Control Center. A small square is a quarter of the width (two to a half tile), and a row
+ * is half a square, so squares are two rows. Returns a ref for the grid and its row height in pixels.
  */
+function useGridRow() {
+  const [row, setRow] = useState(30);
+  const ro = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    if (!el) return;
+    const fit = () => {
+      const square = (el.clientWidth - 3 * GAP) / 4;
+      setRow(Math.max(10, (square - GAP) / 2));
+    };
+    fit();
+    ro.current = new ResizeObserver(fit);
+    ro.current.observe(el);
+  }, []);
+  return [ref, row] as const;
+}
+
+/** Rows a tile needs for its content. Half tiles round up to whole squares, so neighbors line up. */
+function rowsFor(height: number, row: number, half: boolean) {
+  const n = Math.max(1, Math.ceil((height + GAP) / (row + GAP) - 0.02));
+  return half ? n + (n % 2) : n;
+}
+
 function Tile(props: {
   w: 'half' | 'full';
+  row: number;
+  bare?: boolean;
   editing: boolean;
   label: string;
   first: boolean;
@@ -177,14 +204,14 @@ function Tile(props: {
   onRemove: () => void;
   children: ReactNode;
 }) {
-  const [span, setSpan] = useState(1);
+  const [height, setHeight] = useState(0);
   // A callback ref, so the tile starts measuring whenever its content shows up (not just on first mount).
   const ro = useRef<ResizeObserver | null>(null);
   const inner = useCallback((el: HTMLDivElement | null) => {
     ro.current?.disconnect();
     ro.current = null;
     if (!el) return;
-    const fit = () => setSpan(Math.max(1, Math.ceil(el.offsetHeight / ROW)));
+    const fit = () => setHeight(el.offsetHeight);
     fit();
     ro.current = new ResizeObserver(fit);
     ro.current.observe(el);
@@ -192,7 +219,7 @@ function Tile(props: {
   const empty = !props.children;
   if (empty && !props.editing) return null;
   return (
-    <div className={`today-tile ${props.w}`} style={{ gridRowEnd: `span ${span}` }}>
+    <div className={`today-tile ${props.w}${props.bare ? ' bare' : ''}`} style={{ gridRowEnd: `span ${rowsFor(height, props.row, props.w === 'half')}` }}>
       <div ref={inner} className="tile-in">
         <HalfTile.Provider value={props.w === 'half'}>
           {props.children ?? (
@@ -202,32 +229,32 @@ function Tile(props: {
             </div>
           )}
         </HalfTile.Provider>
-        {props.editing && (
-          <>
-            <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
-              <Icon name="minus" size={14} stroke={2.4} />
-            </button>
-            <div className="tile-tools" role="group" aria-label={`Arrange ${props.label}`}>
-              <button type="button" onClick={() => props.onMove(-1)} disabled={props.first} aria-label={`Move ${props.label} earlier`}>
-                <Icon name="arrowLeft" size={15} />
-              </button>
-              <button type="button" onClick={() => props.onMove(1)} disabled={props.last} aria-label={`Move ${props.label} later`}>
-                <Icon name="arrowRight" size={15} />
-              </button>
-              {props.onWidth && (
-                <button type="button" onClick={props.onWidth} aria-label={props.w === 'half' ? 'Make it full width' : 'Make it half width'}>
-                  {props.w === 'half' ? 'Full' : 'Half'}
-                </button>
-              )}
-              {props.onSize && (
-                <button type="button" onClick={props.onSize}>
-                  {props.sizeLabel}
-                </button>
-              )}
-            </div>
-          </>
-        )}
       </div>
+      {props.editing && (
+        <>
+          <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
+            <Icon name="minus" size={14} stroke={2.4} />
+          </button>
+          <div className="tile-tools" role="group" aria-label={`Arrange ${props.label}`}>
+            <button type="button" onClick={() => props.onMove(-1)} disabled={props.first} aria-label={`Move ${props.label} earlier`}>
+              <Icon name="arrowLeft" size={15} />
+            </button>
+            <button type="button" onClick={() => props.onMove(1)} disabled={props.last} aria-label={`Move ${props.label} later`}>
+              <Icon name="arrowRight" size={15} />
+            </button>
+            {props.onWidth && (
+              <button type="button" onClick={props.onWidth} aria-label={props.w === 'half' ? 'Make it full width' : 'Make it half width'}>
+                {props.w === 'half' ? 'Full' : 'Half'}
+              </button>
+            )}
+            {props.onSize && (
+              <button type="button" onClick={props.onSize}>
+                {props.sizeLabel}
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
