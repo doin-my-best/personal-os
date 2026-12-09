@@ -112,3 +112,33 @@
   display: grid;
   place-items: center;
 }
+
+/* A way to write back, under the list. */
+.msg-hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.msg-hello > span {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 2px;
+}
+.msg-hello b {
+  font-weight: 600;
+  color: var(--text);
+}
+.msg-hello .msg-hello-line {
+  font-size: 13px;
+  color: var(--text-3);
+}
+.msg-hello-go {
+  color: var(--text-3);
+}

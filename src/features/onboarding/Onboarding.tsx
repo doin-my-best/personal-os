@@ -349,6 +349,8 @@ function MoreArt() {
 const slides = (still: boolean): Slide[] => [
   {
     id: 'welcome',
+    icon: 'clock',
+    where: 'Let’s show you around · 30 seconds',
     title: 'Welcome',
     text: (
       <>

@@ -2,6 +2,7 @@
  * The message center: notes from the app, like "Your recap is ready". Opening one marks it read and takes you
  * where it points; the More tab carries a dot while anything is unread.
  */
+import { HELLO_EMAIL, HELLO_LINK } from '../pages/About';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, scheduleRefresh, useApi } from '../api';
@@ -134,6 +135,14 @@ export function MessagesPage() {
           ))}
         </ul>
       )}
+      <a className="msg-hello" href={HELLO_LINK}>
+        <Icon name="heart" size={16} />
+        <span>
+          <b>Say hello</b>
+          <span className="msg-hello-line">Questions or ideas? Send a note to {HELLO_EMAIL}.</span>
+        </span>
+        <Icon name="chevronRight" size={16} className="msg-hello-go" />
+      </a>
     </div>
   );
 }
