@@ -48,10 +48,19 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   const { data, isError } = useForecast(settings);
   const nav = useNavigate();
   const half = useContext(HalfTile);
+  // The same title as every Today tile; it opens the Weather page (or its settings before there's a town).
+  const title = (
+    <h2 className="h2">
+      <Link to={place ? '/weather' : '/settings/weather'} className="widget-title-link" onClick={(e) => e.stopPropagation()}>
+        Weather <Icon name="chevron" size={12} className="faint" />
+      </Link>
+    </h2>
+  );
 
   if (!place) {
     return (
       <section className="section panel wx wx-1x">
+        {title}
         <Link to="/settings/weather" className="wx-empty">
           <Icon name="cloudSun" size={20} />
           <span>{half ? 'Add your town' : 'Add your town to see the weather here.'}</span>
@@ -63,6 +72,7 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   if (!data) {
     return (
       <section className={`section panel wx wx-${size}`} aria-busy={!isError}>
+        {title}
         <div className="wx-now wx-loading">
           <span className="small faint">{isError ? 'The weather is hiding right now. Try again in a bit.' : `Checking the sky over ${place.name}…`}</span>
         </div>
@@ -91,6 +101,7 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
   if (size === '1x') {
     return (
       <section className="section panel wx wx-1x">
+        {title}
         <button type="button" className="wx-tap" onClick={() => nav('/weather')} aria-label={label} title={CREDIT}>
           {now}
         </button>
@@ -113,6 +124,7 @@ export function WeatherModule({ settings, size }: { settings: Settings; size: Mo
         }
       }}
     >
+      {title}
       {now}
       <Hours hours={data.hours.slice(0, 8)} />
     </section>
