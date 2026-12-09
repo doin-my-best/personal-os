@@ -94,7 +94,7 @@ export function MessagesPage() {
     <div className="page narrow">
       <PageHeader
         title="Messages"
-        back={{ to: '/more', label: 'More' }}
+        back={{ to: '/settings', label: 'Settings' }}
         actions={
           data && data.unread > 0 ? (
             <button type="button" className="btn ghost sm" onClick={act.readAll}>

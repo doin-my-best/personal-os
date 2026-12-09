@@ -561,3 +561,10 @@
 .tile-sheet-actions .btn {
   justify-content: center;
 }
+
+/* Small, glanceable tiles sit in the middle of their space when the tile beside them is taller. */
+.today-tile:is([data-id='weather'], [data-id='shortcuts'], [data-id='countdown'], [data-id='countup'], [data-id='habits']) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}

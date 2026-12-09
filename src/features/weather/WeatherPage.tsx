@@ -8,7 +8,7 @@ import { useSettings } from '../../settings';
 import { CREDIT, DayRows, Hours, useForecast } from './Weather';
 import './weather.css';
 
-/* The full forecast, from More: right now, the next 24 hours, the week, and the details. */
+/* The full forecast, from the weather tile: right now, the next 24 hours, the week, and the details. */
 
 export function WeatherPage() {
   const { data: settings } = useSettings();

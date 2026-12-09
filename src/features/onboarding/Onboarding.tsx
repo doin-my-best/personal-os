@@ -13,11 +13,11 @@ import './onboarding.css';
 
 /*
  * The intro tour: a short deck that explains each part of the app. It opens on its own once per account,
- * after the opening animation, and again any time from More. Swipe, use the arrow keys, or tap Next and Back.
+ * after the opening animation, and again any time from Settings. Swipe, use the arrow keys, or tap Next and Back.
  */
 
 const SEEN_KEY = 'pos-onboarded';
-/** Open the tour from anywhere, e.g. the tile in More. */
+/** Open the tour from anywhere, e.g. the Intro tour row in Settings. */
 export const playOnboarding = () => window.dispatchEvent(new Event('dmb:onboarding'));
 
 const C = AREA_COLORS;

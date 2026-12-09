@@ -58,7 +58,7 @@ export function GroceriesPage() {
 
   return (
     <div className="page narrow groceries">
-      <PageHeader back={{ to: '/more', label: 'More' }} title="Groceries" />
+      <PageHeader back={{ to: '/', label: 'Today' }} title="Groceries" />
       <form
         className="add-row grocery-add"
         onSubmit={(e) => {

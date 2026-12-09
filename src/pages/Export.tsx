@@ -25,7 +25,7 @@ export function ExportPage() {
   const vault = data?.vault;
   return (
     <div className="page narrow">
-      <PageHeader title="Export" back={{ to: '/more', label: 'More' }} />
+      <PageHeader title="Export" back={{ to: '/settings', label: 'Settings' }} />
       <p className="muted export-lede">Your stuff is yours. Take a copy whenever you like.</p>
 
       <div className="export-choices">

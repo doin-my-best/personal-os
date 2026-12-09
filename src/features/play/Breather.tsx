@@ -92,7 +92,7 @@ export function BreatherPage() {
 
   function close() {
     if ((window.history.state?.idx ?? 0) > 0) nav(-1);
-    else nav('/more');
+    else nav('/');
   }
 
   // A clear sideways swipe moves between items, but never one that starts on something you play with.

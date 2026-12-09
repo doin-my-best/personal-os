@@ -218,3 +218,20 @@
 .chip.pick {
   color: var(--accent-text);
 }
+
+.db-pick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* Adding something mid-plan: the same add row as Today, on its own card. */
+.db-add {
+  margin-top: 4px;
+  padding: 2px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.db-add .add-row {
+  border-bottom: 0;
+}

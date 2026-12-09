@@ -6,7 +6,7 @@ import { PageHeader } from '../components/PageHeader';
 export function AboutPage() {
   return (
     <div className="page narrow">
-      <PageHeader title="About" back={{ to: '/more', label: 'More' }} />
+      <PageHeader title="About" back={{ to: '/settings', label: 'Settings' }} />
       <section className="section panel export-soon">
         <Icon name="info" size={28} className="export-icon" />
         <h2 className="h2">The story behind Doin’ My Best</h2>

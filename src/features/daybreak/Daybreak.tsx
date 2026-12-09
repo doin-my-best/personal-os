@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { type Occurrence, type TaskItem, type TodayData, addDays, today, useAct, useApi } from '../../api';
 import { useAreas } from '../../areas';
 import { Icon } from '../../components/Icon';
+import { AddTask } from '../../components/Items';
 import { fmtDate, fmtMinutes } from '../../lib/clock';
 import { useDaySpan, useSettings } from '../../settings';
 import { CatchUpDeck } from '../catchup';
@@ -32,7 +33,7 @@ export function DaybreakCard() {
       <Icon name="sun" size={22} className="db-card-icon" />
       <Link to="/daybreak" className="db-card-main">
         <span className="db-card-title">Daybreak</span>
-        <span className="small muted">It just takes a minute to put your day on a good path.</span>
+        <span className="small muted">It takes just a minute to get your day on the right track.</span>
       </Link>
       <Link to="/daybreak" className="btn sm primary">
         Start
@@ -202,6 +203,9 @@ function Shape() {
           ))}
         </ul>
       )}
+      <div className="db-add">
+        <AddTask defaults={{ dueDate: d }} placeholder="Add an event" requireArea events={{ date: d }} />
+      </div>
       {free && (
         <p className="db-free">
           <Icon name="clock" size={16} /> Free from {fmtMinutes(free[0], { full: true })} to {fmtMinutes(free[1], { full: true })}, a good stretch for what matters.
@@ -213,7 +217,8 @@ function Shape() {
 
 /** Step 4: up to three picks from today's list. */
 function Picks({ items, picks, setPicks }: { items: TaskItem[] | TodayData['items']; picks: string[]; setPicks: (p: string[]) => void }) {
-  const open = (items as TaskItem[]).filter((i) => i.status !== 'done' && !i.parentId);
+  // Everything due today, steps included (a step shows which task it's part of).
+  const open = (items as TaskItem[]).filter((i) => i.status !== 'done');
   const toggle = (id: string) => setPicks(picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < 3 ? [...picks, id] : picks);
   return (
     <div className="db-step">
@@ -228,15 +233,22 @@ function Picks({ items, picks, setPicks }: { items: TaskItem[] | TodayData['item
               <li key={i.id}>
                 <button type="button" className={on ? 'on' : ''} onClick={() => toggle(i.id)} aria-pressed={on}>
                   <Icon name="star" size={18} stroke={on ? 2.2 : 1.6} />
-                  <span>{i.title}</span>
+                  <span className="db-pick-text">
+                    <span>{i.title}</span>
+                    {i.parentTitle && <span className="small muted">Part of {i.parentTitle}</span>}
+                  </span>
                 </button>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="muted">Nothing on today’s list yet. Add something with the + button any time.</p>
+        <p className="muted">Nothing on today’s list yet.</p>
       )}
+      {/* Something else on your mind for today? Add it here and it joins the list to pick from. */}
+      <div className="db-add">
+        <AddTask defaults={{ dueDate: today() }} placeholder="Add a task for today" requireArea />
+      </div>
     </div>
   );
 }
