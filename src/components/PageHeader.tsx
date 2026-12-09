@@ -18,13 +18,15 @@ type Props = {
   actions?: ReactNode;
   /** Makes the time at the end of the day line a quiet button (Today uses it to open other days). */
   onDayTime?: () => void;
+  /** A Settings gear beside search on a phone (Today has it, since the tab bar no longer does). Pass a note to show a dot. */
+  gear?: boolean | string;
 };
 
 /**
  * Every screen's header. The top line, title line, and day line have fixed heights,
  * so titles and day lines sit at the same height on every screen.
  */
-export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: Props) {
+export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime, gear }: Props) {
   const ui = useUI();
   return (
     <header className="ph">
@@ -47,6 +49,12 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
         <button type="button" className="ph-search" aria-label="Search" onClick={() => ui.openPalette()}>
           <Icon name="search" size={17} />
         </button>
+        {gear && (
+          <Link to="/settings" className="ph-search ph-gear" aria-label={typeof gear === 'string' ? `Settings, ${gear}` : 'Settings'}>
+            <Icon name="settings" size={17} />
+            {typeof gear === 'string' && <span className="dot" aria-hidden="true" />}
+          </Link>
+        )}
       </div>
       <div className="ph-main">
         <div className="ph-title">{typeof title === 'string' ? <h1 className="title">{title}</h1> : title}</div>

@@ -1,21 +1,27 @@
+import { createContext, useContext } from 'react';
 import { Link } from 'react-router-dom';
 import { type Occurrence, type TodayData, addDays, friendlyDate, parseDate, today, useApi } from '../../api';
 import { useAreas } from '../../areas';
 import { AreaTag } from '../../components/AreaTag';
-import { Icon } from '../../components/Icon';
+import { Icon, type IconName } from '../../components/Icon';
 import type { NoteRow } from '../../pages/Notes';
 import type { ListT } from '../../pages/Hobbies';
-import { useIcons } from '../../settings';
+import { SHORTCUTS, type ShortcutId, useIcons } from '../../settings';
+import { type FeatureId, useFeatures } from '../registry';
+import { useUI } from '../../ui';
+import { groceriesOf } from '../../pages/Groceries';
 import { KeepInTouch, useDue } from '../people/keepInTouch';
 import './widgets.css';
 
 /* Optional cards for Today, switched on in Settings → Today. Each makes one cached request and
    either shows something useful or quietly stays out of the way. */
 
-export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming' | 'keepintouch';
+export type WidgetId = 'notes' | 'recap' | 'people' | 'hobbies' | 'catchup' | 'upcoming' | 'keepintouch' | 'shortcuts';
 
-export function TodayWidget({ id, data }: { id: WidgetId; data: TodayData }) {
+export function TodayWidget({ id, data, wide }: { id: WidgetId; data: TodayData; wide?: boolean }) {
   switch (id) {
+    case 'shortcuts':
+      return <Shortcuts catchup={data.counts.catchup ?? 0} wide={wide} />;
     case 'notes':
       return <RecentNotes />;
     case 'recap':
@@ -33,13 +39,23 @@ export function TodayWidget({ id, data }: { id: WidgetId; data: TodayData }) {
   }
 }
 
+/** True inside a half-width Today tile, so cards can tighten up: the title becomes the link. */
+export const HalfTile = createContext(false);
+
 function Card({ title, to, more, children }: { title: string; to?: string; more?: string; children: React.ReactNode }) {
+  const half = useContext(HalfTile);
   return (
     <section className="section panel widget">
       <h2 className="h2">
-        {title}
+        {half && to ? (
+          <Link to={to} className="widget-title-link">
+            {title} <Icon name="chevron" size={12} className="faint" />
+          </Link>
+        ) : (
+          title
+        )}
         <span className="grow" />
-        {to && (
+        {to && !half && (
           <Link to={to} className="btn ghost sm">
             {more ?? 'Open'}
           </Link>
@@ -313,5 +329,62 @@ function ComingUp() {
         </ul>
       )}
     </Card>
+  );
+}
+
+/* ---------- Shortcuts: icon-only squares, two to a half tile, four across a full one ---------- */
+
+const SHORTCUT_META: Record<ShortcutId, { icon: IconName; to?: string; feature?: FeatureId }> = {
+  search: { icon: 'search' },
+  newnote: { icon: 'notes' },
+  groceries: { icon: 'cart', to: '/groceries', feature: 'groceries' },
+  breather: { icon: 'smile', to: '/breather', feature: 'breather' },
+  recap: { icon: 'sparkle', to: '/recap', feature: 'recap' },
+  collection: { icon: 'trophy', to: '/collection', feature: 'collection' },
+  catchup: { icon: 'review', to: '/catch-up' },
+  weather: { icon: 'cloudSun', to: '/weather', feature: 'weather' },
+};
+
+function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
+  const ui = useUI();
+  const { on, settings } = useFeatures();
+  const { data: homeLists } = useApi<ListT[]>('/api/lists?section=home');
+  const toGet = groceriesOf(homeLists)?.items.filter((i) => !i.done).length ?? 0;
+  const picked = (settings?.shortcuts ?? ['search', 'newnote', 'groceries', 'breather']).filter((k) => {
+    const f = SHORTCUT_META[k]?.feature;
+    return SHORTCUT_META[k] && (!f || on(f));
+  });
+  const shown = picked.slice(0, wide ? 4 : 2);
+  const badge = (k: ShortcutId) => (k === 'groceries' && toGet ? String(toGet) : k === 'catchup' && catchup ? String(catchup) : null);
+  return (
+    <div className={`shortcuts${wide ? ' wide' : ''}`} role="group" aria-label="Shortcuts">
+      {shown.map((k) => {
+        const m = SHORTCUT_META[k];
+        const b = badge(k);
+        const inner = (
+          <>
+            <Icon name={m.icon} size={24} />
+            {b && <span className="shortcut-badge">{b}</span>}
+          </>
+        );
+        const label = `${SHORTCUTS[k]}${b ? `, ${b}` : ''}`;
+        return m.to ? (
+          <Link key={k} to={m.to} className="shortcut" aria-label={label} title={SHORTCUTS[k]}>
+            {inner}
+          </Link>
+        ) : (
+          <button
+            key={k}
+            type="button"
+            className="shortcut"
+            aria-label={label}
+            title={SHORTCUTS[k]}
+            onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}
+          >
+            {inner}
+          </button>
+        );
+      })}
+    </div>
   );
 }

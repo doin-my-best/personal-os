@@ -1,4 +1,4 @@
-import { Fragment, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type TodayData, parseDate, today, useAct, useApi } from '../api';
 import { Icon } from '../components/Icon';
@@ -6,7 +6,12 @@ import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/OutlineEditor';
 import { Schedule, UpNext } from '../components/Schedule';
-import { type TodayModule, sizeOf, todayLayout, useSettings } from '../settings';
+import { TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, SIZED_MODULES, sizeOf, todayLayout, useSettings, widthOf } from '../settings';
+import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
+import type { IconName } from '../components/Icon';
+import '../features/widgets/tiles.css';
+import { useUnread } from '../features/messages';
+import { HalfTile } from '../features/widgets/Widgets';
 import { useIsMobile, useMedia } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
@@ -24,9 +29,30 @@ export function TodayPage() {
   const nav = useNavigate();
   const date = parseDate(d);
   const layout = todayLayout(settings?.todayModules);
-  const shown = layout
-    .filter((m) => m.on)
-    .map((m) => m.id);
+  const feats = useFeatures();
+  const act = useAct();
+  const unread = useUnread();
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // A tile belongs to a feature; a feature that's off takes its tiles with it.
+  const allowed = (id: TodayModule) => {
+    const f = featureOfTile(id);
+    return !f || feats.on(f);
+  };
+  const shown = layout.filter((m) => m.on && allowed(m.id)).map((m) => m.id);
+  const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
+  const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  const move = (id: TodayModule, dir: -1 | 1) => {
+    const on = layout.filter((m) => m.on && allowed(m.id));
+    const i = on.findIndex((m) => m.id === id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= on.length) return;
+    const a = layout.indexOf(on[i]);
+    const b = layout.indexOf(on[j]);
+    const next = layout.slice();
+    [next[a], next[b]] = [next[b], next[a]];
+    void saveLayout(next);
+  };
   // On a wide screen the schedule has its own column; otherwise it takes its place in the order.
   const side = wide && shown.includes('schedule');
   const main = side ? shown.filter((id) => id !== 'schedule') : shown;
@@ -63,7 +89,7 @@ export function TodayPage() {
       case 'habits':
         return <HabitsPanel habits={data.habits} date={d} />;
       default:
-        return <TodayWidget id={id} data={data} />;
+        return <TodayWidget id={id} data={data} wide={widthOf(layout.find((m) => m.id === id) ?? { id }) === 'full'} />;
     }
   };
 
@@ -73,6 +99,7 @@ export function TodayPage() {
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
         // The time on the day line opens the day view; "from" lets its close button step back here.
         onDayTime={() => nav(`/day/${d}`, { state: { from: 'today' } })}
+        gear={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true}
         aside={
           /* catch-up line mounts here */
           <>
@@ -83,12 +110,187 @@ export function TodayPage() {
       />
 
       <div className={`today-grid${side ? '' : ' solo'}`}>
-        <div className="today-main">
-          {main.map((id) => (
-            <Fragment key={id}>{render(id)}</Fragment>
-          ))}
+        <div className={`today-main today-tiles${editing ? ' editing' : ''}`}>
+          {main.map((id, i) => {
+            const slot = layout.find((m) => m.id === id) ?? { id, on: true };
+            const w = widthOf(slot);
+            return (
+              <Tile
+                key={id}
+                w={w}
+                editing={editing}
+                label={TODAY_MODULES[id]}
+                first={i === 0}
+                last={i === main.length - 1}
+                onMove={(d) => move(id, d)}
+                onWidth={TILE_WIDTH[id].fixed ? undefined : () => update(id, { w: w === 'half' ? 'full' : 'half' })}
+                onSize={SIZED_MODULES[id] ? () => update(id, { size: sizeOf(layout, id) === '1x' ? '2x' : '1x' }) : undefined}
+                sizeLabel={sizeOf(layout, id) === '1x' ? 'Taller' : 'Shorter'}
+                onRemove={() => update(id, { on: false })}
+              >
+                {render(id)}
+              </Tile>
+            );
+          })}
+          <div className="today-tile full tile-add-row" style={{ gridRowEnd: 'span 16' }}>
+            <button type="button" className="tile-add" onClick={() => setAdding(true)}>
+              <Icon name="plus" size={16} /> Add to Today
+            </button>
+            <button type="button" className="btn ghost sm" onClick={() => setEditing((e) => !e)} aria-pressed={editing}>
+              {editing ? 'Done' : 'Edit'}
+            </button>
+          </div>
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
+      </div>
+      {adding && (
+        <AddToToday
+          layout={layout}
+          allowed={allowed}
+          onAdd={(id) => void update(id, { on: true })}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------- Tiles: Today as a two-column grid of half and full width tiles ---------- */
+
+const ROW = 4;
+// The 14px gap between tiles is padding at the bottom of each tile, so a tile spans its content plus the gap.
+
+/**
+ * One tile. It measures itself and spans just enough small grid rows, so half tiles of different heights sit side
+ * by side and the grid packs them tightly (like Control Center), while keeping your order as much as it can.
+ */
+function Tile(props: {
+  w: 'half' | 'full';
+  editing: boolean;
+  label: string;
+  first: boolean;
+  last: boolean;
+  onMove: (d: -1 | 1) => void;
+  onWidth?: () => void;
+  onSize?: () => void;
+  sizeLabel: string;
+  onRemove: () => void;
+  children: ReactNode;
+}) {
+  const [span, setSpan] = useState(1);
+  // A callback ref, so the tile starts measuring whenever its content shows up (not just on first mount).
+  const ro = useRef<ResizeObserver | null>(null);
+  const inner = useCallback((el: HTMLDivElement | null) => {
+    ro.current?.disconnect();
+    ro.current = null;
+    if (!el) return;
+    const fit = () => setSpan(Math.max(1, Math.ceil(el.offsetHeight / ROW)));
+    fit();
+    ro.current = new ResizeObserver(fit);
+    ro.current.observe(el);
+  }, []);
+  const empty = !props.children;
+  if (empty && !props.editing) return null;
+  return (
+    <div className={`today-tile ${props.w}`} style={{ gridRowEnd: `span ${span}` }}>
+      <div ref={inner} className="tile-in">
+        <HalfTile.Provider value={props.w === 'half'}>
+          {props.children ?? (
+            <div className="section panel tile-empty">
+              {props.label}
+              <span className="small muted">Shows up when there’s something to show</span>
+            </div>
+          )}
+        </HalfTile.Provider>
+        {props.editing && (
+          <>
+            <button type="button" className="tile-x" onClick={props.onRemove} aria-label={`Take ${props.label} off Today`}>
+              <Icon name="minus" size={14} stroke={2.4} />
+            </button>
+            <div className="tile-tools" role="group" aria-label={`Arrange ${props.label}`}>
+              <button type="button" onClick={() => props.onMove(-1)} disabled={props.first} aria-label={`Move ${props.label} earlier`}>
+                <Icon name="arrowLeft" size={15} />
+              </button>
+              <button type="button" onClick={() => props.onMove(1)} disabled={props.last} aria-label={`Move ${props.label} later`}>
+                <Icon name="arrowRight" size={15} />
+              </button>
+              {props.onWidth && (
+                <button type="button" onClick={props.onWidth} aria-label={props.w === 'half' ? 'Make it full width' : 'Make it half width'}>
+                  {props.w === 'half' ? 'Full' : 'Half'}
+                </button>
+              )}
+              {props.onSize && (
+                <button type="button" onClick={props.onSize}>
+                  {props.sizeLabel}
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** What each tile is, for the Add to Today sheet. */
+const TILE_INFO: Record<TodayModule, { icon: IconName; blurb: string }> = {
+  weather: { icon: 'cloudSun', blurb: 'Now and later today' },
+  schedule: { icon: 'calendar', blurb: 'Up next, or the whole day' },
+  tasks: { icon: 'tasks', blurb: 'What’s on for today' },
+  done: { icon: 'check', blurb: 'What you’ve finished' },
+  daily: { icon: 'notes', blurb: 'Today’s note' },
+  habits: { icon: 'leaf', blurb: 'Check off your habits' },
+  notes: { icon: 'notes', blurb: 'Notes you touched lately' },
+  recap: { icon: 'sparkle', blurb: 'Your week so far' },
+  people: { icon: 'cake', blurb: 'Birthdays coming up' },
+  hobbies: { icon: 'hobbies', blurb: 'What’s up next' },
+  catchup: { icon: 'review', blurb: 'Things from earlier' },
+  upcoming: { icon: 'calendar', blurb: 'The next few days' },
+  keepintouch: { icon: 'heart', blurb: 'Someone to reach out to' },
+  shortcuts: { icon: 'bolt', blurb: 'Icon buttons for quick jumps' },
+};
+
+function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; allowed: (id: TodayModule) => boolean; onAdd: (id: TodayModule) => void; onClose: () => void }) {
+  const feats = useFeatures();
+  const off = layout.filter((m) => !m.on && allowed(m.id));
+  const sleeping = FEATURES.filter((f) => !feats.on(f.id));
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="tile-sheet-back" onClick={onClose}>
+      <div className="tile-sheet" role="dialog" aria-label="Add to Today" onClick={(e) => e.stopPropagation()}>
+        <div className="tile-sheet-head">
+          <h2 className="h2">Add to Today</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        {off.length ? (
+          <ul className="rows">
+            {off.map((m) => (
+              <li key={m.id} className="row">
+                <Icon name={TILE_INFO[m.id].icon} size={18} />
+                <span className="person-main">
+                  <span className="row-title">{TODAY_MODULES[m.id]}</span>
+                  <span className="small muted">{TILE_INFO[m.id].blurb}</span>
+                </span>
+                <button type="button" className="btn sm" onClick={() => onAdd(m.id)}>
+                  Add
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">Everything’s already on Today.</p>
+        )}
+        {sleeping.length > 0 && (
+          <p className="small muted tile-sheet-more">
+            More to add when you turn on {sleeping.map((f) => f.name).join(', ')} in <Link to="/settings/features" onClick={onClose}>Settings › Features</Link>.
+          </p>
+        )}
       </div>
     </div>
   );

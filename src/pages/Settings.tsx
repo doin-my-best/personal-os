@@ -27,11 +27,18 @@ import { StartFresh } from './StartFresh';
 import { LockBadge } from '../features/collection/LockBadge';
 import { useLockHint } from '../features/collection/useUnlocked';
 import { clearCache } from '../lib/cache';
+import { FEATURES, type FeatureId, featureById, useFeatures } from '../features/registry';
+import { FeaturePage, FeaturesIndex } from './Features';
+import { useUnread } from '../features/messages';
+import { playOnboarding } from '../features/onboarding/Onboarding';
 
 /** Teal, blue, and ink are yours from the start; the rest unlock in your Collection. */
 export const ACCENTS = ['#1F6F68', '#3E5FCB', '#1C1C1E', '#B4532A', '#7A4FB5', '#2F7D32', '#B8336A', '#C08A1E'];
 
 /** Settings is a short menu; each item is its own page (side by side on a wide screen). */
+/** Sections that belong to a feature go away with it. */
+const SECTION_FEATURE: Record<string, FeatureId> = { weather: 'weather', people: 'people', recap: 'recap', habits: 'habits', lists: 'hobbies' };
+
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Themes, colors, fonts, the timeline, and more' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
@@ -80,6 +87,26 @@ export function SettingsPage() {
   // /settings/appearance#dots and friends go to the page that now holds that look, keeping the hash for the flash.
   if (current === 'appearance' && !sub && hash && HASH_TO_LOOK[hash.slice(1)]) {
     return <Navigate to={`/settings/appearance/${HASH_TO_LOOK[hash.slice(1)]}${hash}`} replace />;
+  }
+  if (section === 'features') {
+    const f = rawSub ? featureById(rawSub) : undefined;
+    return (
+      <div className={wide ? 'page settings-split' : 'page narrow'}>
+        {wide && (
+          <aside className="settings-menu">
+            <SettingsMenu current="features" />
+          </aside>
+        )}
+        <div className="settings-body">
+          {f ? (
+            <PageHeader back={{ to: '/settings/features', label: 'Features' }} title={f.name} />
+          ) : (
+            <PageHeader back={{ to: '/settings', label: 'Settings' }} title="Features" />
+          )}
+          {rawSub ? <FeaturePage id={rawSub} /> : <FeaturesIndex />}
+        </div>
+      </div>
+    );
   }
   if (!current) {
     return (
@@ -137,20 +164,50 @@ function useJumpToHash(ready: boolean, section: string) {
 }
 
 function SettingsMenu({ current }: { current: string | null }) {
-  return (
-    <ul className="rows settings-list">
-      {SECTIONS.map((x) => (
-        <li key={x.id}>
-          <Link to={`/settings/${x.id}`} className={`row${current === x.id ? ' on' : ''}`}>
-            <Icon name={x.icon} size={18} />
-            <span className="person-main">
-              <span className="row-title">{x.label}</span>
-            </span>
-            <Icon name="chevron" size={14} className="faint" />
+  const { on } = useFeatures();
+  const ui = useUI();
+  const unread = useUnread();
+  const count = FEATURES.filter((f) => on(f.id)).length;
+  const sections = SECTIONS.filter((x) => !SECTION_FEATURE[x.id] || on(SECTION_FEATURE[x.id]));
+  const row = (key: string, icon: IconName, label: string, opts: { to?: string; onClick?: () => void; note?: string; on?: boolean } = {}) => {
+    const inner = (
+      <>
+        <Icon name={icon} size={18} />
+        <span className="person-main">
+          <span className="row-title">{label}</span>
+        </span>
+        {opts.note && <span className="small muted">{opts.note}</span>}
+        <Icon name="chevron" size={14} className="faint" />
+      </>
+    );
+    return (
+      <li key={key}>
+        {opts.to ? (
+          <Link to={opts.to} className={`row${opts.on ? ' on' : ''}`}>
+            {inner}
           </Link>
-        </li>
-      ))}
-    </ul>
+        ) : (
+          <button type="button" className="row" onClick={opts.onClick}>
+            {inner}
+          </button>
+        )}
+      </li>
+    );
+  };
+  return (
+    <div className="settings-groups">
+      <ul className="rows settings-list">{row('features', 'box', 'Features', { to: '/settings/features', note: `${count} of ${FEATURES.length} on`, on: current === 'features' })}</ul>
+      <h3 className="settings-group-h">Settings</h3>
+      <ul className="rows settings-list">{sections.map((x) => row(x.id, x.icon, x.label, { to: `/settings/${x.id}`, on: current === x.id }))}</ul>
+      <h3 className="settings-group-h">The app</h3>
+      <ul className="rows settings-list">
+        {row('messages', 'inbox', 'Messages', { to: '/messages', note: unread ? `${unread} new` : undefined })}
+        {row('export', 'download', 'Export and backup', { to: '/export' })}
+        {row('tour', 'guide', 'Intro tour', { onClick: playOnboarding })}
+        {row('about', 'info', 'About', { to: '/about', note: 'Soon' })}
+        {row('message', 'chat', 'Send a message', { onClick: () => ui.toast('Messaging is coming soon. Thanks for wanting to reach out.') })}
+      </ul>
+    </div>
   );
 }
 

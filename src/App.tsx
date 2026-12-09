@@ -26,6 +26,7 @@ import { applyPreset, presetBg } from './features/looks/themes';
 import './features/looks/looks.css';
 import { MessagesPage, useMessages, useUnread } from './features/messages';
 import { playOnboarding } from './features/onboarding/Onboarding';
+import { type FeatureId, useFeatures } from './features/registry';
 import { BreatherPage } from './features/play/Breather';
 import { useForecast, RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
@@ -115,8 +116,12 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
 ];
 
+/** Sidebar links that belong to a feature go away when it's off. */
+const NAV_FEATURE: Record<string, FeatureId> = { '/people': 'people', '/hobbies': 'hobbies' };
+
 function Shell() {
   useTheme();
+  const feats = useFeatures();
   const { data: shellSettings } = useSettings();
   const nav = useNavigate();
   const loc = useLocation();
@@ -200,7 +205,7 @@ function Shell() {
             <span style={{ flex: 1 }}>New</span>
             <kbd>N</kbd>
           </button>
-          {NAV.map((n) => (
+          {NAV.filter((n) => !NAV_FEATURE[n.to] || feats.on(NAV_FEATURE[n.to])).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
               <Icon name={n.icon} />
               <span className="label">{n.label}</span>
@@ -257,7 +262,7 @@ function Shell() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/settings/:section/:sub" element={<SettingsPage />} />
-            <Route path="/more" element={<MorePage />} />
+            <Route path="/more" element={<Navigate to="/settings" replace />} />
             <Route path="/recap" element={<RecapPage />} />
             <Route path="/breather" element={<BreatherPage />} />
             <Route path="/weather" element={<WeatherPage />} />
@@ -279,13 +284,7 @@ function Shell() {
           <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
           <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
-          <Tab
-            to="/more"
-            icon="moreCircle"
-            label="More"
-            active={['/more', '/notes', '/daily', '/people', '/hobbies', '/groceries', '/lists', '/settings', '/weather', '/export', '/about', '/messages'].some(isActive)}
-            dot={unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : undefined}
-          />
+          <Tab to="/notes" icon="notes" label="Notes" active={['/notes', '/daily'].some(isActive)} />
         </nav>
       </div>
 

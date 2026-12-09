@@ -433,7 +433,11 @@ export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'se
 /** Today's built-in sections, shown by default. */
 const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 'habits'] as const;
 /** Optional widgets people can add to Today; off until switched on. */
-const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch'] as const;
+const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts'] as const;
+/** Features you can switch off entirely; off means gone from Today, the menus, and the + sheet. */
+export const FEATURE_IDS = ['people', 'habits', 'groceries', 'hobbies', 'weather', 'recap', 'collection', 'breather'] as const;
+/** The little icon-only buttons a Shortcuts tile can hold. */
+const SHORTCUT_IDS = ['search', 'newnote', 'groceries', 'breather', 'recap', 'collection', 'catchup', 'weather'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
 
 /** The span the day line runs across, on the half hour. The day can end as late as midnight (24:00). */
@@ -474,6 +478,10 @@ misc.get('/settings', requireAuth, async (c) => {
       // Which optional details show for people in each area; an area not listed uses the defaults.
       getSetting<Record<string, string[]>>('peopleFields', {}),
     ]);
+  const [features, shortcuts] = await Promise.all([
+    getSetting<Record<string, boolean>>('features', {}),
+    getSetting<string[]>('shortcuts', ['search', 'newnote', 'groceries', 'breather']),
+  ]);
   return c.json({
     accent,
     theme,
@@ -498,6 +506,8 @@ misc.get('/settings', requireAuth, async (c) => {
     finishStyle,
     recapLook,
     peopleFields,
+    features,
+    shortcuts,
   });
 });
 
@@ -524,7 +534,15 @@ misc.patch('/settings', requireAuth, async (c) => {
         .nullable()
         .optional(),
       todayModules: z
-        .array(z.object({ id: z.enum(TODAY_MODULES), on: z.boolean(), size: z.enum(['1x', '2x', '4x']).optional() }))
+        .array(
+          z.object({
+            id: z.enum(TODAY_MODULES),
+            on: z.boolean(),
+            size: z.enum(['1x', '2x', '4x']).optional(),
+            // Half or full width on Today's two-column grid.
+            w: z.enum(['half', 'full']).optional(),
+          }),
+        )
         .max(TODAY_MODULES.length)
         .refine((a) => new Set(a.map((m) => m.id)).size === a.length, 'Each module once')
         .optional(),
@@ -538,6 +556,10 @@ misc.patch('/settings', requireAuth, async (c) => {
       finishStyle: z.enum(['pop', 'confetti', 'ripple', 'bloom']).optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
       peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
+      // Which optional features are on (a feature not listed is on).
+      features: z.record(z.enum(FEATURE_IDS), z.boolean()).optional(),
+      // What the Shortcuts tile on Today holds, in order.
+      shortcuts: z.array(z.enum(SHORTCUT_IDS)).max(8).optional(),
     })
     .parse(await c.req.json());
   // The day line needs a real span: the day has to end at least 4 hours after it starts.

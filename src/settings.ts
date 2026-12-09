@@ -1,6 +1,7 @@
 import { useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
 import type { Place } from './lib/weather';
+import type { FeatureId } from './features/registry';
 
 export type HeaderFont =
   | 'quicksand'
@@ -58,7 +59,11 @@ export type Settings = {
   weatherUnit: 'F' | 'C';
   windUnit: 'mph' | 'kmh';
   weatherLocation: Place | null;
-  todayModules: { id: string; on: boolean; size?: ModuleSize | '4x' }[];
+  todayModules: { id: string; on: boolean; size?: ModuleSize | '4x'; w?: TileWidth }[];
+  /** Optional features that are on (a feature not listed is on). */
+  features?: Partial<Record<FeatureId, boolean>>;
+  /** The icon buttons in the Shortcuts tile, in order. */
+  shortcuts?: ShortcutId[];
   captureToken: string;
   /** The intro tour has been seen or skipped, so it won't open on its own again. */
   onboardingSeen?: boolean;
@@ -160,10 +165,46 @@ export const TODAY_MODULES = {
   catchup: 'Catch up',
   upcoming: 'Coming up',
   keepintouch: 'Keep in touch',
+  shortcuts: 'Shortcuts',
 } as const;
 export type TodayModule = keyof typeof TODAY_MODULES;
 /** Optional widgets from around the app. They start switched off. */
-export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch'];
+export const TODAY_WIDGETS: TodayModule[] = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts'];
+
+/** Today is a two-column grid: a tile is half or full width. */
+export type TileWidth = 'half' | 'full';
+/** Each module's width when it hasn't been set, and whether it can be the other one. */
+export const TILE_WIDTH: Record<TodayModule, { w: TileWidth; fixed?: boolean }> = {
+  weather: { w: 'half' },
+  schedule: { w: 'full' },
+  tasks: { w: 'full', fixed: true },
+  done: { w: 'full' },
+  daily: { w: 'full' },
+  habits: { w: 'full' },
+  notes: { w: 'half' },
+  recap: { w: 'half' },
+  people: { w: 'half' },
+  hobbies: { w: 'half' },
+  catchup: { w: 'half' },
+  upcoming: { w: 'half' },
+  keepintouch: { w: 'half' },
+  shortcuts: { w: 'half' },
+};
+export const widthOf = (slot: { id: TodayModule; w?: TileWidth }): TileWidth =>
+  TILE_WIDTH[slot.id].fixed ? TILE_WIDTH[slot.id].w : (slot.w ?? TILE_WIDTH[slot.id].w);
+
+/** The little icon-only buttons a Shortcuts tile can hold. */
+export const SHORTCUTS = {
+  search: 'Search',
+  newnote: 'New note',
+  groceries: 'Groceries',
+  breather: 'Breather',
+  recap: 'Weekly recap',
+  collection: 'Collection',
+  catchup: 'Catch up',
+  weather: 'Weather',
+} as const;
+export type ShortcutId = keyof typeof SHORTCUTS;
 
 /** How tall a module is: 1x is a short strip, 2x adds detail. (The full picture lives on its own page.) */
 export type ModuleSize = '1x' | '2x';
@@ -173,14 +214,16 @@ const asSize = (s?: string): ModuleSize | undefined => (s === '4x' ? '2x' : s ==
 /** Modules that come in sizes, and the size each starts at. Others are one size, for now. */
 export const SIZED_MODULES: Partial<Record<TodayModule, ModuleSize>> = { weather: '1x' };
 
-export type TodaySlot = { id: TodayModule; on: boolean; size?: ModuleSize };
+export type TodaySlot = { id: TodayModule; on: boolean; size?: ModuleSize; w?: TileWidth };
 
 /**
  * The saved order and switches, plus any module added since: built-in sections on (at the end), widgets off.
  * Weather moved out of the header into its own module, so a saved layout without it gets it at the top, on.
  */
-export function todayLayout(saved?: { id: string; on: boolean; size?: string }[]): TodaySlot[] {
-  const known = (saved ?? []).filter((m) => m.id in TODAY_MODULES).map((m) => ({ ...m, size: asSize(m.size) }) as TodaySlot);
+export function todayLayout(saved?: { id: string; on: boolean; size?: string; w?: string }[]): TodaySlot[] {
+  const known = (saved ?? [])
+    .filter((m) => m.id in TODAY_MODULES)
+    .map((m) => ({ ...m, size: asSize(m.size), w: m.w === 'half' || m.w === 'full' ? m.w : undefined }) as TodaySlot);
   const seen = new Set(known.map((m) => m.id));
   const added = (Object.keys(TODAY_MODULES) as TodayModule[]).filter((id) => !seen.has(id));
   const fresh = (id: TodayModule): TodaySlot => ({ id, on: !TODAY_WIDGETS.includes(id), ...(SIZED_MODULES[id] ? { size: SIZED_MODULES[id] } : {}) });

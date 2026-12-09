@@ -64108,7 +64108,9 @@ var PRESET_IDS = [
 ];
 var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
-var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch"];
+var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch", "shortcuts"];
+var FEATURE_IDS = ["people", "habits", "groceries", "hobbies", "weather", "recap", "collection", "breather"];
+var SHORTCUT_IDS = ["search", "newnote", "groceries", "breather", "recap", "collection", "catchup", "weather"];
 var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
 var DAY_START = "06:00";
 var DAY_END = "24:00";
@@ -64144,6 +64146,10 @@ misc.get("/settings", requireAuth, async (c) => {
     // Which optional details show for people in each area; an area not listed uses the defaults.
     getSetting("peopleFields", {})
   ]);
+  const [features, shortcuts] = await Promise.all([
+    getSetting("features", {}),
+    getSetting("shortcuts", ["search", "newnote", "groceries", "breather"])
+  ]);
   return c.json({
     accent,
     theme,
@@ -64167,7 +64173,9 @@ misc.get("/settings", requireAuth, async (c) => {
     dotStyle,
     finishStyle,
     recapLook,
-    peopleFields
+    peopleFields,
+    features,
+    shortcuts
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -64188,7 +64196,15 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
     windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
-    todayModules: external_exports.array(external_exports.object({ id: external_exports.enum(TODAY_MODULES), on: external_exports.boolean(), size: external_exports.enum(["1x", "2x", "4x"]).optional() })).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
+    todayModules: external_exports.array(
+      external_exports.object({
+        id: external_exports.enum(TODAY_MODULES),
+        on: external_exports.boolean(),
+        size: external_exports.enum(["1x", "2x", "4x"]).optional(),
+        // Half or full width on Today's two-column grid.
+        w: external_exports.enum(["half", "full"]).optional()
+      })
+    ).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
     // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
     onboardingSeen: external_exports.boolean().optional(),
     // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
@@ -64196,7 +64212,11 @@ misc.patch("/settings", requireAuth, async (c) => {
     dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane", "walk", "jog", "parkour", "wheelchair", "skate", "swim", "surf", "dog", "together", "hover", "moto", "stroller", "astro", "rain"]).optional(),
     finishStyle: external_exports.enum(["pop", "confetti", "ripple", "bloom"]).optional(),
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
-    peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional()
+    peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
+    // Which optional features are on (a feature not listed is on).
+    features: external_exports.record(external_exports.enum(FEATURE_IDS), external_exports.boolean()).optional(),
+    // What the Shortcuts tile on Today holds, in order.
+    shortcuts: external_exports.array(external_exports.enum(SHORTCUT_IDS)).max(8).optional()
   }).parse(await c.req.json());
   if (input2.dayStart || input2.dayEnd) {
     const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
