@@ -249,7 +249,9 @@ function useGridRow() {
     ro.current?.disconnect();
     if (!el) return;
     const fit = () => {
-      const square = (el.clientWidth - 3 * GAP) / 4;
+      // A quarter of the width, but never bigger than a comfortable square: on a wide screen the columns stay
+      // wide while tiles keep phone-like heights instead of turning into big empty boxes.
+      const square = Math.min((el.clientWidth - 3 * GAP) / 4, 96);
       setRow(Math.max(10, (square - GAP) / 2));
     };
     fit();

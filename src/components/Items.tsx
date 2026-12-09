@@ -1,4 +1,4 @@
-import { fmtHHMM } from '../lib/clock';
+import { fmtHHMM, toHHMM, toMin } from '../lib/clock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
@@ -11,6 +11,7 @@ import { AreaChips, matchAreaTag } from './AreaPick';
 import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 import { ReorderList, SwipeRow } from './Swipe';
+import { TimeInput } from './TimeInput';
 
 /** A task title, as typed. */
 export function TitleText({ text }: { text: string }) {
@@ -312,6 +313,12 @@ export function AddTask({
   const [nudge, setNudge] = useState(false);
   /** The pill the person tapped, if any; otherwise the words decide. */
   const [forced, setForced] = useState<'task' | 'event' | null>(null);
+  // An event without a time in the words starts at the next whole hour and runs 30 minutes, unless you change it
+  // here or switch it to all day.
+  const [evStart, setEvStart] = useState<string | null>(null);
+  const [evEnd, setEvEnd] = useState<string | null>(null);
+  const [allDay, setAllDay] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
   // The latest text, read by blur and chip taps so a commit never sees a stale value or adds twice.
   const text = useRef('');
   text.current = v;
@@ -331,17 +338,30 @@ export function AddTask({
     setArea(null);
     setNudge(false);
     setForced(null);
+    setEvStart(null);
+    setEvEnd(null);
+    setAllDay(false);
   };
+  const nextHour = () => toHHMM(Math.min(23 * 60, (new Date().getHours() + 1) * 60));
+  const start = evStart ?? nextHour();
+  const end = evEnd ?? toHHMM(Math.min(24 * 60 - 1, toMin(start) + 30));
 
   /** Adds the event the words describe: on the day they name (or this one), at their time, in their #area or the chip. */
   const addEvent = (pick?: string) => {
     if (!events) return;
     const q = parseQuick(text.current, { today: events.date, areas: areas.areas.map((a) => ({ id: a.id, name: a.name })) });
     if (!q.title.trim()) return;
+    const where = pick ?? q.area ?? area;
+    // Events need an area too, same as tasks; nothing typed is lost while it asks.
+    if (requireArea && !where) {
+      setNudge(true);
+      return;
+    }
+    const timed = q.startTime ? { startTime: q.startTime, endTime: q.endTime } : allDay ? { startTime: null, endTime: null } : { startTime: start, endTime: end };
     clear();
     act({
       path: '/api/events',
-      body: { id: newId(), title: q.title.trim(), date: q.found.date ? q.date : events.date, startTime: q.startTime, endTime: q.endTime, area: pick ?? q.area ?? area },
+      body: { id: newId(), title: q.title.trim(), date: q.found.date ? q.date : events.date, ...timed, area: where },
     }).catch((err) => ui.toast((err as Error).message));
   };
 
@@ -396,7 +416,7 @@ export function AddTask({
             </span>
   );
   return (
-    <div className={`add-wrap${open ? ' open' : ''}`}>
+    <div ref={wrap} className={`add-wrap${open ? ' open' : ''}`}>
       <form
         className="add-row"
         onSubmit={(e) => {
@@ -412,7 +432,9 @@ export function AddTask({
             setNudge(false);
           }}
           onFocus={() => setFocused(true)}
-          onBlur={() => {
+          onBlur={(e) => {
+            // Moving to the time fields (or anything else in this row) isn't leaving it.
+            if (wrap.current?.contains(e.relatedTarget as Node | null)) return;
             setFocused(false);
             // Leaving the row keeps what you typed: it's added, never left half-done.
             void add();
@@ -427,8 +449,8 @@ export function AddTask({
           aria-label={placeholder}
         />
         {open && !!v.trim() && (
-          <button type="submit" className={`btn sm add-go${chosen || mode === 'event' ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
-            {mode === 'event' ? 'Add' : chosen ? 'Add' : 'Pick an area'}
+          <button type="submit" className={`btn sm add-go${chosen || !requireArea ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
+            {chosen || !requireArea ? 'Add' : 'Pick an area'}
           </button>
         )}
         {events && !open && kindSwitch}
@@ -436,11 +458,33 @@ export function AddTask({
       {events && open && (
         <div className="add-kind-line">
           {kindSwitch}
-          {mode === 'event' && !!v.trim() && quick && (
+          {mode === 'event' && !!v.trim() && quick?.startTime && (
             <span className="add-preview small muted" aria-live="polite">
-          Event · {quick.found.date && quick.date !== events.date ? `${friendlyDate(quick.date)} · ` : ''}
-          {quick.startTime ? `${timeLabel(quick.startTime)}${quick.endTime ? ` to ${timeLabel(quick.endTime)}` : ''}` : 'All day'}
+              Event · {quick.found.date && quick.date !== events.date ? `${friendlyDate(quick.date)} · ` : ''}
+              {`${timeLabel(quick.startTime)}${quick.endTime ? ` to ${timeLabel(quick.endTime)}` : ''}`}
               {chosen ? ` · ${areas.areas.find((a) => a.id === chosen)?.name ?? ''}` : ''}
+            </span>
+          )}
+          {/* No time in the words: a start and end you can change, or all day. */}
+          {mode === 'event' && !quick?.startTime && (
+            <span className="add-when">
+              {!allDay && (
+                <>
+                  <TimeInput className="add-time" value={start} onChange={(t) => (setEvStart(t), setEvEnd(toHHMM(Math.min(24 * 60 - 1, toMin(t) + 30))))} aria-label="Starts" />
+                  <span className="small muted">to</span>
+                  <TimeInput className="add-time" value={end} from={start} onChange={setEvEnd} aria-label="Ends" />
+                </>
+              )}
+              <button
+                type="button"
+                className={`add-kind-pill${allDay ? ' on' : ''}`}
+                aria-pressed={allDay}
+                onPointerDown={(e) => e.preventDefault()}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => setAllDay((a) => !a)}
+              >
+                All day
+              </button>
             </span>
           )}
         </div>

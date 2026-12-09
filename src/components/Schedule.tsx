@@ -168,6 +168,7 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
       <Problems data={data} />
       {allDay.length > 0 && (
         <div className="allday">
+          <span className="allday-label">All day</span>
           {allDay.map((s) => (
             <button key={s.key} className={`event-chip${s.color ? ' cal' : ''}`} style={tint(s)} onClick={() => void open(s)}>
               {s.title}
@@ -201,8 +202,8 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
               }}
               onClick={() => void open(s)}
             >
-              {/* Just the name and start time: anything more spills off a small block. */}
-              <b>{s.title}</b> <span className="t">{clock(s.start!, false)}</span>
+              {/* The name, then when it starts and ends (a short block keeps just the start). */}
+              <b>{s.title}</b> <span className="t">{height < 34 ? clock(s.start!) : `${clock(s.start!)} to ${clock(s.end!)}`}</span>
             </button>
           );
         })}
@@ -231,6 +232,7 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
       <Problems data={data} />
       {allDay.length > 0 && (
         <div className="allday">
+          <span className="allday-label">All day</span>
           {allDay.map((s) => (
             <button key={s.key} className={`event-chip${s.color ? ' cal' : ''}`} style={tint(s)} onClick={() => void open(s)}>
               {s.title}

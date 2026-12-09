@@ -3502,3 +3502,35 @@ button.add-row {
     opacity: 0;
   }
 }
+
+/* All-day events sit on their own labeled line, with room before the hours start. */
+.allday {
+  align-items: center;
+  margin-bottom: 18px;
+}
+.allday-label {
+  width: 52px;
+  font-size: 11px;
+  color: var(--text-3);
+  text-align: right;
+  margin-right: 4px;
+}
+.up-next-card .allday-label {
+  width: auto;
+  text-align: left;
+}
+
+/* The add row's event times: start, end, or all day. */
+.add-when {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.add-when .add-time {
+  width: 92px;
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  border-radius: 999px;
+}
