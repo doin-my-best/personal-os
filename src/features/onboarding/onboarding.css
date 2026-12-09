@@ -901,3 +901,34 @@
 .ob-chip.high .ob-chip-stem {
   height: 40px;
 }
+
+/* Moving day lines: nothing is redrawn as the day runs. The trail is drawn once and revealed from the dot
+   back, and the dot slides by transform, so the phone can keep it smooth. */
+.ob-mv-fill {
+  width: 100%;
+  clip-path: inset(0 calc(100% - var(--x, 0px)) 0 0);
+}
+.tl-tile-track.has-tail .ob-mv-fill {
+  background: var(--accent-text);
+}
+.ob-mv-dot {
+  left: 0;
+  transform: translateX(var(--x, 0px));
+  will-change: transform;
+}
+.ob-mv-trail {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: var(--room, 0px);
+  height: 0;
+  transform: translateX(calc(var(--x, 0px) - var(--room, 0px)));
+  clip-path: inset(-40px 0 -40px calc((1 - var(--g, 0)) * 100%));
+  will-change: transform;
+}
+.ob-mv-trail .tl-box {
+  top: 0;
+}
+.ob-chip {
+  will-change: transform, opacity;
+}

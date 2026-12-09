@@ -25,17 +25,20 @@ export function StyleBox({
   still: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [room, setRoom] = useState(0);
-  // How much line sits behind the dot, in px, so a style never draws past the start of the line.
+  // The line's width, measured once and on resize. How much of it sits behind the dot is worked out as it
+  // draws, so a moving dot and its trail always land in the same frame.
+  const [trackW, setTrackW] = useState(0);
   useEffect(() => {
     const track = ref.current?.parentElement;
     if (!track) return;
-    const measure = () => setRoom(Math.max(0, Math.round(track.clientWidth * nowAt)));
+    const measure = () => setTrackW(track.clientWidth);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(track);
     return () => ro.disconnect();
-  }, [nowAt]);
+  }, []);
+  // How much line sits behind the dot, in px, so a style never draws past the start of the line.
+  const room = Math.max(0, Math.round(trackW * nowAt));
   const View = style.Component;
   return (
     <div

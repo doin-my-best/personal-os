@@ -5,7 +5,6 @@ import { Brand } from '../../components/Brand';
 import { Icon, type IconName } from '../../components/Icon';
 import { useSettings } from '../../settings';
 import { introPlaying } from '../intro/Intro';
-import { StyleBox } from '../timeline/TimelineLayer';
 import { comet } from '../timeline/styles/Comet';
 import type { AreaShare } from '../timeline/types';
 import { fmtMinutes } from '../../lib/clock';
@@ -37,36 +36,113 @@ type Slide = {
   artBelow?: boolean;
 };
 
-const MIX: AreaShare[] = [
-  { id: 'a', color: C[0], share: 0.5 },
-  { id: 'b', color: C[2], share: 0.3 },
-  { id: 'c', color: C[4], share: 0.2 },
-];
 
 /** One day line, drawn with the real Comet style: the dot is the time, the trail is what you've done. */
-/** Every area's color, for the last slide's trail. */
-const MIX_ALL: AreaShare[] = C.slice(0, 6).map((color, i) => ({ id: `m${i}`, color, share: 1 / 6 }));
-
-function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; progress: number; label: string; done: string; still: boolean; mix?: AreaShare[] }) {
-  return (
-    <div className="ob-day">
-      <span className="ob-day-when">{label}</span>
-      <span className="ob-day-stage">
-        <span className="tl-tile-track">
-          <span className="tl-tile-fill" style={{ width: `${at * 100}%` }} />
-          <StyleBox style={comet} nowAt={at} progress={progress} mix={mix} still={still} />
-          <span className="tl-tile-dot" style={{ left: `${at * 100}%` }} />
-        </span>
-      </span>
-      <span className="ob-day-done">{done}</span>
-    </div>
-  );
-}
 
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
   if (end) return <WholeDay still={still} />;
   return <ClearPath still={still} />;
+}
+
+/**
+ * A day line that runs on its own: the trail is drawn once and then only moved and stretched, so the phone
+ * can animate it smoothly instead of redrawing it every frame. `drive` runs each frame with the day's
+ * progress (0 to 1) and the line's parts, and sets what changes directly.
+ */
+type LineParts = { box: HTMLDivElement; when: HTMLElement; done: HTMLElement; trackW: number };
+function useDayRun(run: number, rest: number, still: boolean, drive: (e: number, parts: LineParts) => void) {
+  const box = useRef<HTMLDivElement>(null);
+  const driveRef = useRef(drive);
+  driveRef.current = drive;
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const track = el.querySelector<HTMLElement>('.tl-tile-track');
+    const parts = (): LineParts => ({
+      box: el,
+      when: el.querySelector<HTMLElement>('.ob-day-when')!,
+      done: el.querySelector<HTMLElement>('.ob-day-done')!,
+      trackW: track?.clientWidth ?? 200,
+    });
+    if (still) {
+      driveRef.current(1, parts());
+      return;
+    }
+    let raf = 0;
+    let t0 = performance.now();
+    let p = parts();
+    const ro = new ResizeObserver(() => (p = parts()));
+    if (track) ro.observe(track);
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      // Waits at the start until you reach the slide, so the day always begins when you arrive.
+      if (!el.closest('.ob-slide')?.classList.contains('on')) {
+        t0 = now;
+        driveRef.current(0, p);
+        return;
+      }
+      const t = Math.min(1, ((now - t0) % (run + rest)) / run);
+      driveRef.current(t * t * (3 - 2 * t), p);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro.disconnect();
+    };
+  }, [run, rest, still]);
+  return box;
+}
+
+/** Every area's color, for the trail. */
+const MIX_ALL: AreaShare[] = C.slice(0, 6).map((color, i) => ({ id: `m${i}`, color, share: 1 / 6 }));
+
+/** Sets text only when it changes. */
+const say = (el: HTMLElement, text: string) => {
+  if (el.textContent !== text) el.textContent = text;
+};
+const partOfDay = (e: number) => (e < 0.33 ? 'Morning' : e < 0.66 ? 'Afternoon' : e < 0.97 ? 'Evening' : 'Tonight');
+
+/** Positions the dot, fill, and trail for a day `at` (0 to 1) with the trail grown to `grown` (0 to 1). */
+function placeLine({ box, trackW }: LineParts, at: number, grown: number) {
+  box.style.setProperty('--at', at.toFixed(4));
+  box.style.setProperty('--x', `${(trackW * at).toFixed(1)}px`);
+  box.style.setProperty('--g', Math.max(0.001, grown).toFixed(4));
+}
+
+/** The line itself: fill, a trail drawn once at full size, and the dot. */
+function MovingLine({ mix }: { mix: AreaShare[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const track = ref.current?.parentElement;
+    if (!track) return;
+    const measure = () => setRoom(Math.round(track.clientWidth * 0.55));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(track);
+    return () => ro.disconnect();
+  }, []);
+  const View = comet.Component;
+  return (
+    <div className="ob-day">
+      <span className="ob-day-when" />
+      <span className="ob-day-stage">
+        <span className="tl-tile-track">
+          <span className="tl-tile-fill ob-mv-fill" />
+          <span className="ob-mv-trail" ref={ref} style={{ '--room': `${room}px` } as CSSProperties}>
+            {room > 0 && (
+              <div className={`tl-box tl-${comet.id} still`} style={{ right: 0, width: room }}>
+                <View progress={1} mix={mix} room={room} still />
+              </div>
+            )}
+          </span>
+          <span className="tl-tile-dot ob-mv-dot" />
+        </span>
+      </span>
+      <span className="ob-day-done" />
+    </div>
+  );
 }
 
 /**
@@ -78,138 +154,95 @@ const PATH: { title: string; at: number; color: string }[] = [
   { title: 'Groceries', at: 0.52, color: C[1] },
   { title: 'Walk', at: 0.82, color: C[2] },
 ];
-const PATH_RUN = 7000;
-const PATH_REST = 2200;
 function ClearPath({ still }: { still: boolean }) {
-  const [t, setT] = useState(still ? 1 : 0);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (still) {
-      setT(1);
-      return;
-    }
-    let raf = 0;
-    let last = 0;
-    let t0 = performance.now();
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (now - last < 33) return;
-      last = now;
-      if (!box.current?.closest('.ob-slide')?.classList.contains('on')) {
-        t0 = now;
-        setT(0);
-        return;
+  const chips = useRef<(HTMLSpanElement | null)[]>([]);
+  const box = useDayRun(7000, 2200, still, (e, parts) => {
+    const at = 0.03 + 0.9 * e;
+    let done = 0;
+    let grown = 0;
+    PATH.forEach((p, i) => {
+      const k = Math.max(0, Math.min(1, (at - p.at) / 0.07));
+      grown += k;
+      if (at >= p.at) done++;
+      const chip = chips.current[i];
+      if (chip) {
+        chip.style.setProperty('--k', k.toFixed(3));
+        chip.classList.toggle('on', at >= p.at);
       }
-      setT(Math.min(1, ((now - t0) % (PATH_RUN + PATH_REST)) / PATH_RUN));
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [still]);
-  const ease = t * t * (3 - 2 * t);
-  const at = 0.03 + 0.9 * ease;
-  const done = PATH.filter((p) => at >= p.at).length;
-  const when = ease < 0.33 ? 'Morning' : ease < 0.66 ? 'Afternoon' : ease < 0.97 ? 'Evening' : 'Tonight';
+    });
+    placeLine(parts, at, grown / PATH.length);
+    say(parts.when, partOfDay(e));
+    say(parts.done, `${done} done`);
+  });
   return (
     <div className="ob-days ob-clear" aria-hidden="true" ref={box}>
       <div className="ob-clear-row">
         <span />
         <span className="ob-clear-stage">
-          {PATH.map((p, i) => {
-            // 0 while waiting; climbs to 1 as it checks, drops to the line, and fades.
-            const k = Math.max(0, Math.min(1, (at - p.at) / 0.07));
-            return (
-              <span
-                key={p.title}
-                className={`ob-chip${at >= p.at ? ' on' : ''}${i % 2 ? ' high' : ''}`}
-                style={{ left: `${p.at * 100}%`, '--c': p.color, '--k': k } as CSSProperties}
-              >
-                <span className="ob-chip-pill">
-                  <i>
-                    <Icon name="check" size={9} stroke={3} />
-                  </i>
-                  {p.title}
-                </span>
-                <span className="ob-chip-stem" />
+          {PATH.map((p, i) => (
+            <span
+              key={p.title}
+              ref={(el) => {
+                chips.current[i] = el;
+              }}
+              className={`ob-chip${i % 2 ? ' high' : ''}`}
+              style={{ left: `${p.at * 100}%`, '--c': p.color, '--k': 0 } as CSSProperties}
+            >
+              <span className="ob-chip-pill">
+                <i>
+                  <Icon name="check" size={9} stroke={3} />
+                </i>
+                {p.title}
               </span>
-            );
-          })}
+              <span className="ob-chip-stem" />
+            </span>
+          ))}
         </span>
         <span />
       </div>
-      <DayLine at={at} progress={done / PATH.length} label={when} done={`${done} done`} still mix={MIX_ALL} />
+      <MovingLine mix={MIX_ALL} />
     </div>
   );
 }
 
 /**
  * The last slide: a whole day in a few seconds. The dot runs down the line, the trail grows in every color,
- * and the count climbs, then it rests at the end of the day before going again.
+ * and the count climbs under a sky that goes from sun to moon, then it rests at the end of the day.
  */
-const RUN = 6500;
-const REST = 2500;
+const SKY_W = 240;
+const SKY_H = 60;
+const arc = (k: number) => ({ x: 20 + (SKY_W - 40) * k, y: SKY_H - 8 - Math.sin(Math.PI * k) * (SKY_H - 22) });
 function WholeDay({ still }: { still: boolean }) {
-  const [t, setT] = useState(still ? 1 : 0);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (still) {
-      setT(1);
-      return;
-    }
-    let raf = 0;
-    let last = 0;
-    let t0 = performance.now();
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      if (now - last < 33) return;
-      last = now;
-      // Waits at morning until you reach the slide, so the day always starts when you arrive.
-      if (!box.current?.closest('.ob-slide')?.classList.contains('on')) {
-        t0 = now;
-        setT(0);
-        return;
-      }
-      setT(Math.min(1, ((now - t0) % (RUN + REST)) / RUN));
-    };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [still]);
-  // Even and steady: a gentle start and finish, the same pace through the middle.
-  const ease = t * t * (3 - 2 * t);
-  const at = 0.04 + 0.86 * ease;
-  const when = ease < 0.3 ? 'Morning' : ease < 0.62 ? 'Afternoon' : ease < 0.95 ? 'Evening' : 'Tonight';
+  const sun = useRef<SVGGElement>(null);
+  const moon = useRef<SVGGElement>(null);
+  const box = useDayRun(6500, 2500, still, (e, parts) => {
+    placeLine(parts, 0.04 + 0.86 * e, 0.15 + 0.85 * e);
+    say(parts.when, partOfDay(e));
+    say(parts.done, `${Math.round(11 * e)} done`);
+    // The sun has the first 70% of the day, the moon the rest.
+    const s = arc(Math.min(1, e / 0.7));
+    const mk = Math.max(0, (e - 0.62) / 0.38);
+    const m = arc(0.15 + mk * 0.45);
+    sun.current?.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
+    sun.current?.setAttribute('opacity', (e < 0.7 ? 1 : Math.max(0, 1 - (e - 0.7) / 0.08)).toFixed(3));
+    moon.current?.setAttribute('transform', `translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})`);
+    moon.current?.setAttribute('opacity', Math.min(1, mk * 3).toFixed(3));
+  });
   return (
     <div className="ob-days ob-whole" aria-hidden="true" ref={box}>
-      <Sky t={ease} />
-      {/* The trail is drawn still and simply grows, so it never spins up mid-day. */}
-      <DayLine at={at} progress={0.85 * ease} label={when} done={`${Math.round(11 * ease)} done`} still mix={MIX_ALL} />
+      <svg className="ob-sky" viewBox={`0 0 ${SKY_W} ${SKY_H}`} width="100%" height={SKY_H}>
+        <path d={`M20 ${SKY_H - 8} Q ${SKY_W / 2} ${-SKY_H + 30} ${SKY_W - 20} ${SKY_H - 8}`} fill="none" stroke="var(--line)" strokeDasharray="2 5" />
+        <g ref={sun}>
+          <circle r="13" fill="#f2b84b" opacity="0.18" />
+          <circle r="7.5" fill="#f2b84b" />
+        </g>
+        <g ref={moon} opacity="0">
+          <circle r="7.5" fill="var(--text-3)" />
+          <circle r="7" cx="3.5" cy="-2.5" fill="var(--bg)" />
+        </g>
+      </svg>
+      <MovingLine mix={MIX_ALL} />
     </div>
-  );
-}
-
-/** A quiet sky over the line: the sun climbs and sets, then the moon rises, in step with the day. */
-function Sky({ t }: { t: number }) {
-  const W = 240;
-  const H = 60;
-  // The sun has the first 70% of the day, the moon the rest.
-  const sunK = Math.min(1, t / 0.7);
-  const moonK = Math.max(0, (t - 0.62) / 0.38);
-  const arc = (k: number) => ({ x: 20 + (W - 40) * k, y: H - 8 - Math.sin(Math.PI * k) * (H - 22) });
-  const sun = arc(sunK);
-  const moon = arc(0.15 + moonK * 0.45);
-  const sunUp = t < 0.7 ? 1 : Math.max(0, 1 - (t - 0.7) / 0.08);
-  const moonUp = Math.min(1, moonK * 3);
-  return (
-    <svg className="ob-sky" viewBox={`0 0 ${W} ${H}`} width="100%" height={H}>
-      <path d={`M20 ${H - 8} Q ${W / 2} ${-H + 30} ${W - 20} ${H - 8}`} fill="none" stroke="var(--line)" strokeDasharray="2 5" />
-      <g opacity={sunUp} transform={`translate(${sun.x} ${sun.y})`}>
-        <circle r="13" fill="#f2b84b" opacity="0.18" />
-        <circle r="7.5" fill="#f2b84b" />
-      </g>
-      <g opacity={moonUp} transform={`translate(${moon.x} ${moon.y})`}>
-        <circle r="7.5" fill="var(--text-3)" />
-        <circle r="7" cx="3.5" cy="-2.5" fill="var(--bg)" />
-      </g>
-    </svg>
   );
 }
 
