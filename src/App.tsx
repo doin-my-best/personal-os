@@ -1,3 +1,4 @@
+import { fmtMinutes, is24, setClock24 } from './lib/clock';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -123,6 +124,8 @@ function Shell() {
   useTheme();
   const feats = useFeatures();
   const { data: shellSettings } = useSettings();
+  // Every time label reads this as it renders, so set it before anything below draws.
+  if (shellSettings && is24() !== (shellSettings.clock === '24')) setClock24(shellSettings.clock === '24');
   const nav = useNavigate();
   const loc = useLocation();
   const [item, setItem] = useState<Item | null>(null);
@@ -335,7 +338,7 @@ function MorePage() {
   const dev = useDevMode();
   const place = settings?.weatherLocation;
   const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const hour = (h: number) => (h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? 'noon' : `${h - 12} PM`);
+  const hour = (h: number) => (h === 12 && !is24() ? 'noon' : fmtMinutes(h * 60));
   const items: { to: string; label: string; icon: IconName; note: string }[] = [
     {
       to: '/notes',

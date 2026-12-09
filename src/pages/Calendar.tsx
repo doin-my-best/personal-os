@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { type EventDetail, type Occurrence, addDays, api, localDate, newId, parseDate, today, useAct, useApi, useRemove } from '../api';
 import { useAreas } from '../areas';
 import { TimeInput } from '../components/TimeInput';
-import { shiftEnd } from '../lib/clock';
+import { fmtMinutes, shiftEnd } from '../lib/clock';
 import { Icon } from '../components/Icon';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { NoteEditor } from '../components/OutlineEditor';
@@ -54,11 +54,7 @@ function onDay(o: Span, day: string) {
 /** A timed event with no end time, like "Leave for work at 6". */
 const isMoment = (o: Span) => !o.allDay && o.start === o.end;
 
-const clock = (min: number) => {
-  const h = Math.floor(min / 60) % 24;
-  const m = min % 60;
-  return `${h % 12 || 12}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
-};
+const clock = (min: number, o?: { full?: boolean }) => fmtMinutes(min, o);
 
 const weekStart = (d: string) => addDays(d, -parseDate(d).getDay());
 
@@ -954,8 +950,9 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
                     'All day'
                   ) : (
                     <>
-                      {clock(minutesInto(o.start, day))}
-                      {!isMoment(o) && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day))}</span>}
+                      {/* Always with minutes here, so a stack of start and end times reads the same down the list. */}
+                      {clock(minutesInto(o.start, day), { full: true })}
+                      {!isMoment(o) && <span className="faint">{clock(minutesInto(o.end, day) === 1440 ? 1439 : minutesInto(o.end, day), { full: true })}</span>}
                     </>
                   )}
                 </span>
@@ -964,9 +961,9 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
                   {o.source === 'birthday' ? (
                     <span className="small muted">Birthday</span>
                   ) : (
-                    (o.location || o.people.length > 0 || o.source === 'calendar') && (
+                    (o.location || o.source === 'calendar') && (
                       <span className="small muted">
-                        {[o.people.map((p) => p.name).join(', '), o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}
+                        {[o.location, o.source === 'calendar' ? o.calendar : ''].filter(Boolean).join(' · ')}
                       </span>
                     )
                   )}

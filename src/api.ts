@@ -1,3 +1,4 @@
+import { fmtHHMM, is24 } from './lib/clock';
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 import { useUI } from './ui';
@@ -161,13 +162,8 @@ export function nextWeekday(from: string, weekday: number) {
   while (parseDate(d).getDay() !== weekday) d = addDays(d, 1);
   return d;
 }
-/** "3 PM", "9:30 AM" from HH:MM. */
-export function clockLabel(t: string | null | undefined): string {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  const hr = h % 12 || 12;
-  return `${hr}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`;
-}
+/** "3 PM", "9:30 AM" (or "15:00") from HH:MM. */
+export const clockLabel = (t: string | null | undefined): string => fmtHHMM(t);
 
 export function friendlyDate(s: string | null, base = today()): string {
   if (!s) return '';
@@ -180,18 +176,14 @@ export function friendlyDate(s: string | null, base = today()): string {
   const sameYear = d.getFullYear() === parseDate(base).getFullYear();
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
+/** "3:30" with no AM or PM (for a range like "3:30 to 4:30 PM"); 24 hour shows "15:30". */
 export function formatTime(t: string | null) {
   if (!t) return '';
+  if (is24()) return fmtHHMM(t);
   const [h, m] = t.split(':').map(Number);
-  const hh = h % 12 || 12;
-  return `${hh}:${String(m).padStart(2, '0')}`;
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')}`;
 }
-export function formatTimeFull(t: string | null) {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  const hh = h % 12 || 12;
-  return `${m ? formatTime(t) : hh} ${h < 12 ? 'AM' : 'PM'}`;
-}
+export const formatTimeFull = (t: string | null) => fmtHHMM(t);
 
 /* ---------- fetch ---------- */
 

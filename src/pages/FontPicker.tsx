@@ -1,3 +1,4 @@
+import { fmtDate } from '../lib/clock';
 import { useEffect, useState } from 'react';
 import { BODY_FONTS, type BodyFont, FONTS, type HeaderFont, applyBodyFont, applyFont } from '../settings';
 import './font-picker.css';
@@ -33,7 +34,7 @@ export function FontPicker({ heading, body, onSave }: { heading: HeaderFont; bod
   const now = new Date();
   const weekday = now.toLocaleDateString(undefined, { weekday: 'long' });
   const date = now.toLocaleDateString(undefined, { month: 'long', day: 'numeric' });
-  const time = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const time = fmtDate(now, { full: true });
 
   const hf = FONTS[h] ?? FONTS.quicksand;
   const bf = BODY_FONTS[b] ?? BODY_FONTS.inter;

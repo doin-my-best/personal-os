@@ -1,3 +1,4 @@
+import { fmtMinutes } from './lib/clock';
 import { useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
 import type { Place } from './lib/weather';
@@ -58,6 +59,8 @@ export type Settings = {
   dailyTemplate: string;
   weatherUnit: 'F' | 'C';
   windUnit: 'mph' | 'kmh';
+  /** 12 hour ("3:30 PM") or 24 hour ("15:30"), everywhere a time shows. */
+  clock?: '12' | '24';
   weatherLocation: Place | null;
   todayModules: { id: string; on: boolean; size?: ModuleSize | '4x'; w?: TileWidth }[];
   /** Optional features that are on (a feature not listed is on). */
@@ -264,8 +267,7 @@ export function spanLabel(t: string) {
   const m = minutesOf(t);
   if (m === 0 || m === 1440) return 'Midnight';
   if (m === 720) return 'Noon';
-  const d = new Date(2000, 0, 1, Math.floor(m / 60), m % 60);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  return fmtMinutes(m, { full: true });
 }
 
 /** The saved span from this device, so the line is right on the very first paint. */

@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import { fmtDate } from '../../lib/clock';
 import { Link } from 'react-router-dom';
 import { type Occurrence, type TodayData, addDays, friendlyDate, parseDate, today, useApi } from '../../api';
 import { useAreas } from '../../areas';
@@ -299,7 +300,7 @@ function ComingUp() {
         <ul className="rows">
           {next.map((e) => {
             const d = e.allDay ? e.start.slice(0, 10) : new Intl.DateTimeFormat('en-CA').format(new Date(e.start));
-            const time = e.allDay ? 'All day' : new Date(e.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+            const time = e.allDay ? 'All day' : fmtDate(new Date(e.start), { full: true });
             const color = e.source === 'own' && e.area ? areas.color(e.area) : e.color;
             const row = (
               <>

@@ -6,13 +6,45 @@ export const toMin = (v: string) => {
 };
 export const toHHMM = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
-/** "3:30 PM" from "15:30". */
-export function formatClock(v: string) {
-  if (!v) return '';
-  const m = toMin(v);
-  const h = Math.floor(m / 60);
-  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+/* ---------- 12 or 24 hour, set in Settings › Appearance; remembered on the device so the first paint matches ---------- */
+
+let hour24 = (() => {
+  try {
+    return localStorage.getItem('pos-clock') === '24';
+  } catch {
+    return false;
+  }
+})();
+export const is24 = () => hour24;
+export function setClock24(v: boolean) {
+  hour24 = v;
+  try {
+    localStorage.setItem('pos-clock', v ? '24' : '12');
+  } catch {
+    /* private mode */
+  }
 }
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/**
+ * A time of day from minutes after midnight. 12 hour: "3:30 PM", and "3 PM" on the hour unless `full`.
+ * 24 hour: always "15:30".
+ */
+export function fmtMinutes(min: number, { full = false }: { full?: boolean } = {}) {
+  const h = Math.floor(min / 60) % 24;
+  const m = Math.round(min % 60);
+  if (hour24) return `${pad(h)}:${pad(m)}`;
+  const ap = h < 12 ? 'AM' : 'PM';
+  return !full && !m ? `${h % 12 || 12} ${ap}` : `${h % 12 || 12}:${pad(m)} ${ap}`;
+}
+/** From "HH:MM". */
+export const fmtHHMM = (v: string | null | undefined, o?: { full?: boolean }) => (v ? fmtMinutes(toMin(v), o) : '');
+/** From a Date, in local time. */
+export const fmtDate = (d: Date, o?: { full?: boolean }) => fmtMinutes(d.getHours() * 60 + d.getMinutes(), o);
+
+/** "3:30 PM" (or "15:30") from "15:30". */
+export const formatClock = (v: string) => fmtHHMM(v, { full: true });
 
 export const duration = (min: number) => {
   if (min < 60) return `${min} min`;

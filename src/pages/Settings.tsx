@@ -606,7 +606,7 @@ function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Set
           </div>
         </div>
         <p className="small faint" style={{ margin: 0 }}>
-          Times follow your device, 12 or 24 hour.
+          Times are 12 or 24 hour, set in Appearance.
         </p>
       </section>
 
@@ -846,6 +846,7 @@ function CalendarsSection() {
 
 /** Appearance as a short menu: each row says what you've got now. */
 function AppearanceMenu({ data }: { data: Settings }) {
+  const act = useAct();
   const mode = data.theme === 'system' ? 'matches your device' : data.theme === 'dark' ? 'dark' : 'light';
   const intro = { daily: 'Once a day', always: 'Every open', off: 'Off' }[data.introMode ?? 'daily'];
   const hints: Record<string, string> = {
@@ -860,6 +861,7 @@ function AppearanceMenu({ data }: { data: Settings }) {
     icon: 'Classic',
   };
   return (
+    <>
     <ul className="rows settings-list">
       {LOOKS.map((x) => (
         <li key={x.id}>
@@ -874,5 +876,19 @@ function AppearanceMenu({ data }: { data: Settings }) {
         </li>
       ))}
     </ul>
+    <section className="section clock-pick" style={{ marginTop: 24, gap: 12 }}>
+      <h2 className="h2">Clock</h2>
+      <div className="unit-rows">
+        <span className="small muted">Times show as</span>
+        <div className="seg" role="group" aria-label="Clock">
+          {(['12', '24'] as const).map((c) => (
+            <button key={c} className={(data.clock ?? '12') === c ? 'on' : ''} onClick={() => act({ path: '/api/settings', method: 'PATCH', body: { clock: c } })}>
+              {c === '12' ? '3:30 PM' : '15:30'}
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
+    </>
   );
 }

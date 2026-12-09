@@ -1,3 +1,4 @@
+import { fmtMinutes, is24 } from '../lib/clock';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -103,12 +104,11 @@ function useOpenSlot() {
   };
 }
 
-export const clock = (min: number, full = true) => {
+/** With `suffix` false, no AM or PM (12 hour only), for tight spots. */
+export const clock = (min: number, suffix = true) => {
+  if (suffix || is24()) return fmtMinutes(min);
   const h = Math.floor(min / 60) % 24;
-  const m = min % 60;
-  const hh = h % 12 || 12;
-  if (!full) return `${hh}:${String(m).padStart(2, '0')}`;
-  return `${m ? `${hh}:${String(m).padStart(2, '0')}` : hh} ${h < 12 ? 'AM' : 'PM'}`;
+  return `${h % 12 || 12}:${String(min % 60).padStart(2, '0')}`;
 };
 
 const tint = (s: Slot) => (s.color ? ({ '--ev': s.color } as React.CSSProperties) : undefined);

@@ -1,3 +1,4 @@
+import { fmtDate } from '../lib/clock';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { api, today, useSaving } from '../api';
@@ -40,7 +41,7 @@ export function useNow() {
 
 export type DoneDot = { id: string; title: string; area: string | null; completedAt: string };
 
-export const clock = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export const clock = (iso: string) => fmtDate(new Date(iso), { full: true });
 
 /** Tap the now-dot to see what got done today. */
 function DoneTip({ nowAt }: { nowAt: number }) {
@@ -118,7 +119,7 @@ export function DayLine({ onTime }: { onTime?: () => void } = {}) {
   const time = (
     <time className="day-time" dateTime={`${hh}:${mm}`}>
       <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
-      {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+      {fmtDate(now, { full: true })}
     </time>
   );
   return (
