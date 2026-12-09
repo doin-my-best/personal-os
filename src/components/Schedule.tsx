@@ -25,7 +25,7 @@ export type CalEvent = {
 };
 export type DayEvents = { connected: number; events: CalEvent[]; errors: { calendar: string; error: string }[] };
 
-type Slot = {
+export type Slot = {
   key: string;
   title: string;
   /** Minutes after midnight; null for all-day. */
@@ -58,7 +58,7 @@ export function useDayEvents(date: string) {
 }
 
 /** Meeting notes and calendar events together. An event that already has its meeting note shows once. */
-function slotsFor(meetings: Meeting[], events: CalEvent[], date: string): Slot[] {
+export function slotsFor(meetings: Meeting[], events: CalEvent[], date: string): Slot[] {
   const midnight = parseDate(date).getTime();
   const minutes = (iso: string) => Math.max(0, Math.min(1440, Math.round((new Date(iso).getTime() - midnight) / 60_000)));
   const slots: Slot[] = meetings.map((m) => {
@@ -103,7 +103,7 @@ function useOpenSlot() {
   };
 }
 
-const clock = (min: number, full = true) => {
+export const clock = (min: number, full = true) => {
   const h = Math.floor(min / 60) % 24;
   const m = min % 60;
   const hh = h % 12 || 12;

@@ -35,6 +35,7 @@ export function MonthCalendar({
   marks,
   dotLabel = 'Meeting',
   legend = true,
+  sticky = false,
 }: {
   ym: string;
   setYm: (ym: string) => void;
@@ -44,6 +45,8 @@ export function MonthCalendar({
   /** What the first dot stands for. */
   dotLabel?: string;
   legend?: boolean;
+  /** A tap on the selected day picks it again instead of clearing it (null then only means the Today button). */
+  sticky?: boolean;
 }) {
   const [y, m] = ym.split('-').map(Number);
   const lead = new Date(y, m - 1, 1).getDay();
@@ -85,7 +88,7 @@ export function MonthCalendar({
             <button
               key={d}
               className={`cal-day${d === t ? ' today' : ''}${d === selected ? ' sel' : ''}`}
-              onClick={() => onSelect(d === selected ? null : d)}
+              onClick={() => onSelect(d === selected && !sticky ? null : d)}
               aria-pressed={d === selected}
               aria-label={`${new Date(`${d}T12:00`).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}${marks[d]?.meetings ? `, ${marks[d].meetings} ${dotLabel.toLowerCase()}${marks[d].meetings > 1 ? 's' : ''}` : ''}${marks[d]?.birthday ? ', a birthday' : ''}${marks[d]?.daily ? ', daily note' : ''}`}
             >

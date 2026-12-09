@@ -539,6 +539,33 @@ kbd {
   color: var(--text-3);
   animation: day-saving 1.6s ease-in-out infinite;
 }
+/* Today's time doubles as the way into other days: it looks the same, with a soft color on hover and press. */
+.day-time-btn {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  border-radius: 6px;
+}
+/* A finger-sized target around the small text. */
+.day-time-btn::after {
+  content: '';
+  position: absolute;
+  inset: -12px -8px;
+}
+.day-time-btn .day-time,
+.day-time-btn .day-wd {
+  transition: color 0.15s;
+}
+@media (hover: hover) {
+  .day-time-btn:hover .day-time,
+  .day-time-btn:hover .day-wd {
+    color: var(--text-2);
+  }
+}
+.day-time-btn:active .day-time,
+.day-time-btn:active .day-wd {
+  color: var(--accent-text);
+}
 @keyframes day-saving {
   50% {
     opacity: 0.45;

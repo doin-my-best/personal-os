@@ -16,13 +16,15 @@ type Props = {
   aside?: ReactNode;
   /** Buttons at the right end of the title line. */
   actions?: ReactNode;
+  /** Makes the time at the end of the day line a quiet button (Today uses it to open other days). */
+  onDayTime?: () => void;
 };
 
 /**
  * Every screen's header. The top line, title line, and day line have fixed heights,
  * so titles and day lines sit at the same height on every screen.
  */
-export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
+export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: Props) {
   const ui = useUI();
   return (
     <header className="ph">
@@ -50,7 +52,7 @@ export function PageHeader({ title, back, eyebrow, aside, actions }: Props) {
         <div className="ph-title">{typeof title === 'string' ? <h1 className="title">{title}</h1> : title}</div>
         {actions && <div className="ph-actions">{actions}</div>}
       </div>
-      <DayLine />
+      <DayLine onTime={onDayTime} />
     </header>
   );
 }

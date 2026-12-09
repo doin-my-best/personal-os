@@ -12,7 +12,7 @@ import { StyleBox } from '../features/timeline/TimelineLayer';
    empty before the day starts, full once it ends. */
 
 /** The current time, refreshed on each new minute and whenever the app comes back to the foreground. */
-function useNow() {
+export function useNow() {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     let timer = 0;
@@ -92,7 +92,7 @@ function DoneTip({ nowAt }: { nowAt: number }) {
  * The hairline under every page title that fills with the accent color as the day goes. Behind the dot,
  * the chosen timeline style shows how much of today's plan is done (Settings → Appearance → Timeline).
  */
-export function DayLine() {
+export function DayLine({ onTime }: { onTime?: () => void } = {}) {
   const now = useNow();
   const saving = useSaving();
   const tl = useTimeline();
@@ -115,6 +115,12 @@ export function DayLine() {
   const below = tl.style?.below ?? 0;
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
+  const time = (
+    <time className="day-time" dateTime={`${hh}:${mm}`}>
+      <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
+      {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+    </time>
+  );
   return (
     // The style's extra room above and below the line, so it never crowds the title or the page.
     <div className={`day-line${figure ? ' has-figure' : ''}`} style={above || below ? { paddingTop: above, paddingBottom: below } : undefined}>
@@ -134,11 +140,13 @@ export function DayLine() {
         <span className="day-time day-saving" role="status">
           Saving…
         </span>
+      ) : onTime ? (
+        // On Today the time is also the way into other days. It looks the same; only the cursor and a soft color say so.
+        <button type="button" className="day-time-btn" aria-label="See other days" title="See other days" onClick={onTime}>
+          {time}
+        </button>
       ) : (
-        <time className="day-time" dateTime={`${hh}:${mm}`}>
-          <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
-          {now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-        </time>
+        time
       )}
     </div>
   );
