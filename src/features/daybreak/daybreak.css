@@ -235,3 +235,88 @@
 .db-add .add-row {
   border-bottom: 0;
 }
+
+/* Today's shape as an agenda: times on the left, events as bars, free stretches dashed. Two columns on a wide
+   screen: the agenda, and the add row beside it. */
+.db-shape {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (min-width: 820px) {
+  .db {
+    --db-w: 760px;
+  }
+  .db-body,
+  .db-foot {
+    max-width: var(--db-w);
+  }
+  .db-shape {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
+  }
+}
+.db-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.db-ag-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+.db-ag-time {
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.db-ag-event {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border-left: 3px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  color: var(--text);
+  font-size: 14.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.db-ag-free {
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: 1px dashed var(--line-2);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.db-ag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.db-ag-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-size: 13.5px;
+}
+.db-shape-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.db-ag-row.past {
+  opacity: 0.5;
+}

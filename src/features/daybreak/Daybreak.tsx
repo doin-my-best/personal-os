@@ -165,52 +165,86 @@ function LookBack() {
   );
 }
 
-/** Step 3: today's events and the best stretch of free time. */
+/** Step 3: today's events as an agenda (times on the left, free stretches in between), and an add row. */
 function Shape() {
   const d = today();
   const { data } = useApi<{ events: Occurrence[] }>(`/api/events?from=${d}&to=${d}`, ['db-events', d]);
   const span = useDaySpan();
+  const areas = useAreas();
   const events = (data?.events ?? []).filter((e) => e.allDay || e.start.slice(0, 10) <= d);
-  const timed = events.filter((e) => !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
+  const allDay = events.filter((e) => e.allDay);
   const mins = (iso: string) => {
     const t = new Date(iso);
     return t.getHours() * 60 + t.getMinutes();
   };
-  // The longest free stretch from now (or the day's start) to the day's end.
-  const free = useMemo(() => {
+  const timed = events.filter((e) => !e.allDay).sort((a, b) => a.start.localeCompare(b.start));
+  // The agenda: every event today (ones already over look faded), with free stretches of 30 minutes or more
+  // between them from now on.
+  const rows = useMemo(() => {
     const now = new Date();
-    let from = Math.max(span.start, now.getHours() * 60 + now.getMinutes());
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    let from = Math.max(span.start, nowMin);
     const end = span.end || 1440;
-    let best: [number, number] | null = null;
-    for (const e of [...timed.map((t) => [mins(t.start), mins(t.end)] as const), [end, end] as const]) {
-      const gap: [number, number] = [from, Math.min(e[0], end)];
-      if (gap[1] - gap[0] > (best ? best[1] - best[0] : 0)) best = gap;
-      from = Math.max(from, e[1]);
+    const out: ({ kind: 'event'; e: Occurrence; past: boolean } | { kind: 'free'; a: number; b: number })[] = [];
+    for (const e of timed) {
+      const s0 = mins(e.start);
+      if (s0 - from >= 30) out.push({ kind: 'free', a: from, b: s0 });
+      out.push({ kind: 'event', e, past: mins(e.end) <= nowMin });
+      from = Math.max(from, mins(e.end));
     }
-    return best && best[1] - best[0] >= 60 ? best : null;
+    if (end - from >= 30) out.push({ kind: 'free', a: from, b: end });
+    return out;
   }, [timed, span.start, span.end]);
+  const long = (m: number) => {
+    const h = Math.floor(m / 60);
+    const r = m % 60;
+    return [h ? `${h} hr` : '', r ? `${r} min` : ''].filter(Boolean).join(' ');
+  };
   return (
     <div className="db-step">
       <p className="db-kicker">Today’s shape</p>
       <h1 className="db-h">{!data ? 'Looking at today…' : events.length ? `${events.length} ${events.length === 1 ? 'thing' : 'things'} on the calendar` : 'A wide open day'}</h1>
-      {events.length > 0 && (
-        <ul className="db-events">
-          {events.map((e) => (
-            <li key={e.id}>
-              <span className="db-when">{e.allDay ? 'All day' : fmtDate(new Date(e.start), { full: true })}</span>
-              <span>{e.title}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <div className="db-add">
-        <AddTask defaults={{ dueDate: d }} placeholder="Add an event" requireArea events={{ date: d }} />
+      <div className="db-shape">
+        <div className="db-agenda">
+          {allDay.length > 0 && (
+            <div className="db-ag-row allday">
+              <span className="db-ag-time">All day</span>
+              <span className="db-ag-chips">
+                {allDay.map((e) => (
+                  <span key={e.id} className="db-ag-chip">
+                    {e.title}
+                  </span>
+                ))}
+              </span>
+            </div>
+          )}
+          {rows.map((r, i) =>
+            r.kind === 'event' ? (
+              <div key={r.e.id} className={`db-ag-row${r.past ? ' past' : ''}`}>
+                <span className="db-ag-time">
+                  {fmtDate(new Date(r.e.start), { full: true })}
+                  <span className="faint">{fmtDate(new Date(r.e.end), { full: true })}</span>
+                </span>
+                <span className="db-ag-event" style={{ borderColor: r.e.area ? areas.color(r.e.area) : 'var(--accent)' }}>
+                  {r.e.title}
+                </span>
+              </div>
+            ) : (
+              <div key={`f${i}`} className="db-ag-row free">
+                <span className="db-ag-time">{fmtMinutes(r.a, { full: true })}</span>
+                <span className="db-ag-free">Free · {long(r.b - r.a)}</span>
+              </div>
+            ),
+          )}
+          {data && !events.length && !rows.length && <p className="muted">Nothing on the calendar.</p>}
+        </div>
+        <div className="db-shape-side">
+          <p className="small muted">Something else happening today?</p>
+          <div className="db-add">
+            <AddTask defaults={{ dueDate: d }} placeholder="Add an event" requireArea events={{ date: d }} startAs="event" />
+          </div>
+        </div>
       </div>
-      {free && (
-        <p className="db-free">
-          <Icon name="clock" size={16} /> Free from {fmtMinutes(free[0], { full: true })} to {fmtMinutes(free[1], { full: true })}, a good stretch for what matters.
-        </p>
-      )}
     </div>
   );
 }

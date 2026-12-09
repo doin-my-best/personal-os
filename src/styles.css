@@ -3534,3 +3534,23 @@ button.add-row {
   font-size: 13px;
   border-radius: 999px;
 }
+
+/* A Daybreak pick: a star inside the task's circle. */
+.check.star {
+  position: relative;
+  border-color: var(--accent);
+}
+.check .check-star {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  color: var(--accent-text);
+  opacity: 1;
+}
+
+/* On a wide screen the sidebar already carries the app's name, so page headers drop it. */
+@media (min-width: 820px) {
+  .brand-eyebrow {
+    display: none !important;
+  }
+}

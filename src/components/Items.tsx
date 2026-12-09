@@ -12,17 +12,18 @@ import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 import { ReorderList, SwipeRow } from './Swipe';
 import { TimeInput } from './TimeInput';
+import { useSettings } from '../settings';
 
 /** A task title, as typed. */
 export function TitleText({ text }: { text: string }) {
   return <>{text}</>;
 }
 
-export function Check({ on, waiting, square, onClick, label }: { on?: boolean; waiting?: boolean; square?: boolean; onClick: () => void; label: string }) {
+export function Check({ on, waiting, square, star, onClick, label }: { on?: boolean; waiting?: boolean; square?: boolean; star?: boolean; onClick: () => void; label: string }) {
   return (
     <button
       type="button"
-      className={`check${on ? ' on' : ''}${waiting ? ' waiting' : ''}${square ? ' square' : ''}`}
+      className={`check${on ? ' on' : ''}${waiting ? ' waiting' : ''}${square ? ' square' : ''}${star && !on ? ' star' : ''}`}
       aria-label={label}
       aria-pressed={!!on}
       onClick={(e) => {
@@ -31,6 +32,8 @@ export function Check({ on, waiting, square, onClick, label }: { on?: boolean; w
       }}
     >
       <Icon name="check" size={13} stroke={3} />
+      {/* One of today's Daybreak picks: a small star inside the circle until it's done. */}
+      {star && !on && <Icon name="star" size={11} stroke={2} className="check-star" />}
     </button>
   );
 }
@@ -50,6 +53,9 @@ type RowProps = {
 export function ItemRow({ item, showDate = true, showParent = true, showArea = true, handle, requireArea, starred }: RowProps) {
   const act = useAct();
   const ui = useUI();
+  // Today's Daybreak picks are starred wherever the task shows up: Today, Tasks, an area.
+  const { data: settings } = useSettings();
+  const isPick = starred ?? (settings?.daybreak?.date === today() && settings.daybreak.picks.includes(item.id));
   const [completing, setCompleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -122,15 +128,15 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       style={completing && finishArea ? ({ '--area-c': areas.color(finishArea) } as CSSProperties) : undefined}
     >
       {handle}
-      <Check on={done || completing} onClick={() => void toggle()} label={done ? `Reopen ${item.title}` : `Complete ${item.title}`} />
+      <Check
+        on={done || completing}
+        star={isPick}
+        onClick={() => void toggle()}
+        label={done ? `Reopen ${item.title}` : `Complete ${item.title}${isPick ? ', one of today’s picks' : ''}`}
+      />
       <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
         <span className="row-title">
           <TitleText text={item.title} />
-          {starred && (
-            <span className="chip pick" aria-label="One of today’s picks">
-              <Icon name="star" size={13} stroke={2} />
-            </span>
-          )}
           {item.flagged && (
             <span className="chip flag" aria-label="Priority">
               <Icon name="flag" size={13} stroke={2} />
@@ -298,11 +304,14 @@ export function AddTask({
   placeholder = 'Add a task',
   requireArea,
   events,
+  startAs,
 }: {
   defaults: Record<string, unknown>;
   placeholder?: string;
   requireArea?: boolean;
   events?: { date: string };
+  /** Start in event mode (Daybreak's add row is for events). */
+  startAs?: 'event';
 }) {
   const act = useAct();
   const ui = useUI();
@@ -312,7 +321,7 @@ export function AddTask({
   const [focused, setFocused] = useState(false);
   const [nudge, setNudge] = useState(false);
   /** The pill the person tapped, if any; otherwise the words decide. */
-  const [forced, setForced] = useState<'task' | 'event' | null>(null);
+  const [forced, setForced] = useState<'task' | 'event' | null>(startAs ?? null);
   // An event without a time in the words starts at the next whole hour and runs 30 minutes, unless you change it
   // here or switch it to all day.
   const [evStart, setEvStart] = useState<string | null>(null);
@@ -337,7 +346,7 @@ export function AddTask({
     setV('');
     setArea(null);
     setNudge(false);
-    setForced(null);
+    setForced(startAs ?? null);
     setEvStart(null);
     setEvEnd(null);
     setAllDay(false);

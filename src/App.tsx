@@ -112,6 +112,13 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: '/hobbies', label: 'Hobbies', icon: 'hobbies' },
 ];
 
+/** Apple keyboards say ⌘; everything else says Ctrl (the shortcut works with either key). */
+const IS_MAC = (() => {
+  if (typeof navigator === 'undefined') return true;
+  const n = navigator as Navigator & { userAgentData?: { platform?: string } };
+  return /mac|iphone|ipad|ipod/i.test(n.userAgentData?.platform || n.platform || n.userAgent);
+})();
+
 /** Sidebar links that belong to a feature go away when it's off. */
 const NAV_FEATURE: Record<string, FeatureId> = { '/people': 'people', '/hobbies': 'hobbies' };
 
@@ -213,7 +220,7 @@ function Shell() {
           <button className="search-btn" onClick={() => setPalette(true)}>
             <Icon name="search" size={16} />
             <span style={{ flex: 1 }}>Search</span>
-            <kbd>⌘K</kbd>
+            <kbd>{IS_MAC ? '⌘K' : 'Ctrl K'}</kbd>
           </button>
           <NavLink to="/messages" className={`nav-link${isActive('/messages') ? ' active' : ''}`}>
             <Icon name="inbox" />

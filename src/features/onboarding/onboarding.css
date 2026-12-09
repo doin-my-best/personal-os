@@ -659,3 +659,87 @@
     transform: scale(0);
   }
 }
+
+/* Where a slide lives in the app, shown like a tab: icon and name in a quiet pill over the title. */
+.ob-icon.ob-where {
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Today, as tiles. */
+.ob-today-tiles {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  text-align: left;
+}
+.ob-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.ob-mini.wide {
+  grid-column: 1 / -1;
+  gap: 0;
+}
+.ob-mini-h {
+  font-family: var(--display);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.ob-mini.wide .ob-mini-h {
+  margin-bottom: 4px;
+}
+.ob-mini-wx {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 20px;
+  color: var(--text);
+}
+.ob-mini-habits {
+  display: flex;
+  gap: 8px;
+}
+.ob-mini-habits i {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--c);
+}
+.ob-mini-habits i.on {
+  background: var(--c);
+}
+.ob-mini .ob-row {
+  font-size: 13.5px;
+  padding: 5px 0;
+}
+.ob-mini .ob-check svg {
+  color: var(--c);
+}
+.ob-mini .ob-row.done .ob-check svg {
+  color: #fff;
+}
+.ob-tile-more {
+  border-style: dashed;
+  color: var(--text-2);
+}
+.ob-tile-more span {
+  color: var(--text-2) !important;
+}

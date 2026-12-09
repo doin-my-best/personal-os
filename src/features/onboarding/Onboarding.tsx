@@ -22,7 +22,18 @@ export const playOnboarding = () => window.dispatchEvent(new Event('dmb:onboardi
 
 const C = AREA_COLORS;
 
-type Slide = { id: string; title: string; text: ReactNode; art: ReactNode; icon?: IconName; hint?: string; /** Words first, picture under them. */ artBelow?: boolean };
+type Slide = {
+  id: string;
+  title: string;
+  text: ReactNode;
+  art: ReactNode;
+  icon?: IconName;
+  /** Where this lives in the app (a tab, the + button), shown as a small tab-like label over the title. */
+  where?: string;
+  hint?: string;
+  /** Words first, picture under them. */
+  artBelow?: boolean;
+};
 
 const MIX: AreaShare[] = [
   { id: 'a', color: C[0], share: 0.5 },
@@ -65,49 +76,47 @@ function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
   );
 }
 
+/** A small Today made of tiles: weather and habits side by side, then the day's tasks with a starred pick. */
 function TodayArt() {
-  const rows: [string, boolean, string][] = [
-    ['Call the dentist', true, C[0]],
-    ['Draft the newsletter', true, C[2]],
-    ['Pick up dry cleaning', false, C[4]],
+  const rows: [string, boolean, string, boolean][] = [
+    ['Draft the newsletter', false, C[2], true],
+    ['Call the dentist', true, C[0], false],
+    ['Pick up dry cleaning', false, C[4], false],
   ];
   return (
-    <div className="ob-card ob-today" aria-hidden="true">
-      {rows.map(([t, done, c]) => (
-        <div key={t} className={`ob-row${done ? ' done' : ''}`}>
-          <span className="ob-check" style={{ '--c': c } as CSSProperties}>
-            {done && <Icon name="check" size={12} />}
-          </span>
-          <span className="ob-row-text">{t}</span>
-        </div>
-      ))}
-      <div className="ob-habits">
-        <Icon name="flame" size={14} />
-        <span>Walk</span>
-        <span>Read</span>
-        <span>Water</span>
+    <div className="ob-today-tiles" aria-hidden="true">
+      <div className="ob-mini">
+        <span className="ob-mini-h">Weather</span>
+        <span className="ob-mini-wx">
+          <Icon name="sun" size={18} /> 41°
+        </span>
+      </div>
+      <div className="ob-mini">
+        <span className="ob-mini-h">Habits</span>
+        <span className="ob-mini-habits">
+          <i className="on" style={{ '--c': C[0] } as CSSProperties} />
+          <i className="on" style={{ '--c': C[2] } as CSSProperties} />
+          <i style={{ '--c': C[4] } as CSSProperties} />
+        </span>
+      </div>
+      <div className="ob-mini wide">
+        <span className="ob-mini-h">Today</span>
+        {rows.map(([t, done, c, star]) => (
+          <div key={t} className={`ob-row${done ? ' done' : ''}`}>
+            <span className="ob-check" style={{ '--c': c } as CSSProperties}>
+              {done ? <Icon name="check" size={12} /> : star ? <Icon name="star" size={11} /> : null}
+            </span>
+            <span className="ob-row-text">{t}</span>
+          </div>
+        ))}
       </div>
     </div>
   );
 }
 
 function TasksArt() {
-  const cards: [string, IconName, string][] = [
-    ['Work', 'briefcase', C[0]],
-    ['Home', 'house', C[2]],
-    ['Health', 'pulse', C[4]],
-    ['Family', 'heart', C[3]],
-  ];
   return (
     <div className="ob-tasks" aria-hidden="true">
-      <div className="ob-grid">
-        {cards.map(([name, icon, c]) => (
-          <div key={name} className={`ob-area${c ? '' : ' plain'}`} style={{ '--c': c || 'var(--text-2)' } as CSSProperties}>
-            <Icon name={icon} size={16} />
-            <span>{name}</span>
-          </div>
-        ))}
-      </div>
       <CatchUpDeck />
     </div>
   );
@@ -281,10 +290,10 @@ function PlusArt() {
 
 const VALUES: { icon: IconName; title: string; line: string }[] = [
   { icon: 'trophy', title: 'Celebrate your wins', line: 'Don’t bury them under what’s left.' },
-  { icon: 'clock', title: 'Nothing is ever overdue', line: 'Things wait for you, and catching up is gentle.' },
+  { icon: 'clock', title: 'Nothing is ever overdue', line: 'Things just wait for you.' },
   { icon: 'download', title: 'Your data is yours', line: 'Export it to Markdown any time.' },
   { icon: 'lock', title: 'Private by default', line: 'Nothing is shared unless you share it.' },
-  { icon: 'box', title: 'Only what you need', line: 'Turn features on when you want them, off when you don’t.' },
+  { icon: 'box', title: 'Only what you need', line: 'Turn features on or off any time.' },
   { icon: 'heart', title: 'You don’t have to be perfect', line: 'Just do your best.' },
 ];
 
@@ -307,11 +316,13 @@ function ValuesArt() {
 function MoreArt() {
   const items: [IconName, string][] = [
     ['notes', 'Notes'],
+    ['sun', 'Daybreak'],
     ['people', 'People'],
+    ['leaf', 'Habits'],
     ['cloudSun', 'Weather'],
-    ['hobbies', 'Hobbies'],
     ['sparkle', 'Recap'],
-    ['leaf', 'Breather'],
+    ['hobbies', 'Hobbies'],
+    ['cart', 'Groceries'],
   ];
   return (
     <div className="ob-more" aria-hidden="true">
@@ -321,6 +332,10 @@ function MoreArt() {
           <span>{label}</span>
         </div>
       ))}
+      <div className="ob-tile ob-tile-more">
+        <Icon name="plus" size={18} />
+        <span>And more</span>
+      </div>
     </div>
   );
 }
@@ -331,57 +346,68 @@ const slides = (still: boolean): Slide[] => [
     title: 'Welcome',
     text: (
       <>
-        The line at the top of every page follows your day, and its trail grows with every task you finish, so <b>you can always see how much you’ve done.</b>
+        The line at the top of every page follows your day, and its trail grows with every task you finish, so <b>you can always see how far you’ve come.</b>
       </>
     ),
     art: <DayArt still={still} />,
   },
   {
-    id: 'values',
-    title: 'What we believe',
-    text: <>A few promises this app will always keep.</>,
-    art: <ValuesArt />,
-    artBelow: true,
-  },
-  {
     id: 'today',
     icon: 'today',
+    where: 'Today tab',
     title: 'Today',
-    text: <>Your tasks, events, habits, and a quick note for the day, all in one place, and every check-off adds to your trail.</>,
+    text: <>Your day at a glance, made of tiles you pick and arrange. Start the morning with Daybreak to plan your day in a minute.</>,
     art: <TodayArt />,
   },
   {
-    id: 'tasks',
+    id: 'catchup',
     icon: 'tasks',
-    title: 'Tasks',
-    text: <>Your tasks, organized by the areas in your life. Using Catch up to reorganize lagging tasks is a breeze.</>,
+    where: 'Tasks tab',
+    title: 'Catch up',
+    text: <>Tasks live in the areas of your life. When some slip by, swipe through them: today, later, or never mind. Nothing is ever overdue.</>,
     art: <TasksArt />,
   },
   {
     id: 'calendar',
     icon: 'calendar',
+    where: 'Calendar tab',
     title: 'Calendar',
-    text: <>Use natural language to add events. You know the drill.</>,
+    text: (
+      <>
+        Add events in plain words, and bring in your other calendars too.
+        <br />
+        You know the drill.
+      </>
+    ),
     art: <CalendarArt />,
   },
   {
     id: 'plus',
     icon: 'plus',
-    title: 'The plus button',
+    where: 'The + button',
+    title: 'Add anything',
     text: <>Tap it any time to add a task, event, note, or person.</>,
     art: <PlusArt />,
   },
   {
     id: 'more',
     icon: 'notes',
-    title: 'Notes and more',
-    text: <>Notes have their own tab. People, weather, habits, and a weekly recap are features you can turn on or off in Settings.</>,
+    where: 'Notes tab · Settings',
+    title: 'Notes & more',
+    text: <>Notes get their own tab. Everything else is a feature you can turn on when you want it, in Settings.</>,
     art: <MoreArt />,
+  },
+  {
+    id: 'values',
+    title: 'What we believe',
+    text: <>Under all of it, a few promises this app will always keep.</>,
+    art: <ValuesArt />,
+    artBelow: true,
   },
   {
     id: 'go',
     title: 'Doin’ your best',
-    text: <>You won’t get to everything, and you don’t have to. Do what you can today, and let yourself see that it counted.</>,
+    text: <>You won’t get to everything, and you don’t have to. Do what you can, and the trail will show you it counted.</>,
     art: <DayArt still={still} end />,
     hint: 'You can find this tour again in Settings.',
   },
@@ -428,7 +454,7 @@ export function Onboarding() {
     return () => window.removeEventListener('dmb:intro-done', done);
   }, [settings]);
 
-  // From More.
+  // From Settings.
   useEffect(() => {
     const again = () => {
       setAt(0);
@@ -524,8 +550,9 @@ export function Onboarding() {
             <section key={s.id} className={`ob-slide${i === at ? ' on' : ''}`} aria-hidden={i !== at} aria-roledescription="slide" aria-label={`${i + 1} of ${SLIDES.length}`}>
               {!s.artBelow && <div className="ob-art">{s.art}</div>}
               {s.icon && (
-                <span className="ob-icon" aria-hidden="true">
-                  <Icon name={s.icon} size={18} />
+                <span className={`ob-icon${s.where ? ' ob-where' : ''}`}>
+                  <Icon name={s.icon} size={s.where ? 15 : 18} />
+                  {s.where && <span>{s.where}</span>}
                 </span>
               )}
               <h2 className="ob-title">{s.title}</h2>
