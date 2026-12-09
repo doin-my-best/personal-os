@@ -54,6 +54,8 @@
 }
 .ob-slide {
   flex: 0 0 100%;
+  /* Each slide keeps its own animations inside it, so nothing spills into the slides beside it. */
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -588,4 +590,72 @@
 .ob-art.below {
   margin: 8px 0 0;
   min-height: 0;
+}
+
+/* Calendar: the quick-add field types an event, then picks out the day and time. */
+.ob-quick {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 36px;
+}
+.ob-quick > svg {
+  color: var(--text-2);
+  flex: none;
+}
+.ob-typed {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ob-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 14px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: var(--accent);
+  animation: ob-blink 0.9s steps(2) infinite;
+}
+@keyframes ob-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.ob-quick.read {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+.ob-quick b {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  padding: 0 2px;
+}
+.ob-parsed {
+  display: flex;
+  gap: 6px;
+  height: 22px;
+  margin: -2px 0 10px;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.ob-parsed.on {
+  opacity: 1;
+  transform: none;
+}
+.ob-parsed span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.ob-newdot {
+  animation: ob-dot-in 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes ob-dot-in {
+  from {
+    transform: scale(0);
+  }
 }

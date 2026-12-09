@@ -500,6 +500,17 @@
 .hb-orbs li.met .hb-orb-name {
   color: var(--text);
 }
+/* A habit that's done fills its ring, same as the list on the Habits page. */
+.hb-orbs li.met .hb-circle {
+  fill: var(--hb);
+  stroke: var(--hb);
+}
+.hb-orbs li button:active .hb-mark {
+  transform: scale(0.92);
+}
+.hb-orbs .hb-mark {
+  transition: transform 0.12s ease;
+}
 .hb-orbs-open {
   position: absolute;
   top: 6px;

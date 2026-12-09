@@ -8,6 +8,7 @@ import { introPlaying } from '../intro/Intro';
 import { StyleBox } from '../timeline/TimelineLayer';
 import { comet } from '../timeline/styles/Comet';
 import type { AreaShare } from '../timeline/types';
+import { fmtMinutes } from '../../lib/clock';
 import './onboarding.css';
 
 /*
@@ -187,12 +188,54 @@ function CatchUpDeck() {
   );
 }
 
+const PHRASE = 'Lunch with Pat Friday at noon';
+const WHEN = ['Friday', 'at noon'];
+
+/**
+ * A little quick-add field that types a plain-English event, then shows how it was read: the day and time light
+ * up, turn into chips, and a dot lands on Friday. It loops while the slide is up.
+ */
 function CalendarArt() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const total = PHRASE.length;
+    let i = 0;
+    const id = window.setInterval(() => {
+      i = (i + 1) % (total + 70);
+      setN(Math.min(i, total + 1));
+    }, 45);
+    return () => clearInterval(id);
+  }, []);
+  const typed = PHRASE.slice(0, n);
+  const read = n > PHRASE.length;
+  // Show the day and time picked out of the sentence once it's all typed.
+  const parts: ReactNode[] = [];
+  if (read) {
+    let rest = PHRASE;
+    for (const w of WHEN) {
+      const k = rest.indexOf(w);
+      parts.push(rest.slice(0, k), <b key={w}>{w}</b>);
+      rest = rest.slice(k + w.length);
+    }
+    parts.push(rest);
+  }
   const dots: Record<number, string[]> = { 3: [C[0]], 6: [C[2], C[3]], 9: [C[0]], 12: [C[4]], 16: [C[2]], 19: [C[0], C[4]] };
   return (
     <div className="ob-card ob-cal" aria-hidden="true">
-      <div className="ob-quick">
-        <Icon name="plus" size={14} /> Lunch with Pat Friday at noon
+      <div className={`ob-quick${read ? ' read' : ''}`}>
+        <Icon name="plus" size={14} />
+        <span className="ob-typed">
+          {read ? parts : typed}
+          {!read && <i className="ob-caret" />}
+        </span>
+      </div>
+      <div className={`ob-parsed${read ? ' on' : ''}`}>
+        <span>
+          <Icon name="calendar" size={12} /> Friday
+        </span>
+        <span>
+          <Icon name="clock" size={12} /> {fmtMinutes(720)}
+        </span>
       </div>
       <div className="ob-month">
         {Array.from({ length: 21 }, (_, i) => (
@@ -202,6 +245,7 @@ function CalendarArt() {
               {(dots[i] ?? []).map((c, k) => (
                 <i key={k} style={{ background: c }} />
               ))}
+              {i === 10 && read && <i className="ob-newdot" style={{ background: C[1] }} />}
             </em>
           </span>
         ))}
