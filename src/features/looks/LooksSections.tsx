@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type ReactNode, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useState } from 'react';
 import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/Icon';
 import type { DotStyle, FinishStyle, RecapLook, Settings } from '../../settings';
@@ -173,13 +173,23 @@ export const FINISHES: { id: FinishStyle; name: string }[] = [
   { id: 'bloom', name: 'Bloom' },
 ];
 
-/** A pretend task that checks itself off whenever its tile is tapped. */
+/**
+ * A pretend task that checks itself off whenever its tile is tapped, holds for a beat, then quietly unchecks
+ * so it's ready to play again.
+ */
 function FinishPreview({ id, play }: { id: FinishStyle; play: number }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!play) return;
+    setDone(true);
+    const t = window.setTimeout(() => setDone(false), 1600);
+    return () => clearTimeout(t);
+  }, [play]);
   return (
     <span className="look-finish" data-finish={id}>
-      <span key={play} className={`row${play ? ' done-anim' : ''}`} style={{ '--area-c': 'var(--accent)' } as CSSProperties}>
+      <span key={play} className={`row${done ? ' done-anim' : ' resting'}`} style={{ '--area-c': 'var(--accent)' } as CSSProperties}>
         {/* A look-alike check: the tile itself is the button. */}
-        <span className={`check${play > 0 ? ' on' : ''}`}>
+        <span className={`check${done ? ' on' : ''}`}>
           <Icon name="check" size={13} stroke={3} />
         </span>
         <span className="look-finish-bar" />
@@ -190,10 +200,16 @@ function FinishPreview({ id, play }: { id: FinishStyle; play: number }) {
 
 export function FinishSection({ value, save }: { value: FinishStyle; save: Save }) {
   const [play, setPlay] = useState<Record<string, number>>({});
+  // Show the one you have once, shortly after the page opens.
+  useEffect(() => {
+    const t = window.setTimeout(() => setPlay((p) => ({ ...p, [value]: (p[value] ?? 0) + 1 })), 500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     <section className="section" id="finish" style={{ gap: 12 }}>
       <h2 className="h2">Finish moment</h2>
-      <p className="small muted">What checking something off looks like. Tap one to see it.</p>
+      <p className="small muted">What checking something off looks like. Tap one to see it, and tap again to replay.</p>
       <div className="look-grid" role="radiogroup" aria-label="Finish moment">
         {FINISHES.map((f) => (
           <LookTile

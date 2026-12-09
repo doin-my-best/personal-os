@@ -662,3 +662,12 @@
   padding-bottom: 10px;
   overflow: hidden;
 }
+
+/* After a finish plays, the check eases back to empty, ready to play again. */
+.look-finish .row.resting .check {
+  transition: background 0.4s ease, border-color 0.4s ease;
+}
+.look-finish .row.resting .check svg {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
