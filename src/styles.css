@@ -3606,3 +3606,44 @@ button.add-row {
     margin-left: 2px;
   }
 }
+
+/* Working toward a deadline: a gentle accent, never alarm red. */
+.row .when.working {
+  color: var(--accent-text);
+}
+
+/* Features: everything that's turned on, as calm cards. */
+.features-hub {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+}
+.features-hub-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+}
+.features-hub-card:hover {
+  border-color: var(--line-2);
+}
+.features-hub-card svg {
+  grid-row: span 2;
+  color: var(--accent-text);
+}
+.features-hub-name {
+  font-weight: 600;
+}
+.features-hub-short {
+  font-size: 13px;
+  color: var(--text-3);
+}

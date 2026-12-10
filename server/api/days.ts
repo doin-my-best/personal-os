@@ -50,6 +50,7 @@ export async function progressOn(date: string) {
         id: tasks.id,
         parentId: tasks.parentId,
         dueDate: tasks.dueDate,
+        startDate: tasks.startDate,
         recurrence: tasks.recurrence,
         area: sql<string | null>`coalesce(${tasks.area}, ${parent.area})`,
       })
@@ -74,7 +75,9 @@ export async function progressOn(date: string) {
   const top = done.filter((r) => !r.parentId);
   const steps = done.filter((r) => r.parentId);
   // A repeating task rolls its date forward when it's done, so having repeated counts as having been planned.
-  const planned = (r: (typeof done)[number]) => r.dueDate === date || !!r.recurrence;
+  // Something you were working toward (started, not yet due) counts as planned too.
+  const planned = (r: (typeof done)[number]) =>
+    r.dueDate === date || !!r.recurrence || (!!r.startDate && r.startDate <= date && !!r.dueDate && r.dueDate > date);
   const plannedDone = top.filter(planned).length;
   const unplannedDone = top.length - plannedDone;
   const doneIds = new Set(top.map((r) => r.id));

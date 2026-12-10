@@ -22,6 +22,53 @@ import { AddTask, ItemList } from './Items';
 import { ParentPicker } from './ParentPicker';
 import { NoteEditor } from './OutlineEditor';
 
+/** "Start working on it": a few quick head starts, or any day before it's due. */
+function StartField({ due, value, onChange }: { due: string; value: string | null; onChange: (d: string | null) => void }) {
+  const t = today();
+  const lead = (n: number) => {
+    const d = addDays(due, -n);
+    return d < t ? t : d;
+  };
+  const opts: [string, string][] = [
+    ['Today', t],
+    ['3 days before', lead(3)],
+    ['1 week before', lead(7)],
+  ];
+  const seen = new Set<string>();
+  return (
+    <div className="field">
+      <span className="label">Start working</span>
+      <div className="field-row">
+        {opts
+          .filter(([, d]) => d < due && !seen.has(d) && (seen.add(d), true))
+          .map(([l, d]) => (
+            <button key={l} type="button" className={`btn sm${value === d ? ' primary' : ''}`} aria-pressed={value === d} onClick={() => onChange(value === d ? null : d)}>
+              {l}
+            </button>
+          ))}
+        <label className={`btn sm${value && !opts.some(([, d]) => d === value) ? ' primary' : ''}`} style={{ position: 'relative' }}>
+          {value && !opts.some(([, d]) => d === value) ? friendlyDate(value) : 'Pick a day'}
+          <input
+            type="date"
+            value={value ?? ''}
+            min={t}
+            max={addDays(due, -1)}
+            onChange={(e) => onChange(e.target.value || null)}
+            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
+            aria-label="Start working on"
+          />
+        </label>
+        {value && (
+          <button type="button" className="btn sm ghost" onClick={() => onChange(null)}>
+            No head start
+          </button>
+        )}
+      </div>
+      <span className="small muted">{value ? `On Today from ${value === t ? 'today' : friendlyDate(value)} until it’s due.` : 'Optional. Pick a day to start, and it shows on Today until it’s due.'}</span>
+    </div>
+  );
+}
+
 export const REPEATS: [string, string][] = [
   ['', 'Doesn’t repeat'],
   ['daily', 'Every day'],
@@ -104,6 +151,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         {/* An optional time, once there's a day. */}
         {t.dueDate && <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />}
       </div>
+
+      {/* Optional head start: the date becomes a stretch that ends at the deadline, and it shows on Today throughout. */}
+      {t.dueDate && t.dueDate > today() && <StartField due={t.dueDate} value={t.startDate ?? null} onChange={(startDate) => save({ startDate })} />}
 
       {!isSub && (
         <div className="field">

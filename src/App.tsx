@@ -1,4 +1,5 @@
 import { is24, setClock24 } from './lib/clock';
+import { FeaturesHub } from './pages/FeaturesHub';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
@@ -238,14 +239,11 @@ function Shell() {
               <span className="label">{n.label}</span>
             </NavLink>
           ))}
-          {/* The sidebar is for going places: the four sections, then whichever features are on (Settings › Features). */}
-          {FEATURES.some((f) => feats.on(f.id)) && <span className="nav-heading">Features</span>}
-          {FEATURES.filter((f) => feats.on(f.id)).map((f) => (
-            <NavLink key={f.id} to={f.route} className={`nav-link${isActive(f.route) ? ' active' : ''}`}>
-              <Icon name={f.icon} />
-              <span className="label">{f.name}</span>
-            </NavLink>
-          ))}
+          {/* Five places and no more: the four sections, then one Features link for everything that's turned on. */}
+          <NavLink to="/features" className={`nav-link${isActive('/features') || FEATURES.some((f) => feats.on(f.id) && isActive(f.route)) ? ' active' : ''}`}>
+            <Icon name="box" />
+            <span className="label">Features</span>
+          </NavLink>
           <div className="spacer" />
           <button className="search-btn" onClick={() => setPalette(true)}>
             <Icon name="search" size={16} />
@@ -295,6 +293,7 @@ function Shell() {
             <Route path="/hobbies" element={<HobbiesPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/e/:id" element={<EventPage />} />
+            <Route path="/features" element={<FeaturesHub />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/:section" element={<SettingsPage />} />
             <Route path="/settings/:section/:sub" element={<SettingsPage />} />

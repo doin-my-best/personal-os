@@ -61697,6 +61697,8 @@ var tasks = pgTable(
     area: text("area").references(() => areas.id, { onDelete: "set null" }),
     status: statusEnum("status").notNull().default("open"),
     dueDate: date5("due_date", { mode: "string" }),
+    /** Optional: the day to start working on it. From here until the due date it shows on Today each day. */
+    startDate: date5("start_date", { mode: "string" }),
     /** An optional time of day, HH:MM, for a task that happens at a set time. */
     dueTime: text("due_time"),
     flagged: boolean4("flagged").notNull().default(false),
@@ -62550,7 +62552,8 @@ items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("da
 items.get("/today", async (c) => {
   const d = clientDate(c.req.query("date"));
   const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own2, countsNow] = await Promise.all([
-    selectTasks().where(and(eq(tasks.status, "open"), eq(tasks.dueDate, d))),
+    // Due today, plus anything you're working toward: started on or before today and due later.
+    selectTasks().where(and(eq(tasks.status, "open"), or(eq(tasks.dueDate, d), and(lte(tasks.startDate, d), gt(tasks.dueDate, d))))),
     selectTasks().where(eq(tasks.status, "waiting")),
     // Done today: finished items, plus repeating ones that rolled forward today.
     selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
@@ -62564,7 +62567,15 @@ items.get("/today", async (c) => {
   return c.json({
     date: d,
     // Tasks with a time come first, in time order; the rest keep their dragged order.
-    items: dueRows.sort((a, b) => a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b)).map(taskItem),
+    // Due today first (timed ones in time order, the rest in their dragged order), then what you're working
+    // toward, soonest deadline first.
+    items: dueRows.sort((a, b) => {
+      const aw = a.dueDate !== d;
+      const bw = b.dueDate !== d;
+      if (aw !== bw) return aw ? 1 : -1;
+      if (aw) return (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || byManual(a, b);
+      return a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b);
+    }).map(taskItem),
     waiting: waitingRows.sort(byManual).map(taskItem),
     done: doneRows.map(taskItem),
     meetings: meetings.map((m) => ({
@@ -62683,6 +62694,7 @@ var TaskInput = external_exports.object({
   area: area.nullable().optional(),
   status: status.optional(),
   dueDate: dateStr.nullable().optional(),
+  startDate: dateStr.nullable().optional(),
   dueTime: external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").nullable().optional(),
   flagged: external_exports.boolean().optional(),
   recurrence: rule.nullable().optional(),
@@ -62704,10 +62716,12 @@ async function checkParent(parentId, selfId) {
     if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
   }
 }
+var keepStart = (start, due) => start && due && start < due ? start : null;
 async function createTask(input2, today, id) {
   const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
   if (!values.dueDate) values.dueTime = null;
+  values.startDate = keepStart(values.startDate, values.dueDate);
   if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
@@ -62765,6 +62779,10 @@ items.patch("/tasks/:id", async (c) => {
   if (input2.area) await requireArea(input2.area);
   if (input2.dueDate === null) set2.dueTime = null;
   else if (input2.dueTime && !(input2.dueDate ?? cur.dueDate)) set2.dueDate = today;
+  if (input2.startDate !== void 0 || input2.dueDate !== void 0) {
+    const start = keepStart(input2.startDate !== void 0 ? input2.startDate : cur.startDate, set2.dueDate !== void 0 ? set2.dueDate : cur.dueDate);
+    if (start !== cur.startDate || input2.startDate !== void 0) set2.startDate = start;
+  }
   if (input2.parentId) {
     await checkParent(input2.parentId, id);
     set2.area = null;
@@ -62776,6 +62794,10 @@ items.patch("/tasks/:id", async (c) => {
     if (input2.status === "done" && cur.recurrence) {
       set2.status = "open";
       set2.dueDate = nextOccurrence(cur.recurrence, cur.dueDate, today);
+      if (cur.startDate && cur.dueDate) {
+        const lead = Math.round((Date.parse(cur.dueDate) - Date.parse(cur.startDate)) / 864e5);
+        set2.startDate = addDays(set2.dueDate, -lead);
+      }
       set2.completedAt = /* @__PURE__ */ new Date();
     } else if (input2.status === "done" || input2.status === "dropped") {
       set2.completedAt = /* @__PURE__ */ new Date();
@@ -72066,6 +72088,7 @@ async function progressOn(date6) {
       id: tasks.id,
       parentId: tasks.parentId,
       dueDate: tasks.dueDate,
+      startDate: tasks.startDate,
       recurrence: tasks.recurrence,
       area: sql`coalesce(${tasks.area}, ${parent3.area})`
     }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(completedOn2, or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
@@ -72077,7 +72100,7 @@ async function progressOn(date6) {
   ]);
   const top = done.filter((r) => !r.parentId);
   const steps = done.filter((r) => r.parentId);
-  const planned = (r) => r.dueDate === date6 || !!r.recurrence;
+  const planned = (r) => r.dueDate === date6 || !!r.recurrence || !!r.startDate && r.startDate <= date6 && !!r.dueDate && r.dueDate > date6;
   const plannedDone = top.filter(planned).length;
   const unplannedDone = top.length - plannedDone;
   const doneIds = new Set(top.map((r) => r.id));

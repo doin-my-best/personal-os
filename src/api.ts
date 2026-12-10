@@ -19,6 +19,8 @@ export type TaskItem = {
   title: string;
   status: Status;
   dueDate: string | null;
+  /** Optional: when to start working toward the due date. From then until it's due, it shows on Today. */
+  startDate?: string | null;
   /** HH:MM, or null when the task has no set time. */
   dueTime: string | null;
   flagged: boolean;
@@ -175,6 +177,15 @@ export function friendlyDate(s: string | null, base = today()): string {
   if (diff > 0 && diff < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
   const sameYear = d.getFullYear() === parseDate(base).getFullYear();
   return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+}
+/** Whole days from one date to another. */
+export const daysBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000);
+/** "Due Friday · 3 days left" for a task you're working toward; null for anything else. */
+export function workingLabel(t: { startDate?: string | null; dueDate: string | null }, base = today()): string | null {
+  if (!t.startDate || !t.dueDate || t.startDate > base || t.dueDate <= base) return null;
+  const left = daysBetween(base, t.dueDate);
+  const when = friendlyDate(t.dueDate, base);
+  return `Due ${when === 'Tomorrow' ? 'tomorrow' : when} · ${left === 1 ? '1 day left' : `${left} days left`}`;
 }
 /** "3:30" with no AM or PM (for a range like "3:30 to 4:30 PM"); 24 hour shows "15:30". */
 export function formatTime(t: string | null) {
@@ -341,7 +352,7 @@ export function holdRefresh(ms: number) {
 type Change = { path: string; method?: string; body?: unknown; predict?: boolean };
 
 /** Fields a change can safely copy straight into cached copies of the same thing. */
-const TASK_FIELDS = ['status', 'dueDate', 'dueTime', 'title', 'area', 'flagged', 'notes', 'waitingOn', 'recurrence'];
+const TASK_FIELDS = ['status', 'dueDate', 'startDate', 'dueTime', 'title', 'area', 'flagged', 'notes', 'waitingOn', 'recurrence'];
 
 /** Merge `fields` into every cached object with this id (that passes `match`), wherever it sits in the data. */
 function patchCached(qc: QueryClient, id: string, fields: Record<string, unknown>, match: (o: Record<string, unknown>) => boolean) {

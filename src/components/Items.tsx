@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi } from '../api';
+import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -181,9 +181,17 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
               </span>
             ))}
           {item.recurrence && <Icon name="repeat" size={13} />}
-          {(showDate && item.dueDate) || item.dueTime ? (
+          {workingLabel(item) ? (
+            // Working toward a deadline: how long is left, wherever it shows (Today included).
+            <span className="when working">{workingLabel(item)}</span>
+          ) : (showDate && item.dueDate) || item.dueTime ? (
             <span className={`when${late ? ' late' : ''}`}>
-              {[showDate && item.dueDate ? friendlyDate(item.dueDate) : '', clockLabel(item.dueTime)].filter(Boolean).join(' · ')}
+              {[
+                showDate && item.dueDate ? (item.startDate ? `${friendlyDate(item.startDate)} to ${friendlyDate(item.dueDate)}` : friendlyDate(item.dueDate)) : '',
+                clockLabel(item.dueTime),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
           ) : null}
         </span>

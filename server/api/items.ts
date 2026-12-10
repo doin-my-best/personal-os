@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
@@ -95,7 +95,8 @@ items.get('/today', async (c) => {
   // Everything Today needs, asked for at once rather than one after another: on a database across a network,
   // each round trip adds up.
   const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own, countsNow] = await Promise.all([
-    selectTasks().where(and(eq(tasks.status, 'open'), eq(tasks.dueDate, d))),
+    // Due today, plus anything you're working toward: started on or before today and due later.
+    selectTasks().where(and(eq(tasks.status, 'open'), or(eq(tasks.dueDate, d), and(lte(tasks.startDate, d), gt(tasks.dueDate, d))))),
     selectTasks().where(eq(tasks.status, 'waiting')),
     // Done today: finished items, plus repeating ones that rolled forward today.
     selectTasks().where(and(completedOn(d), or(eq(tasks.status, 'done'), isNotNull(tasks.recurrence)))),
@@ -116,8 +117,16 @@ items.get('/today', async (c) => {
   return c.json({
     date: d,
     // Tasks with a time come first, in time order; the rest keep their dragged order.
+    // Due today first (timed ones in time order, the rest in their dragged order), then what you're working
+    // toward, soonest deadline first.
     items: dueRows
-      .sort((a, b) => (a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b)))
+      .sort((a, b) => {
+        const aw = a.dueDate !== d;
+        const bw = b.dueDate !== d;
+        if (aw !== bw) return aw ? 1 : -1;
+        if (aw) return (a.dueDate ?? '').localeCompare(b.dueDate ?? '') || byManual(a, b);
+        return a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b);
+      })
       .map(taskItem),
     waiting: waitingRows.sort(byManual).map(taskItem),
     done: doneRows.map(taskItem),
@@ -307,6 +316,7 @@ const TaskInput = z.object({
   area: area.nullable().optional(),
   status: status.optional(),
   dueDate: dateStr.nullable().optional(),
+  startDate: dateStr.nullable().optional(),
   dueTime: z
     .string()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM')
@@ -335,11 +345,15 @@ async function checkParent(parentId: string, selfId?: string) {
   }
 }
 
+/** A start date only makes sense before a due date: without one, or on or after it, there's no start. */
+const keepStart = (start: string | null | undefined, due: string | null | undefined) => (start && due && start < due ? start : null);
+
 export async function createTask(input: z.infer<typeof TaskInput>, today?: string, id?: string) {
   const values: typeof tasks.$inferInsert = { ...input, ...(id ? { id } : {}), completedAt: input.status === 'done' ? new Date() : null };
   // A time needs a day (today, if none was given), and no day means no time.
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
   if (!values.dueDate) values.dueTime = null;
+  values.startDate = keepStart(values.startDate, values.dueDate);
   if (input.area && !input.parentId) await requireArea(input.area);
   if (input.parentId) {
     await checkParent(input.parentId);
@@ -417,6 +431,11 @@ items.patch('/tasks/:id', async (c) => {
   // A time needs a day, and clearing the day clears the time.
   if (input.dueDate === null) set.dueTime = null;
   else if (input.dueTime && !(input.dueDate ?? cur.dueDate)) set.dueDate = today;
+  // The start date stays before the due date; moving the due date earlier than the start clears the start.
+  if (input.startDate !== undefined || input.dueDate !== undefined) {
+    const start = keepStart(input.startDate !== undefined ? input.startDate : cur.startDate, set.dueDate !== undefined ? set.dueDate : cur.dueDate);
+    if (start !== cur.startDate || input.startDate !== undefined) set.startDate = start;
+  }
 
   if (input.parentId) {
     await checkParent(input.parentId, id);
@@ -432,6 +451,11 @@ items.patch('/tasks/:id', async (c) => {
       // Repeating tasks roll forward instead of closing.
       set.status = 'open';
       set.dueDate = nextOccurrence(cur.recurrence, cur.dueDate, today);
+      // A head start moves with it: the same number of days before the next due date.
+      if (cur.startDate && cur.dueDate) {
+        const lead = Math.round((Date.parse(cur.dueDate) - Date.parse(cur.startDate)) / 86_400_000);
+        set.startDate = addDays(set.dueDate, -lead);
+      }
       set.completedAt = new Date();
     } else if (input.status === 'done' || input.status === 'dropped') {
       set.completedAt = new Date();

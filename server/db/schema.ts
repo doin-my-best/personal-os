@@ -55,6 +55,8 @@ export const tasks = pgTable(
     area: text('area').references(() => areas.id, { onDelete: 'set null' }),
     status: statusEnum('status').notNull().default('open'),
     dueDate: date('due_date', { mode: 'string' }),
+    /** Optional: the day to start working on it. From here until the due date it shows on Today each day. */
+    startDate: date('start_date', { mode: 'string' }),
     /** An optional time of day, HH:MM, for a task that happens at a set time. */
     dueTime: text('due_time'),
     flagged: boolean('flagged').notNull().default(false),
