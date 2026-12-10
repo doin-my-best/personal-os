@@ -67,7 +67,7 @@ function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; 
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
-  if (end) return <Fireflies still={still} />;
+  if (end) return <Mountain still={still} />;
   return (
     <div className="ob-days" aria-hidden="true">
       <DayLine at={0.3} progress={0.2} label="9 AM" done="2 done" still={still} />
@@ -78,160 +78,181 @@ function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
 }
 
 /**
- * The last slide: fireflies at dusk. The dot finishes the day, the light fades, and every task you did glows
- * back as a firefly in its area's color, drifting until they all come home to the dot. Drawn on one canvas,
- * only while the slide is showing, so it stays smooth on a phone.
+ * The last slide: three days up a mountain. Each day the line runs from morning to evening while a dashed
+ * trail climbs a little farther, Monday to a first camp, Tuesday to a second, Wednesday to the summit and a
+ * small flag. Earlier days stay on the mountain, so the small steps add up. Everything is set directly on the
+ * drawing each frame (no re-rendering), and it only runs while the slide is showing.
  */
-const FLIES = Array.from({ length: 12 }, (_, i) => ({
-  c: C[i % 6],
-  phase: (i * 2.399) % 6.28,
-  reach: 26 + ((i * 37) % 54),
-  speed: 0.45 + ((i * 13) % 10) / 22,
-  at: 0.08 + 0.8 * (i / 12),
-}));
-const FLY_LOOP = 10.5;
-function Fireflies({ still }: { still: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+const MTN_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY'];
+const MTN_DAY = 2.9;
+const MTN_TURN = 0.5;
+const MTN_LOOP = MTN_DAY * 3 + 1.8;
+const MTN_STOPS = [0, 0.37, 0.61, 1];
+const TRAIL =
+  'M70 196 C 120 196, 170 190, 160 176 C 150 162, 100 168, 104 152 C 108 138, 150 140, 146 124 C 143 112, 122 112, 126 96 C 127 90, 128 86, 128 82';
+function Mountain({ still }: { still: boolean }) {
+  const ref = useRef<SVGSVGElement>(null);
   useEffect(() => {
-    const cv = ref.current;
-    if (!cv) return;
-    const ctx = cv.getContext('2d');
-    if (!ctx) return;
-    let w = 0;
-    let h = 0;
-    const size = () => {
-      const dpr = window.devicePixelRatio || 1;
-      w = cv.clientWidth;
-      h = cv.clientHeight;
-      cv.width = Math.round(w * dpr);
-      cv.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    size();
-    const ro = new ResizeObserver(size);
-    ro.observe(cv);
-    const css = getComputedStyle(cv);
-    const accent = css.getPropertyValue('--accent-text').trim() || '#1d6b5f';
-    const track = css.getPropertyValue('--line-2').trim() || '#d9d6cc';
-    const ease = (k: number) => {
+    const svg = ref.current;
+    if (!svg) return;
+    const q = <T extends Element>(sel: string) => svg.querySelector<T>(sel)!;
+    const guide = q<SVGPathElement>('.mt-guide');
+    const trail = q<SVGPathElement>('.mt-trail');
+    const hiker = q<SVGCircleElement>('.mt-hiker');
+    const tents = [q<SVGGElement>('.mt-tent1'), q<SVGGElement>('.mt-tent2')];
+    const flag = q<SVGGElement>('.mt-flag');
+    const pen = q<SVGPathElement>('.mt-pen');
+    const sun = q<SVGCircleElement>('.mt-sun');
+    const dot = q<SVGCircleElement>('.mt-dot');
+    const fill = q<SVGLineElement>('.mt-fill');
+    const tod = q<SVGTextElement>('.mt-tod');
+    const dayA = q<SVGTextElement>('.mt-dayA');
+    const dayB = q<SVGTextElement>('.mt-dayB');
+    const pips = [...svg.querySelectorAll<SVGCircleElement>('.mt-pip')];
+    const veil = q<SVGRectElement>('.mt-veil');
+    const L = guide.getTotalLength();
+    // Points along the trail, worked out once so each frame only looks them up.
+    const pts = Array.from({ length: 201 }, (_, i) => guide.getPointAtLength((L * i) / 200));
+    const at = (len: number) => pts[Math.max(0, Math.min(200, Math.round((len / L) * 200)))];
+    const sm = (k: number) => {
       const u = Math.max(0, Math.min(1, k));
       return u * u * (3 - 2 * u);
     };
-    const draw = (k: number, s: number) => {
-      ctx.clearRect(0, 0, w, h);
-      const dusk = ease((k - 0.6) / 2.4);
-      // The sky darkens behind everything.
-      ctx.fillStyle = `rgba(18, 26, 38, ${0.9 * dusk})`;
-      ctx.beginPath();
-      ctx.roundRect(0, 0, w, h, 18);
-      ctx.fill();
-      // The sun sets as the dusk comes in.
-      const sun = 1 - ease((k - 1.2) / 1.6);
-      if (sun > 0) {
-        ctx.fillStyle = `rgba(242, 184, 75, ${0.18 * sun})`;
-        ctx.beginPath();
-        ctx.arc(w * 0.78, 34 + (1 - sun) * 70, 17, 0, 7);
-        ctx.fill();
-        ctx.fillStyle = `rgba(242, 184, 75, ${sun})`;
-        ctx.beginPath();
-        ctx.arc(w * 0.78, 34 + (1 - sun) * 70, 10, 0, 7);
-        ctx.fill();
+    const back = (k: number) => {
+      const u = Math.max(0, Math.min(1, k));
+      return 1 + 2.4 * (u - 1) ** 3 + 1.4 * (u - 1) ** 2;
+    };
+    const dashes = (len: number) => {
+      let d = '';
+      for (let a = 0; a < len; a += 10) {
+        const p1 = at(a);
+        const p2 = at(Math.min(len, a + 5));
+        d += `M${p1.x.toFixed(1)} ${p1.y.toFixed(1)}L${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
       }
-      const x0 = 26;
-      const xe = w - 26;
-      const ly = h - 40;
-      const dx = x0 + (xe - x0) * (0.2 + 0.68 * ease(k / 2.6));
-      let count = 0;
-      const home = ease((k - 7) / 1.8);
-      FLIES.forEach((f, i) => {
-        const born = 2.4 + i * 0.28;
-        if (k < born) return;
-        count++;
-        const bx = x0 + (xe - x0) * f.at;
-        const fx = bx + Math.sin(s * f.speed + f.phase) * f.reach * 0.45;
-        const fy = ly - 28 - Math.abs(Math.cos(s * f.speed * 0.8 + f.phase)) * f.reach;
-        const tx = dx + Math.cos(i * 1.3) * 15;
-        const ty = ly + Math.sin(i * 1.3) * 11;
-        const px = fx + (tx - fx) * home;
-        const py = fy + (ty - fy) * home;
-        const glow = (0.5 + 0.5 * Math.sin(s * 3.6 + i * 1.7)) * ease((k - born) / 0.6);
-        // A soft glow in the area's color, then a bright little body.
-        ctx.globalCompositeOperation = dusk > 0.3 ? 'lighter' : 'source-over';
-        ctx.fillStyle = f.c;
-        ctx.globalAlpha = 0.4 * glow;
-        ctx.beginPath();
-        ctx.arc(px, py, 11, 0, 7);
-        ctx.fill();
-        ctx.globalAlpha = 0.6 * glow + 0.25;
-        ctx.beginPath();
-        ctx.arc(px, py, 5, 0, 7);
-        ctx.fill();
-        ctx.globalAlpha = 0.7 + 0.3 * glow;
-        ctx.fillStyle = '#fff8e0';
-        ctx.beginPath();
-        ctx.arc(px, py, 1.8, 0, 7);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = 'source-over';
+      return d;
+    };
+    const say = (el: SVGTextElement, text: string) => {
+      if (el.textContent !== text) el.textContent = text;
+    };
+    const draw = (t: number, s: number) => {
+      const done = t >= MTN_DAY * 3;
+      const d = done ? 2 : Math.floor(t / MTN_DAY);
+      const local = done ? MTN_DAY : t - d * MTN_DAY;
+      const p = done
+        ? 1
+        : d === 0
+          ? Math.max(0, Math.min(1, (local - 0.15) / (MTN_DAY - 0.4)))
+          : Math.max(0, Math.min(1, (local - MTN_TURN) / (MTN_DAY - MTN_TURN - 0.25)));
+      const e = sm(p);
+      const along = L * (MTN_STOPS[d] + (MTN_STOPS[d + 1] - MTN_STOPS[d]) * e);
+      trail.setAttribute('d', dashes(along));
+      const h = at(along);
+      hiker.setAttribute('cx', h.x.toFixed(1));
+      hiker.setAttribute('cy', h.y.toFixed(1));
+      tents.forEach((tent, i) => {
+        const k = d > i ? 1 : d === i ? back((p - 0.9) / 0.1) : 0;
+        tent.style.opacity = k > 0 ? '1' : '0';
+        tent.style.transform = `scale(${Math.max(0.01, k)})`;
       });
-      // The line and the dot, which glows once everyone is home.
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = dusk > 0.5 ? 'rgba(255,255,255,0.18)' : track;
-      ctx.beginPath();
-      ctx.moveTo(x0, ly);
-      ctx.lineTo(xe, ly);
-      ctx.stroke();
-      // At night the line and dot brighten so they read against the dark.
-      const lit = dusk > 0.5 ? '#5cc9b0' : accent;
-      ctx.strokeStyle = lit;
-      ctx.beginPath();
-      ctx.moveTo(x0, ly);
-      ctx.lineTo(dx, ly);
-      ctx.stroke();
-      const g = ease((k - 8.2) / 1);
-      if (g > 0) {
-        ctx.fillStyle = lit;
-        ctx.globalAlpha = 0.35 * g * (0.8 + 0.2 * Math.sin(s * 2));
-        ctx.beginPath();
-        ctx.arc(dx, ly, 18, 0, 7);
-        ctx.fill();
-        ctx.globalAlpha = 1;
+      const fl = done ? 1 : d === 2 ? back((p - 0.9) / 0.1) : 0;
+      flag.style.opacity = fl > 0 ? '1' : '0';
+      flag.style.transform = `translateY(${((1 - fl) * 8).toFixed(2)}px)`;
+      pen.setAttribute('d', `M128 59 Q135 ${(61 + Math.sin(s * 3) * 1.2).toFixed(2)} 143 63 Q135 ${(65 + Math.sin(s * 3 + 1) * 1.2).toFixed(2)} 128 67 Z`);
+      const rise = done ? 1 : d === 2 ? sm((p - 0.6) / 0.4) : 0;
+      sun.setAttribute('cy', (96 - 26 * rise).toFixed(1));
+      sun.style.opacity = (0.35 + 0.65 * rise).toFixed(3);
+      const dx = 40 + 240 * e;
+      dot.setAttribute('cx', dx.toFixed(1));
+      fill.setAttribute('x2', dx.toFixed(1));
+      dot.style.opacity = d > 0 && !done && local < MTN_TURN ? sm(local / MTN_TURN).toFixed(3) : '1';
+      say(tod, done ? 'Made it' : p < 0.34 ? 'Morning' : p < 0.67 ? 'Afternoon' : 'Evening');
+      // The day's name slides in as each new day starts.
+      const tk = d > 0 && !done ? sm(local / MTN_TURN) : 1;
+      say(dayA, MTN_DAYS[d]);
+      if (tk >= 1) {
+        dayA.style.transform = '';
+        dayA.style.opacity = '1';
+        dayB.style.opacity = '0';
+      } else {
+        say(dayB, MTN_DAYS[d - 1]);
+        dayB.style.opacity = (1 - tk).toFixed(3);
+        dayB.style.transform = `translateX(${(-30 * tk).toFixed(1)}px)`;
+        dayA.style.opacity = tk.toFixed(3);
+        dayA.style.transform = `translateX(${(30 * (1 - tk)).toFixed(1)}px)`;
       }
-      ctx.fillStyle = lit;
-      ctx.beginPath();
-      ctx.arc(dx, ly, 7, 0, 7);
-      ctx.fill();
-      ctx.font = '500 13px system-ui, -apple-system, sans-serif';
-      ctx.fillStyle = dusk > 0.5 ? 'rgba(255,255,255,0.75)' : css.getPropertyValue('--text-2').trim() || '#777';
-      ctx.textAlign = 'left';
-      ctx.fillText(dusk > 0.5 ? 'Tonight' : 'Evening', x0, h - 12);
-      ctx.textAlign = 'right';
-      ctx.fillText(`${count} done`, xe, h - 12);
+      pips.forEach((c, i) => c.classList.toggle('on', i <= d));
+      const fade = t > MTN_LOOP - 0.5 ? sm((t - (MTN_LOOP - 0.5)) / 0.5) : t < 0.3 ? 1 - sm(t / 0.3) : 0;
+      veil.style.opacity = fade.toFixed(3);
     };
     if (still) {
-      draw(9.6, 0);
-      return () => ro.disconnect();
+      draw(MTN_DAY * 3 + 0.5, 0);
+      return;
     }
     let raf = 0;
     let t0 = performance.now();
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      // Only runs while you're on the slide, and starts at the beginning each time you arrive.
-      if (!cv.closest('.ob-slide')?.classList.contains('on')) {
+      // Only runs while you're on the slide, and starts on Monday each time you arrive.
+      if (!svg.closest('.ob-slide')?.classList.contains('on')) {
         t0 = now;
         return;
       }
       const s = (now - t0) / 1000;
-      draw(s % FLY_LOOP, s);
+      draw(s % MTN_LOOP, s);
     };
     raf = requestAnimationFrame(frame);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-    };
+    return () => cancelAnimationFrame(raf);
   }, [still]);
-  return <canvas ref={ref} className="ob-fireflies" aria-hidden="true" />;
+  return (
+    <svg ref={ref} className="ob-mountain" viewBox="0 28 320 280" aria-hidden="true">
+      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <circle className="mt-sun" cx="236" cy="96" r="16" fill="rgba(240,190,90,.24)" stroke="none" />
+        <polygon points="40,200 128,78 168,128 196,98 280,200" className="mt-land" stroke="none" />
+        <polyline points="40,200 128,78 168,128 196,98 280,200" className="mt-ink" strokeWidth="2" />
+        <line x1="28" y1="200" x2="292" y2="200" className="mt-ground" strokeWidth="1.5" />
+        <path className="mt-guide" d={TRAIL} stroke="none" />
+        <path className="mt-trail mt-ink" strokeWidth="2" />
+        <polyline points="112,100 128,78 144,100 136,96 128,104 120,96 112,100" className="mt-ink mt-snow" strokeWidth="1.4" />
+        {[
+          [178, 181, 'mt-tent1'],
+          [87, 154, 'mt-tent2'],
+        ].map(([x, y, cls]) => (
+          <g key={cls} transform={`translate(${x} ${y})`}>
+            <g className={`mt-tent ${cls}`}>
+              <path d="M-8 0 L0 -11 L8 0 Z" className="mt-ink mt-tint" strokeWidth="1.6" />
+              <path d="M0 -11 V0" className="mt-ink" strokeWidth="1.2" />
+            </g>
+          </g>
+        ))}
+        <g className="mt-flag">
+          <line x1="128" y1="80" x2="128" y2="58" className="mt-ink" strokeWidth="1.8" />
+          <path className="mt-pen" d="M128 59 L143 63 L128 67 Z" stroke="none" />
+        </g>
+        <circle className="mt-hiker" r="4.5" strokeWidth="2" />
+      </g>
+      <clipPath id="mt-days">
+        <rect x="0" y="222" width="320" height="30" />
+      </clipPath>
+      <g clipPath="url(#mt-days)">
+        <text className="mt-day mt-dayA" x="160" y="244" textAnchor="middle">
+          MONDAY
+        </text>
+        <text className="mt-day mt-dayB" x="160" y="244" textAnchor="middle" style={{ opacity: 0 }}>
+          TUESDAY
+        </text>
+      </g>
+      <line x1="40" y1="270" x2="280" y2="270" className="mt-ground" strokeWidth="2.5" strokeLinecap="round" />
+      <line className="mt-fill mt-ink" x1="40" y1="270" x2="40" y2="270" strokeWidth="2.5" strokeLinecap="round" />
+      <circle className="mt-dot" cx="40" cy="270" r="6" />
+      <text className="mt-tod" x="40" y="296">
+        Morning
+      </text>
+      {[262, 271, 280].map((x) => (
+        <circle key={x} className="mt-pip" cx={x} cy="292" r="3" />
+      ))}
+      <rect className="mt-veil" x="0" y="28" width="320" height="280" />
+    </svg>
+  );
 }
 
 /** A small Today made of tiles: weather and habits side by side, then the day's tasks with a starred pick. */
