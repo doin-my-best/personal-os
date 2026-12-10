@@ -2705,11 +2705,15 @@ button.chip.num {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent-text);
-  min-width: 170px;
+  /* Takes the room that's left, so the Today button always fits beside it. */
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
   text-align: center;
 }
 .cal-head .btn {
-  margin-left: auto;
+  flex: none;
+  margin-left: 4px;
 }
 .cal-grid {
   display: grid;
@@ -2933,11 +2937,15 @@ button.chip.num {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--accent-text);
-  min-width: 170px;
+  /* Takes the room that's left, so the Today button always fits beside it. */
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
   text-align: center;
 }
 .cal-head .btn {
-  margin-left: auto;
+  flex: none;
+  margin-left: 4px;
 }
 .cal-grid {
   display: grid;
@@ -3575,4 +3583,26 @@ button.add-row {
   border-radius: 50%;
   background: var(--accent);
   opacity: 0.7;
+}
+
+/* The narrow calendar beside the agenda on desktop: a snugger header so the month and Today both fit. */
+.cal {
+  container-type: inline-size;
+}
+@container (max-width: 300px) {
+  .cal-head {
+    gap: 2px;
+  }
+  .cal-head .icon-btn {
+    width: 26px;
+    min-width: 26px;
+  }
+  .cal-title {
+    font-size: 13px;
+    letter-spacing: 0.07em;
+  }
+  .cal-head .btn {
+    padding-inline: 7px;
+    margin-left: 2px;
+  }
 }
