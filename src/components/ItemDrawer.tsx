@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useFeatures } from '../features/registry';
 import { rhythm } from '../lib/repeat';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -22,49 +23,21 @@ import { AddTask, ItemList } from './Items';
 import { ParentPicker } from './ParentPicker';
 import { NoteEditor } from './OutlineEditor';
 
-/** "Start working on it": a few quick head starts, or any day before it's due. */
-function StartField({ due, value, onChange }: { due: string; value: string | null; onChange: (d: string | null) => void }) {
+/** Quick picks for the due date, under the boxes. */
+function QuickDue({ value, onChange }: { value: string | null; onChange: (d: string) => void }) {
   const t = today();
-  const lead = (n: number) => {
-    const d = addDays(due, -n);
-    return d < t ? t : d;
-  };
   const opts: [string, string][] = [
     ['Today', t],
-    ['3 days before', lead(3)],
-    ['1 week before', lead(7)],
+    ['Tomorrow', addDays(t, 1)],
+    ['Next week', nextWeekday(t, 1)],
   ];
-  const seen = new Set<string>();
   return (
-    <div className="field">
-      <span className="label">Start working</span>
-      <div className="field-row">
-        {opts
-          .filter(([, d]) => d < due && !seen.has(d) && (seen.add(d), true))
-          .map(([l, d]) => (
-            <button key={l} type="button" className={`btn sm${value === d ? ' primary' : ''}`} aria-pressed={value === d} onClick={() => onChange(value === d ? null : d)}>
-              {l}
-            </button>
-          ))}
-        <label className={`btn sm${value && !opts.some(([, d]) => d === value) ? ' primary' : ''}`} style={{ position: 'relative' }}>
-          {value && !opts.some(([, d]) => d === value) ? friendlyDate(value) : 'Pick a day'}
-          <input
-            type="date"
-            value={value ?? ''}
-            min={t}
-            max={addDays(due, -1)}
-            onChange={(e) => onChange(e.target.value || null)}
-            style={{ position: 'absolute', inset: 0, opacity: 0, cursor: 'pointer' }}
-            aria-label="Start working on"
-          />
-        </label>
-        {value && (
-          <button type="button" className="btn sm ghost" onClick={() => onChange(null)}>
-            No head start
-          </button>
-        )}
-      </div>
-      <span className="small muted">{value ? `On Today from ${value === t ? 'today' : friendlyDate(value)} until it’s due.` : 'Optional. Pick a day to start, and it shows on Today until it’s due.'}</span>
+    <div className="field-row quick-due">
+      {opts.map(([label, d]) => (
+        <button key={label} type="button" className={`btn sm ghost${value === d ? ' on' : ''}`} aria-pressed={value === d} onClick={() => onChange(d)}>
+          {label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -118,6 +91,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const areas = useAreas();
   const ui = useUI();
   const nav = useNavigate();
+  const startsOn = useFeatures().on('startdates');
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
   const [local, setLocal] = useState<Partial<TaskItem>>({});
   const base = data?.task ?? (initial?.title !== undefined ? initial : undefined);
@@ -147,21 +121,63 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     <>
       <div className="field">
         <span className="label">When</span>
-        <DateButtons value={t.dueDate} onChange={(d) => save(d ? { dueDate: d } : { dueDate: null, dueTime: null })} />
+        {/* Two boxes: an optional start (off unless you switch it on) and the due date. */}
+        <div className="date-pair">
+          {startsOn && (
+            <div className={`date-box${t.startDate ? '' : ' off'}`}>
+              <div className="date-box-head">
+                <span>Start</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={!!t.startDate}
+                  aria-label="Start working on it early"
+                  className={`switch sm${t.startDate ? ' on' : ''}`}
+                  onClick={() => {
+                    if (t.startDate) return save({ startDate: null });
+                    // Switched on: start today, and make sure there's a later due date to work toward.
+                    const due = t.dueDate && t.dueDate > today() ? t.dueDate : addDays(today(), 7);
+                    save({ startDate: today(), dueDate: due });
+                  }}
+                >
+                  <span />
+                </button>
+              </div>
+              <input
+                className="input"
+                type="date"
+                disabled={!t.startDate}
+                value={t.startDate ?? ''}
+                min={today()}
+                max={t.dueDate ? addDays(t.dueDate, -1) : undefined}
+                onChange={(e) => e.target.value && save({ startDate: e.target.value })}
+                aria-label="Start date"
+              />
+            </div>
+          )}
+          <div className="date-box">
+            <div className="date-box-head">
+              <span>Due</span>
+              {t.dueDate && (
+                <button type="button" className="link-btn small muted" onClick={() => save({ dueDate: null, dueTime: null, startDate: null })}>
+                  Clear
+                </button>
+              )}
+            </div>
+            <input
+              className="input"
+              type="date"
+              value={t.dueDate ?? ''}
+              onChange={(e) => save(e.target.value ? { dueDate: e.target.value } : { dueDate: null, dueTime: null, startDate: null })}
+              aria-label="Due date"
+            />
+          </div>
+        </div>
+        <QuickDue value={t.dueDate} onChange={(d) => save({ dueDate: d })} />
+        {t.startDate && <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>}
         {/* An optional time, once there's a day. */}
         {t.dueDate && <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />}
       </div>
-
-      {/* Optional head start: the date becomes a stretch that ends at the deadline, and it shows on Today throughout. */}
-      {t.dueDate && t.dueDate > today() ? (
-        <StartField due={t.dueDate} value={t.startDate ?? null} onChange={(startDate) => save({ startDate })} />
-      ) : (
-        // Always here, so it's easy to find: a head start needs a due date after today to work toward.
-        <div className="field">
-          <span className="label">Start working</span>
-          <span className="small muted">Give it a due date after today, and you can start working on it ahead of time. It shows on Today until it’s due.</span>
-        </div>
-      )}
 
       {!isSub && (
         <div className="field">

@@ -3647,3 +3647,44 @@ button.add-row {
   font-size: 13px;
   color: var(--text-3);
 }
+
+/* Task dates: Start (optional, switched) and Due, side by side. */
+.date-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.date-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.date-box-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 22px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.date-box.off .input {
+  opacity: 0.45;
+}
+.switch.sm {
+  width: 32px;
+  height: 20px;
+}
+.switch.sm span {
+  width: 14px;
+  height: 14px;
+}
+.switch.sm.on span {
+  transform: translateX(12px);
+}
+.quick-due {
+  gap: 4px;
+}
+.quick-due .btn.on {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}

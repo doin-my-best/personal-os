@@ -435,7 +435,7 @@ const TODAY_CORE = ['weather', 'schedule', 'tasks', 'waiting', 'done', 'daily', 
 /** Optional widgets people can add to Today; off until switched on. */
 const TODAY_WIDGETS = ['notes', 'recap', 'people', 'hobbies', 'catchup', 'upcoming', 'keepintouch', 'shortcuts', 'countdown', 'countup'] as const;
 /** Features you can switch off entirely; off means gone from Today, the menus, and the + sheet. */
-export const FEATURE_IDS = ['people', 'habits', 'groceries', 'hobbies', 'weather', 'recap', 'collection', 'breather', 'daybreak'] as const;
+export const FEATURE_IDS = ['people', 'habits', 'groceries', 'hobbies', 'weather', 'recap', 'collection', 'breather', 'daybreak', 'startdates'] as const;
 /** The little icon-only buttons a Shortcuts tile can hold. */
 const SHORTCUT_IDS = ['search', 'newnote', 'groceries', 'breather', 'recap', 'collection', 'catchup', 'weather', 'people', 'hobbies', 'habits'] as const;
 export const TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS] as const;
