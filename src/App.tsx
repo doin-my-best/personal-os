@@ -30,7 +30,7 @@ import { BreatherPage } from './features/play/Breather';
 import { RainWatch } from './features/weather/Weather';
 import { ExportPage } from './pages/Export';
 import { AboutPage } from './pages/About';
-import { AllTasksPage, NoDatePage } from './pages/TaskViews';
+import { AllTasksPage, NoDatePage, RepeatingPage } from './pages/TaskViews';
 import { WeatherPage } from './features/weather/WeatherPage';
 import { RecapPage } from './features/recap';
 import { HabitsPage } from './features/habits/HabitsPage';
@@ -273,6 +273,7 @@ function Shell() {
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/tasks/view/no-date" element={<NoDatePage />} />
             <Route path="/tasks/view/all" element={<AllTasksPage />} />
+            <Route path="/tasks/view/repeating" element={<RepeatingPage />} />
             <Route path="/tasks/:area" element={<AreaTasksPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />

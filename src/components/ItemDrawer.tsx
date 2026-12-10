@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { rhythm } from '../lib/repeat';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type Status,
@@ -28,6 +29,7 @@ export const REPEATS: [string, string][] = [
   ['weekly', 'Every week'],
   ['every:2:weeks', 'Every 2 weeks'],
   ['monthly', 'Every month'],
+  ['yearly', 'Every year'],
 ];
 
 export function DateButtons({ value, onChange, allowClear = true }: { value: string | null; onChange: (d: string | null) => void; allowClear?: boolean }) {
@@ -134,6 +136,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         <div className="field" style={{ flex: '1 1 180px' }}>
           <label htmlFor={`rep-${t.id}`}>Repeat</label>
           <select id={`rep-${t.id}`} className="select" value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
+            {/* A rule set some other way (like Mon and Thu) still shows as itself. */}
+            {t.recurrence && !REPEATS.some(([v]) => v === t.recurrence) && <option value={t.recurrence}>{rhythm(t.recurrence).label}</option>}
             {REPEATS.map(([v, l]) => (
               <option key={v} value={v}>
                 {l}

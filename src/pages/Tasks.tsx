@@ -21,6 +21,7 @@ export function TasksPage() {
   const { data: counts } = useApi<{ catchup?: number }>('/api/counts', ['counts', today()]);
   const { data: all } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
   const undated = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !t.dueDate).length : null;
+  const repeating = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !!t.recurrence).length : null;
   const waiting = counts?.catchup ?? 0;
 
   // Old filter links (/tasks?area=work) open the area's own page.
@@ -61,6 +62,12 @@ export function TasksPage() {
             <Icon name="calendarOff" size={18} />
             <span>No date</span>
             <span className="view-note">{undated ?? ''}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+          <Link to="/tasks/view/repeating" className="view-row">
+            <Icon name="repeat" size={18} />
+            <span>Repeating</span>
+            <span className="view-note">{repeating ?? ''}</span>
             <Icon name="chevron" size={14} />
           </Link>
           <Link to="/tasks/view/all" className="view-row">

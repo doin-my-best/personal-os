@@ -4,6 +4,7 @@ import { useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check, ItemList, TitleText } from '../components/Items';
+import { rhythm } from '../lib/repeat';
 import { useUI } from '../ui';
 import './task-views.css';
 
@@ -20,6 +21,37 @@ export function NoDatePage() {
       <PageHeader title="No date" back={{ to: '/tasks', label: 'Tasks' }} />
       <p className="small muted">Open tasks that haven’t been given a day yet.</p>
       <section className="section">{data && <ItemList items={list} showDate={false} empty="Everything has a day. Nicely done." />}</section>
+    </div>
+  );
+}
+
+/* ---------- Repeating: every task that comes back, grouped by how often ---------- */
+
+export function RepeatingPage() {
+  const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const groups = useMemo(() => {
+    const by = new Map<string, { order: number; label: string; items: TaskItem[] }>();
+    for (const t of (data?.tasks ?? []).filter((x) => active(x) && x.recurrence)) {
+      const r = rhythm(t.recurrence!);
+      const g = by.get(r.label) ?? { ...r, items: [] };
+      g.items.push(t);
+      by.set(r.label, g);
+    }
+    // Within a rhythm, the one coming up soonest first.
+    for (const g of by.values()) g.items.sort((a, b) => (a.dueDate ?? '9').localeCompare(b.dueDate ?? '9') || a.title.localeCompare(b.title));
+    return [...by.values()].sort((a, b) => a.order - b.order);
+  }, [data]);
+  return (
+    <div className="page narrow">
+      <PageHeader title="Repeating" back={{ to: '/tasks', label: 'Tasks' }} />
+      <p className="small muted">Everything that comes back on its own. Tap one to change how often it repeats, or to stop it.</p>
+      {data && !groups.length && <p className="empty">Nothing repeats yet. Open any task and pick how often it comes back.</p>}
+      {groups.map((g) => (
+        <section className="section" key={g.label}>
+          <h2 className="h2">{g.label}</h2>
+          <ItemList items={g.items} />
+        </section>
+      ))}
     </div>
   );
 }
