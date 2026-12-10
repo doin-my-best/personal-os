@@ -67,7 +67,7 @@ function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; 
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
-  if (end) return <WholeDay still={still} />;
+  if (end) return <Fireflies still={still} />;
   return (
     <div className="ob-days" aria-hidden="true">
       <DayLine at={0.3} progress={0.2} label="9 AM" done="2 done" still={still} />
@@ -78,144 +78,160 @@ function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
 }
 
 /**
- * A day line that runs on its own: the trail is drawn once and then only moved and stretched, so the phone
- * can animate it smoothly instead of redrawing it every frame. `drive` runs each frame with the day's
- * progress (0 to 1) and the line's parts, and sets what changes directly.
+ * The last slide: fireflies at dusk. The dot finishes the day, the light fades, and every task you did glows
+ * back as a firefly in its area's color, drifting until they all come home to the dot. Drawn on one canvas,
+ * only while the slide is showing, so it stays smooth on a phone.
  */
-type LineParts = { box: HTMLDivElement; when: HTMLElement; done: HTMLElement; trackW: number };
-function useDayRun(run: number, rest: number, still: boolean, drive: (e: number, parts: LineParts) => void) {
-  const box = useRef<HTMLDivElement>(null);
-  const driveRef = useRef(drive);
-  driveRef.current = drive;
+const FLIES = Array.from({ length: 12 }, (_, i) => ({
+  c: C[i % 6],
+  phase: (i * 2.399) % 6.28,
+  reach: 26 + ((i * 37) % 54),
+  speed: 0.45 + ((i * 13) % 10) / 22,
+  at: 0.08 + 0.8 * (i / 12),
+}));
+const FLY_LOOP = 10.5;
+function Fireflies({ still }: { still: boolean }) {
+  const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const el = box.current;
-    if (!el) return;
-    const track = el.querySelector<HTMLElement>('.tl-tile-track');
-    const parts = (): LineParts => ({
-      box: el,
-      when: el.querySelector<HTMLElement>('.ob-day-when')!,
-      done: el.querySelector<HTMLElement>('.ob-day-done')!,
-      trackW: track?.clientWidth ?? 200,
-    });
+    const cv = ref.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    if (!ctx) return;
+    let w = 0;
+    let h = 0;
+    const size = () => {
+      const dpr = window.devicePixelRatio || 1;
+      w = cv.clientWidth;
+      h = cv.clientHeight;
+      cv.width = Math.round(w * dpr);
+      cv.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    size();
+    const ro = new ResizeObserver(size);
+    ro.observe(cv);
+    const css = getComputedStyle(cv);
+    const accent = css.getPropertyValue('--accent-text').trim() || '#1d6b5f';
+    const track = css.getPropertyValue('--line-2').trim() || '#d9d6cc';
+    const ease = (k: number) => {
+      const u = Math.max(0, Math.min(1, k));
+      return u * u * (3 - 2 * u);
+    };
+    const draw = (k: number, s: number) => {
+      ctx.clearRect(0, 0, w, h);
+      const dusk = ease((k - 0.6) / 2.4);
+      // The sky darkens behind everything.
+      ctx.fillStyle = `rgba(18, 26, 38, ${0.9 * dusk})`;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, w, h, 18);
+      ctx.fill();
+      // The sun sets as the dusk comes in.
+      const sun = 1 - ease((k - 1.2) / 1.6);
+      if (sun > 0) {
+        ctx.fillStyle = `rgba(242, 184, 75, ${0.18 * sun})`;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, 34 + (1 - sun) * 70, 17, 0, 7);
+        ctx.fill();
+        ctx.fillStyle = `rgba(242, 184, 75, ${sun})`;
+        ctx.beginPath();
+        ctx.arc(w * 0.78, 34 + (1 - sun) * 70, 10, 0, 7);
+        ctx.fill();
+      }
+      const x0 = 26;
+      const xe = w - 26;
+      const ly = h - 40;
+      const dx = x0 + (xe - x0) * (0.2 + 0.68 * ease(k / 2.6));
+      let count = 0;
+      const home = ease((k - 7) / 1.8);
+      FLIES.forEach((f, i) => {
+        const born = 2.4 + i * 0.28;
+        if (k < born) return;
+        count++;
+        const bx = x0 + (xe - x0) * f.at;
+        const fx = bx + Math.sin(s * f.speed + f.phase) * f.reach * 0.45;
+        const fy = ly - 28 - Math.abs(Math.cos(s * f.speed * 0.8 + f.phase)) * f.reach;
+        const tx = dx + Math.cos(i * 1.3) * 15;
+        const ty = ly + Math.sin(i * 1.3) * 11;
+        const px = fx + (tx - fx) * home;
+        const py = fy + (ty - fy) * home;
+        const glow = (0.5 + 0.5 * Math.sin(s * 3.6 + i * 1.7)) * ease((k - born) / 0.6);
+        // A soft glow in the area's color, then a bright little body.
+        ctx.globalCompositeOperation = dusk > 0.3 ? 'lighter' : 'source-over';
+        ctx.fillStyle = f.c;
+        ctx.globalAlpha = 0.4 * glow;
+        ctx.beginPath();
+        ctx.arc(px, py, 11, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 0.6 * glow + 0.25;
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 0.7 + 0.3 * glow;
+        ctx.fillStyle = '#fff8e0';
+        ctx.beginPath();
+        ctx.arc(px, py, 1.8, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+      });
+      // The line and the dot, which glows once everyone is home.
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = dusk > 0.5 ? 'rgba(255,255,255,0.18)' : track;
+      ctx.beginPath();
+      ctx.moveTo(x0, ly);
+      ctx.lineTo(xe, ly);
+      ctx.stroke();
+      // At night the line and dot brighten so they read against the dark.
+      const lit = dusk > 0.5 ? '#5cc9b0' : accent;
+      ctx.strokeStyle = lit;
+      ctx.beginPath();
+      ctx.moveTo(x0, ly);
+      ctx.lineTo(dx, ly);
+      ctx.stroke();
+      const g = ease((k - 8.2) / 1);
+      if (g > 0) {
+        ctx.fillStyle = lit;
+        ctx.globalAlpha = 0.35 * g * (0.8 + 0.2 * Math.sin(s * 2));
+        ctx.beginPath();
+        ctx.arc(dx, ly, 18, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = lit;
+      ctx.beginPath();
+      ctx.arc(dx, ly, 7, 0, 7);
+      ctx.fill();
+      ctx.font = '500 13px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = dusk > 0.5 ? 'rgba(255,255,255,0.75)' : css.getPropertyValue('--text-2').trim() || '#777';
+      ctx.textAlign = 'left';
+      ctx.fillText(dusk > 0.5 ? 'Tonight' : 'Evening', x0, h - 12);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${count} done`, xe, h - 12);
+    };
     if (still) {
-      driveRef.current(1, parts());
-      return;
+      draw(9.6, 0);
+      return () => ro.disconnect();
     }
     let raf = 0;
     let t0 = performance.now();
-    let p = parts();
-    const ro = new ResizeObserver(() => (p = parts()));
-    if (track) ro.observe(track);
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
-      // Waits at the start until you reach the slide, so the day always begins when you arrive.
-      if (!el.closest('.ob-slide')?.classList.contains('on')) {
+      // Only runs while you're on the slide, and starts at the beginning each time you arrive.
+      if (!cv.closest('.ob-slide')?.classList.contains('on')) {
         t0 = now;
-        driveRef.current(0, p);
         return;
       }
-      const t = Math.min(1, ((now - t0) % (run + rest)) / run);
-      driveRef.current(t * t * (3 - 2 * t), p);
+      const s = (now - t0) / 1000;
+      draw(s % FLY_LOOP, s);
     };
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
     };
-  }, [run, rest, still]);
-  return box;
-}
-
-/** Every area's color, for the trail. */
-const MIX_ALL: AreaShare[] = C.slice(0, 6).map((color, i) => ({ id: `m${i}`, color, share: 1 / 6 }));
-
-/** Sets text only when it changes. */
-const say = (el: HTMLElement, text: string) => {
-  if (el.textContent !== text) el.textContent = text;
-};
-const partOfDay = (e: number) => (e < 0.33 ? 'Morning' : e < 0.66 ? 'Afternoon' : e < 0.97 ? 'Evening' : 'Tonight');
-
-/** Positions the dot, fill, and trail for a day `at` (0 to 1) with the trail grown to `grown` (0 to 1). */
-function placeLine({ box, trackW }: LineParts, at: number, grown: number) {
-  box.style.setProperty('--at', at.toFixed(4));
-  box.style.setProperty('--x', `${(trackW * at).toFixed(1)}px`);
-  box.style.setProperty('--g', Math.max(0.001, grown).toFixed(4));
-}
-
-/** The line itself: fill, a trail drawn once at full size, and the dot. */
-function MovingLine({ mix }: { mix: AreaShare[] }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [room, setRoom] = useState(0);
-  useEffect(() => {
-    const track = ref.current?.parentElement;
-    if (!track) return;
-    const measure = () => setRoom(Math.round(track.clientWidth * 0.55));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(track);
-    return () => ro.disconnect();
-  }, []);
-  const View = comet.Component;
-  return (
-    <div className="ob-day">
-      <span className="ob-day-when" />
-      <span className="ob-day-stage">
-        <span className="tl-tile-track">
-          <span className="tl-tile-fill ob-mv-fill" />
-          <span className="ob-mv-trail" ref={ref} style={{ '--room': `${room}px` } as CSSProperties}>
-            {room > 0 && (
-              <div className={`tl-box tl-${comet.id} still`} style={{ right: 0, width: room }}>
-                <View progress={1} mix={mix} room={room} still />
-              </div>
-            )}
-          </span>
-          <span className="tl-tile-dot ob-mv-dot" />
-        </span>
-      </span>
-      <span className="ob-day-done" />
-    </div>
-  );
-}
-
-/**
- * The last slide: a whole day in a few seconds. The dot runs down the line, the trail grows in every color,
- * and the count climbs under a sky that goes from sun to moon, then it rests at the end of the day.
- */
-const SKY_W = 240;
-const SKY_H = 60;
-const arc = (k: number) => ({ x: 20 + (SKY_W - 40) * k, y: SKY_H - 8 - Math.sin(Math.PI * k) * (SKY_H - 22) });
-function WholeDay({ still }: { still: boolean }) {
-  const sun = useRef<SVGGElement>(null);
-  const moon = useRef<SVGGElement>(null);
-  const box = useDayRun(6500, 2500, still, (e, parts) => {
-    placeLine(parts, 0.04 + 0.86 * e, 0.15 + 0.85 * e);
-    say(parts.when, partOfDay(e));
-    say(parts.done, `${Math.round(11 * e)} done`);
-    // The sun has the first 70% of the day, the moon the rest.
-    const s = arc(Math.min(1, e / 0.7));
-    const mk = Math.max(0, (e - 0.62) / 0.38);
-    const m = arc(0.15 + mk * 0.45);
-    sun.current?.setAttribute('transform', `translate(${s.x.toFixed(1)} ${s.y.toFixed(1)})`);
-    sun.current?.setAttribute('opacity', (e < 0.7 ? 1 : Math.max(0, 1 - (e - 0.7) / 0.08)).toFixed(3));
-    moon.current?.setAttribute('transform', `translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})`);
-    moon.current?.setAttribute('opacity', Math.min(1, mk * 3).toFixed(3));
-  });
-  return (
-    <div className="ob-days ob-whole" aria-hidden="true" ref={box}>
-      <svg className="ob-sky" viewBox={`0 0 ${SKY_W} ${SKY_H}`} width="100%" height={SKY_H}>
-        <path d={`M20 ${SKY_H - 8} Q ${SKY_W / 2} ${-SKY_H + 30} ${SKY_W - 20} ${SKY_H - 8}`} fill="none" stroke="var(--line)" strokeDasharray="2 5" />
-        <g ref={sun}>
-          <circle r="13" fill="#f2b84b" opacity="0.18" />
-          <circle r="7.5" fill="#f2b84b" />
-        </g>
-        <g ref={moon} opacity="0">
-          <circle r="7.5" fill="var(--text-3)" />
-          <circle r="7" cx="3.5" cy="-2.5" fill="var(--bg)" />
-        </g>
-      </svg>
-      <MovingLine mix={MIX_ALL} />
-    </div>
-  );
+  }, [still]);
+  return <canvas ref={ref} className="ob-fireflies" aria-hidden="true" />;
 }
 
 /** A small Today made of tiles: weather and habits side by side, then the day's tasks with a starred pick. */
