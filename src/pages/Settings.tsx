@@ -1,7 +1,8 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
-import { BASE, api, clearOutbox, useAct, useApi } from '../api';
+import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
+import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -43,6 +44,7 @@ const SECTION_FEATURE: Record<string, FeatureId> = { weather: 'weather', people:
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Themes, colors, fonts, the timeline, and more' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
+  { id: 'dates', label: 'Dates and times', icon: 'clock', hint: 'Date format, 12 or 24 hour, and start dates' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'people', label: 'People', icon: 'people', hint: 'Which details to keep for each area' },
@@ -207,8 +209,8 @@ function SettingsMenu({ current }: { current: string | null }) {
         {row('messages', 'inbox', 'Messages', { to: '/messages', note: unread ? `${unread} new` : undefined })}
         {row('export', 'download', 'Export and backup', { to: '/export' })}
         {row('tour', 'guide', 'Intro tour', { onClick: playOnboarding })}
-        {row('about', 'info', 'About', { to: '/about', note: 'Soon' })}
-        {row('message', 'chat', 'Send a message', { onClick: () => ui.toast('Messaging is coming soon. Thanks for wanting to reach out.') })}
+        {row('about', 'info', 'About', { to: '/about' })}
+        {row('message', 'chat', 'Send a message', { onClick: () => (location.href = HELLO_LINK) })}
       </ul>
       {/* Temporary, for testing: everything unlocked on this device. */}
       <label className="dev-toggle">
@@ -378,6 +380,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
       {show('fresh') && <StartFresh />}
 
       {show('calendars') && <CalendarsSection />}
+      {show('dates') && <DatesSection data={data} set={set} />}
 
       {show('recap') && <RecapSettingsSection />}
 
@@ -855,6 +858,64 @@ function CalendarsSection() {
 
 
 /** Appearance as a short menu: each row says what you've got now. */
+/** Dates and times: how dates and times are written, and whether tasks can have a start date. */
+function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings>) => Promise<unknown> }) {
+  const feats = useFeatures();
+  // A sample a couple of weeks out, so the choices show real dates rather than "Today".
+  const sample = addDays(today(), 14);
+  const ymd = sample.split('-').map(Number);
+  const samples: Record<'short' | 'us' | 'eu' | 'iso', string> = {
+    short: parseDate(sample).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    us: `${ymd[1]}/${ymd[2]}`,
+    eu: `${ymd[2]}/${ymd[1]}`,
+    iso: sample,
+  };
+  const startsOn = feats.on('startdates');
+  return (
+    <section className="section">
+      <div className="dates-pick">
+        <h2 className="h2">Date format</h2>
+        <div className="seg wrap" role="group" aria-label="Date format">
+          {(['short', 'us', 'eu', 'iso'] as const).map((f) => (
+            <button key={f} className={(data.dateFormat ?? 'short') === f ? 'on' : ''} onClick={() => set({ dateFormat: f })}>
+              {samples[f]}
+            </button>
+          ))}
+        </div>
+        <span className="small faint">Nearby days still read Today, Tomorrow, or the day of the week. Page titles keep the month written out.</span>
+      </div>
+      <div className="dates-pick">
+        <h2 className="h2">Clock</h2>
+        <div className="seg" role="group" aria-label="Clock">
+          {(['12', '24'] as const).map((c) => (
+            <button key={c} className={(data.clock ?? '12') === c ? 'on' : ''} onClick={() => set({ clock: c })}>
+              {c === '12' ? '3:30 PM' : '15:30'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <ul className="rows" style={{ marginTop: 8 }}>
+        <li className="row">
+          <span className="person-main">
+            <span className="row-title">Start dates</span>
+            <span className="small faint">A Start box beside Due on every task, off until you switch it on. Started tasks show on Today until they’re due.</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={startsOn}
+            aria-label="Start dates"
+            className={`switch${startsOn ? ' on' : ''}`}
+            onClick={() => set({ features: { ...(data.features ?? {}), startdates: !startsOn } } as Partial<Settings>)}
+          >
+            <span />
+          </button>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 function AppearanceMenu({ data }: { data: Settings }) {
   const act = useAct();
   const mode = data.theme === 'system' ? 'matches your device' : data.theme === 'dark' ? 'dark' : 'light';
@@ -886,19 +947,6 @@ function AppearanceMenu({ data }: { data: Settings }) {
         </li>
       ))}
     </ul>
-    <section className="section clock-pick" style={{ marginTop: 24, gap: 12 }}>
-      <h2 className="h2">Clock</h2>
-      <div className="unit-rows">
-        <span className="small muted">Times show as</span>
-        <div className="seg" role="group" aria-label="Clock">
-          {(['12', '24'] as const).map((c) => (
-            <button key={c} className={(data.clock ?? '12') === c ? 'on' : ''} onClick={() => act({ path: '/api/settings', method: 'PATCH', body: { clock: c } })}>
-              {c === '12' ? '3:30 PM' : '15:30'}
-            </button>
-          ))}
-        </div>
-      </div>
-    </section>
     </>
   );
 }

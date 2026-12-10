@@ -61,6 +61,8 @@ export type Settings = {
   windUnit: 'mph' | 'kmh';
   /** 12 hour ("3:30 PM") or 24 hour ("15:30"), everywhere a time shows. */
   clock?: '12' | '24';
+  /** How dates are written: Dec 18, 12/18, 18/12, or 2026-12-18. */
+  dateFormat?: 'short' | 'us' | 'eu' | 'iso';
   /** The countdown and count-up tiles: a name and a date each. */
   counters?: Partial<Record<'countdown' | 'countup', Counter>>;
   /** Daybreak, the morning plan: which day it last ran, how it ended, and the tasks you picked for that day. */

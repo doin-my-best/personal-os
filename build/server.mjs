@@ -64139,7 +64139,7 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock3, counters2, daybreak] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock3, counters2, daybreak, dateFormat] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -64169,7 +64169,8 @@ misc.get("/settings", requireAuth, async (c) => {
     getSetting("peopleFields", {}),
     getSetting("clock", "12"),
     getSetting("counters", {}),
-    getSetting("daybreak", null)
+    getSetting("daybreak", null),
+    getSetting("dateFormat", "short")
   ]);
   const [features, shortcuts] = await Promise.all([
     getSetting("features", {}),
@@ -64203,6 +64204,7 @@ misc.get("/settings", requireAuth, async (c) => {
     shortcuts,
     // Stored values can come back as numbers; the app expects '12' or '24'.
     clock: String(clock3) === "24" ? "24" : "12",
+    dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
     counters: counters2,
     daybreak
   });
@@ -64225,6 +64227,7 @@ misc.patch("/settings", requireAuth, async (c) => {
     weatherUnit: external_exports.enum(["F", "C"]).optional(),
     windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     clock: external_exports.enum(["12", "24"]).optional(),
+    dateFormat: external_exports.enum(["short", "us", "eu", "iso"]).optional(),
     // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
     daybreak: external_exports.object({ date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: external_exports.enum(["done", "skipped"]), picks: external_exports.array(external_exports.string().uuid()).max(3) }).optional(),
     // The countdown and count-up tiles: a short name and a date for each.

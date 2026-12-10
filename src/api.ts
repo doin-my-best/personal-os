@@ -167,6 +167,48 @@ export function nextWeekday(from: string, weekday: number) {
 /** "3 PM", "9:30 AM" (or "15:00") from HH:MM. */
 export const clockLabel = (t: string | null | undefined): string => fmtHHMM(t);
 
+/* ---------- Date format, set in Settings › Dates and times; remembered on the device so the first paint matches ---------- */
+
+export type DateFormat = 'short' | 'us' | 'eu' | 'iso';
+let dateFmt: DateFormat = (() => {
+  try {
+    const v = localStorage.getItem('pos-datefmt');
+    return v === 'us' || v === 'eu' || v === 'iso' ? v : 'short';
+  } catch {
+    return 'short';
+  }
+})();
+export const dateFormat = () => dateFmt;
+export function setDateFormat(v: DateFormat) {
+  dateFmt = v;
+  try {
+    localStorage.setItem('pos-datefmt', v);
+  } catch {
+    /* private mode */
+  }
+}
+
+/**
+ * A date written out in your format, never with the month spelled in full: "Dec 18", "12/18", "18/12", or
+ * "2026-12-18". The year shows when it isn't this year (ISO always has it). `weekday` adds "Wed, " in front.
+ */
+export function fmtDay(s: string, { weekday = false, base = today() }: { weekday?: boolean; base?: string } = {}): string {
+  const d = parseDate(s);
+  const other = d.getFullYear() !== parseDate(base).getFullYear();
+  const m = d.getMonth() + 1;
+  const day = d.getDate();
+  const yy = String(d.getFullYear()).slice(2);
+  const body =
+    dateFmt === 'iso'
+      ? s
+      : dateFmt === 'us'
+        ? `${m}/${day}${other ? `/${yy}` : ''}`
+        : dateFmt === 'eu'
+          ? `${day}/${m}${other ? `/${yy}` : ''}`
+          : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(other ? { year: 'numeric' } : {}) });
+  return weekday ? `${d.toLocaleDateString(undefined, { weekday: 'short' })}, ${body}` : body;
+}
+
 export function friendlyDate(s: string | null, base = today()): string {
   if (!s) return '';
   if (s === base) return 'Today';
@@ -175,8 +217,7 @@ export function friendlyDate(s: string | null, base = today()): string {
   const d = parseDate(s);
   const diff = (d.getTime() - parseDate(base).getTime()) / 86_400_000;
   if (diff > 0 && diff < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
-  const sameYear = d.getFullYear() === parseDate(base).getFullYear();
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+  return fmtDay(s, { base });
 }
 /** Whole days from one date to another. */
 export const daysBetween = (from: string, to: string) => Math.round((parseDate(to).getTime() - parseDate(from).getTime()) / 86_400_000);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { type Area, type TaskRef, addDays, api, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove, newId } from '../api';
+import { type Area, type TaskRef, addDays, api, fmtDay, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove, newId } from '../api';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { Icon } from '../components/Icon';
 import { AreaTag } from '../components/AreaTag';
@@ -89,13 +89,7 @@ export function NoteRowLink({ n, showArea = true }: { n: NoteRow; showArea?: boo
     <Link to={n.kind === 'daily' ? `/daily/${n.date}` : `/notes/${n.id}`} className="row note-row">
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 500 }}>
-          {n.kind === 'daily'
-            ? parseDate(n.date!).toLocaleDateString(undefined, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })
-            : n.title || 'Untitled'}
+          {n.kind === 'daily' ? fmtDay(n.date!, { weekday: true }) : n.title || 'Untitled'}
         </div>
         {n.snippet && <div className="small muted one-line">{n.snippet}</div>}
       </div>
@@ -246,13 +240,7 @@ function DatedList({ kind }: { kind: 'meeting' | 'daily' }) {
   else qs.set('month', ym);
   const { data } = useApi<NotePage>(`/api/notes?${qs}`);
   useEffect(() => setDay(null), [ym]);
-  const dayLabel = day
-    ? parseDate(day).toLocaleDateString(undefined, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-      })
-    : '';
+  const dayLabel = day ? fmtDay(day, { weekday: true }) : '';
 
   return (
     <>

@@ -3,7 +3,7 @@ import { FeaturesHub } from './pages/FeaturesHub';
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api } from './api';
+import { type Item, type TaskItem, api, dateFormat, setDateFormat } from './api';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { BrandMark } from './components/BrandMark';
@@ -150,6 +150,7 @@ function Shell() {
   const { data: shellSettings } = useSettings();
   // Every time label reads this as it renders, so set it before anything below draws.
   if (shellSettings && is24() !== (shellSettings.clock === '24')) setClock24(shellSettings.clock === '24');
+  if (shellSettings && dateFormat() !== (shellSettings.dateFormat ?? 'short')) setDateFormat(shellSettings.dateFormat ?? 'short');
   const nav = useNavigate();
   const loc = useLocation();
   const [item, setItem] = useState<Item | null>(null);

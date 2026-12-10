@@ -6,7 +6,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { type TaskItem, addDays, api, nextWeekday, parseDate, scheduleRefresh, today, useApi } from '../api';
+import { type TaskItem, addDays, api, fmtDay, nextWeekday, parseDate, scheduleRefresh, today, useApi } from '../api';
 import { AreaTag } from '../components/AreaTag';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
@@ -53,7 +53,7 @@ export function plannedFor(due: string | null, t: string) {
   if (days < 7) return `Planned for last ${parseDate(due).toLocaleDateString(undefined, { weekday: 'long' })}`;
   if (days < 14) return 'Planned about a week ago';
   if (days < 28) return 'Planned a few weeks ago';
-  return `Planned for ${parseDate(due).toLocaleDateString(undefined, { month: 'long', day: 'numeric', ...(parseDate(due).getFullYear() !== parseDate(t).getFullYear() ? { year: 'numeric' } : {}) })}`;
+  return `Planned for ${fmtDay(due, { base: t })}`;
 }
 
 /** The first couple of lines of an action's notes, without outline markers. */

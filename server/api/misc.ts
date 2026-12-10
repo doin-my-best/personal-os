@@ -448,7 +448,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak, dateFormat] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -480,6 +480,7 @@ misc.get('/settings', requireAuth, async (c) => {
       getSetting<'12' | '24'>('clock', '12'),
       getSetting<Record<string, { label: string; date: string }>>('counters', {}),
       getSetting<{ date: string; state: string; picks: string[] } | null>('daybreak', null),
+      getSetting<string>('dateFormat', 'short'),
     ]);
   const [features, shortcuts] = await Promise.all([
     getSetting<Record<string, boolean>>('features', {}),
@@ -513,6 +514,7 @@ misc.get('/settings', requireAuth, async (c) => {
     shortcuts,
     // Stored values can come back as numbers; the app expects '12' or '24'.
     clock: String(clock) === '24' ? '24' : '12',
+    dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
     counters,
     daybreak,
   });
@@ -537,6 +539,7 @@ misc.patch('/settings', requireAuth, async (c) => {
       weatherUnit: z.enum(['F', 'C']).optional(),
       windUnit: z.enum(['mph', 'kmh']).optional(),
       clock: z.enum(['12', '24']).optional(),
+      dateFormat: z.enum(['short', 'us', 'eu', 'iso']).optional(),
       // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
       daybreak: z
         .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: z.enum(['done', 'skipped']), picks: z.array(z.string().uuid()).max(3) })

@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useFeatures } from '../features/registry';
 import { rhythm } from '../lib/repeat';
 import { Link, useNavigate } from 'react-router-dom';
@@ -7,6 +7,8 @@ import {
   type TaskDetailData,
   type TaskItem,
   addDays,
+  dateFormat,
+  fmtDay,
   friendlyDate,
   nextWeekday,
   today,
@@ -22,6 +24,35 @@ import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
 import { ParentPicker } from './ParentPicker';
 import { NoteEditor } from './OutlineEditor';
+
+/**
+ * A date box that reads in your date format (Settings › Dates and times). The phone's own date picker sits on
+ * top, invisible, so a tap opens it, and the box never grows wider than its half of the row.
+ */
+function DateInput({
+  value,
+  onChange,
+  label,
+  disabled,
+  min,
+  max,
+}: {
+  value: string;
+  onChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  label: string;
+  disabled?: boolean;
+  min?: string;
+  max?: string;
+}) {
+  return (
+    <label className={`input date-input${disabled ? ' disabled' : ''}${value ? '' : ' empty'}`}>
+      {/* The weekday helps with "Dec 18"; the numeric formats are long enough on their own. */}
+      <span>{value ? fmtDay(value, { weekday: dateFormat() === 'short' }) : disabled ? 'Off' : 'Pick a day'}</span>
+      <Icon name="calendar" size={15} />
+      <input type="date" value={value} min={min} max={max} disabled={disabled} onChange={onChange} aria-label={label} />
+    </label>
+  );
+}
 
 /** Quick picks for the due date, under the boxes. */
 function QuickDue({ value, onChange }: { value: string | null; onChange: (d: string) => void }) {
@@ -168,9 +199,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                   <span />
                 </button>
               </div>
-              <input
-                className="input"
-                type="date"
+              <DateInput
                 disabled={!startOn}
                 value={t.startDate ?? pendingStart ?? ''}
                 min={today()}
@@ -184,7 +213,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                     save({ startDate: v });
                   } else setPendingStart(v);
                 }}
-                aria-label="Start date"
+                label="Start date"
               />
             </div>
           )}
@@ -197,13 +226,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                 </button>
               )}
             </div>
-            <input
-              className="input"
-              type="date"
-              value={t.dueDate ?? ''}
-              onChange={(e) => setDue(e.target.value || null)}
-              aria-label="Due date"
-            />
+            <DateInput value={t.dueDate ?? ''} onChange={(e) => setDue(e.target.value || null)} label="Due date" />
           </div>
         </div>
         <QuickDue value={t.dueDate} onChange={setDue} />
