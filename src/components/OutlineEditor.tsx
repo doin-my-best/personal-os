@@ -1,4 +1,5 @@
 import { type CompletionContext, type CompletionResult, autocompletion, completionStatus } from '@codemirror/autocomplete';
+import { eventStart, plus30 } from '../lib/clock';
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { codeFolding, foldEffect, foldService, foldedRanges, unfoldEffect } from '@codemirror/language';
 import { EditorState, Prec, type Range, RangeSet, StateEffect, StateField, Transaction } from '@codemirror/state';
@@ -1013,14 +1014,17 @@ export function NoteEditor({
         people: [],
       });
       const title = q.title || r.text;
+      const date = choice.date ?? q.date;
+      // No time in the words: the same default as everywhere, the next whole hour today (9 AM other days) for 30 minutes.
+      const startTime = q.startTime ?? eventStart(date, today());
       void act({
         path: '/api/events',
         body: {
           id,
           title,
-          date: choice.date ?? q.date,
-          startTime: q.startTime,
-          endTime: q.endTime,
+          date,
+          startTime,
+          endTime: q.startTime ? q.endTime : plus30(startTime),
           area: q.area,
           personIds: [],
         },

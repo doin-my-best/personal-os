@@ -84,3 +84,11 @@ export function shiftEnd(oldStart: string | null | undefined, oldEnd: string | n
   const len = oldStart && oldEnd && toMin(oldEnd) > toMin(oldStart) ? toMin(oldEnd) - toMin(oldStart) : 60;
   return toHHMM(Math.min(toMin(newStart) + len, 23 * 60 + 59));
 }
+
+/** New events run 30 minutes, never past the end of the day. */
+export const plus30 = (t: string) => toHHMM(Math.min(24 * 60 - 1, toMin(t) + 30));
+/** Where a new event starts when nothing says otherwise: the next whole hour today, 9 AM on any other day. */
+export function eventStart(date: string, todayIso: string) {
+  if (date !== todayIso) return '09:00';
+  return toHHMM(Math.min(23, new Date().getHours() + 1) * 60);
+}

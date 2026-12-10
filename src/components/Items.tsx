@@ -1,4 +1,4 @@
-import { fmtHHMM, toHHMM, toMin } from '../lib/clock';
+import { eventStart, fmtHHMM, plus30, toHHMM, toMin } from '../lib/clock';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
@@ -352,9 +352,8 @@ export function AddTask({
     setAllDay(false);
   };
   // Today, the next whole hour; any other day, the morning.
-  const nextHour = () => (events && events.date !== today() ? '09:00' : toHHMM(Math.min(23 * 60, (new Date().getHours() + 1) * 60)));
-  const start = evStart ?? nextHour();
-  const end = evEnd ?? toHHMM(Math.min(24 * 60 - 1, toMin(start) + 30));
+  const start = evStart ?? eventStart(events?.date ?? today(), today());
+  const end = evEnd ?? plus30(start);
 
   /** Adds the event the words describe: on the day they name (or this one), at their time, in their #area or the chip. */
   const addEvent = (pick?: string) => {
@@ -480,7 +479,7 @@ export function AddTask({
             <span className="add-when">
               {!allDay && (
                 <>
-                  <TimeInput className="add-time" value={start} onChange={(t) => (setEvStart(t), setEvEnd(toHHMM(Math.min(24 * 60 - 1, toMin(t) + 30))))} aria-label="Starts" />
+                  <TimeInput className="add-time" value={start} onChange={(t) => (setEvStart(t), setEvEnd(plus30(t)))} aria-label="Starts" />
                   <span className="small muted">to</span>
                   <TimeInput className="add-time" value={end} from={start} onChange={setEvEnd} aria-label="Ends" />
                 </>

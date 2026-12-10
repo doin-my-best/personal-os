@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { type EventDetail, type Occurrence, addDays, api, localDate, newId, parseDate, today, useAct, useApi, useRemove } from '../api';
 import { useAreas } from '../areas';
 import { TimeInput } from '../components/TimeInput';
-import { fmtMinutes, shiftEnd } from '../lib/clock';
+import { eventStart, fmtMinutes, plus30, shiftEnd } from '../lib/clock';
 import { Icon } from '../components/Icon';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { NoteEditor } from '../components/OutlineEditor';
@@ -307,7 +307,7 @@ function DateMenu({ value, onPick }: { value: string; onPick: (d: string) => voi
 
 /** All day, or a start and end time, or a start with no end (a moment), like the full event form. */
 function TimeMenu({ value, onChange, onDone }: { value: TimeChoice; onChange: (v: TimeChoice) => void; onDone: () => void }) {
-  const [last, setLast] = useState<{ start: string; end: string }>(() => ({ start: value?.start ?? nextHour(), end: value?.end ?? plusHour(value?.start ?? nextHour()) }));
+  const [last, setLast] = useState<{ start: string; end: string }>(() => ({ start: value?.start ?? nextHour(), end: value?.end ?? plus30(value?.start ?? nextHour()) }));
   const allDay = value === null;
   return (
     <div className="chip-menu-time">
@@ -344,7 +344,7 @@ function TimeMenu({ value, onChange, onDone }: { value: TimeChoice; onChange: (v
             )}
           </div>
           <label className="check-label">
-            <input type="checkbox" checked={!value.end} onChange={(e) => onChange({ start: value.start, end: e.target.checked ? null : last.end > value.start ? last.end : plusHour(value.start) })} /> No end time
+            <input type="checkbox" checked={!value.end} onChange={(e) => onChange({ start: value.start, end: e.target.checked ? null : last.end > value.start ? last.end : plus30(value.start) })} /> No end time
           </label>
         </>
       )}
@@ -411,7 +411,11 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
   // What the words say, filled in from the day you're on and any area picked first, then any chip choices.
   const date = ov.date ?? parsedDate ?? defaultDate;
   const area = ov.area !== undefined ? ov.area : (parsedArea ?? defaultArea ?? null);
-  const time: TimeChoice = ov.time ?? (q?.startTime ? { start: q.startTime, end: q.endTime ?? null } : null);
+  // Same rule as everywhere else: a time from the words if there is one, otherwise the next whole hour today (9 AM
+  // on other days) for 30 minutes. All day is a choice in the time menu.
+  const start0 = defaultStart(date);
+  const time: TimeChoice =
+    'time' in ov ? (ov.time as TimeChoice) : q?.startTime ? { start: q.startTime, end: q.endTime ?? null } : { start: start0, end: plus30(start0) };
   const [menu, setMenu] = useState<'date' | 'time' | 'area' | null>(null);
   const backToText = () => {
     setMenu(null);
@@ -450,6 +454,12 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
 
   const submit = () => {
     if (!q?.title) return;
+    // Events need an area, as they do everywhere else.
+    if (!area) {
+      setMenu('area');
+      ui.toast('Pick an area for this event.');
+      return;
+    }
     // It shows on the calendar right away; the save happens in the background.
     const id = newId();
     setText('');
@@ -639,18 +649,6 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
                     <i className="quick-dot" /> {a.name}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={!area}
-                  className={`quick-tag${!area ? ' on' : ''}`}
-                  onClick={() => {
-                    setOv((o) => ({ ...o, area: null }));
-                    backToText();
-                  }}
-                >
-                  No area
-                </button>
               </div>
             ) : null
           }
@@ -929,9 +927,12 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
           {label}
           {(label === 'Today' || label === 'Tomorrow' || label === 'Yesterday') && <span className="feed-date"> · {date}</span>}
         </span>
-        <button className="icon-btn feed-add" aria-label={`New event, ${label}`} onClick={() => onNew(day)}>
-          <Icon name="plus" size={16} />
-        </button>
+        {/* Adding is for today; other days get added from the + button or by tapping a day. */}
+        {day === today() && (
+          <button className="icon-btn feed-add" aria-label={`New event, ${label}`} onClick={() => onNew(day)}>
+            <Icon name="plus" size={16} />
+          </button>
+        )}
       </h2>
       {items.length ? (
         <ul className="rows agenda">
@@ -1157,11 +1158,7 @@ const REPEATS: { value: string; label: string }[] = [
   { value: 'yearly', label: 'Every year' },
 ];
 
-const plusHour = (t: string) => {
-  const [h, m] = t.split(':').map(Number);
-  // An hour later, but never past the end of the day.
-  return h >= 23 ? '23:59' : `${String(h + 1).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-};
+const defaultStart = (date: string) => eventStart(date, today());
 
 function nextHour() {
   const d = new Date();
@@ -1179,15 +1176,16 @@ function NewEvent() {
   const act = useAct();
   const ui = useUI();
   const areas = useAreas();
-  const start0 = params.get('start') ?? nextHour();
+  const date0 = params.get('date') ?? today();
+  const start0 = params.get('start') ?? defaultStart(date0);
   const personId = params.get('person');
   const { data: withPerson } = useApi<{ person: { name: string } }>(personId ? `/api/people/${personId}` : null);
   const [f, setF] = useState({
     title: params.get('title') ?? '',
-    date: params.get('date') ?? today(),
+    date: date0,
     allDay: params.get('allDay') === '1',
     startTime: start0,
-    endTime: params.get('end') ?? plusHour(start0),
+    endTime: params.get('end') ?? plus30(start0),
     /** A moment, like "Leave for work": a start time and no end. */
     noEnd: params.get('noEnd') === '1',
     recurrence: '',
@@ -1196,6 +1194,11 @@ function NewEvent() {
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
   const save = () => {
     if (!f.title.trim()) return;
+    // Events need an area, as they do everywhere else.
+    if (!f.area) {
+      ui.toast('Pick an area for this event.');
+      return;
+    }
     const id = newId();
     {
       act({
@@ -1288,8 +1291,10 @@ function NewEvent() {
               </option>
             ))}
           </select>
-          <select className="select" style={{ width: 'auto' }} value={f.area} onChange={(e) => set({ area: e.target.value })} aria-label="Area">
-            <option value="">No area</option>
+          <select className="select" style={{ width: 'auto' }} value={f.area} onChange={(e) => set({ area: e.target.value })} aria-label="Area" required>
+            <option value="" disabled>
+              Pick an area
+            </option>
             {areas.areas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
@@ -1377,7 +1382,7 @@ function EditEvent({ id }: { id: string }) {
                 checked={!e.endTime}
                 onChange={(x) =>
                   save({
-                    endTime: x.target.checked ? null : plusHour(e.startTime ?? '09:00'),
+                    endTime: x.target.checked ? null : plus30(e.startTime ?? '09:00'),
                   })
                 }
               />{' '}
