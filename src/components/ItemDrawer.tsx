@@ -92,6 +92,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const ui = useUI();
   const nav = useNavigate();
   const startsOn = useFeatures().on('startdates');
+  // The Start switch: on when there's a start date, or while you're picking one.
+  const [startOn, setStartOn] = useState(false);
+  const [pendingStart, setPendingStart] = useState<string | null>(null);
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
   const [local, setLocal] = useState<Partial<TaskItem>>({});
   const base = data?.task ?? (initial?.title !== undefined ? initial : undefined);
@@ -102,6 +105,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   useEffect(() => setTitle(base?.title ?? ''), [base?.title]);
 
   if (!t) return null;
+  if (t.startDate && !startOn) setStartOn(true);
   const isSub = !!t.parentId;
   const subs = data?.subtasks ?? [];
   const canNest = !isSub && subs.length === 0;
@@ -117,6 +121,16 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     }
   };
 
+  const setDue = (d: string | null) => {
+    if (!d) return save({ dueDate: null, dueTime: null, startDate: null });
+    // A start that was waiting for a later due date gets saved with it.
+    if (pendingStart && d > pendingStart) {
+      setPendingStart(null);
+      return save({ dueDate: d, startDate: pendingStart });
+    }
+    save({ dueDate: d });
+  };
+
   const fields = (
     <>
       <div className="field">
@@ -124,20 +138,26 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         {/* Two boxes: an optional start (off unless you switch it on) and the due date. */}
         <div className="date-pair">
           {startsOn && (
-            <div className={`date-box${t.startDate ? '' : ' off'}`}>
+            <div className={`date-box${startOn ? '' : ' off'}`}>
               <div className="date-box-head">
                 <span>Start</span>
                 <button
                   type="button"
                   role="switch"
-                  aria-checked={!!t.startDate}
+                  aria-checked={startOn}
                   aria-label="Start working on it early"
-                  className={`switch sm${t.startDate ? ' on' : ''}`}
+                  className={`switch sm${startOn ? ' on' : ''}`}
                   onClick={() => {
-                    if (t.startDate) return save({ startDate: null });
-                    // Switched on: start today, and make sure there's a later due date to work toward.
-                    const due = t.dueDate && t.dueDate > today() ? t.dueDate : addDays(today(), 7);
-                    save({ startDate: today(), dueDate: due });
+                    if (startOn) {
+                      setStartOn(false);
+                      setPendingStart(null);
+                      if (t.startDate) save({ startDate: null });
+                      return;
+                    }
+                    // Switching it on never moves the due date. With a later due date, start today; otherwise
+                    // the box opens empty for you to pick.
+                    setStartOn(true);
+                    if (t.dueDate && t.dueDate > today()) save({ startDate: today() });
                   }}
                 >
                   <span />
@@ -146,11 +166,19 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
               <input
                 className="input"
                 type="date"
-                disabled={!t.startDate}
-                value={t.startDate ?? ''}
+                disabled={!startOn}
+                value={t.startDate ?? pendingStart ?? ''}
                 min={today()}
                 max={t.dueDate ? addDays(t.dueDate, -1) : undefined}
-                onChange={(e) => e.target.value && save({ startDate: e.target.value })}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (!v) return;
+                  // Saved once it falls before the due date; until then it waits here.
+                  if (t.dueDate && v < t.dueDate) {
+                    setPendingStart(null);
+                    save({ startDate: v });
+                  } else setPendingStart(v);
+                }}
                 aria-label="Start date"
               />
             </div>
@@ -168,13 +196,17 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
               className="input"
               type="date"
               value={t.dueDate ?? ''}
-              onChange={(e) => save(e.target.value ? { dueDate: e.target.value } : { dueDate: null, dueTime: null, startDate: null })}
+              onChange={(e) => setDue(e.target.value || null)}
               aria-label="Due date"
             />
           </div>
         </div>
-        <QuickDue value={t.dueDate} onChange={(d) => save({ dueDate: d })} />
-        {t.startDate && <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>}
+        <QuickDue value={t.dueDate} onChange={setDue} />
+        {t.startDate ? (
+          <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>
+        ) : startOn ? (
+          <span className="small muted">Pick a start that comes before the due date, and it’ll show on Today from then until it’s due.</span>
+        ) : null}
         {/* An optional time, once there's a day. */}
         {t.dueDate && <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />}
       </div>
