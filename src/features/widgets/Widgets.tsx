@@ -242,7 +242,7 @@ function Hobbies() {
       </h2>
       <ul className="tile-pills">
         {data.map((l) => {
-          const open = l.items.filter((i) => !i.done).length;
+          const open = l.items.length;
           return (
             <li key={l.id}>
               <Link to="/hobbies" className="tile-pill" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>

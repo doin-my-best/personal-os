@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { newId, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { Check } from '../components/Items';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
 import './hobbies.css';
@@ -11,7 +10,9 @@ import './hobbies.css';
 export type ListItemT = { id: string; title: string; done: boolean; listId: string };
 export type ListT = { id: string; name: string; section: string; items: ListItemT[] };
 
-const byTitle = (a: ListItemT, b: ListItemT) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true });
+/** How a title files: without a leading "The", "A", or "An", so The Bear sits under B. */
+const sortKey = (title: string) => title.trim().replace(/^(the|an|a)\s+/i, '').replace(/^["'“‘(]+/, '');
+const byTitle = (a: ListItemT, b: ListItemT) => sortKey(a.title).localeCompare(sortKey(b.title), undefined, { sensitivity: 'base', numeric: true });
 
 function remembered(): string | null {
   try {
@@ -53,7 +54,7 @@ export function HobbiesPage() {
           <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`list-tab${l.id === list?.id ? ' on' : ''}`} onClick={() => setSel(l.id)}>
             <Icon name={icons.list(l)} size={16} />
             {l.name}
-            <span className="n">{l.items.filter((i) => !i.done).length || ''}</span>
+            <span className="n">{l.items.length || ''}</span>
           </button>
         ))}
       </div>
@@ -74,21 +75,19 @@ function SimpleList({ list }: { list: ListT }) {
   const [v, setV] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const [showDone, setShowDone] = useState(false);
-  const open = useMemo(() => list.items.filter((i) => !i.done).sort(byTitle), [list.items]);
-  const finished = useMemo(() => list.items.filter((i) => i.done).sort(byTitle), [list.items]);
+  // A plain list, A to Z. Nothing gets checked off; the x takes an item away.
+  const items = useMemo(() => [...list.items].sort(byTitle), [list.items]);
 
   const rename = (id: string) => {
     const title = draft.trim();
     setEditing(null);
     if (title) void act({ path: `/api/list-items/${id}`, method: 'PATCH', body: { title } }).catch(() => {});
   };
-  const toggle = (i: ListItemT) => void act({ path: `/api/list-items/${i.id}`, method: 'PATCH', body: { done: !i.done } }).catch(() => {});
 
   const row = (i: ListItemT) => (
     <li key={i.id}>
-      <div className={`row list-row${i.done ? ' is-done' : ''}`}>
-        <Check on={i.done} onClick={() => toggle(i)} label={i.done ? `Put ${i.title} back on ${list.name}` : `Done with ${i.title}`} />
+      <div className="row list-row">
+        <span className="list-bullet" aria-hidden="true" />
         {editing === i.id ? (
           <form
             style={{ flex: 1 }}
@@ -140,16 +139,8 @@ function SimpleList({ list }: { list: ListT }) {
           aria-label={`Add to ${list.name}`}
         />
       </form>
-      {!open.length && <p className="empty">{finished.length ? 'All caught up. Add what’s next above.' : 'Nothing here yet. Add the first one above.'}</p>}
-      <ul className="rows">{open.map(row)}</ul>
-      {finished.length > 0 && (
-        <>
-          <button type="button" className="link-btn small muted hobby-done-toggle" aria-expanded={showDone} onClick={() => setShowDone((x) => !x)}>
-            Finished · {finished.length} <Icon name="chevron" size={12} className={showDone ? 'turn-down' : undefined} />
-          </button>
-          {showDone && <ul className="rows">{finished.map(row)}</ul>}
-        </>
-      )}
+      {!items.length && <p className="empty">Nothing here yet. Add the first one above.</p>}
+      <ul className="rows">{items.map(row)}</ul>
     </section>
   );
 }

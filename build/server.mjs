@@ -63940,7 +63940,7 @@ misc.get("/search", requireAuth, async (c) => {
     db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
     db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
     db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2), ilike(sql`${people.fields}->>'nickname'`, like2), ilike(sql`${people.fields}->>'email'`, like2))).limit(6),
-    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), eq(listItems.done, false), inArray(lists.section, ["hobbies", "home"]))).limit(6)
+    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), inArray(lists.section, ["hobbies", "home"]), or(eq(lists.section, "hobbies"), eq(listItems.done, false)))).limit(6)
   ]);
   return c.json([
     ...t.map((x) => ({

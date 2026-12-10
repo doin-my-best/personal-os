@@ -201,7 +201,7 @@ misc.get('/search', requireAuth, async (c) => {
       .select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId })
       .from(listItems)
       .innerJoin(lists, eq(listItems.listId, lists.id))
-      .where(and(ilike(listItems.title, like), eq(listItems.done, false), inArray(lists.section, ['hobbies', 'home'])))
+      .where(and(ilike(listItems.title, like), inArray(lists.section, ['hobbies', 'home']), or(eq(lists.section, 'hobbies'), eq(listItems.done, false))))
       .limit(6),
   ]);
   return c.json([
