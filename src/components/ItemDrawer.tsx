@@ -153,7 +153,15 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       </div>
 
       {/* Optional head start: the date becomes a stretch that ends at the deadline, and it shows on Today throughout. */}
-      {t.dueDate && t.dueDate > today() && <StartField due={t.dueDate} value={t.startDate ?? null} onChange={(startDate) => save({ startDate })} />}
+      {t.dueDate && t.dueDate > today() ? (
+        <StartField due={t.dueDate} value={t.startDate ?? null} onChange={(startDate) => save({ startDate })} />
+      ) : (
+        // Always here, so it's easy to find: a head start needs a due date after today to work toward.
+        <div className="field">
+          <span className="label">Start working</span>
+          <span className="small muted">Give it a due date after today, and you can start working on it ahead of time. It shows on Today until it’s due.</span>
+        </div>
+      )}
 
       {!isSub && (
         <div className="field">
