@@ -128,6 +128,11 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       setPendingStart(null);
       return save({ dueDate: d, startDate: pendingStart });
     }
+    // Moving the due date to on or before the start: the start goes, and you hear about it.
+    if (t.startDate && d <= t.startDate) {
+      ui.toast('Start date cleared, since it was after the new due date.');
+      return save({ dueDate: d, startDate: null });
+    }
     save({ dueDate: d });
   };
 
