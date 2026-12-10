@@ -6,6 +6,7 @@ import { Icon, type IconName } from '../../components/Icon';
 import { useSettings } from '../../settings';
 import { introPlaying } from '../intro/Intro';
 import { comet } from '../timeline/styles/Comet';
+import { StyleBox } from '../timeline/TimelineLayer';
 import type { AreaShare } from '../timeline/types';
 import { fmtMinutes } from '../../lib/clock';
 import './onboarding.css';
@@ -39,10 +40,41 @@ type Slide = {
 
 /** One day line, drawn with the real Comet style: the dot is the time, the trail is what you've done. */
 
+const MIX: AreaShare[] = [
+  { id: 'a', color: C[0], share: 0.5 },
+  { id: 'b', color: C[2], share: 0.3 },
+  { id: 'c', color: C[4], share: 0.2 },
+];
+
+/** One day line, drawn with the real Comet style: the dot is the time, the trail is what you've done. */
+
+function DayLine({ at, progress, label, done, still, mix = MIX }: { at: number; progress: number; label: string; done: string; still: boolean; mix?: AreaShare[] }) {
+  return (
+    <div className="ob-day">
+      <span className="ob-day-when">{label}</span>
+      <span className="ob-day-stage">
+        <span className="tl-tile-track">
+          <span className="tl-tile-fill" style={{ width: `${at * 100}%` }} />
+          <StyleBox style={comet} nowAt={at} progress={progress} mix={mix} still={still} />
+          <span className="tl-tile-dot" style={{ left: `${at * 100}%` }} />
+        </span>
+      </span>
+      <span className="ob-day-done">{done}</span>
+    </div>
+  );
+}
+
+/** The same day at three points: as it goes on and more gets done, the trail grows. */
 /** The same day at three points: as it goes on and more gets done, the trail grows. */
 function DayArt({ still, end = false }: { still: boolean; end?: boolean }) {
   if (end) return <WholeDay still={still} />;
-  return <ClearPath still={still} />;
+  return (
+    <div className="ob-days" aria-hidden="true">
+      <DayLine at={0.3} progress={0.2} label="9 AM" done="2 done" still={still} />
+      <DayLine at={0.58} progress={0.55} label="1 PM" done="5 done" still={still} />
+      <DayLine at={0.86} progress={0.9} label="6 PM" done="9 done" still={still} />
+    </div>
+  );
 }
 
 /**
@@ -141,66 +173,6 @@ function MovingLine({ mix }: { mix: AreaShare[] }) {
         </span>
       </span>
       <span className="ob-day-done" />
-    </div>
-  );
-}
-
-/**
- * Welcome: a few to-dos wait along the day. As the dot reaches each one it checks off and settles into the
- * trail, and the count climbs. Then a pause, and the day starts again.
- */
-const PATH: { title: string; at: number; color: string }[] = [
-  { title: 'Dentist', at: 0.22, color: C[0] },
-  { title: 'Groceries', at: 0.52, color: C[1] },
-  { title: 'Walk', at: 0.82, color: C[2] },
-];
-function ClearPath({ still }: { still: boolean }) {
-  const chips = useRef<(HTMLSpanElement | null)[]>([]);
-  const box = useDayRun(7000, 2200, still, (e, parts) => {
-    const at = 0.03 + 0.9 * e;
-    let done = 0;
-    let grown = 0;
-    PATH.forEach((p, i) => {
-      const k = Math.max(0, Math.min(1, (at - p.at) / 0.07));
-      grown += k;
-      if (at >= p.at) done++;
-      const chip = chips.current[i];
-      if (chip) {
-        chip.style.setProperty('--k', k.toFixed(3));
-        chip.classList.toggle('on', at >= p.at);
-      }
-    });
-    placeLine(parts, at, grown / PATH.length);
-    say(parts.when, partOfDay(e));
-    say(parts.done, `${done} done`);
-  });
-  return (
-    <div className="ob-days ob-clear" aria-hidden="true" ref={box}>
-      <div className="ob-clear-row">
-        <span />
-        <span className="ob-clear-stage">
-          {PATH.map((p, i) => (
-            <span
-              key={p.title}
-              ref={(el) => {
-                chips.current[i] = el;
-              }}
-              className={`ob-chip${i % 2 ? ' high' : ''}`}
-              style={{ left: `${p.at * 100}%`, '--c': p.color, '--k': 0 } as CSSProperties}
-            >
-              <span className="ob-chip-pill">
-                <i>
-                  <Icon name="check" size={9} stroke={3} />
-                </i>
-                {p.title}
-              </span>
-              <span className="ob-chip-stem" />
-            </span>
-          ))}
-        </span>
-        <span />
-      </div>
-      <MovingLine mix={MIX_ALL} />
     </div>
   );
 }
