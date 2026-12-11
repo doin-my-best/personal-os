@@ -235,7 +235,8 @@
     height: 280px;
   }
 }
-@media (max-width: 1023px) {
+/* The key hint shows wherever there's a keyboard and a mouse or trackpad, whatever the window's width. */
+@media not ((hover: hover) and (pointer: fine)) {
   .catchup-keys {
     display: none;
   }

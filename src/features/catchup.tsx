@@ -189,23 +189,6 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
     if (emptied) void markFirst('catchupCleared').then(() => scheduleRefresh());
   }, [emptied]);
 
-  // Desktop keys: → today, ← let go, ↑ then 1 to 5 for later.
-  useEffect(() => {
-    if (!top) return;
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement;
-      if (/input|textarea|select/i.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowRight') send(top, { to: 'today' });
-      else if (e.key === 'ArrowLeft') send(top, { to: 'never' });
-      else if (e.key === 'ArrowUp') setChoosing(true);
-      else if (e.key === 'Escape') setChoosing(false);
-      else if (choosing && /^[1-9]$/.test(e.key) && Number(e.key) <= tiers.length) send(top, { to: 'later', tier: Number(e.key) - 1 });
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [top, choosing, send, tiers.length]);
 
   return (
     <>
@@ -247,7 +230,7 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
               .map((item, i, shown) => {
                 const depth = shown.length - 1 - i;
                 return depth === 0 ? (
-                  <Card key={item.id} item={item} t={t} tiers={tiers} onSend={send} onOpen={() => ui.openItem(item)} />
+                  <Card key={item.id} item={item} t={t} tiers={tiers} onSend={send} onOpen={() => ui.openItem(item)} onChoosing={setChoosing} />
                 ) : (
                   <div key={item.id} className={`deck-card behind d${depth}`} style={{ '--depth': depth } as CSSProperties} aria-hidden>
                     <CardFace item={item} t={t} />
@@ -270,7 +253,7 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
             </div>
           ) : null}
 
-          <p className="catchup-keys small faint">← nevermind · ↑ later, then a number · → today</p>
+          <p className="catchup-keys small faint">← nevermind · → today · ↑ later (↑ ↓ to pick, return to send)</p>
           {deck.length > 1 && (
             <button className="btn ghost sm catchup-all" onClick={allToToday}>
               Bring all {deck.length} to today
@@ -327,7 +310,21 @@ function intent(dx: number, dy: number, tierCount: number): Dest | null {
 /** The peek demo plays once per visit to the page. */
 let peeked = false;
 
-function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; tiers: Tier[]; onSend: (i: TaskItem, d: Dest) => void; onOpen: () => void }) {
+function Card({
+  item,
+  t,
+  tiers,
+  onSend,
+  onOpen,
+  onChoosing,
+}: {
+  item: TaskItem;
+  t: string;
+  tiers: Tier[];
+  onSend: (i: TaskItem, d: Dest) => void;
+  onOpen: () => void;
+  onChoosing: (on: boolean) => void;
+}) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
   const [fly, setFly] = useState<{ x: number; y: number } | null>(null);
@@ -399,12 +396,56 @@ function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; t
       setDrag({ x: 0, y: 0, active: false });
       return;
     }
+    throwTo(d, drag);
+  };
+  // Off the screen in the direction it's headed, then it's sent.
+  const throwTo = (d: Dest, from: { x: number; y: number }) => {
     const w = window.innerWidth;
-    const target = d.to === 'today' ? { x: w, y: drag.y } : d.to === 'never' ? { x: -w, y: drag.y } : { x: drag.x, y: -window.innerHeight };
+    const target = d.to === 'today' ? { x: w, y: from.y } : d.to === 'never' ? { x: -w, y: from.y } : { x: from.x, y: -window.innerHeight };
     if (reducedMotion()) return onSend(item, d);
     setFly(target);
     window.setTimeout(() => onSend(item, d), 200);
   };
+
+  // Desktop keys move the card the same way a swipe does. ← and → lean it, show where it's going, and throw it.
+  // ↑ lifts it onto the Later ladder one step per press, ↓ steps back down, and return (or a number) sends it.
+  const [kTier, setKTier] = useState<number | null>(null);
+  useEffect(() => onChoosing(kTier !== null), [kTier, onChoosing]);
+  useEffect(() => {
+    const at = (tier: number) => ({ x: 0, y: -(UP + STEP * tier + STEP / 2), active: false });
+    const lean = (d: Dest, pos: { x: number; y: number; active: boolean }) => {
+      stopPeek();
+      setDrag(pos);
+      window.setTimeout(() => throwTo(d, pos), reducedMotion() ? 0 : 170);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (fly || /input|textarea|select/i.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'ArrowRight') lean({ to: 'today' }, { x: SIDE + 24, y: 0, active: false });
+      else if (e.key === 'ArrowLeft') lean({ to: 'never' }, { x: -SIDE - 24, y: 0, active: false });
+      else if (e.key === 'ArrowUp') {
+        stopPeek();
+        const next = kTier === null ? 0 : Math.min(tiers.length - 1, kTier + 1);
+        setKTier(next);
+        setDrag(at(next));
+      } else if (e.key === 'ArrowDown' && kTier !== null) {
+        const next = kTier === 0 ? null : kTier - 1;
+        setKTier(next);
+        setDrag(next === null ? { x: 0, y: 0, active: false } : at(next));
+      } else if (e.key === 'Enter' && kTier !== null) throwTo({ to: 'later', tier: kTier }, at(kTier));
+      else if (/^[1-9]$/.test(e.key) && Number(e.key) <= tiers.length) {
+        const tier = Number(e.key) - 1;
+        setKTier(tier);
+        lean({ to: 'later', tier }, at(tier));
+      } else if (e.key === 'Escape' && kTier !== null) {
+        setKTier(null);
+        setDrag({ x: 0, y: 0, active: false });
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
   const cancel = () => {
     start.current = null;
     lastTier.current = null;
@@ -434,7 +475,7 @@ function Card({ item, t, tiers, onSend, onOpen }: { item: TaskItem; t: string; t
       role="button"
       tabIndex={0}
       aria-label={`${item.title}. ${plannedFor(item.dueDate, t)}. Swipe right for today, up for later, or left for nevermind, which deletes it.`}
-      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      onKeyDown={(e) => e.key === 'Enter' && kTier === null && onOpen()}
     >
       <CardFace item={item} t={t} />
       {label && (

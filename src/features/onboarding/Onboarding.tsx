@@ -578,7 +578,7 @@ const slides = (still: boolean): Slide[] => [
     icon: 'tasks',
     where: 'Tasks tab',
     title: 'Catch up',
-    text: <>Tasks live in the areas of your life. When some slip by, swipe through them: today, later, or never mind. Nothing is ever overdue.</>,
+    text: <>Tasks live in the areas of your life. When some slip by, swipe through them: today, later, or nevermind. Nothing is ever overdue.</>,
     art: <TasksArt />,
   },
   {
