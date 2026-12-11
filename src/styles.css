@@ -4256,3 +4256,13 @@ button.add-row {
     border-color: color-mix(in srgb, var(--accent) 40%, var(--line-2));
   }
 }
+
+/* The panel that swells out of a tapped tile and becomes the next screen. It sits under the tab bar. */
+.grow-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  background: var(--bg);
+  will-change: clip-path, opacity;
+}

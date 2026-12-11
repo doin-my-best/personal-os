@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 
 /**
@@ -65,46 +65,52 @@ export function growFrom(target: HTMLElement, origin: HTMLElement, { back = fals
 let heroKey: string | null = null;
 let landing: string | null = null;
 
-/** True while a hero trip is under way, so the usual screen slide stays out of its way. */
+/** True while a grow is under way, so the usual screen slide stays out of its way. */
 export const heroActive = () => heroKey !== null;
 
 /**
- * Goes to a new screen with `from` growing into whatever claims `key` there (see useHeroTarget). Where the
- * browser can't, or motion is reduced, it just goes. `returnKey` marks the tile that should land back in its
- * place when you come back.
+ * Goes to a new screen with `from` growing to fill it. A plain panel the color of the page swells out of the
+ * tile (no pictures of the screen are taken, which is what made it catch on iPhone), the new screen is put in
+ * place underneath it, and then the panel fades away to show it. `returnKey` marks the tile that should land
+ * back in its place when you come back.
  */
 export function heroNavigate(from: HTMLElement, key: string, go: () => void, returnKey?: string) {
-  const start = (document as Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } }).startViewTransition;
-  if (!start || stillMotion()) return go();
+  if (stillMotion()) return go();
+  const r = from.getBoundingClientRect();
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const radius = getComputedStyle(from).borderRadius || '14px';
   heroKey = key;
   landing = returnKey ?? null;
-  from.style.setProperty('view-transition-name', 'dmb-hero');
-  document.documentElement.classList.add('hero-nav');
-  const t = start.call(document, () => {
-    from.style.removeProperty('view-transition-name');
-    flushSync(go);
-  });
-  const done = () => {
+  const veil = document.createElement('div');
+  veil.className = 'grow-veil';
+  document.body.appendChild(veil);
+  // It fills the content area: the whole screen on a phone, beside the sidebar on a wider one.
+  const area = document.querySelector('main.main')?.getBoundingClientRect();
+  const left = area && area.left > 0 ? area.left : 0;
+  const small = `inset(${r.top}px ${vw - r.right}px ${vh - r.bottom}px ${r.left}px round ${radius})`;
+  const big = `inset(0px 0px 0px ${left}px round 0px)`;
+  // One motion: it swells out of the tile and, from about halfway, melts into the new screen beneath it.
+  const grow = veil.animate(
+    [
+      { clipPath: small, backgroundColor: 'var(--surface)', opacity: 1, offset: 0 },
+      { opacity: 1, offset: 0.45 },
+      { clipPath: big, backgroundColor: 'var(--bg)', opacity: 0, offset: 1 },
+    ],
+    { duration: 380, easing: 'cubic-bezier(0.25, 0.8, 0.25, 1)', fill: 'forwards' },
+  );
+  // The new screen goes in underneath right away, so it's there as the panel opens out.
+  requestAnimationFrame(() => flushSync(go));
+  const finish = () => {
     heroKey = null;
-    document.documentElement.classList.remove('hero-nav');
-    document.querySelectorAll<HTMLElement>('[data-hero]').forEach((el) => {
-      el.style.removeProperty('view-transition-name');
-      delete el.dataset.hero;
-    });
+    veil.remove();
   };
-  t.finished.then(done, done);
+  grow.finished.then(finish, finish);
 }
 
-/** The element that a hero trip for `key` grows into. */
-export function useHeroTarget<T extends HTMLElement>(key: string) {
-  const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    if (heroKey === key && ref.current) {
-      ref.current.style.setProperty('view-transition-name', 'dmb-hero');
-      ref.current.dataset.hero = '1';
-    }
-  });
-  return ref;
+/** Kept so screens can still mark what they are; the grow no longer needs it. */
+export function useHeroTarget<T extends HTMLElement>(_key: string) {
+  return useRef<T>(null);
 }
 
 /* ---------- every link that opens another screen ---------- */
