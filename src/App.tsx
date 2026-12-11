@@ -37,7 +37,7 @@ import { RecapPage } from './features/recap';
 import { HabitsPage } from './features/habits/HabitsPage';
 import { CollectionPage } from './features/collection/Collection';
 import { UnlockMoment } from './features/collection/UnlockMoment';
-import { heroActive } from './lib/grow';
+import { heroActive, landOn, listenForGrowLinks, useHeroTarget } from './lib/grow';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -163,6 +163,8 @@ function Shell() {
   const mobile = useIsMobile();
   const sheetInput = useRef<HTMLInputElement>(null);
   const tabbar = useRef<HTMLElement>(null);
+  const go = useNavigate();
+  useEffect(() => listenForGrowLinks(import.meta.env.BASE_URL.replace(/\/$/, ''), go), [go]);
 
   const openItem = useCallback((i: Item) => setItem(i), []);
   const openCapture = useCallback(
@@ -364,8 +366,11 @@ function PageMotion({ children }: { children: React.ReactNode }) {
       : topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA) ? 'from-right' : 'fade';
     prev.current = loc.pathname;
   }
+  // Whatever screen this is, it's what a tapped row or square grows into; coming back, that row lands home.
+  const hero = useHeroTarget<HTMLDivElement>('page');
+  useLayoutEffect(() => landOn(loc.pathname, hero.current ?? document), [loc.pathname, hero]);
   return (
-    <div key={loc.pathname} className={`page-motion ${dir.current}`}>
+    <div key={loc.pathname} ref={hero} className={`page-motion ${dir.current}`}>
       {children}
     </div>
   );

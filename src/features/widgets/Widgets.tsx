@@ -1,7 +1,6 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext } from 'react';
 import { fmtDate } from '../../lib/clock';
-import { Link, useNavigate } from 'react-router-dom';
-import { heroNavigate, takeLanding } from '../../lib/grow';
+import { Link } from 'react-router-dom';
 import { type Occurrence, type TodayData, addDays, friendlyDate, parseDate, today, useApi } from '../../api';
 import { useAreas } from '../../areas';
 import { AreaTag } from '../../components/AreaTag';
@@ -232,9 +231,6 @@ function People({ events }: { events: Occurrence[] }) {
 function Hobbies() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
   const icons = useIcons();
-  const navigate = useNavigate();
-  // Back from the Hobbies page, the square you left from settles back into its spot.
-  const [landed] = useState(() => takeLanding('hobby'));
   if (!data?.length) return null;
   // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page. With lots of
   // lists, the seven you opened most recently show, and a "+ more" square says how many others there are.
@@ -257,14 +253,9 @@ function Hobbies() {
             <li key={l.id}>
               <Link
                 to="/hobbies"
-                className={`sc${landed === l.id ? ' sc-land' : ''}`}
-                onClick={(e) => {
-                  remember(l.id);
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
-                  e.preventDefault();
-                  const from = e.currentTarget;
-                  heroNavigate(from, 'hobbies', () => navigate('/hobbies'), `hobby:${l.id}`);
-                }}
+                className="sc"
+                data-grow-id={`hobby-${l.id}`}
+                onClick={() => remember(l.id)}
                 aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}
               >
                 <Icon name={icons.list(l)} size={20} />

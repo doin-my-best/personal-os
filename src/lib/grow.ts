@@ -107,10 +107,55 @@ export function useHeroTarget<T extends HTMLElement>(key: string) {
   return ref;
 }
 
-/** Once, on coming back: which tile (by the id after `prefix:`) you left from, so it can settle back into place. */
-export function takeLanding(prefix: string): string | null {
-  if (heroKey || !landing?.startsWith(`${prefix}:`)) return null;
-  const id = landing.slice(prefix.length + 1);
+/* ---------- every link that opens another screen ---------- */
+
+/** What grows when tapped: rows, squares, and pills that open another screen. */
+const GROW_LINKS = 'a.row, a.view-row, a.sc, a.tile-pill, a.widget-row, a.note-row, a.kit-who, a[data-grow]';
+/** Where it doesn't: Settings (it gets its own sliding navigation), anything inside a sheet, and opt-outs. */
+const NO_GROW = '.settings-list, .settings-page, .overlay, .drawer, [data-no-grow]';
+
+/** How a tapped link is found again when you come back: its own id if it has one, or where it went. */
+const growId = (a: HTMLElement) => a.dataset.growId ?? a.getAttribute('href') ?? '';
+
+/**
+ * Turns taps on those links into a grow: the link swells into the screen it opens. Call once, near the top of
+ * the app. It runs before the link's own handler, so the link still does its own extra work (like remembering
+ * which list you opened); it just doesn't navigate a second time.
+ */
+export function listenForGrowLinks(base: string, navigate: (to: string) => void) {
+  const onClick = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as HTMLElement | null)?.closest?.<HTMLAnchorElement>('a[href]');
+    if (!a || a.target || !a.matches(GROW_LINKS) || a.closest(NO_GROW)) return;
+    const url = new URL(a.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith(`${base}/`)) return;
+    const to = url.pathname.slice(base.length) + url.search + url.hash;
+    const here = location.pathname.slice(base.length) || '/';
+    if (to === here) return;
+    e.preventDefault();
+    heroNavigate(a, 'page', () => navigate(to), `${here}|${growId(a)}`);
+  };
+  document.addEventListener('click', onClick, true);
+  return () => document.removeEventListener('click', onClick, true);
+}
+
+/**
+ * Back on the screen you left from, the row or square you tapped settles into its spot. Tries for a few frames,
+ * since a list can arrive a moment after the screen.
+ */
+export function landOn(path: string, root: ParentNode = document) {
+  if (heroKey || !landing) return;
+  const bar = landing.indexOf('|');
+  if (landing.slice(0, bar) !== path) return;
+  const id = landing.slice(bar + 1);
   landing = null;
-  return id;
+  if (stillMotion()) return;
+  let tries = 0;
+  const look = () => {
+    const el = [...root.querySelectorAll<HTMLElement>('a[href], [data-grow-id]')].find((x) => growId(x) === id);
+    if (!el) return void (++tries < 10 && requestAnimationFrame(look));
+    el.classList.add('grow-land');
+    el.addEventListener('animationend', () => el.classList.remove('grow-land'), { once: true });
+  };
+  requestAnimationFrame(look);
 }

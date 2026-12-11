@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { newId, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { useHeroTarget } from '../lib/grow';
 import { useIcons } from '../settings';
 import { useUI } from '../ui';
 import './hobbies.css';
@@ -39,8 +38,6 @@ export function HobbiesPage() {
       localStorage.setItem('pos-hobby-list', list.id);
     } catch {}
   }, [list?.id]);
-  // Opened from a square on Today, this page is what the square grows into.
-  const hero = useHeroTarget<HTMLDivElement>('hobbies');
   // The chosen list's tab is always in view, even when it's far along the strip (say, opened from Today).
   const strip = useRef<HTMLDivElement>(null);
   const first = useRef(true);
@@ -54,7 +51,7 @@ export function HobbiesPage() {
   }, [list?.id, data?.length]);
 
   return (
-    <div className="page narrow" ref={hero}>
+    <div className="page narrow">
       <PageHeader
         title="Hobbies"
         actions={

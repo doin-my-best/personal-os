@@ -3981,13 +3981,13 @@ button.add-row {
 /* A Hobbies square growing into the Hobbies page: the square's picture swells to fill the screen while the
    page fades up inside it, and Today softly falls away behind. */
 ::view-transition-group(dmb-hero) {
-  animation-duration: 0.46s;
+  animation-duration: 0.4s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 ::view-transition-image-pair(dmb-hero) {
   overflow: clip;
   background: var(--bg);
-  animation: hero-corners 0.46s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: hero-corners 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes hero-corners {
   from {
@@ -4004,7 +4004,7 @@ button.add-row {
   object-fit: fill;
 }
 ::view-transition-new(dmb-hero) {
-  animation: hero-in 0.32s 0.06s ease-out both;
+  animation: hero-in 0.28s 0.05s ease-out both;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -4036,8 +4036,17 @@ button.add-row {
   }
 }
 
-/* Back on Today, the square you left from settles back into its spot. */
-.sc.sc-land {
+/* Coming back, what you tapped settles back into its spot: squares drop in, rows get a soft glow. */
+.grow-land {
+  animation: grow-land-row 0.6s ease-out both;
+}
+@keyframes grow-land-row {
+  from {
+    background-color: var(--accent-soft);
+    transform: scale(1.02);
+  }
+}
+.sc.grow-land {
   animation: sc-land 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both;
 }
 @keyframes sc-land {
@@ -4052,7 +4061,8 @@ button.add-row {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sc.sc-land {
+  .grow-land,
+  .sc.grow-land {
     animation: none;
   }
   .tab-glide,
