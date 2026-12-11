@@ -3788,3 +3788,134 @@ button.add-row {
     animation: none;
   }
 }
+
+/* ---------- Press feel: things you tap give a little under your finger ---------- */
+.btn,
+.sc,
+.tile-add,
+.ph-add,
+.ph-search,
+.list-tab,
+.chip,
+.seg button,
+.check,
+.fab,
+.view-row,
+.settings-list .row {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 0.14s;
+  transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.btn:active,
+.sc:active,
+.tile-add:active,
+.ph-search:active,
+.list-tab:active,
+.chip:active,
+.seg button:active,
+.fab:active {
+  transform: scale(0.95);
+  transition-duration: 0.06s;
+}
+.check:active {
+  transform: scale(0.86);
+  transition-duration: 0.06s;
+}
+.view-row:active,
+.settings-list .row:active {
+  transform: scale(0.985);
+  transition-duration: 0.06s;
+}
+
+/* ---------- Staggered entrance: a screen's tiles and rows settle in one after another ---------- */
+.page-motion .today-grid > .today-tile,
+.page-motion .rows > li:nth-child(-n + 12) {
+  animation: settle-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.page-motion .today-grid > .today-tile:nth-child(2),
+.page-motion .rows > li:nth-child(2) { animation-delay: 30ms; }
+.page-motion .today-grid > .today-tile:nth-child(3),
+.page-motion .rows > li:nth-child(3) { animation-delay: 60ms; }
+.page-motion .today-grid > .today-tile:nth-child(4),
+.page-motion .rows > li:nth-child(4) { animation-delay: 90ms; }
+.page-motion .today-grid > .today-tile:nth-child(5),
+.page-motion .rows > li:nth-child(5) { animation-delay: 120ms; }
+.page-motion .today-grid > .today-tile:nth-child(6),
+.page-motion .rows > li:nth-child(6) { animation-delay: 150ms; }
+.page-motion .today-grid > .today-tile:nth-child(n + 7),
+.page-motion .rows > li:nth-child(n + 7) { animation-delay: 180ms; }
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* ---------- The title tucks into the top line once it scrolls away (phones) ---------- */
+.ph-mini {
+  display: none;
+}
+@media (max-width: 819px) {
+  .ph-top .ph-mini {
+    display: block;
+    position: absolute;
+    left: 18px;
+    right: 96px;
+    top: 50%;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transform: translateY(calc(-50% + 8px));
+    transition: opacity 0.2s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+    pointer-events: none;
+  }
+  .ph-top > .eyebrow {
+    transition: opacity 0.18s ease, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .ph-top.titled .ph-mini {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  .ph-top.titled > .eyebrow {
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+  }
+  .ph .title {
+    transition: opacity 0.2s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-motion .today-grid > .today-tile,
+  .page-motion .rows > li {
+    animation: none;
+  }
+  .btn:active,
+  .sc:active,
+  .tile-add:active,
+  .ph-search:active,
+  .list-tab:active,
+  .chip:active,
+  .seg button:active,
+  .fab:active,
+  .check:active,
+  .view-row:active,
+  .settings-list .row:active {
+    transform: none;
+  }
+  .ph-top .ph-mini,
+  .ph-top > .eyebrow {
+    transition: opacity 0.15s ease;
+    transform: translateY(-50%);
+  }
+  .ph-top > .eyebrow {
+    transform: none;
+  }
+}

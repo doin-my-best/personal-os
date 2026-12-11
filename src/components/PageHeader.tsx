@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { DayLine } from './DayLine';
 import { useUI } from '../ui';
@@ -30,9 +30,27 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
   // Settings sits beside search on every page on a phone (the tab bar has no room for it); a dot means new messages.
   const unread = useUnread();
   const gear = unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true;
+  // On a phone, once the big title scrolls up under the top line, a small copy of it takes the app name's place.
+  const titleRef = useRef<HTMLDivElement>(null);
+  const [tucked, setTucked] = useState(false);
+  const small = typeof title === 'string' ? title : null;
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el || !small || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(([e]) => setTucked(!e.isIntersecting && e.boundingClientRect.top < 80), {
+      rootMargin: '-56px 0px 0px 0px',
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [small]);
   return (
     <header className="ph">
-      <div className="ph-top">
+      <div className={`ph-top${tucked ? ' titled' : ''}`}>
+        {small && (
+          <span className="ph-mini" aria-hidden="true">
+            {small}
+          </span>
+        )}
         {back && (
           <Link to={back.to} className="eyebrow back">
             <Icon name="back" size={14} /> {back.label}
@@ -60,7 +78,7 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
       </div>
       <div className="ph-body">
       <div className="ph-main">
-        <div className="ph-title">
+        <div className="ph-title" ref={titleRef}>
           {typeof title === 'string' && onDayTime ? (
             <button type="button" className="title-btn" onClick={onDayTime} aria-label={`${title}. See other days`}>
               <h1 className="title">{title}</h1>

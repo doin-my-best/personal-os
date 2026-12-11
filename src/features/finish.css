@@ -3,7 +3,8 @@
 .row.task.done-anim {
   opacity: 1;
   overflow: hidden;
-  animation: finish-tuck 260ms ease-in 550ms forwards;
+  /* A soft spring: the row eases up and away rather than dropping out. */
+  animation: finish-tuck 280ms cubic-bezier(0.45, 0, 0.2, 1) 550ms forwards;
 }
 .row.done-anim .check.on {
   background: var(--area-c, var(--accent));
@@ -20,6 +21,18 @@
 .row.done-anim .row-title {
   color: var(--text-3);
   transition: color 0.3s ease;
+  /* A line draws across the title, left to right, just after the check fills. */
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 55%;
+  background-size: 0 1.5px;
+  animation: finish-strike 260ms ease-out 120ms forwards;
+}
+@keyframes finish-strike {
+  to {
+    background-size: 100% 1.5px;
+  }
 }
 
 @keyframes finish-pop {
@@ -50,8 +63,10 @@
   from {
     max-height: 120px;
     opacity: 1;
+    transform: none;
   }
   to {
+    transform: translateX(14px);
     max-height: 0;
     opacity: 0;
     padding-top: 0;
@@ -97,5 +112,9 @@
   .row.done-anim .check svg polyline {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .row.done-anim .row-title {
+    animation: none;
+    background-size: 100% 1.5px;
   }
 }
