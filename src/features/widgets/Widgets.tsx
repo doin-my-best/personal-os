@@ -232,7 +232,12 @@ function Hobbies() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
   const icons = useIcons();
   if (!data?.length) return null;
-  // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page.
+  // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page. With lots of
+  // lists, the six you opened most recently show, and a "+ more" pill says how many others there are.
+  const recent = recentLists();
+  const ordered = [...data].sort((a, b) => rank(recent, a.id) - rank(recent, b.id));
+  const shown = ordered.length > HOBBY_MAX + 1 ? ordered.slice(0, HOBBY_MAX) : ordered;
+  const more = ordered.length - shown.length;
   return (
     <section className="section panel">
       <h2 className="h2">
@@ -241,7 +246,7 @@ function Hobbies() {
         </Link>
       </h2>
       <ul className="tile-pills">
-        {data.map((l) => {
+        {shown.map((l) => {
           const open = l.items.length;
           return (
             <li key={l.id}>
@@ -253,15 +258,37 @@ function Hobbies() {
             </li>
           );
         })}
+        {more > 0 && (
+          <li>
+            <Link to="/hobbies" className="tile-pill tile-pill-more">
+              +{more} more
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
 }
 
-/** Open Hobbies on the list you tapped (the page remembers its last list this way). */
+const HOBBY_MAX = 6;
+/** Where a list falls among the ones opened lately: most recent first, the rest after in their own order. */
+const rank = (recent: string[], id: string) => {
+  const i = recent.indexOf(id);
+  return i === -1 ? recent.length : i;
+};
+function recentLists(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem('pos-hobby-recent') ?? '[]') as string[];
+  } catch {
+    return [];
+  }
+}
+
+/** Open Hobbies on the list you tapped (the page remembers its last list this way), and note it as recent. */
 function remember(id: string) {
   try {
     localStorage.setItem('pos-hobby-list', id);
+    localStorage.setItem('pos-hobby-recent', JSON.stringify([id, ...recentLists().filter((x) => x !== id)].slice(0, 30)));
   } catch {}
 }
 

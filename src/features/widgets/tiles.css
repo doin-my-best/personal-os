@@ -646,3 +646,11 @@
   display: grid;
   place-items: center;
 }
+
+/* "+12 more": the rest live on their page. */
+.tile-pill.tile-pill-more {
+  justify-content: center;
+  color: var(--text-3);
+  border-style: dashed;
+  font-weight: 550;
+}

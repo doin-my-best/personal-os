@@ -153,11 +153,17 @@ export function Ring({ value, target }: { value: number; target: number }) {
  * Today's habits as a tile: a title, and each habit as a pill (its check or ring, its name, and for a count how far
  * along it is). Pills wrap to fit any width. Tap to check off (or add one to a count); the Habits page has the rest.
  */
+const HABIT_MAX = 8;
+
 export function HabitOrbs({ habits, date }: { habits: Habit[]; date: string }) {
   const log = useHabitLog(date);
   const areas = useAreas();
   if (!habits.length) return null;
   const met = habits.filter((h) => h.today >= h.target).length;
+  // With lots of habits: the ones still to do first, up to eight, then "+ more" for the rest.
+  const ordered = habits.length > HABIT_MAX + 1 ? [...habits].sort((a, b) => Number(a.today >= a.target) - Number(b.today >= b.target)) : habits;
+  const shown = ordered.length > HABIT_MAX + 1 ? ordered.slice(0, HABIT_MAX) : ordered;
+  const more = habits.length - shown.length;
   return (
     <section className="section panel hb-tile">
       <h2 className="h2">
@@ -170,7 +176,7 @@ export function HabitOrbs({ habits, date }: { habits: Habit[]; date: string }) {
         </span>
       </h2>
       <ul className="tile-pills">
-        {habits.map((h) => {
+        {shown.map((h) => {
           const done = h.today >= h.target;
           const tap = () => {
             if (h.kind === 'check') {
@@ -201,6 +207,13 @@ export function HabitOrbs({ habits, date }: { habits: Habit[]; date: string }) {
             </li>
           );
         })}
+        {more > 0 && (
+          <li>
+            <Link to="/habits" className="tile-pill tile-pill-more">
+              +{more} more
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
