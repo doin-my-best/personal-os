@@ -332,7 +332,7 @@ function ComingUp() {
   );
 }
 
-/* ---------- Shortcuts: icon-only squares, two to a half tile, four across a full one ---------- */
+/* ---------- Shortcuts: one row, one to four of them sharing it equally ---------- */
 
 export const SHORTCUT_META: Record<ShortcutId, { icon: IconName; to?: string; feature?: FeatureId }> = {
   search: { icon: 'search' },
@@ -357,32 +357,32 @@ function Shortcuts({ catchup, wide }: { catchup: number; wide?: boolean }) {
     const f = SHORTCUT_META[k]?.feature;
     return SHORTCUT_META[k] && (!f || on(f));
   });
-  // Up to four, each a pill with its icon and name; they wrap to fit any width.
+  // One to four, side by side in a single row, each taking an equal share of it.
   const shown = picked.slice(0, 4);
   const badge = (k: ShortcutId) => (k === 'groceries' && toGet ? String(toGet) : k === 'catchup' && catchup ? String(catchup) : null);
   return (
     <section className="section panel">
       <h2 className="h2">Shortcuts</h2>
-      <ul className="tile-pills" role="group" aria-label="Shortcuts">
+      <ul className="sc-row" role="group" aria-label="Shortcuts">
         {shown.map((k) => {
           const m = SHORTCUT_META[k];
           const b = badge(k);
           const inner = (
             <>
-              <Icon name={m.icon} size={16} />
-              <span className="tile-pill-name">{SHORTCUTS[k]}</span>
-              {b && <span className="tile-pill-count">{b}</span>}
+              <Icon name={m.icon} size={20} />
+              <span className="sc-name">{SHORTCUTS[k]}</span>
+              {b && <span className="sc-count">{b}</span>}
             </>
           );
           const label = `${SHORTCUTS[k]}${b ? `, ${b}` : ''}`;
           return (
             <li key={k}>
               {m.to ? (
-                <Link to={m.to} className="tile-pill" aria-label={label}>
+                <Link to={m.to} className="sc" aria-label={label}>
                   {inner}
                 </Link>
               ) : (
-                <button type="button" className="tile-pill" aria-label={label} onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}>
+                <button type="button" className="sc" aria-label={label} onClick={() => (k === 'search' ? ui.openPalette() : ui.openCapture('note'))}>
                   {inner}
                 </button>
               )}

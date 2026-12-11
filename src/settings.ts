@@ -200,7 +200,8 @@ export const TILE_WIDTH: Record<TodayModule, { w: TileWidth; fixed?: boolean }> 
   catchup: { w: 'half' },
   upcoming: { w: 'half' },
   keepintouch: { w: 'half' },
-  shortcuts: { w: 'half' },
+  // One row across the page; one to four shortcuts share it equally.
+  shortcuts: { w: 'full', fixed: true },
   countdown: { w: 'half' },
   countup: { w: 'half' },
 };

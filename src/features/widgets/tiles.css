@@ -221,20 +221,24 @@
   gap: 10px;
 }
 .tile-add {
-  flex: 1;
+  flex: 1 1 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 48px;
-  border-radius: 16px;
-  border: 1.5px dashed var(--line-2);
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--text-2);
   font-weight: 600;
 }
+.tile-add svg {
+  color: var(--accent-text);
+}
 .tile-add:hover {
   color: var(--text);
-  border-color: var(--text-3, var(--line-2));
+  border-color: var(--line-2);
 }
 
 
@@ -581,4 +585,64 @@
   width: 22px;
   height: 22px;
   flex: none;
+}
+
+/* Shortcuts: one row, equal shares. Icon over name, in soft squares like the rest of Today. */
+.sc-row {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+.sc-row > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.sc {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 70px;
+  padding: 10px 3px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text-2);
+  text-decoration: none;
+  font: inherit;
+}
+.sc svg {
+  color: var(--accent-text);
+}
+.sc:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.sc-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 550;
+}
+.sc-count {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 650;
+  display: grid;
+  place-items: center;
 }

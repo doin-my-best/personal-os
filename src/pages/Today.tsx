@@ -177,13 +177,14 @@ export function TodayPage() {
               </Tile>
             );
           })}
+          {/* Two equal buttons: add a tile, or arrange the ones you have. */}
           <div className="today-tile full bare tile-add-row">
             <button type="button" className="tile-add" onClick={() => setAdding(true)}>
-              <Icon name="plus" size={16} /> Add to Today
+              <Icon name="tilesPlus" size={17} /> Add to Today
             </button>
             {!editing && (
-              <button type="button" className="btn ghost sm" onClick={() => setEditing(true)}>
-                Edit
+              <button type="button" className="tile-add" onClick={() => setEditing(true)}>
+                <Icon name="arrange" size={17} /> Edit
               </button>
             )}
           </div>
@@ -441,7 +442,7 @@ const TILE_INFO: Record<TodayModule, { icon: IconName; blurb: string }> = {
   catchup: { icon: 'review', blurb: 'Things from earlier' },
   upcoming: { icon: 'calendar', blurb: 'The next few days' },
   keepintouch: { icon: 'heart', blurb: 'Someone to reach out to' },
-  shortcuts: { icon: 'bolt', blurb: 'Icon buttons for quick jumps' },
+  shortcuts: { icon: 'bolt', blurb: 'One row of quick jumps' },
   countdown: { icon: 'calendar', blurb: 'Days until something you’re looking forward to' },
   countup: { icon: 'flag', blurb: 'Days since a fresh start' },
 };
@@ -561,7 +562,8 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
   });
   const shown = picked.filter((k) => all.includes(k));
   const toggle = (k: ShortcutId) => {
-    const next = shown.includes(k) ? shown.filter((x) => x !== k) : shown.length < 4 ? [...shown, k] : shown;
+    // Always at least one, never more than four.
+    const next = shown.includes(k) ? (shown.length > 1 ? shown.filter((x) => x !== k) : shown) : shown.length < 4 ? [...shown, k] : shown;
     setPicked(next);
     void act({ path: '/api/settings', method: 'PATCH', body: { shortcuts: next } });
   };
@@ -579,7 +581,7 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
             <Icon name="x" />
           </button>
         </div>
-        <p className="small muted">{shown.length < 4 ? 'Pick up to four, in the order you want them.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
+        <p className="small muted">{shown.length < 4 ? 'Pick one to four, in the order you want them. They share the row equally.' : 'That’s four. Tap one to take it off, then pick another.'}</p>
         <div className="shortcut-pick">
           {all.map((k) => {
             const n = shown.indexOf(k);
