@@ -3523,19 +3523,24 @@ button.add-row {
   transform: translate(2px, 1px);
 }
 
-/* The Settings gear, beside search on a phone. */
+/* The Settings gear, beside search on a phone: a soft accent circle, so it reads as a place to go. */
 .ph-top .ph-search + .ph-gear {
-  margin-left: 4px;
+  margin-left: 6px;
+  margin-right: 0;
   position: relative;
+  border-radius: 50%;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface));
 }
 .ph-gear .dot {
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 7px;
-  height: 7px;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
-  background: var(--accent);
+  background: #e0663f;
+  box-shadow: 0 0 0 2px var(--bg);
 }
 
 /* On a phone, the top line (the app's name, search, and Settings) stays put as you scroll; the title and day
@@ -4213,5 +4218,34 @@ button.add-row {
   }
   .set-grid:not(.groups) {
     grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}
+
+/* The quiet link at the end of Today. */
+.today-tile.bare.make-yours,
+.make-yours {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line-2);
+  color: var(--text-2);
+  font-size: 14px;
+  text-decoration: none;
+  transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease;
+}
+.make-yours > svg:first-child {
+  color: var(--accent);
+}
+.make-yours > span {
+  flex: 1;
+}
+.make-yours:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .make-yours:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, var(--line-2));
   }
 }

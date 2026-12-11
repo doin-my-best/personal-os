@@ -188,6 +188,14 @@ export function TodayPage() {
               </button>
             )}
           </div>
+          {/* A quiet nudge at the end of your day: Settings is where the app becomes yours. */}
+          {!editing && (
+            <Link to="/settings" className="today-tile full bare make-yours" data-grow>
+              <Icon name="settings" size={17} />
+              <span>Change how this looks and works</span>
+              <Icon name="chevron" size={14} className="faint" />
+            </Link>
+          )}
         </div>
         {side && <aside className="today-side">{render('schedule')}</aside>}
       </div>
