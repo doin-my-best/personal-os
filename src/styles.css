@@ -350,8 +350,23 @@ kbd {
     position: relative;
   }
   .tab.active {
-    color: var(--accent);
-    font-weight: 500;
+    color: var(--accent-text);
+    font-weight: 650;
+  }
+  /* The pill behind the current tab's icon: quiet when off, a soft accent wash when on. */
+  .tab-ic {
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 30px;
+    border-radius: 15px;
+    transition: background 0.25s ease, transform 0.25s ease;
+  }
+  .tab.active .tab-ic {
+    background: var(--accent-soft);
+  }
+  .tab:active .tab-ic {
+    transform: scale(0.92);
   }
   .tab .dot {
     position: absolute;
@@ -3737,4 +3752,39 @@ button.add-row {
 }
 .seg.wrap {
   flex-wrap: wrap;
+}
+
+/* ---------- moving between screens ---------- */
+.page-motion {
+  animation: page-fade 0.22s ease both;
+}
+.page-motion.from-right {
+  animation: page-from-right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.page-motion.from-left {
+  animation: page-from-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-from-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes page-from-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-motion,
+  .page-motion.from-right,
+  .page-motion.from-left {
+    animation: none;
+  }
 }

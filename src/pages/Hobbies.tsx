@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { newId, useAct, useApi, useRemove } from '../api';
 import { Icon } from '../components/Icon';
@@ -38,6 +38,17 @@ export function HobbiesPage() {
       localStorage.setItem('pos-hobby-list', list.id);
     } catch {}
   }, [list?.id]);
+  // The chosen list's tab is always in view, even when it's far along the strip (say, opened from Today).
+  const strip = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const tab = strip.current?.querySelector<HTMLElement>('.list-tab.on');
+    if (!tab || !strip.current) return;
+    const s = strip.current;
+    const left = tab.offsetLeft - (s.clientWidth - tab.offsetWidth) / 2;
+    s.scrollTo({ left: Math.max(0, left), behavior: first.current ? 'auto' : 'smooth' });
+    first.current = false;
+  }, [list?.id, data?.length]);
 
   return (
     <div className="page narrow">
@@ -49,7 +60,7 @@ export function HobbiesPage() {
           </Link>
         }
       />
-      <div className="list-tabs" role="tablist" aria-label="Lists">
+      <div className="list-tabs" role="tablist" aria-label="Lists" ref={strip}>
         {(data ?? []).map((l) => (
           <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`list-tab${l.id === list?.id ? ' on' : ''}`} onClick={() => setSel(l.id)}>
             <Icon name={icons.list(l)} size={16} />

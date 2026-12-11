@@ -233,7 +233,7 @@ function Hobbies() {
   const icons = useIcons();
   if (!data?.length) return null;
   // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page. With lots of
-  // lists, the six you opened most recently show, and a "+ more" pill says how many others there are.
+  // lists, the seven you opened most recently show, and a "+ more" square says how many others there are.
   const recent = recentLists();
   const ordered = [...data].sort((a, b) => rank(recent, a.id) - rank(recent, b.id));
   const shown = ordered.length > HOBBY_MAX + 1 ? ordered.slice(0, HOBBY_MAX) : ordered;
@@ -245,23 +245,25 @@ function Hobbies() {
           Hobbies <Icon name="chevron" size={12} className="faint" />
         </Link>
       </h2>
-      <ul className="tile-pills">
+      {/* The same soft squares as Shortcuts: icon over name, with a small count in the corner. */}
+      <ul className="sc-grid">
         {shown.map((l) => {
           const open = l.items.length;
           return (
             <li key={l.id}>
-              <Link to="/hobbies" className="tile-pill" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>
-                <Icon name={icons.list(l)} size={16} />
-                <span className="tile-pill-name">{l.name}</span>
-                {open > 0 && <span className="tile-pill-count">{open}</span>}
+              <Link to="/hobbies" className="sc" onClick={() => remember(l.id)} aria-label={`${l.name}${open ? `, ${open} waiting` : ''}`}>
+                <Icon name={icons.list(l)} size={20} />
+                <span className="sc-name">{l.name}</span>
+                {open > 0 && <span className="sc-count">{open}</span>}
               </Link>
             </li>
           );
         })}
         {more > 0 && (
           <li>
-            <Link to="/hobbies" className="tile-pill tile-pill-more">
-              +{more} more
+            <Link to="/hobbies" className="sc sc-more">
+              <span className="sc-more-n">+{more}</span>
+              <span className="sc-name">more</span>
             </Link>
           </li>
         )}
@@ -270,7 +272,8 @@ function Hobbies() {
   );
 }
 
-const HOBBY_MAX = 6;
+// Two rows of four on a phone: seven lists and a "+ more" square.
+const HOBBY_MAX = 7;
 /** Where a list falls among the ones opened lately: most recent first, the rest after in their own order. */
 const rank = (recent: string[], id: string) => {
   const i = recent.indexOf(id);

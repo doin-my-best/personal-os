@@ -267,6 +267,7 @@ function Shell() {
         </nav>
 
         <main className="main">
+          <PageMotion>
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/tasks" element={<TasksPage />} />
@@ -312,6 +313,7 @@ function Shell() {
             <Route path="/daybreak" element={<DaybreakPage />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
+          </PageMotion>
         </main>
         <UnlockMoment />
         <RainWatch settings={shellSettings} />
@@ -334,6 +336,37 @@ function Shell() {
   );
 }
 
+/**
+ * Screens arrive with a little movement, so changing places feels like going somewhere. Tabs slide in from the
+ * side of the tab you tapped; going deeper slides in from the right; going back, from the left; anything else
+ * fades. A new ?query on the same screen doesn't move. Off when the phone asks for less motion.
+ */
+const TAB_ORDER = ['/', '/tasks', '/calendar', '/notes'];
+const tabOf = (path: string) => {
+  if (path === '/' ) return 0;
+  return TAB_ORDER.findIndex((t, i) => i > 0 && (path === t || path.startsWith(`${t}/`)));
+};
+function PageMotion({ children }: { children: React.ReactNode }) {
+  const loc = useLocation();
+  const how = useNavigationType();
+  const prev = useRef(loc.pathname);
+  const dir = useRef('fade');
+  if (prev.current !== loc.pathname) {
+    const a = tabOf(prev.current);
+    const b = tabOf(loc.pathname);
+    const topA = a >= 0 && prev.current === TAB_ORDER[a];
+    const topB = b >= 0 && loc.pathname === TAB_ORDER[b];
+    dir.current =
+      topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA) ? 'from-right' : 'fade';
+    prev.current = loc.pathname;
+  }
+  return (
+    <div key={loc.pathname} className={`page-motion ${dir.current}`}>
+      {children}
+    </div>
+  );
+}
+
 /** Links from when tasks were called actions: /actions/work and /actions?area=work. */
 function OldAreaLink() {
   const { area } = useParams();
@@ -353,7 +386,10 @@ function OldProjectLink() {
 function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; label: string; active: boolean; dot?: string }) {
   return (
     <Link to={to} className={`tab${active ? ' active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={dot ? `${label}, ${dot}` : undefined}>
-      <Icon name={icon} size={24} />
+      {/* Where you are: the icon sits in a soft pill, drawn a touch bolder, with the label in the accent. */}
+      <span className="tab-ic">
+        <Icon name={icon} size={23} stroke={active ? 2.1 : 1.75} />
+      </span>
       {dot && <span className="dot" aria-hidden="true" />}
       {label}
     </Link>

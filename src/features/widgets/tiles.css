@@ -654,3 +654,23 @@
   border-style: dashed;
   font-weight: 550;
 }
+
+/* Hobbies: the same squares as Shortcuts, wrapping four to a row on a phone. */
+.sc-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+.sc.sc-more {
+  border-style: dashed;
+  background: transparent;
+  color: var(--text-3);
+}
+.sc-more-n {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
