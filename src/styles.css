@@ -3824,6 +3824,13 @@ button.add-row {
 .page-motion.from-left {
   animation: page-from-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* A screen a tile grew into is already moving as one piece: nothing inside it moves on its own. */
+.page-motion.still,
+.page-motion.still .today-grid > .today-tile,
+.page-motion.still .rows > li,
+.page-motion.still .set-grid > li {
+  animation: none !important;
+}
 @keyframes page-fade {
   from {
     opacity: 0;
@@ -3986,13 +3993,13 @@ button.add-row {
 /* A Hobbies square growing into the Hobbies page: the square's picture swells to fill the screen while the
    page fades up inside it, and Today softly falls away behind. */
 ::view-transition-group(dmb-hero) {
-  animation-duration: 0.4s;
+  animation-duration: 0.36s;
   animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 ::view-transition-image-pair(dmb-hero) {
   overflow: clip;
   background: var(--bg);
-  animation: hero-corners 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: hero-corners 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes hero-corners {
   from {
@@ -4003,23 +4010,23 @@ button.add-row {
   }
 }
 ::view-transition-old(dmb-hero) {
-  animation: hero-out 0.1s ease-out both;
+  animation: hero-out 0.07s linear both;
   width: 100%;
   height: 100%;
   object-fit: fill;
 }
 ::view-transition-new(dmb-hero) {
-  animation: hero-in 0.28s 0.05s ease-out both;
+  animation: hero-in 0.12s ease-out both;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: top;
 }
-::view-transition-old(root) {
-  animation: hero-root-out 0.3s ease-out both;
-}
+/* The screen behind cross-fades in one smooth step, with no gap where neither screen shows. */
+::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: hero-in 0.3s 0.1s ease-out both;
+  animation-duration: 0.24s;
+  animation-timing-function: ease-out;
 }
 ::view-transition-group(tabbar) {
   animation-duration: 0.3s;
@@ -4181,7 +4188,7 @@ button.add-row {
 .settings-tier .dev-toggle {
   margin-top: 22px;
 }
-.settings-tier .set-grid > li:nth-child(-n + 12) {
+.page-motion.from-right .settings-tier .set-grid > li:nth-child(-n + 12) {
   animation: settle-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .settings-tier .set-grid > li:nth-child(2) { animation-delay: 30ms; }

@@ -363,7 +363,11 @@ function PageMotion({ children }: { children: React.ReactNode }) {
     const topB = b >= 0 && loc.pathname === TAB_ORDER[b];
     dir.current = heroActive()
       ? 'still'
-      : topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA) ? 'from-right' : 'fade';
+      : topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA)
+          ? 'from-right'
+          : loc.pathname.split('/').length < prev.current.split('/').length
+            ? 'from-left'
+            : 'fade';
     prev.current = loc.pathname;
   }
   // Whatever screen this is, it's what a tapped row or square grows into; coming back, that row lands home.
