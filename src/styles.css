@@ -4071,3 +4071,147 @@ button.add-row {
     transition: none;
   }
 }
+
+/* ---------- Settings: three steps of tiles, each group in its own color ---------- */
+.settings-tier {
+  --group: var(--accent);
+}
+.set-grid {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.set-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 108px;
+  padding: 14px 14px 13px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text);
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.set-tile:active {
+  transform: scale(0.96);
+  transition-duration: 0.06s;
+}
+@media (hover: hover) {
+  .set-tile:hover {
+    border-color: color-mix(in srgb, var(--group) 35%, var(--line));
+    box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--group) 60%, transparent);
+  }
+}
+.set-ic {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  color: var(--group);
+  background: color-mix(in srgb, var(--group) 13%, var(--surface));
+}
+.set-name {
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+.set-hint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-3);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.set-grid.groups .set-tile {
+  min-height: 140px;
+}
+.group-tile .set-ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+}
+.set-count {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--group) 70%, var(--text-3));
+}
+/* A settings page's title carries its group's color in a small badge. */
+.tier-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tier-badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  color: var(--group);
+  background: color-mix(in srgb, var(--group) 13%, var(--surface));
+}
+.settings-tier .dev-toggle {
+  margin-top: 22px;
+}
+.settings-tier .set-grid > li:nth-child(-n + 12) {
+  animation: settle-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.settings-tier .set-grid > li:nth-child(2) { animation-delay: 30ms; }
+.settings-tier .set-grid > li:nth-child(3) { animation-delay: 60ms; }
+.settings-tier .set-grid > li:nth-child(4) { animation-delay: 90ms; }
+.settings-tier .set-grid > li:nth-child(5) { animation-delay: 120ms; }
+.settings-tier .set-grid > li:nth-child(n + 6) { animation-delay: 150ms; }
+.set-tile.grow-land {
+  animation: sc-land 0.5s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-tier .set-grid > li,
+  .set-tile.grow-land {
+    animation: none;
+  }
+  .set-tile:active {
+    transform: none;
+  }
+}
+/* Long names (Theme and colors, Opening animation) wrap rather than run off the edge. */
+.tier-title {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.12;
+}
+@media (max-width: 819px) {
+  .settings-tier .tier-title {
+    font-size: calc(24px * var(--display-scale, 1));
+  }
+}
+@media (min-width: 820px) {
+  .set-grid.groups {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .set-grid:not(.groups) {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  }
+}

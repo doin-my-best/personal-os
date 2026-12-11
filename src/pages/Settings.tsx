@@ -1,5 +1,5 @@
 import { startRegistration } from '@simplewebauthn/browser';
-import { useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
@@ -81,65 +81,254 @@ const HASH_TO_LOOK: Record<string, string> = {
   icons: 'icon',
 };
 
+/**
+ * Settings is three steps deep, all tiles until the last:
+ *   1. the groups (Your day, How it looks, and so on),
+ *   2. a group's items,
+ *   3. the settings page itself.
+ * Each group has its own color and icon, which carry down through its items and pages, so you always know
+ * where you are. Tapping a tile grows it into the next step; going back shrinks it home.
+ */
+type Entry = {
+  id: string;
+  label: string;
+  icon: IconName;
+  to?: string;
+  onClick?: () => void;
+  feature?: FeatureId;
+};
+type Group = { id: string; label: string; icon: IconName; color: string; blurb: string; items: Entry[] };
+
+const GROUPS: Group[] = [
+  {
+    id: 'day',
+    label: 'Your day',
+    icon: 'today',
+    color: '#C08A1E',
+    blurb: 'Today, habits, and your week',
+    items: [
+      { id: 'today', label: 'Today', icon: 'today', to: '/settings/today' },
+      { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
+      { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
+      { id: 'recap', label: 'Weekly recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
+    ],
+  },
+  {
+    id: 'stuff',
+    label: 'Your stuff',
+    icon: 'folder',
+    color: '#1F6F68',
+    blurb: 'Areas, hobbies, people, and features',
+    items: [
+      { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
+      { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
+      { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
+      { id: 'features', label: 'Features', icon: 'box', to: '/settings/features' },
+    ],
+  },
+  {
+    id: 'looks',
+    label: 'How it looks',
+    icon: 'palette',
+    color: '#7A4FB5',
+    blurb: 'Theme, fonts, the day line, and dates',
+    items: [
+      { id: 'theme', label: 'Theme and colors', icon: 'palette', to: '/settings/appearance/theme' },
+      { id: 'fonts', label: 'Fonts', icon: 'pen', to: '/settings/appearance/fonts' },
+      { id: 'line', label: 'Day line', icon: 'sparkle', to: '/settings/appearance/line' },
+      { id: 'finish', label: 'Finish moment', icon: 'check', to: '/settings/appearance/finish' },
+      { id: 'recaplook', label: 'Recap look', icon: 'star', to: '/settings/appearance/recap' },
+      { id: 'intro', label: 'Opening animation', icon: 'rocket', to: '/settings/appearance/intro' },
+      { id: 'icon', label: 'App icon', icon: 'phone', to: '/settings/appearance/icon' },
+      { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
+    ],
+  },
+  {
+    id: 'connect',
+    label: 'Connections',
+    icon: 'calendar',
+    color: '#3E5FCB',
+    blurb: 'Calendars, weather, and Shortcuts',
+    items: [
+      { id: 'calendars', label: 'Calendars', icon: 'calendar', to: '/settings/calendars' },
+      { id: 'weather', label: 'Weather', icon: 'cloudSun', to: '/settings/weather', feature: 'weather' },
+      { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', to: '/settings/shortcut' },
+      { id: 'backup', label: 'GitHub backup', icon: 'backup', to: '/settings/backup' },
+    ],
+  },
+  {
+    id: 'data',
+    label: 'Your data',
+    icon: 'lock',
+    color: '#B4532A',
+    blurb: 'Export, sign-in, and starting fresh',
+    items: [
+      { id: 'export', label: 'Export', icon: 'download', to: '/export' },
+      { id: 'signin', label: 'Sign-in', icon: 'lock', to: '/settings/signin' },
+      { id: 'fresh', label: 'Start fresh', icon: 'sync', to: '/settings/fresh' },
+    ],
+  },
+  {
+    id: 'help',
+    label: 'Help',
+    icon: 'info',
+    color: '#2F7D32',
+    blurb: 'The tour, messages, and about',
+    items: [
+      { id: 'messages', label: 'Messages', icon: 'inbox', to: '/messages' },
+      { id: 'tour', label: 'Intro tour', icon: 'guide', onClick: playOnboarding },
+      { id: 'about', label: 'About', icon: 'info', to: '/about' },
+      { id: 'message', label: 'Send a message', icon: 'chat', onClick: () => (location.href = HELLO_LINK) },
+    ],
+  },
+];
+
+/** The group a settings page lives in, from its address. */
+function groupOf(path: string, from: string | null): Group | undefined {
+  if (from) return GROUPS.find((g) => g.id === from);
+  const clean = path.split('?')[0];
+  return GROUPS.find((g) => g.items.some((x) => x.to?.split('?')[0] === clean)) ?? (clean.startsWith('/settings/appearance/') ? GROUPS.find((g) => g.id === 'looks') : undefined);
+}
+
 export function SettingsPage() {
   const { section, sub: rawSub } = useParams();
-  const { hash } = useLocation();
-  const wide = useMedia('(min-width: 1024px)');
-  const current = SECTIONS.find((x) => x.id === section)?.id ?? (wide ? 'appearance' : null);
+  const { hash, pathname, search } = useLocation();
+  const from = new URLSearchParams(search).get('from');
+  const here = pathname.replace(/^.*?(\/settings)/, '$1');
+  const group = GROUPS.find((g) => g.id === section);
+  const current = SECTIONS.find((x) => x.id === section)?.id ?? null;
   const sub = current === 'appearance' ? LOOKS.find((x) => x.id === rawSub)?.id : undefined;
   // /settings/appearance#dots and friends go to the page that now holds that look, keeping the hash for the flash.
   if (current === 'appearance' && !sub && hash && HASH_TO_LOOK[hash.slice(1)]) {
     return <Navigate to={`/settings/appearance/${HASH_TO_LOOK[hash.slice(1)]}${hash}`} replace />;
   }
+  // Appearance's own menu is now the How it looks tiles.
+  if (current === 'appearance' && !sub) return <Navigate to="/settings/looks" replace />;
+
+  if (!section) return <SettingsHome />;
+  if (group) return <GroupPage group={group} />;
+
+  // Step 3: a settings page, wearing its group's color, with the way back to that group.
+  const home = section === 'features' && rawSub && !from ? undefined : groupOf(here, from);
+  const tint = (home ?? GROUPS.find((g) => g.id === 'stuff'))!;
+  const back = home ? { to: `/settings/${home.id}`, label: home.label } : { to: '/settings', label: 'Settings' };
   if (section === 'features') {
     const f = rawSub ? featureById(rawSub) : undefined;
     return (
-      <div className={wide ? 'page settings-split' : 'page narrow'}>
-        {wide && (
-          <aside className="settings-menu">
-            <SettingsMenu current="features" />
-          </aside>
-        )}
-        <div className="settings-body">
-          {f ? (
-            <PageHeader back={{ to: '/settings/features', label: 'Features' }} title={f.name} />
-          ) : (
-            <PageHeader back={{ to: '/settings', label: 'Settings' }} title="Features" />
-          )}
-          {rawSub ? <FeaturePage id={rawSub} /> : <FeaturesIndex />}
-        </div>
-      </div>
-    );
-  }
-  if (!current) {
-    return (
-      <div className="page narrow">
-        <PageHeader title="Settings" />
-        <SettingsMenu current={null} />
-      </div>
-    );
-  }
-  const meta = SECTIONS.find((x) => x.id === current)!;
-  return (
-    <div className={wide ? 'page settings-split' : 'page narrow'}>
-      {wide && (
-        <aside className="settings-menu">
-          <SettingsMenu current={current} />
-        </aside>
-      )}
-      <div className="settings-body">
-        {sub ? (
-          <PageHeader back={{ to: '/settings/appearance', label: 'Appearance' }} title={LOOKS.find((x) => x.id === sub)!.label} />
-        ) : wide ? (
-          <PageHeader eyebrow="Settings" title={meta.label} />
+      <div className="page narrow settings-tier" style={{ '--group': tint.color } as CSSProperties}>
+        {f ? (
+          <PageHeader back={from && home ? back : { to: '/settings/features', label: 'Features' }} title={<TierTitle icon={f.icon as IconName} label={f.name} />} />
         ) : (
-          <PageHeader back={{ to: '/settings', label: 'Settings' }} title={meta.label} />
+          <PageHeader back={back} title={<TierTitle icon="box" label="Features" />} />
         )}
-        <SettingsSection id={current} sub={sub} />
+        {rawSub ? <FeaturePage id={rawSub} /> : <FeaturesIndex />}
       </div>
+    );
+  }
+  if (!current) return <Navigate to="/settings" replace />;
+  const meta = SECTIONS.find((x) => x.id === current)!;
+  const look = sub ? LOOKS.find((x) => x.id === sub)! : null;
+  return (
+    <div className="page narrow settings-tier" style={{ '--group': tint.color } as CSSProperties}>
+      <PageHeader back={back} title={<TierTitle icon={look?.icon ?? meta.icon} label={look?.label ?? meta.label} />} />
+      <SettingsSection id={current} sub={sub} />
     </div>
   );
 }
+
+/** A settings page's title: the item's icon in its group's color, then its name. */
+function TierTitle({ icon, label }: { icon: IconName; label: string }) {
+  return (
+    <h1 className="title tier-title">
+      <span className="tier-badge" aria-hidden="true">
+        <Icon name={icon} size={20} />
+      </span>
+      {label}
+    </h1>
+  );
+}
+
+/** Step 1: the groups. */
+function SettingsHome() {
+  const { on } = useFeatures();
+  const dev = useDevMode();
+  return (
+    <div className="page narrow settings-tier">
+      <PageHeader title="Settings" />
+      <ul className="set-grid groups">
+        {GROUPS.map((g) => {
+          const items = g.items.filter((x) => !x.feature || on(x.feature));
+          return (
+            <li key={g.id}>
+              <Link to={`/settings/${g.id}`} className="set-tile group-tile" data-grow style={{ '--group': g.color } as CSSProperties}>
+                <span className="set-ic">
+                  <Icon name={g.icon} size={22} />
+                </span>
+                <span className="set-name">{g.label}</span>
+                <span className="set-hint">{g.blurb}</span>
+                <span className="set-count">{items.length}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {/* Temporary, for testing: everything unlocked on this device. */}
+      <label className="dev-toggle">
+        <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
+        <span>
+          <b>Dev mode</b> <span className="muted">Unlock everything on this device, for testing</span>
+        </span>
+      </label>
+    </div>
+  );
+}
+
+/** Step 2: one group's items, each a tile with a peek at what it's set to. */
+function GroupPage({ group }: { group: Group }) {
+  const { on } = useFeatures();
+  const { data } = useApi<Settings>('/api/settings');
+  const unread = useUnread();
+  const items = group.items.filter((x) => !x.feature || on(x.feature));
+  const hints: Record<string, string | undefined> = {
+    ...(data ? lookHints(data) : {}),
+    features: `${FEATURES.filter((f) => on(f.id)).length} of ${FEATURES.length} on`,
+    messages: unread ? `${unread} new` : undefined,
+    dates: data ? DATE_HINT[data.dateFormat ?? 'short'] : undefined,
+  };
+  return (
+    <div className="page narrow settings-tier" style={{ '--group': group.color } as CSSProperties}>
+      <PageHeader back={{ to: '/settings', label: 'Settings' }} title={<TierTitle icon={group.icon} label={group.label} />} />
+      <ul className="set-grid">
+        {items.map((x) => {
+          const inner = (
+            <>
+              <span className="set-ic">
+                <Icon name={x.icon} size={20} />
+              </span>
+              <span className="set-name">{x.label}</span>
+              {hints[x.id] && <span className="set-hint">{hints[x.id]}</span>}
+            </>
+          );
+          return (
+            <li key={x.id}>
+              {x.to ? (
+                <Link to={x.to} className="set-tile" data-grow>
+                  {inner}
+                </Link>
+              ) : (
+                <button type="button" className="set-tile" onClick={x.onClick}>
+                  {inner}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+const DATE_HINT: Record<string, string> = { short: 'Tue, Dec 8', us: '12/8/2026', eu: '8/12/2026', iso: '2026-12-08' };
 
 /**
  * Opening a section with a hash (like /settings/appearance#themes, from the Collection) scrolls to that part
@@ -166,63 +355,6 @@ function useJumpToHash(ready: boolean, section: string) {
   }, [ready, hash, section]);
 }
 
-function SettingsMenu({ current }: { current: string | null }) {
-  const { on } = useFeatures();
-  const ui = useUI();
-  const unread = useUnread();
-  const dev = useDevMode();
-  const count = FEATURES.filter((f) => on(f.id)).length;
-  const sections = SECTIONS.filter((x) => !SECTION_FEATURE[x.id] || on(SECTION_FEATURE[x.id]));
-  const row = (key: string, icon: IconName, label: string, opts: { to?: string; onClick?: () => void; note?: string; on?: boolean } = {}) => {
-    const inner = (
-      <>
-        <Icon name={icon} size={18} />
-        <span className="person-main">
-          <span className="row-title">{label}</span>
-        </span>
-        {opts.note && <span className="small muted">{opts.note}</span>}
-        <Icon name="chevron" size={14} className="faint" />
-      </>
-    );
-    return (
-      <li key={key}>
-        {opts.to ? (
-          <Link to={opts.to} className={`row${opts.on ? ' on' : ''}`}>
-            {inner}
-          </Link>
-        ) : (
-          <button type="button" className="row" onClick={opts.onClick}>
-            {inner}
-          </button>
-        )}
-      </li>
-    );
-  };
-  return (
-    <div className="settings-groups">
-      <ul className="rows settings-list">{row('features', 'box', 'Features', { to: '/settings/features', note: `${count} of ${FEATURES.length} on`, on: current === 'features' })}</ul>
-      <h3 className="settings-group-h">Settings</h3>
-      <ul className="rows settings-list">{sections.map((x) => row(x.id, x.icon, x.label, { to: `/settings/${x.id}`, on: current === x.id }))}</ul>
-      <h3 className="settings-group-h">The app</h3>
-      <ul className="rows settings-list">
-        {on('daybreak') && row('daybreak', 'sun', 'Daybreak', { to: '/daybreak', note: 'Plan your day' })}
-        {row('messages', 'inbox', 'Messages', { to: '/messages', note: unread ? `${unread} new` : undefined })}
-        {row('export', 'download', 'Export and backup', { to: '/export' })}
-        {row('tour', 'guide', 'Intro tour', { onClick: playOnboarding })}
-        {row('about', 'info', 'About', { to: '/about' })}
-        {row('message', 'chat', 'Send a message', { onClick: () => (location.href = HELLO_LINK) })}
-      </ul>
-      {/* Temporary, for testing: everything unlocked on this device. */}
-      <label className="dev-toggle">
-        <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
-        <span>
-          <b>Dev mode</b> <span className="muted">Unlock everything on this device, for testing</span>
-        </span>
-      </label>
-    </div>
-  );
-}
-
 function SettingsSection({ id, sub }: { id: string; sub?: string }) {
   const { data } = useApi<Settings>('/api/settings');
   useJumpToHash(!!data, `${id}/${sub ?? ''}`);
@@ -240,7 +372,6 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
   return (
     <div className="settings-sections">
-      {show('appearance') && !sub && <AppearanceMenu data={data} />}
 
       {show('appearance') && sub === 'theme' && (
       <>
@@ -916,37 +1047,18 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
   );
 }
 
-function AppearanceMenu({ data }: { data: Settings }) {
-  const act = useAct();
+/** A quick read of each look's current choice, for the How it looks tiles. */
+function lookHints(data: Settings): Record<string, string> {
   const mode = data.theme === 'system' ? 'matches your device' : data.theme === 'dark' ? 'dark' : 'light';
-  const intro = { daily: 'Once a day', always: 'Every open', off: 'Off' }[data.introMode ?? 'daily'];
-  const hints: Record<string, string> = {
+  return {
     theme: `${presetById(data.themePreset).name}, ${mode}`,
     fonts: `${FONTS[data.headerFont]?.label ?? 'Quicksand'} and ${BODY_FONTS[data.bodyFont ?? 'inter']?.label ?? 'Inter'}`,
     line: `${data.timelineStyle === 'none' ? 'Plain line' : (styleById(data.timelineStyle ?? 'comet')?.name ?? 'Comet')}, ${
       FIGURES.find((f) => f.id === data.dotStyle)?.name.toLowerCase() ?? `${(DOTS.find((d) => d.id === (data.dotStyle ?? 'classic'))?.name ?? 'Classic').toLowerCase()} dot`
     }`,
     finish: FINISHES.find((d) => d.id === (data.finishStyle ?? 'pop'))?.name ?? 'Pop',
-    recap: RECAPS.find((d) => d.id === (data.recapLook ?? 'classic'))?.name ?? 'Classic',
-    intro,
+    recaplook: RECAPS.find((d) => d.id === (data.recapLook ?? 'classic'))?.name ?? 'Classic',
+    intro: { daily: 'Once a day', always: 'Every open', off: 'Off' }[data.introMode ?? 'daily'],
     icon: 'Classic',
   };
-  return (
-    <>
-    <ul className="rows settings-list">
-      {LOOKS.map((x) => (
-        <li key={x.id}>
-          <Link to={`/settings/appearance/${x.id}`} className="row">
-            <Icon name={x.icon} size={18} />
-            <span className="person-main">
-              <span className="row-title">{x.label}</span>
-              <span className="small faint">{hints[x.id]}</span>
-            </span>
-            <Icon name="chevron" size={14} className="faint" />
-          </Link>
-        </li>
-      ))}
-    </ul>
-    </>
-  );
 }
