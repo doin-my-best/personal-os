@@ -37,6 +37,7 @@ import { RecapPage } from './features/recap';
 import { HabitsPage } from './features/habits/HabitsPage';
 import { CollectionPage } from './features/collection/Collection';
 import { UnlockMoment } from './features/collection/UnlockMoment';
+import { heroActive } from './lib/grow';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -161,6 +162,7 @@ function Shell() {
   const [newMenu, setNewMenu] = useState(false);
   const mobile = useIsMobile();
   const sheetInput = useRef<HTMLInputElement>(null);
+  const tabbar = useRef<HTMLElement>(null);
 
   const openItem = useCallback((i: Item) => setItem(i), []);
   const openCapture = useCallback(
@@ -318,7 +320,8 @@ function Shell() {
         <UnlockMoment />
         <RainWatch settings={shellSettings} />
 
-        <nav className="tabbar" aria-label="Tabs">
+        <nav className="tabbar" aria-label="Tabs" ref={tabbar}>
+          <TabGlide nav={tabbar} />
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
           <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/catch-up'].some(isActive)} />
           <PlusButton onChoose={choose} />
@@ -356,8 +359,9 @@ function PageMotion({ children }: { children: React.ReactNode }) {
     const b = tabOf(loc.pathname);
     const topA = a >= 0 && prev.current === TAB_ORDER[a];
     const topB = b >= 0 && loc.pathname === TAB_ORDER[b];
-    dir.current =
-      topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA) ? 'from-right' : 'fade';
+    dir.current = heroActive()
+      ? 'still'
+      : topA && topB ? (b > a ? 'from-right' : 'from-left') : how === 'POP' ? 'from-left' : loc.pathname.split('/').length > prev.current.split('/').length || (!topB && topA) ? 'from-right' : 'fade';
     prev.current = loc.pathname;
   }
   return (
@@ -365,6 +369,62 @@ function PageMotion({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
+}
+
+/**
+ * The floating bar's highlight: one soft capsule that glides to whichever tab you're on (with a little
+ * spring), and fades out on screens that aren't a tab. While you scroll down the page, the bar tucks smaller,
+ * and it comes back as soon as you scroll up.
+ */
+function TabGlide({ nav }: { nav: React.RefObject<HTMLElement | null> }) {
+  const loc = useLocation();
+  const pill = useRef<HTMLSpanElement>(null);
+  const place = useCallback((animate = true) => {
+    const bar = nav.current;
+    const p = pill.current;
+    if (!bar || !p) return;
+    const tab = bar.querySelector<HTMLElement>('.tab.active');
+    if (!animate) p.style.transition = 'none';
+    if (tab) {
+      p.style.left = `${tab.offsetLeft - 4}px`;
+      p.style.width = `${tab.offsetWidth + 8}px`;
+      p.style.opacity = '1';
+    } else p.style.opacity = '0';
+    if (!animate) {
+      void p.offsetWidth;
+      p.style.transition = '';
+    }
+  }, [nav]);
+  const placed = useRef(false);
+  useLayoutEffect(() => {
+    place(placed.current);
+    placed.current = true;
+  }, [loc.pathname, place]);
+  useEffect(() => {
+    const bar = nav.current;
+    if (!bar) return;
+    // Keep it lined up while the bar changes size (tucking, turning the phone).
+    const ro = new ResizeObserver(() => place(false));
+    ro.observe(bar);
+    const settle = (e: TransitionEvent) => e.target === bar && place();
+    bar.addEventListener('transitionend', settle);
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY + 6 && y > 80) bar.classList.add('tucked');
+      else if (y < lastY - 6 || y < 40) bar.classList.remove('tucked');
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      bar.removeEventListener('transitionend', settle);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [nav, place]);
+  // A new screen starts with the bar at full size.
+  useEffect(() => nav.current?.classList.remove('tucked'), [loc.pathname, nav]);
+  return <span className="tab-glide" ref={pill} aria-hidden="true" />;
 }
 
 /** Links from when tasks were called actions: /actions/work and /actions?area=work. */
@@ -391,7 +451,7 @@ function Tab({ to, icon, label, active, dot }: { to: string; icon: IconName; lab
         <Icon name={icon} size={23} stroke={active ? 2.1 : 1.75} />
       </span>
       {dot && <span className="dot" aria-hidden="true" />}
-      {label}
+      <span className="tab-label">{label}</span>
     </Link>
   );
 }

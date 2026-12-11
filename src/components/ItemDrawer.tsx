@@ -1,4 +1,5 @@
-import { type CSSProperties, type ChangeEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ChangeEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { growFrom, pressedOrigin, stillMotion } from '../lib/grow';
 import { useFeatures } from '../features/registry';
 import { rhythm } from '../lib/repeat';
 import { Link, useNavigate } from 'react-router-dom';
@@ -491,12 +492,37 @@ function TimeField({ value, onChange }: { value: string | null; onChange: (v: st
 }
 
 export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => void }) {
-  useDismiss(true, onClose);
+  // The task grows out of the row you tapped, and folds back into it when it closes.
+  const drawer = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const origin = useRef<HTMLElement | null>(null);
+  const closing = useRef(false);
+  useLayoutEffect(() => {
+    const from = pressedOrigin();
+    const el = drawer.current;
+    if (!from || !el || stillMotion()) return;
+    origin.current = from;
+    el.style.animation = 'none';
+    growFrom(el, from, { radius: drawerRadius() });
+  }, []);
+  const close = useCallback(() => {
+    if (closing.current) return;
+    closing.current = true;
+    const from = origin.current;
+    const el = drawer.current;
+    if (!from || !el || !from.isConnected || stillMotion()) return onClose();
+    overlay.current?.animate([{ backgroundColor: 'transparent' }], { duration: 300, fill: 'forwards' });
+    growFrom(el, from, { back: true, radius: drawerRadius() }).finished.then(onClose, onClose);
+  }, [onClose]);
+  useDismiss(true, close);
   return (
-    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="drawer" role="dialog" aria-label="Task">
-        <TaskDetail key={task.id} id={task.id} initial={task} onClose={onClose} />
+    <div className="overlay" ref={overlay} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+      <div className="drawer" ref={drawer} role="dialog" aria-label="Task">
+        <TaskDetail key={task.id} id={task.id} initial={task} onClose={close} />
       </div>
     </div>
   );
 }
+
+/** The sheet's own corners: rounded on top on a phone, square at the side on a wider screen. */
+const drawerRadius = () => (window.matchMedia('(max-width: 819px)').matches ? '18px 18px 0 0' : '0px');
