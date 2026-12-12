@@ -56,6 +56,9 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
   { id: 'fresh', label: 'Start fresh', icon: 'sync', hint: 'Clear everything and begin again' },
+  { id: 'accessibility', label: 'Accessibility', icon: 'user', hint: 'Motion, text size, and contrast' },
+  { id: 'language', label: 'Language', icon: 'globe', hint: 'Language and region' },
+  { id: 'sound', label: 'Sound', icon: 'bell', hint: 'Sounds and haptics' },
 ];
 
 /** Appearance is a short menu; each look has its own page. */
@@ -141,6 +144,9 @@ const GROUPS: Group[] = [
       { id: 'intro', label: 'Opening animation', icon: 'rocket', to: '/settings/appearance/intro' },
       { id: 'icon', label: 'App icon', icon: 'phone', to: '/settings/appearance/icon' },
       { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
+      { id: 'accessibility', label: 'Accessibility', icon: 'user', to: '/settings/accessibility' },
+      { id: 'language', label: 'Language', icon: 'globe', to: '/settings/language' },
+      { id: 'sound', label: 'Sound', icon: 'bell', to: '/settings/sound' },
     ],
   },
   {
@@ -512,6 +518,9 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('calendars') && <CalendarsSection />}
       {show('dates') && <DatesSection data={data} set={set} />}
+      {show('accessibility') && <RoughSection id="accessibility" />}
+      {show('language') && <RoughSection id="language" />}
+      {show('sound') && <RoughSection id="sound" />}
 
       {show('recap') && <RecapSettingsSection />}
 
@@ -990,6 +999,102 @@ function CalendarsSection() {
 
 /** Appearance as a short menu: each row says what you've got now. */
 /** Dates and times: how dates and times are written, and whether tasks can have a start date. */
+/**
+ * Roughed-in pages: the shape of what's planned, shown but not yet working. Each row is a real setting we
+ * intend to build; nothing here changes the app yet, and the page says so.
+ */
+const ROUGH: Record<string, { lead: string; groups: { h: string; rows: { label: string; note: string; kind: 'switch' | 'choice'; value?: string }[] }[] }> = {
+  accessibility: {
+    lead: 'Make the app easier to see, read, and use.',
+    groups: [
+      {
+        h: 'Motion',
+        rows: [
+          { label: 'Reduce motion', note: 'Turn off growing, sliding, and other movement. Today this follows your device.', kind: 'choice', value: 'Match device' },
+          { label: 'Finish moment', note: 'Keep or skip the little celebration when you check something off.', kind: 'switch' },
+        ],
+      },
+      {
+        h: 'Reading',
+        rows: [
+          { label: 'Text size', note: 'Smaller, default, larger, or largest.', kind: 'choice', value: 'Default' },
+          { label: 'Bolder text', note: 'Heavier type everywhere, including the thin titles.', kind: 'switch' },
+          { label: 'Easy-read font', note: 'A font with more distinct letter shapes.', kind: 'switch' },
+        ],
+      },
+      {
+        h: 'Seeing',
+        rows: [
+          { label: 'More contrast', note: 'Darker text and stronger lines.', kind: 'switch' },
+          { label: 'Don’t rely on color', note: 'Add icons or patterns wherever color carries meaning, like areas.', kind: 'switch' },
+          { label: 'Bigger tap targets', note: 'More room around buttons, rows, and checks.', kind: 'switch' },
+        ],
+      },
+    ],
+  },
+  language: {
+    lead: 'The words the app uses, and the conventions of where you live.',
+    groups: [
+      {
+        h: 'Language',
+        rows: [{ label: 'App language', note: 'English only for now. Spanish and French are the likely first additions.', kind: 'choice', value: 'English' }],
+      },
+      {
+        h: 'Region',
+        rows: [
+          { label: 'Week starts on', note: 'Sunday, Monday, or Saturday.', kind: 'choice', value: 'Sunday' },
+          { label: 'Number format', note: '1,234.5 or 1.234,5.', kind: 'choice', value: '1,234.5' },
+          { label: 'Time zone', note: 'Follow this device, or stay in one zone when you travel.', kind: 'choice', value: 'This device' },
+        ],
+      },
+    ],
+  },
+  sound: {
+    lead: 'Small sounds and taps that make the app feel alive. All off by default.',
+    groups: [
+      {
+        h: 'Sounds',
+        rows: [
+          { label: 'Checking off a task', note: 'A soft tick when something is done.', kind: 'switch' },
+          { label: 'Finishing your day', note: 'A gentle chime when Today is clear.', kind: 'switch' },
+          { label: 'Sound style', note: 'Soft, wooden, or retro, to go with your theme.', kind: 'choice', value: 'Soft' },
+        ],
+      },
+      {
+        h: 'Touch',
+        rows: [{ label: 'Haptics', note: 'A light tap under your finger on checks and switches, on phones that support it.', kind: 'switch' }],
+      },
+    ],
+  },
+};
+
+function RoughSection({ id }: { id: string }) {
+  const page = ROUGH[id];
+  return (
+    <>
+      <p className="rough-lead">
+        {page.lead} <span className="rough-tag">Coming soon</span>
+      </p>
+      {page.groups.map((g) => (
+        <section className="section" key={g.h}>
+          <h2 className="h2">{g.h}</h2>
+          <ul className="rows rough-rows" data-no-grow>
+            {g.rows.map((r) => (
+              <li key={r.label} className="rough-row" aria-disabled="true">
+                <span className="person-main">
+                  <span className="row-title">{r.label}</span>
+                  <span className="small faint">{r.note}</span>
+                </span>
+                {r.kind === 'switch' ? <span className="rough-switch" aria-hidden="true" /> : <span className="small muted">{r.value}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
 function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings>) => Promise<unknown> }) {
   const feats = useFeatures();
   // A sample a couple of weeks out, so the choices show real dates rather than "Today".
