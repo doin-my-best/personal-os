@@ -155,7 +155,7 @@ const GROUPS: Group[] = [
   },
   {
     id: 'access',
-    label: 'Access',
+    label: 'Experience',
     icon: 'user',
     color: '#B0457A',
     blurb: 'Accessibility, language, dates, and sound',

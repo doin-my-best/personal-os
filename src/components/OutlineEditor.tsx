@@ -11,7 +11,7 @@ import { addDays, api, newId, today, useAct } from '../api';
 import { useAreas } from '../areas';
 import { type CreateKind, createOptions, splitName } from '../lib/mentionCreate';
 import { useUI } from '../ui';
-import { TAB, branchEnd, depthOf, fromMarkdown, indentBranch, moveBranchDown, moveBranchUp, outdentBranch, toMarkdown } from '../lib/outline';
+import { TAB, branchEnd, depthOf, fromMarkdown, indentBranch, mergeUp, moveBranchDown, moveBranchUp, normalize, outdentBranch, toMarkdown } from '../lib/outline';
 import { Icon, type IconName, iconElement } from './Icon';
 
 /*
@@ -358,7 +358,7 @@ function diff(a: string, b: string) {
 }
 
 /** Rewrite the outline, keep the cursor on the same bullet and column, and keep collapsed branches collapsed. */
-function rewrite(view: EditorView, next: string[], at: number, col: number) {
+function rewrite(view: EditorView, next: string[], at: number, col: number, userEvent = 'input.outline') {
   const { state } = view;
   const before = state.doc.toString();
   const folded = new Set<string>();
@@ -371,13 +371,15 @@ function rewrite(view: EditorView, next: string[], at: number, col: number) {
     changes: diff(before, next.join('\n')),
     selection: { anchor },
     scrollIntoView: true,
-    userEvent: 'input.outline',
+    userEvent,
   });
   const effects: StateEffect<unknown>[] = [];
   for (let n = 1; n <= view.state.doc.lines; n++) {
     const line = view.state.doc.line(n);
     if (!folded.has(line.text.slice(depthOf(line.text)))) continue;
     const range = foldRangeAt(view.state, n);
+    // Don't fold away the bullet you're on (indenting it under a collapsed bullet opens that bullet instead).
+    if (range && anchor > range.from && anchor <= range.to) continue;
     if (range && !foldStarts(view.state).has(range.from)) effects.push(foldEffect.of(range));
   }
   if (effects.length) view.dispatch({ effects });
@@ -549,11 +551,17 @@ function backspace(view: EditorView) {
     }
   }
   const empty = line.text.length === depth && !hasChildren(state, line.number);
-  view.dispatch({
-    changes: empty ? { from: prev.to, to: line.to } : { from: prev.to, to: textStart },
-    selection: { anchor: prev.to },
-    userEvent: 'delete',
-  });
+  if (empty) {
+    view.dispatch({
+      changes: { from: prev.to, to: line.to },
+      selection: { anchor: prev.to },
+      userEvent: 'delete',
+    });
+    return true;
+  }
+  // Join this bullet's text to the one above; its children come along, keeping their shape.
+  const r = mergeUp(docLines(state), line.number - 1);
+  if (r) rewrite(view, r.lines, r.at, r.col, 'delete');
   return true;
 }
 
@@ -576,6 +584,19 @@ function forwardDelete(view: EditorView) {
   });
   return true;
 }
+
+/**
+ * A safety net: after any edit (a plain delete, a paste, a cut across lines), a bullet left more than one level
+ * deeper than the bullet above it is brought back up, with its children, so the outline stays a tree.
+ */
+const keepTree = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged) return tr;
+  const lines = tr.newDoc.toString().split('\n');
+  const fixed = normalize(lines);
+  if (fixed.every((l, k) => l === lines[k])) return tr;
+  const before = lines.join('\n');
+  return [tr, { changes: diff(before, fixed.join('\n')), sequential: true }];
+});
 
 const outlineKeymap = Prec.high(
   keymap.of([
@@ -1086,6 +1107,7 @@ export function NoteEditor({
             ],
           }),
           outlineKeymap,
+          keepTree,
           keymap.of([...historyKeymap, ...defaultKeymap]),
           outlineFolds,
           codeFolding({

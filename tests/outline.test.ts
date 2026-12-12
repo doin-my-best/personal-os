@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromMarkdown, indentBranch, moveBranchDown, moveBranchUp, outdentBranch, sectionsOf, toMarkdown } from '../src/lib/outline.js';
+import { fromMarkdown, indentBranch, mergeUp, moveBranchDown, moveBranchUp, normalize, outdentBranch, sectionsOf, toMarkdown } from '../src/lib/outline.js';
 
 test('markdown converts to an outline and back', () => {
   const md = '## Professional\n- Kickoff moved\n  - Tell the team\n\n## Personal\nPick up the cake\n- [ ] Call the dentist\n- [x] Book the room\n';
@@ -24,7 +24,8 @@ test('branches indent, outdent, and move with their children', () => {
   assert.deepEqual(indentBranch(L, 3)?.lines, ['A', '\tA1', '\t\tA1a', '\t\tA2', 'B']);
   assert.deepEqual(indentBranch(L, 4)?.lines, ['A', '\tA1', '\t\tA1a', '\tA2', '\tB']);
   // outdenting A1 puts it (with A1a) after A's other children
-  assert.deepEqual(outdentBranch(L, 1), { lines: ['A', '\tA2', 'A1', '\tA1a', 'B'], at: 2 });
+  // Outdent stays in place; the bullets below at its old level become its children.
+  assert.deepEqual(outdentBranch(L, 1), { lines: ['A', 'A1', '\tA1a', '\tA2', 'B'], at: 1 });
   assert.equal(outdentBranch(L, 0), null);
   assert.deepEqual(moveBranchDown(L, 1), { lines: ['A', '\tA2', '\tA1', '\t\tA1a', 'B'], at: 2 });
   assert.deepEqual(moveBranchUp(L, 3), { lines: ['A', '\tA2', '\tA1', '\t\tA1a', 'B'], at: 1 });
@@ -48,4 +49,20 @@ test('trailing empty bullets are not saved; empty ones in the middle are', () =>
   assert.equal(fromMarkdown(toMarkdown('a\n\nb\n')), 'a\n\nb');
   // Two empty bullets (a fresh note after Enter) save as an empty note and come back as one bullet.
   assert.equal(fromMarkdown(toMarkdown('\n')), '');
+});
+
+test('backspace merges a bullet up and its children keep their shape', () => {
+  // A / B (child of A) / B1 (child of B): merging B into A moves B1 under A.
+  assert.deepEqual(mergeUp(['A', '\tB', '\t\tB1', 'C'], 1), { lines: ['AB', '\tB1', 'C'], at: 0, col: 1 });
+  // Merging into a deeper bullet: the children go under it.
+  assert.deepEqual(mergeUp(['A', '\tA1', '\t\tA1a', 'B', '\tB1'], 3), { lines: ['A', '\tA1', '\t\tA1aB', '\t\t\tB1'], at: 2, col: 3 });
+  // A to-do box is dropped when its text joins the bullet above.
+  assert.deepEqual(mergeUp(['Shop', '[ ] milk'], 1), { lines: ['Shopmilk'], at: 0, col: 4 });
+  assert.equal(mergeUp(['A'], 0), null);
+});
+
+test('normalize pulls bullets that jumped too deep back into a valid tree', () => {
+  assert.deepEqual(normalize(['A', '\t\t\tB', '\t\t\t\tB1', '\tC']), ['A', '\tB', '\t\tB1', '\tC']);
+  assert.deepEqual(normalize(['\tA', 'B']), ['A', 'B']);
+  assert.deepEqual(normalize(['A', '\tB']), ['A', '\tB']);
 });

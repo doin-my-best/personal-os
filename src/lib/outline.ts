@@ -93,19 +93,52 @@ export function indentBranch(lines: string[], i: number): { lines: string[]; at:
   return { lines: next, at: i };
 }
 
-/** Outdent a branch: it becomes the next sibling of its parent, after the parent's other children (as in Workflowy). */
+/**
+ * Outdent a bullet in place, as in Notion and Apple Notes: it moves one level out without moving down the page.
+ * Its own children come with it, and the bullets that were below it at its old level become its children.
+ */
 export function outdentBranch(lines: string[], i: number): { lines: string[]; at: number } | null {
   const d = depthOf(lines[i]);
   if (d === 0) return null;
-  let p = i - 1;
-  while (p >= 0 && depthOf(lines[p]) >= d) p--;
-  if (p < 0) return null;
   const e = branchEnd(lines, i);
-  const parentEnd = branchEnd(lines, p);
-  const block = lines.slice(i, e + 1).map((l) => shift(l, -1));
-  const rest = [...lines.slice(0, i), ...lines.slice(e + 1)];
-  const insertAt = parentEnd - (e - i + 1) + 1;
-  return { lines: [...rest.slice(0, insertAt), ...block, ...rest.slice(insertAt)], at: insertAt };
+  const next = [...lines];
+  for (let k = i; k <= e; k++) next[k] = shift(next[k], -1);
+  return { lines: next, at: i };
+}
+
+/**
+ * Backspace at the start of bullet i: its text joins the end of the bullet above (a to-do box is dropped), and its
+ * children move with it, keeping their shape under the bullet they joined. Returns where the cursor goes.
+ */
+export function mergeUp(lines: string[], i: number): { lines: string[]; at: number; col: number } | null {
+  if (i === 0) return null;
+  const d = depthOf(lines[i]);
+  const p = depthOf(lines[i - 1]);
+  const body = lines[i].slice(d).replace(/^\[[ xX]\] /, '');
+  const e = branchEnd(lines, i);
+  const prevBody = lines[i - 1].slice(p);
+  const kids = lines.slice(i + 1, e + 1).map((l) => TAB.repeat(Math.max(0, depthOf(l) - d + p)) + l.slice(depthOf(l)));
+  const next = [...lines.slice(0, i - 1), lines[i - 1] + body, ...kids, ...lines.slice(e + 1)];
+  return { lines: normalize(next), at: i - 1, col: prevBody.length };
+}
+
+/**
+ * Keeps the outline a valid tree: no bullet more than one level deeper than the bullet above it. A bullet that
+ * jumped too deep (after a delete or paste, say) comes back up, bringing its own children with it.
+ */
+export function normalize(lines: string[]): string[] {
+  const out = [...lines];
+  let prev = -1;
+  for (let i = 0; i < out.length; i++) {
+    const d = depthOf(out[i]);
+    if (d > prev + 1) {
+      const by = d - (prev + 1);
+      const e = branchEnd(out, i);
+      for (let k = i; k <= e; k++) out[k] = shift(out[k], -by);
+    }
+    prev = depthOf(out[i]);
+  }
+  return out;
 }
 
 /** Swap a branch with the sibling branch above it. */
