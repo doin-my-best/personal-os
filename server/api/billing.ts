@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { z } from 'zod';
 import { getSetting, setSetting } from '../lib/settings.js';
 import { type Plan, currentPlan } from './plan.js';
+import { publicOrigin } from '../auth.js';
 
 /**
  * Paying for Doin' More, through Stripe.
@@ -47,7 +48,6 @@ export function setStripeForTests(fake: unknown) {
   client = fake as Stripe | null;
 }
 
-const appOrigin = (url: string) => new URL(url).origin;
 
 /** The customer for this app's account, made once and remembered. */
 async function customerId(s: Stripe) {
@@ -166,7 +166,7 @@ const checkoutForm = z.object({
 /** The browser posts a form here and is redirected to Stripe's checkout page. */
 billingApi.post('/billing/checkout', async (c) => {
   const s = stripe();
-  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  const back = `${publicOrigin(c)}/os/settings/more`;
   if (!s) return c.redirect(`${back}?checkout=unavailable`, 303);
   const form = checkoutForm.safeParse(await c.req.parseBody());
   if (!form.success) return c.redirect(`${back}?checkout=error`, 303);
@@ -207,7 +207,7 @@ billingApi.post('/billing/checkout', async (c) => {
 /** One tap to Stripe's page for canceling or changing your card. */
 billingApi.get('/billing/portal', async (c) => {
   const s = stripe();
-  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  const back = `${publicOrigin(c)}/os/settings/more`;
   const b = await getBilling();
   if (!s || !b.customerId) return c.redirect(`${back}?portal=unavailable`, 303);
   try {

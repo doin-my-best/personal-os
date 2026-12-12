@@ -28,6 +28,11 @@ const PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? 'doinmybest.com')
   .map((h) => h.trim().toLowerCase())
   .filter(Boolean);
 
+/** The address people actually see (doinmybest.com through the Worker), for links that send them back here. */
+export function publicOrigin(c: Context) {
+  return rp(c).origin;
+}
+
 function rp(c: Context) {
   const url = new URL(c.req.url);
   const appHost = c.req.header('x-app-host')?.trim().toLowerCase();

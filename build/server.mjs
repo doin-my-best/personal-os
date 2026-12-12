@@ -68246,6 +68246,9 @@ var CHALLENGE_COOKIE = "pos_chal";
 var SESSION_DAYS = 180;
 var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
 var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+function publicOrigin(c) {
+  return rp(c).origin;
+}
 function rp(c) {
   const url2 = new URL(c.req.url);
   const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
@@ -98924,7 +98927,6 @@ function stripe() {
   if (client === void 0) client = process.env.STRIPE_SECRET_KEY ? new stripe_esm_node_default(process.env.STRIPE_SECRET_KEY) : null;
   return client;
 }
-var appOrigin = (url2) => new URL(url2).origin;
 async function customerId(s) {
   const b = await getBilling();
   if (b.customerId) return b.customerId;
@@ -99022,7 +99024,7 @@ var checkoutForm = external_exports.object({
 });
 billingApi.post("/billing/checkout", async (c) => {
   const s = stripe();
-  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  const back = `${publicOrigin(c)}/os/settings/more`;
   if (!s) return c.redirect(`${back}?checkout=unavailable`, 303);
   const form = checkoutForm.safeParse(await c.req.parseBody());
   if (!form.success) return c.redirect(`${back}?checkout=error`, 303);
@@ -99058,7 +99060,7 @@ billingApi.post("/billing/checkout", async (c) => {
 });
 billingApi.get("/billing/portal", async (c) => {
   const s = stripe();
-  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  const back = `${publicOrigin(c)}/os/settings/more`;
   const b = await getBilling();
   if (!s || !b.customerId) return c.redirect(`${back}?portal=unavailable`, 303);
   try {
