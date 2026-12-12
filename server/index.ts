@@ -95,8 +95,15 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const w of await self.clients.matchAll({ type: 'window' })) w.navigate('/os/');
 })()));`);
 });
-// A 200 page (not a bare redirect) at the root, so platform health checks stay happy.
-server.get('/', (c) => c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>'));
+// The home page at the root: what Doin' My Best is, with a way in. Read once in production.
+const homeFile = path.resolve(process.cwd(), 'site', 'home.html');
+const homeCached = process.env.NODE_ENV === 'production' && existsSync(homeFile) ? readFileSync(homeFile, 'utf8') : null;
+server.get('/', (c) => {
+  c.header('Cache-Control', 'no-cache');
+  if (homeCached) return c.html(homeCached);
+  if (existsSync(homeFile)) return c.html(readFileSync(homeFile, 'utf8'));
+  return c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>');
+});
 server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 
