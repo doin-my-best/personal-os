@@ -29,6 +29,8 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Notifications: show pushes and open the right screen when one is tapped (public/push-sw.js).
+        importScripts: ['push-sw.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/^\/os\/api/],

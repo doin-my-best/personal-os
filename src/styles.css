@@ -4410,3 +4410,40 @@ body {
   gap: 8px;
   margin-top: 6px;
 }
+/* Notifications */
+.push-status {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+}
+.push-status p {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.push-status p:last-child {
+  margin-bottom: 0;
+}
+.push-actions {
+  display: flex;
+  gap: 8px;
+}
+.push-note {
+  margin-top: 10px !important;
+}
+.pref-row.wrap-row {
+  flex-wrap: wrap;
+}
+.push-extra {
+  flex-basis: 100%;
+}
+.push-time {
+  width: auto;
+  min-width: 110px;
+}
+.push-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

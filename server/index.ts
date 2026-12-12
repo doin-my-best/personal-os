@@ -21,6 +21,7 @@ import { recapApi } from './api/recap.js';
 import { backfillPeople, mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
 import { graphApi } from './api/graph.js';
+import { pushApi, pushTick, startPushClock } from './api/push.js';
 
 export const app = new Hono();
 
@@ -39,12 +40,13 @@ app.use('/api/*', async (c, next) => {
   await next();
   const m = c.req.method;
   const p = c.req.path.replace(/^\/os(?=\/)/, '');
-  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds')) {
+  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds') && !p.startsWith('/api/push')) {
     void markDirty();
   }
 });
 
 app.route('/api', misc);
+app.route('/api', pushTick);
 app.use('/api/*', requireAuth);
 app.route('/api', items);
 app.route('/api', notesApi);
@@ -57,6 +59,7 @@ app.route('/api', messagesApi);
 app.route('/api', collectionApi);
 app.route('/api', dataApi);
 app.route('/api', graphApi);
+app.route('/api', pushApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
@@ -101,4 +104,5 @@ if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));
   serve({ fetch: server.fetch, port, hostname: '0.0.0.0' }, () => console.log(`Doin’ My Best listening on :${port}/os`));
   startVaultSchedule();
+  startPushClock();
 }

@@ -73,6 +73,8 @@
     "@fontsource/press-start-2p": "^5.3.1",
     "@fontsource/rajdhani": "^5.3.1",
     "@fontsource/share-tech-mono": "^5.3.1",
-    "@fontsource/zilla-slab": "^5.3.1"
+    "@fontsource/zilla-slab": "^5.3.1",
+    "@types/web-push": "^3.6.4",
+    "web-push": "^4.0.0"
   }
 }
