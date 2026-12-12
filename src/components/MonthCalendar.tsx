@@ -1,3 +1,4 @@
+import { getPrefs } from '../lib/prefs';
 import { localDate, today } from '../api';
 import { Icon } from './Icon';
 
@@ -27,6 +28,8 @@ export function shiftMonth(ym: string, n: number) {
  * Month grid with a dot for days that have meetings and a dot for days with a daily note, or, when a day's
  * marks carry `dots`, one dot per event in its own color plus a cake for birthdays.
  */
+const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
 export function MonthCalendar({
   ym,
   setYm,
@@ -49,7 +52,8 @@ export function MonthCalendar({
   sticky?: boolean;
 }) {
   const [y, m] = ym.split('-').map(Number);
-  const lead = new Date(y, m - 1, 1).getDay();
+  const ws = getPrefs().weekStart;
+  const lead = (new Date(y, m - 1, 1).getDay() - ws + 7) % 7;
   const days = new Date(y, m, 0).getDate();
   const t = today();
   const cells: (string | null)[] = [...Array(lead).fill(null), ...Array.from({ length: days }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`)];
@@ -78,7 +82,7 @@ export function MonthCalendar({
         )}
       </div>
       <div className="cal-grid" role="grid" aria-label={label}>
-        {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+        {[...DOW.slice(ws), ...DOW.slice(0, ws)].map((d, i) => (
           <span key={i} className="cal-dow" aria-hidden="true">
             {d}
           </span>

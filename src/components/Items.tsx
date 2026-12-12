@@ -89,6 +89,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
       area: area ?? areaOf(qc, item),
       planned: item.dueDate === today() || !!item.recurrence,
       step: !!item.parentId,
+      clearedToday: todayLeftAfter(qc, item.id) === 0,
     });
     // The save goes out now; only the lists' refresh waits, so the check can fill, pop, and the row tuck away
     // before the finished task leaves the list.
@@ -523,4 +524,11 @@ export function AddTask({
       )}
     </div>
   );
+}
+
+/** How many of today's tasks would still be open once this one is done (null when today isn't loaded). */
+function todayLeftAfter(qc: ReturnType<typeof useQueryClient>, id: string): number | null {
+  const t = qc.getQueryData<{ items?: { id: string; status?: string; kind?: string }[] }>(['today', today()]);
+  if (!t?.items) return null;
+  return t.items.filter((i) => i.id !== id && i.status !== 'done' && i.kind !== 'event').length;
 }

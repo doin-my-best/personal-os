@@ -38,6 +38,7 @@ import { HabitsPage } from './features/habits/HabitsPage';
 import { CollectionPage } from './features/collection/Collection';
 import { UnlockMoment } from './features/collection/UnlockMoment';
 import { heroActive, landOn, listenForGrowLinks, useHeroTarget } from './lib/grow';
+import { getPrefs } from './lib/prefs';
 
 type AuthState = { registered: boolean; authed: boolean };
 
@@ -165,6 +166,12 @@ function Shell() {
   const tabbar = useRef<HTMLElement>(null);
   const go = useNavigate();
   useEffect(() => listenForGrowLinks(import.meta.env.BASE_URL.replace(/\/$/, ''), go), [go]);
+  // Opening the app fresh lands on the screen you chose (Settings › Your stuff › Defaults); links elsewhere are left alone.
+  useEffect(() => {
+    const start = getPrefs().startScreen;
+    if (start !== '/' && location.pathname.replace(/\/$/, '').endsWith('/os')) go(start, { replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const openItem = useCallback((i: Item) => setItem(i), []);
   const openCapture = useCallback(

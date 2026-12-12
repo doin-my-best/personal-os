@@ -1,3 +1,4 @@
+import { getPrefs } from '../lib/prefs';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuick } from '../../server/lib/quickadd';
@@ -56,7 +57,8 @@ const isMoment = (o: Span) => !o.allDay && o.start === o.end;
 
 const clock = (min: number, o?: { full?: boolean }) => fmtMinutes(min, o);
 
-const weekStart = (d: string) => addDays(d, -parseDate(d).getDay());
+/** The first day of d's week, on whichever day your weeks start (Settings › Appearance › Language). */
+const weekStart = (d: string) => addDays(d, -((parseDate(d).getDay() - getPrefs().weekStart + 7) % 7));
 
 function monthRange(ym: string) {
   const [y, m] = ym.split('-').map(Number);

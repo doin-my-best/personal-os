@@ -1,3 +1,4 @@
+import { reducedMotion } from './prefs';
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -11,7 +12,7 @@ import { flushSync } from 'react-dom';
  *   a picture of the old screen while the square grows into the new one. That's `heroNavigate`.
  */
 
-export const stillMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+export const stillMotion = () => reducedMotion();
 
 /* ---------- what was just pressed ---------- */
 

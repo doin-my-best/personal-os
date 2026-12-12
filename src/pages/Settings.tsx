@@ -1,5 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { type CSSProperties, useEffect, useState } from 'react';
+import { type Prefs, setPref, usePrefs } from '../lib/prefs';
+import { chime, tick } from '../lib/sound';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
@@ -57,8 +59,12 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
   { id: 'fresh', label: 'Start fresh', icon: 'sync', hint: 'Clear everything and begin again' },
   { id: 'accessibility', label: 'Accessibility', icon: 'user', hint: 'Motion, text size, and contrast' },
-  { id: 'language', label: 'Language', icon: 'globe', hint: 'Language and region' },
-  { id: 'sound', label: 'Sound', icon: 'bell', hint: 'Sounds and haptics' },
+  { id: 'language', label: 'Language and region', icon: 'globe', hint: 'Language, week start, and formats' },
+  { id: 'sound', label: 'Sound and haptics', icon: 'headphones', hint: 'Small sounds and taps' },
+  { id: 'notifications', label: 'Notifications', icon: 'bell', hint: 'Reminders and nudges' },
+  { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens and where new things go' },
+  { id: 'privacy', label: 'Privacy', icon: 'shield', hint: 'App lock and what stays hidden' },
+  { id: 'devices', label: 'Devices', icon: 'laptop', hint: 'Where you’re signed in' },
 ];
 
 /** Appearance is a short menu; each look has its own page. */
@@ -111,6 +117,7 @@ const GROUPS: Group[] = [
     blurb: 'Today, habits, and your week',
     items: [
       { id: 'today', label: 'Today', icon: 'today', to: '/settings/today' },
+      { id: 'notifications', label: 'Notifications', icon: 'bell', to: '/settings/notifications' },
       { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
       { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
       { id: 'recap', label: 'Weekly recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
@@ -127,6 +134,7 @@ const GROUPS: Group[] = [
       { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
       { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
       { id: 'features', label: 'Features', icon: 'box', to: '/settings/features' },
+      { id: 'defaults', label: 'Defaults', icon: 'flag', to: '/settings/defaults' },
     ],
   },
   {
@@ -145,8 +153,8 @@ const GROUPS: Group[] = [
       { id: 'icon', label: 'App icon', icon: 'phone', to: '/settings/appearance/icon' },
       { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
       { id: 'accessibility', label: 'Accessibility', icon: 'user', to: '/settings/accessibility' },
-      { id: 'language', label: 'Language', icon: 'globe', to: '/settings/language' },
-      { id: 'sound', label: 'Sound', icon: 'bell', to: '/settings/sound' },
+      { id: 'language', label: 'Language and region', icon: 'globe', to: '/settings/language' },
+      { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
     ],
   },
   {
@@ -171,6 +179,8 @@ const GROUPS: Group[] = [
     items: [
       { id: 'export', label: 'Export', icon: 'download', to: '/export' },
       { id: 'signin', label: 'Sign-in', icon: 'lock', to: '/settings/signin' },
+      { id: 'privacy', label: 'Privacy', icon: 'shield', to: '/settings/privacy' },
+      { id: 'devices', label: 'Devices', icon: 'laptop', to: '/settings/devices' },
       { id: 'fresh', label: 'Start fresh', icon: 'sync', to: '/settings/fresh' },
     ],
   },
@@ -518,9 +528,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('calendars') && <CalendarsSection />}
       {show('dates') && <DatesSection data={data} set={set} />}
-      {show('accessibility') && <RoughSection id="accessibility" />}
-      {show('language') && <RoughSection id="language" />}
-      {show('sound') && <RoughSection id="sound" />}
+      {['accessibility', 'language', 'sound', 'notifications', 'defaults', 'privacy', 'devices'].includes(id) && <PrefsSection id={id} />}
 
       {show('recap') && <RecapSettingsSection />}
 
@@ -1000,95 +1008,233 @@ function CalendarsSection() {
 /** Appearance as a short menu: each row says what you've got now. */
 /** Dates and times: how dates and times are written, and whether tasks can have a start date. */
 /**
- * Roughed-in pages: the shape of what's planned, shown but not yet working. Each row is a real setting we
- * intend to build; nothing here changes the app yet, and the page says so.
+ * Settings that live on this device (see lib/prefs), plus rows that are planned but not built yet ("Soon").
+ * Each page is a list of groups; each row either changes a preference right away or says what's coming.
  */
-const ROUGH: Record<string, { lead: string; groups: { h: string; rows: { label: string; note: string; kind: 'switch' | 'choice'; value?: string }[] }[] }> = {
+type PrefRow =
+  | { kind: 'switch'; pref: BoolPref; label: string; note?: string }
+  | { kind: 'seg'; pref: SegPref; label: string; note?: string; options: [string | number, string][] }
+  | { kind: 'soon'; label: string; note: string }
+  | { kind: 'info'; label: string; note?: string; value: () => string };
+type BoolPref = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs];
+type SegPref = Exclude<keyof Prefs, BoolPref>;
+type PrefPage = { lead: string; device?: boolean; groups: { h: string; rows: PrefRow[]; after?: 'soundTest' }[] };
+
+const deviceName = () => {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'This computer';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) && !/Edg\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+  return `${os}, ${br}`;
+};
+
+const PREF_PAGES: Record<string, PrefPage> = {
   accessibility: {
     lead: 'Make the app easier to see, read, and use.',
+    device: true,
     groups: [
       {
         h: 'Motion',
         rows: [
-          { label: 'Reduce motion', note: 'Turn off growing, sliding, and other movement. Today this follows your device.', kind: 'choice', value: 'Match device' },
-          { label: 'Finish moment', note: 'Keep or skip the little celebration when you check something off.', kind: 'switch' },
+          { kind: 'seg', pref: 'motion', label: 'Reduce motion', note: 'Turn off growing, sliding, and other movement.', options: [['device', 'Match device'], ['reduce', 'Always']] },
+          { kind: 'switch', pref: 'finish', label: 'Finish moment', note: 'The little celebration when you check something off.' },
         ],
       },
       {
         h: 'Reading',
         rows: [
-          { label: 'Text size', note: 'Smaller, default, larger, or largest.', kind: 'choice', value: 'Default' },
-          { label: 'Bolder text', note: 'Heavier type everywhere, including the thin titles.', kind: 'switch' },
-          { label: 'Easy-read font', note: 'A font with more distinct letter shapes.', kind: 'switch' },
+          { kind: 'seg', pref: 'textSize', label: 'Text size', options: [['sm', 'Smaller'], ['md', 'Default'], ['lg', 'Larger'], ['xl', 'Largest']] },
+          { kind: 'switch', pref: 'bold', label: 'Bolder text', note: 'Heavier type everywhere, including the thin titles.' },
+          { kind: 'switch', pref: 'easyRead', label: 'Easy-read font', note: 'Atkinson Hyperlegible, made so letters are hard to mix up.' },
         ],
       },
       {
         h: 'Seeing',
         rows: [
-          { label: 'More contrast', note: 'Darker text and stronger lines.', kind: 'switch' },
-          { label: 'Don’t rely on color', note: 'Add icons or patterns wherever color carries meaning, like areas.', kind: 'switch' },
-          { label: 'Bigger tap targets', note: 'More room around buttons, rows, and checks.', kind: 'switch' },
+          { kind: 'switch', pref: 'contrast', label: 'More contrast', note: 'Darker text and stronger lines.' },
+          { kind: 'switch', pref: 'colorSafe', label: 'Don’t rely on color', note: 'Areas shown only as a color also show their name.' },
+          { kind: 'switch', pref: 'bigTargets', label: 'Bigger tap targets', note: 'More room around rows, checks, and buttons.' },
         ],
       },
     ],
   },
   language: {
     lead: 'The words the app uses, and the conventions of where you live.',
+    device: true,
     groups: [
-      {
-        h: 'Language',
-        rows: [{ label: 'App language', note: 'English only for now. Spanish and French are the likely first additions.', kind: 'choice', value: 'English' }],
-      },
+      { h: 'Language', rows: [{ kind: 'soon', label: 'App language', note: 'English for now. Spanish and French are likely first.' }] },
       {
         h: 'Region',
         rows: [
-          { label: 'Week starts on', note: 'Sunday, Monday, or Saturday.', kind: 'choice', value: 'Sunday' },
-          { label: 'Number format', note: '1,234.5 or 1.234,5.', kind: 'choice', value: '1,234.5' },
-          { label: 'Time zone', note: 'Follow this device, or stay in one zone when you travel.', kind: 'choice', value: 'This device' },
+          { kind: 'seg', pref: 'weekStart', label: 'Week starts on', note: 'For the calendar’s weeks and month grid.', options: [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']] },
+          { kind: 'soon', label: 'Number format', note: '1,234.5 or 1.234,5.' },
+          { kind: 'soon', label: 'Time zone', note: 'Follow this device, or stay in one zone when you travel.' },
         ],
       },
     ],
   },
   sound: {
-    lead: 'Small sounds and taps that make the app feel alive. All off by default.',
+    lead: 'Small sounds and taps that make the app feel alive.',
+    device: true,
     groups: [
       {
         h: 'Sounds',
         rows: [
-          { label: 'Checking off a task', note: 'A soft tick when something is done.', kind: 'switch' },
-          { label: 'Finishing your day', note: 'A gentle chime when Today is clear.', kind: 'switch' },
-          { label: 'Sound style', note: 'Soft, wooden, or retro, to go with your theme.', kind: 'choice', value: 'Soft' },
+          { kind: 'switch', pref: 'soundCheck', label: 'Checking off a task', note: 'A soft tick when something is done.' },
+          { kind: 'switch', pref: 'soundClear', label: 'Finishing your day', note: 'A gentle chime when the last thing on Today is done.' },
+          { kind: 'seg', pref: 'soundStyle', label: 'Sound style', options: [['soft', 'Soft'], ['wood', 'Wooden'], ['retro', 'Retro']] },
         ],
+        after: 'soundTest',
       },
       {
         h: 'Touch',
-        rows: [{ label: 'Haptics', note: 'A light tap under your finger on checks and switches, on phones that support it.', kind: 'switch' }],
+        rows: [{ kind: 'switch', pref: 'haptics', label: 'Haptics', note: 'A light buzz on checks and switches. Android only for now; iPhone browsers don’t allow it yet.' }],
+      },
+    ],
+  },
+  notifications: {
+    lead: 'Reminders and nudges, when you want them. These need the app added to your Home Screen.',
+    groups: [
+      {
+        h: 'Reminders',
+        rows: [
+          { kind: 'soon', label: 'Event reminders', note: 'A heads-up before things on your calendar.' },
+          { kind: 'soon', label: 'Task reminders', note: 'For tasks with a time.' },
+        ],
+      },
+      {
+        h: 'Nudges',
+        rows: [
+          { kind: 'soon', label: 'Daybreak', note: 'A morning nudge to plan your day.' },
+          { kind: 'soon', label: 'Weekly recap', note: 'When your week in review is ready.' },
+          { kind: 'soon', label: 'Quiet hours', note: 'Nothing comes through overnight.' },
+        ],
+      },
+    ],
+  },
+  defaults: {
+    lead: 'Where the app opens, and where new things go.',
+    device: true,
+    groups: [
+      {
+        h: 'Opening',
+        rows: [{ kind: 'seg', pref: 'startScreen', label: 'Start screen', note: 'The screen you land on when you open the app.', options: [['/', 'Today'], ['/tasks', 'Tasks'], ['/calendar', 'Calendar'], ['/notes', 'Notes']] }],
+      },
+      {
+        h: 'New things',
+        rows: [
+          { kind: 'soon', label: 'Default area', note: 'Pre-pick an area for new tasks and events.' },
+          { kind: 'soon', label: 'New tasks land on', note: 'Today, or no date.' },
+          { kind: 'soon', label: 'Swipe actions', note: 'What a swipe left or right does on a task.' },
+        ],
+      },
+    ],
+  },
+  privacy: {
+    lead: 'Keep what’s private, private.',
+    groups: [
+      {
+        h: 'Lock',
+        rows: [
+          { kind: 'soon', label: 'App lock', note: 'Ask for Face ID or your passkey when the app opens.' },
+          { kind: 'soon', label: 'Blur when switching apps', note: 'Hide your screen in the app switcher.' },
+        ],
+      },
+      {
+        h: 'Hidden',
+        rows: [
+          { kind: 'soon', label: 'Private areas', note: 'Keep chosen areas out of search, recaps, and Today’s glance.' },
+          { kind: 'soon', label: 'Clear recent searches', note: '' },
+        ],
+      },
+    ],
+  },
+  devices: {
+    lead: 'Where you’re signed in.',
+    groups: [
+      { h: 'This device', rows: [{ kind: 'info', label: 'You’re on', value: deviceName }] },
+      {
+        h: 'Everywhere else',
+        rows: [
+          { kind: 'soon', label: 'Signed-in devices', note: 'See and sign out your other phones and computers.' },
+          { kind: 'soon', label: 'Sync status', note: 'When each device last caught up.' },
+        ],
       },
     ],
   },
 };
 
-function RoughSection({ id }: { id: string }) {
-  const page = ROUGH[id];
+function PrefsSection({ id }: { id: string }) {
+  const page = PREF_PAGES[id];
+  const prefs = usePrefs();
   return (
     <>
       <p className="rough-lead">
-        {page.lead} <span className="rough-tag">Coming soon</span>
+        {page.lead}
+        {page.device && <span className="pref-device"> Kept on this device.</span>}
       </p>
       {page.groups.map((g) => (
         <section className="section" key={g.h}>
           <h2 className="h2">{g.h}</h2>
-          <ul className="rows rough-rows" data-no-grow>
+          <ul className="rows pref-rows" data-no-grow>
             {g.rows.map((r) => (
-              <li key={r.label} className="rough-row" aria-disabled="true">
+              <li key={r.label} className={`pref-row${r.kind === 'soon' ? ' soon' : ''}${r.kind === 'seg' ? ' stack' : ''}`}>
                 <span className="person-main">
-                  <span className="row-title">{r.label}</span>
-                  <span className="small faint">{r.note}</span>
+                  <span className="row-title">
+                    {r.label}
+                    {r.kind === 'soon' && <span className="rough-tag">Soon</span>}
+                  </span>
+                  {r.note && <span className="small faint">{r.note}</span>}
                 </span>
-                {r.kind === 'switch' ? <span className="rough-switch" aria-hidden="true" /> : <span className="small muted">{r.value}</span>}
+                {r.kind === 'switch' && (
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={prefs[r.pref]}
+                    aria-label={r.label}
+                    className={`switch${prefs[r.pref] ? ' on' : ''}`}
+                    onClick={() => {
+                      setPref(r.pref, !prefs[r.pref]);
+                      if (r.pref === 'haptics' && !prefs.haptics) navigator.vibrate?.(12);
+                      if (r.pref === 'soundCheck' && !prefs.soundCheck) tick();
+                      if (r.pref === 'soundClear' && !prefs.soundClear) chime();
+                    }}
+                  >
+                    <span />
+                  </button>
+                )}
+                {r.kind === 'seg' && (
+                  <div className="seg wrap" role="radiogroup" aria-label={r.label}>
+                    {r.options.map(([v, l]) => (
+                      <button
+                        key={String(v)}
+                        type="button"
+                        role="radio"
+                        aria-checked={prefs[r.pref] === v}
+                        className={prefs[r.pref] === v ? 'on' : ''}
+                        onClick={() => {
+                          setPref(r.pref, v as never);
+                          if (r.pref === 'soundStyle') tick(v as Prefs['soundStyle']);
+                        }}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {r.kind === 'info' && <span className="small muted">{r.value()}</span>}
               </li>
             ))}
           </ul>
+          {g.after === 'soundTest' && (
+            <div className="sound-test">
+              <button type="button" className="btn ghost sm" onClick={() => tick()}>
+                <Icon name="check" size={14} /> Play the tick
+              </button>
+              <button type="button" className="btn ghost sm" onClick={() => chime()}>
+                <Icon name="sparkle" size={14} /> Play the chime
+              </button>
+            </div>
+          )}
         </section>
       ))}
     </>

@@ -1,3 +1,4 @@
+import { reducedMotion } from '../lib/prefs';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 /*
@@ -15,7 +16,6 @@ const TOMORROW_AT = 84; // px left for Tomorrow
 const PICK_AT = 170; // px left for Pick a date
 const HOLD_MS = 350;
 
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Swallow the click that follows a gesture, so the row doesn't also open. */
 function swallowNextClick(el: HTMLElement) {

@@ -4309,3 +4309,104 @@ button.add-row {
   border-radius: 50%;
   background: var(--surface);
 }
+
+/* ---------- Preferences on this device (Settings › Appearance › Accessibility) ---------- */
+
+/* Text size: the whole app scales, layout and all. */
+body {
+  zoom: var(--pref-zoom, 1);
+}
+
+/* Reduce motion, chosen here even when the device doesn't ask: nothing animates or slides. */
+.pref-reduce-motion *,
+.pref-reduce-motion *::before,
+.pref-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Bolder text: heavier body and headings, including the thin display titles. */
+.pref-bold {
+  --display-title-weight: 600 !important;
+  --display-small-weight: 700 !important;
+}
+.pref-bold body {
+  font-weight: 500;
+}
+.pref-bold :is(.title, .h2, .eyebrow, .row-title, b, strong) {
+  font-weight: 700 !important;
+}
+
+/* Easy-read font: Atkinson Hyperlegible, built for distinct letter shapes, for everything you read. */
+.pref-easy-read body,
+.pref-easy-read :is(input, textarea, button, select) {
+  font-family: 'Atkinson Hyperlegible', -apple-system, system-ui, sans-serif !important;
+}
+
+/* More contrast: darker secondary text and stronger lines, in light and dark. */
+.pref-contrast {
+  --text-2: color-mix(in srgb, var(--text) 82%, var(--bg)) !important;
+  --text-3: color-mix(in srgb, var(--text) 70%, var(--bg)) !important;
+  --line: color-mix(in srgb, var(--text) 22%, var(--bg)) !important;
+  --line-2: color-mix(in srgb, var(--text) 36%, var(--bg)) !important;
+  --check: color-mix(in srgb, var(--text) 55%, var(--bg)) !important;
+}
+
+/* Don't rely on color: places that show an area only by its color also say its name. */
+.pref-color-safe :is(.dv-area, .tt-area)[title]::after {
+  content: attr(title);
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.pref-color-safe :is(.dv-area, .tt-area)[title] {
+  width: auto !important;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Bigger tap targets: more room around rows, checks, and buttons. */
+.pref-big-targets :is(.row, .view-row, .rough-row) {
+  min-height: 52px;
+}
+.pref-big-targets .check {
+  width: 26px;
+  height: 26px;
+}
+.pref-big-targets :is(.btn, .icon-btn, .chip, .seg button, .ph-search) {
+  min-height: 44px;
+  min-width: 44px;
+}
+.pref-device {
+  color: var(--text-3);
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 2px;
+}
+.pref-row.stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.pref-row.soon {
+  opacity: 0.6;
+}
+.pref-row .rough-tag {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+.pref-row .switch {
+  flex: none;
+}
+.sound-test {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}

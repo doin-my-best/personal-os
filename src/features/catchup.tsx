@@ -3,6 +3,7 @@
  * "overdue" anywhere. Swipe right for today, left to let it go, or up for later: the farther up,
  * the later it goes.
  */
+import { reducedMotion } from '../lib/prefs';
 import { useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -78,7 +79,6 @@ const buzz = () => {
   } catch {}
 };
 
-const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /* ---------- Today's line ---------- */
 
