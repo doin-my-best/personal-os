@@ -15,7 +15,7 @@ export function AboutPage() {
         <p className="about-quote">
           Software should meet people <em>where they are.</em>
         </p>
-        <p>I’m Steven Biondo. By day I lead a marketing and proposal team. On nights and weekends, I build the tools I wish existed.</p>
+        <p>I’m Steven Biondo. I’m always noticing how the tools around us could work a little better for the people using them. On nights and weekends, I build the ones I wish existed.</p>
         <p>
           Most productivity apps assume everyone thinks and focuses the same way. Doin’ My Best is for the rest of us: one calm place for your tasks, notes, people, and calendar that keeps working
           on the hard days. It’s gentle about what slipped and makes room to celebrate what got done, because doing your best counts, even when not everything happens.

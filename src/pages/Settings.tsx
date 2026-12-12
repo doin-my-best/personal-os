@@ -111,34 +111,6 @@ type Group = { id: string; label: string; icon: IconName; color: string; blurb: 
 
 const GROUPS: Group[] = [
   {
-    id: 'day',
-    label: 'Day',
-    icon: 'today',
-    color: '#C08A1E',
-    blurb: 'Today, habits, and your week',
-    items: [
-      { id: 'today', label: 'Today', icon: 'today', to: '/settings/today' },
-      { id: 'notifications', label: 'Notifications', icon: 'bell', to: '/settings/notifications' },
-      { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
-      { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
-      { id: 'recap', label: 'Weekly recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
-    ],
-  },
-  {
-    id: 'stuff',
-    label: 'Organize',
-    icon: 'folder',
-    color: '#1F6F68',
-    blurb: 'Areas, hobbies, people, features, and defaults',
-    items: [
-      { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
-      { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
-      { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
-      { id: 'features', label: 'Features', icon: 'box', to: '/settings/features' },
-      { id: 'defaults', label: 'Defaults', icon: 'flag', to: '/settings/defaults' },
-    ],
-  },
-  {
     id: 'looks',
     label: 'Appearance',
     icon: 'palette',
@@ -168,8 +140,49 @@ const GROUPS: Group[] = [
     ],
   },
   {
+    id: 'help',
+    label: 'Care',
+    icon: 'heart',
+    color: '#2F7D32',
+    blurb: 'Messages, the tour, and saying hello',
+    items: [
+      { id: 'messages', label: 'Messages', icon: 'inbox', to: '/messages' },
+      { id: 'tour', label: 'Intro tour', icon: 'guide', onClick: playOnboarding },
+      { id: 'about', label: 'About', icon: 'info', to: '/about' },
+      { id: 'message', label: 'Send a message', icon: 'chat', onClick: () => (location.href = HELLO_LINK) },
+    ],
+  },
+  {
+    id: 'day',
+    label: 'Day',
+    icon: 'today',
+    color: '#C08A1E',
+    blurb: 'Today, habits, and your week',
+    items: [
+      { id: 'today', label: 'Today', icon: 'today', to: '/settings/today' },
+      { id: 'notifications', label: 'Notifications', icon: 'bell', to: '/settings/notifications' },
+      { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
+      { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
+      { id: 'recap', label: 'Weekly recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
+    ],
+  },
+  {
+    id: 'stuff',
+    label: 'Organize',
+    icon: 'folder',
+    color: '#1F6F68',
+    blurb: 'Areas, hobbies, people, features, and defaults',
+    items: [
+      { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
+      { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
+      { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
+      { id: 'features', label: 'Features', icon: 'box', to: '/settings/features' },
+      { id: 'defaults', label: 'Defaults', icon: 'flag', to: '/settings/defaults' },
+    ],
+  },
+  {
     id: 'connect',
-    label: 'Connections',
+    label: 'Connect',
     icon: 'calendar',
     color: '#3E5FCB',
     blurb: 'Calendars, weather, and Shortcuts',
@@ -192,19 +205,6 @@ const GROUPS: Group[] = [
       { id: 'privacy', label: 'Privacy', icon: 'shield', to: '/settings/privacy' },
       { id: 'devices', label: 'Devices', icon: 'laptop', to: '/settings/devices' },
       { id: 'fresh', label: 'Start fresh', icon: 'sync', to: '/settings/fresh' },
-    ],
-  },
-  {
-    id: 'help',
-    label: 'Care',
-    icon: 'heart',
-    color: '#2F7D32',
-    blurb: 'Messages, the tour, and saying hello',
-    items: [
-      { id: 'messages', label: 'Messages', icon: 'inbox', to: '/messages' },
-      { id: 'tour', label: 'Intro tour', icon: 'guide', onClick: playOnboarding },
-      { id: 'about', label: 'About', icon: 'info', to: '/about' },
-      { id: 'message', label: 'Send a message', icon: 'chat', onClick: () => (location.href = HELLO_LINK) },
     ],
   },
 ];
@@ -282,6 +282,8 @@ function SettingsHome() {
   return (
     <div className="page narrow settings-tier">
       <PageHeader title="Settings" />
+      {/* Doin' More leads, full width, above the groups. */}
+      <MoreTile />
       <ul className="set-grid groups">
         {GROUPS.map((g) => {
           const items = g.items.filter((x) => !x.feature || on(x.feature));
@@ -299,8 +301,6 @@ function SettingsHome() {
           );
         })}
       </ul>
-      {/* Doin' More: a quiet, full-width tile at the end, easy to find but never the first thing you see. */}
-      <MoreTile />
       {/* Temporary, for testing: everything unlocked on this device. */}
       <label className="dev-toggle">
         <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
@@ -322,7 +322,7 @@ function MoreTile() {
         : `Your free trial · ${data.daysLeft} ${data.daysLeft === 1 ? 'day' : 'days'} left`
       : data.active
         ? 'Thank you for keeping it going'
-        : 'Reminders, connections, and extras · 14 days free';
+        : 'Make it yours, reminders, and more · 14 days free';
   return (
     <Link to="/settings/more" className="set-tile more-tile" data-grow style={{ '--group': '#2F7D32' } as CSSProperties}>
       <span className="set-ic">
