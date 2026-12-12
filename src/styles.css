@@ -3426,7 +3426,10 @@ button.add-row {
   overscroll-behavior: contain;
 }
 .parent-list button {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   width: 100%;
   min-height: 40px;
   padding: 8px 10px;
@@ -3437,6 +3440,11 @@ button.add-row {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+.parent-area {
+  flex: none;
+  font-size: 12px;
+  color: var(--text-3);
 }
 .parent-list button:hover,
 .parent-list button:focus-visible {
