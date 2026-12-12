@@ -631,6 +631,56 @@
   letter-spacing: 0.04em;
 }
 
+/* Talk to Me, Hudson!: square-cut armor plates with a hazard stripe along the top, stenciled spacing. In the dark,
+   headings get the motion tracker's faint amber glow. */
+[data-preset='hudson'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 3px;
+  border-top: 3px solid color-mix(in srgb, var(--accent) 55%, var(--line-2));
+}
+[data-preset='hudson'] .title {
+  letter-spacing: 0.06em;
+}
+[data-preset='hudson'] :is(.h2, .eyebrow) {
+  letter-spacing: 0.24em;
+}
+[data-preset='hudson'][data-theme='dark'] :is(.title, .h2) {
+  text-shadow: 0 0 10px color-mix(in srgb, #f0c060 35%, transparent);
+}
+
+/* Second Breakfast: soft round-door corners and a thin gold rule along the top of each card. */
+[data-preset='shire'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 22px;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #c8a94a 45%, transparent);
+}
+[data-preset='shire'] .title {
+  letter-spacing: 0.06em;
+}
+
+/* Peony: petal-soft corners and a blush glow under each card. */
+[data-preset='peony'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 24px;
+  box-shadow: 0 8px 22px -16px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+[data-preset='peony'] .title {
+  font-style: italic;
+  letter-spacing: 0.02em;
+}
+
+/* Lilac Hour: extra-round, pillowy cards. */
+[data-preset='lilac'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-radius: 26px;
+}
+
+/* Rose Gold: a fine metallic edge on cards and light, airy capitals. */
+[data-preset='rosegold'] :is(.card, .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
+  border-color: color-mix(in srgb, #c98b74 40%, var(--line));
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, #e3b3a0 45%, transparent);
+}
+[data-preset='rosegold'] .title {
+  font-weight: 300;
+  letter-spacing: 0.14em;
+}
+
 /* ---------- Figures: a little person in place of the now-dot ---------- */
 .figure-canvas {
   display: block;

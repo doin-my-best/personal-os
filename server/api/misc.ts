@@ -427,6 +427,11 @@ export const PRESET_IDS = [
   'nightvision',
   'pocket',
   'systemgray',
+  'hudson',
+  'shire',
+  'peony',
+  'lilac',
+  'rosegold',
 ] as const;
 export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif', 'rajdhani', 'techmono', 'jost', 'dotgothic', 'zillaslab'] as const;
 /** Sections of the Today screen, in their default order. */

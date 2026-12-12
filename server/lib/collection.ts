@@ -112,6 +112,11 @@ export const CATALOG: Item[] = [
   { id: 'theme:crystal', section: 'theme', name: 'Crystal Menu', ...days_(45) },
   { id: 'theme:systemgray', section: 'theme', name: 'System Gray', hint: 'Add 50 events', rule: count('eventsAdded', 50) },
   { id: 'theme:hellforge', section: 'theme', name: 'Hellforge', ...tasks_(750) },
+  { id: 'theme:peony', section: 'theme', name: 'Peony', hint: 'Write 5 notes', rule: count('notesWritten', 5) },
+  { id: 'theme:lilac', section: 'theme', name: 'Lilac Hour', ...streak_(10) },
+  { id: 'theme:rosegold', section: 'theme', name: 'Rose Gold', ...days_(10) },
+  { id: 'theme:shire', section: 'theme', name: 'Second Breakfast', ...days_(30) },
+  { id: 'theme:hudson', section: 'theme', name: 'Talk to Me, Hudson!', ...tasks_(150) },
 
   // Colors
   { id: 'accent:#1F6F68', section: 'accent', name: 'Teal', hint: '', free: true },

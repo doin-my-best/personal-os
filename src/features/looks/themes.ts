@@ -25,7 +25,12 @@ export type PresetId =
   | 'campgold'
   | 'nightvision'
   | 'pocket'
-  | 'systemgray';
+  | 'systemgray'
+  | 'hudson'
+  | 'shire'
+  | 'peony'
+  | 'lilac'
+  | 'rosegold';
 
 type Tones = {
   bg: string;
@@ -294,6 +299,68 @@ export const PRESETS: Preset[] = [
     more: true,
     light: t('#dddddd', '#eeeeee', '#d4d4d4', '#cccccc', '#b5b5b5', '#8f8f8f', '#000000', '#3b3b3b', '#555555', '#d0d0d0', '#222222', '#777777'),
     dark: t('#1b1b1b', '#262626', '#2d2d2d', '#333333', '#444444', '#555555', '#f2f2f2', '#bdbdbd', '#9a9a9a', '#303030', '#dddddd', '#666666'),
+  },
+  {
+    // A colonial marine's dropship: olive drab and khaki in the light, stencil-heavy capitals, monospace readouts,
+    // and in the dark a near-black hull with a motion tracker's amber glow.
+    id: 'hudson',
+    name: 'Talk to Me, Hudson!',
+    blurb: 'Olive drab, stenciled capitals, and a motion tracker’s amber glow.',
+    accent: '#8A5A00',
+    headerFont: 'archivoblack',
+    bodyFont: 'techmono',
+    more: true,
+    light: t('#e4e2d4', '#f0eee3', '#dddace', '#d6d3c4', '#cbc7b3', '#b3ad93', '#1b1d14', '#4a4c3a', '#5f614c', '#d9d6c4', '#3b3d2c', '#9d977c'),
+    dark: t('#0b0c08', '#12140d', '#181b12', '#1d2116', '#2b3020', '#3d4530', '#e8e2c8', '#b9b296', '#9a937a', '#1b1f14', '#f0c060', '#5a5a3c'),
+  },
+  {
+    // A hobbit hole on a lazy morning: meadow cream, a round green door, a glint of gold, and carved capitals.
+    // By night it's the hearth: deep moss and candle gold.
+    id: 'shire',
+    name: 'Second Breakfast',
+    blurb: 'Meadow cream, a round green door, and a glint of gold.',
+    accent: '#2F5D3A',
+    headerFont: 'cinzel',
+    bodyFont: 'serif',
+    more: true,
+    light: t('#f2efdf', '#fbf9ef', '#e9e5cf', '#e4dfc6', '#dcd5b8', '#c8bd95', '#1f2416', '#4f5640', '#646a52', '#e5e2c6', '#3e4630', '#b4aa82'),
+    dark: t('#10130d', '#171b12', '#1d2217', '#22281b', '#2f3726', '#3f4a33', '#efe8cf', '#c3bb9b', '#a59e80', '#1f2618', '#e0c77a', '#5a6448'),
+  },
+  {
+    // A florist's back room: soft petal pink, deep rose, and an elegant high-contrast serif.
+    id: 'peony',
+    name: 'Peony',
+    blurb: 'Petal pink, deep rose, and an elegant serif.',
+    accent: '#B23A5B',
+    headerFont: 'cormorant',
+    bodyFont: 'figtree',
+    more: true,
+    light: t('#fcf1f2', '#fffafa', '#f8e6e8', '#f6e0e3', '#f0d6da', '#e5bfc6', '#3a1d25', '#6f4a54', '#8a6570', '#f8e0e4', '#7a3b4c', '#dbb0ba'),
+    dark: t('#1e1216', '#28181e', '#301d24', '#35202a', '#432a33', '#553540', '#fbe8ec', '#d6b0ba', '#b9909c', '#36202a', '#f6c2cf', '#6e4652'),
+  },
+  {
+    // Early evening in a lavender field: soft lilac, violet ink, and friendly rounded type.
+    id: 'lilac',
+    name: 'Lilac Hour',
+    blurb: 'Soft lilac, violet ink, and friendly rounded type.',
+    accent: '#6E4BB0',
+    headerFont: 'nunito',
+    bodyFont: 'outfit',
+    more: true,
+    light: t('#f6f2fb', '#fdfbff', '#ede6f6', '#e9e1f4', '#e2d8ef', '#cfc0e3', '#261c36', '#5a4d6e', '#716486', '#ebe3f6', '#4e3d6b', '#bcaed3'),
+    dark: t('#15111d', '#1d1828', '#241e31', '#282236', '#342c45', '#443a59', '#f1ebfa', '#c7bad9', '#a99abd', '#2a2238', '#d8c6f5', '#5f5277'),
+  },
+  {
+    // Champagne and blush, with rose gold for the details and a light, airy sans.
+    id: 'rosegold',
+    name: 'Rose Gold',
+    blurb: 'Champagne and blush, with rose gold for the details.',
+    accent: '#9A5541',
+    headerFont: 'montserrat',
+    bodyFont: 'dmsans',
+    more: true,
+    light: t('#f8f1ea', '#fffbf7', '#f1e6dc', '#eee1d5', '#e8d8ca', '#d9c2ae', '#33231b', '#6a5346', '#826a5d', '#f0e2d6', '#6b4636', '#cfb39d'),
+    dark: t('#1a1411', '#231b17', '#2a211c', '#2f2520', '#3b2f28', '#4c3d34', '#f7ebe2', '#d0bcaf', '#b39f92', '#30251f', '#f0c9b5', '#6a5548'),
   },
 ];
 

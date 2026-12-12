@@ -83,7 +83,7 @@ const HASH_TO_LOOK: Record<string, string> = {
 
 /**
  * Settings is three steps deep, all tiles until the last:
- *   1. the groups (Your day, How it looks, and so on),
+ *   1. the groups (Your day, Appearance, and so on),
  *   2. a group's items,
  *   3. the settings page itself.
  * Each group has its own color and icon, which carry down through its items and pages, so you always know
@@ -128,7 +128,7 @@ const GROUPS: Group[] = [
   },
   {
     id: 'looks',
-    label: 'How it looks',
+    label: 'Appearance',
     icon: 'palette',
     color: '#7A4FB5',
     blurb: 'Theme, fonts, the day line, and dates',
@@ -170,10 +170,10 @@ const GROUPS: Group[] = [
   },
   {
     id: 'help',
-    label: 'Help',
-    icon: 'info',
+    label: 'Care',
+    icon: 'heart',
     color: '#2F7D32',
-    blurb: 'The tour, messages, and about',
+    blurb: 'Messages, the tour, and saying hello',
     items: [
       { id: 'messages', label: 'Messages', icon: 'inbox', to: '/messages' },
       { id: 'tour', label: 'Intro tour', icon: 'guide', onClick: playOnboarding },
@@ -202,7 +202,7 @@ export function SettingsPage() {
   if (current === 'appearance' && !sub && hash && HASH_TO_LOOK[hash.slice(1)]) {
     return <Navigate to={`/settings/appearance/${HASH_TO_LOOK[hash.slice(1)]}${hash}`} replace />;
   }
-  // Appearance's own menu is now the How it looks tiles.
+  // Appearance's own menu is now the Appearance group's tiles.
   if (current === 'appearance' && !sub) return <Navigate to="/settings/looks" replace />;
 
   if (!section) return <SettingsHome />;
@@ -1047,7 +1047,7 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
   );
 }
 
-/** A quick read of each look's current choice, for the How it looks tiles. */
+/** A quick read of each look's current choice, for the Appearance tiles. */
 function lookHints(data: Settings): Record<string, string> {
   const mode = data.theme === 'system' ? 'matches your device' : data.theme === 'dark' ? 'dark' : 'light';
   return {
