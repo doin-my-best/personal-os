@@ -1,15 +1,33 @@
-import { useState } from 'react';
-import { api, useApi } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { api, BASE, useApi } from '../api';
 import { Icon, type IconName } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { useUI } from '../ui';
 
 /**
  * Doin' More: the supporter plan. Says plainly what's included now, what's coming, what stays free, where the
- * money goes, and what we promise. A free trial starts with one tap and no card; paying comes once checkout is
- * connected.
+ * money goes, and what we promise. A free trial starts with one tap and no card. Paying goes through Stripe's own
+ * checkout page, and canceling or changing your card goes through Stripe's portal.
  */
-type Plan = { tier: 'free' | 'trial' | 'plus' | 'lifetime'; until?: string; trialUsed?: boolean; active: boolean; daysLeft: number | null };
+type Plan = {
+  tier: 'free' | 'trial' | 'plus' | 'lifetime';
+  until?: string;
+  trialUsed?: boolean;
+  billing?: 'month' | 'year';
+  amount?: number;
+  renews?: boolean;
+  pastDue?: boolean;
+  active: boolean;
+  daysLeft: number | null;
+};
+type BillingInfo = { ready: boolean; founding: boolean; hasCustomer: boolean };
+const RETURN_NOTES: Record<string, string> = {
+  done: 'Thank you! Your plan is on.',
+  canceled: 'No charge. Maybe another time.',
+  unavailable: 'Checkout isn’t switched on yet. The free trial has everything for now.',
+  error: 'Checkout didn’t open. Please try again in a moment.',
+};
 
 type Feature = [IconName, string, string];
 const NOW: { title: string; color: string; icon: IconName; items: Feature[] }[] = [
@@ -96,7 +114,25 @@ export function DoinMorePage() {
       ui.toast((e as Error).message);
     }
   };
-  const checkout = () => ui.toast('Checkout is on its way. For now, the free trial has everything.');
+  const { data: info } = useApi<BillingInfo>('/api/billing', ['billing']);
+  const [params, setParams] = useSearchParams();
+  // A fresh key for each choice, so a double tap reuses one checkout page instead of opening two.
+  const checkoutKey = useMemo(() => crypto.randomUUID(), [billing, amount]);
+
+  // Back from Stripe: ask it directly for the latest, in case its message to us hasn't landed yet.
+  useEffect(() => {
+    const back = params.get('checkout') ?? params.get('portal');
+    if (!back) return;
+    setParams({}, { replace: true });
+    void (async () => {
+      if (back === 'done' || params.has('portal')) await api('/api/billing/refresh', { method: 'POST' }).catch(() => null);
+      await refetch();
+      if (params.has('checkout')) ui.toast(RETURN_NOTES[back] ?? RETURN_NOTES.error);
+      else if (back !== 'done' && back !== '') ui.toast('Couldn’t open the billing page. Please try again.');
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const paid = plan?.tier === 'plus' || plan?.tier === 'lifetime';
   const until = plan?.until ? new Date(plan.until).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
 
   return (
@@ -122,7 +158,17 @@ export function DoinMorePage() {
           <>
             <div className="more-k">{plan.tier === 'trial' ? `Free trial · ${plan.daysLeft} ${plan.daysLeft === 1 ? 'day' : 'days'} left` : plan.tier === 'lifetime' ? 'Founding supporter' : 'Supporter'}</div>
             <h3>{plan.tier === 'trial' ? 'You’re trying Doin’ More' : 'Thank you'}</h3>
-            <p>{plan.tier === 'trial' ? `Everything below is on until ${until}. After that it simply turns off unless you pick a plan.` : 'You’re keeping Doin’ My Best going for everyone.'}</p>
+            <p>
+              {plan.tier === 'trial'
+                ? `Everything below is on until ${until}. After that it simply turns off unless you pick a plan.`
+                : plan.tier === 'plus' && plan.pastDue
+                  ? 'Your last payment didn’t go through. Stripe will try again, or you can update your card below.'
+                  : plan.tier === 'plus' && plan.renews === false
+                    ? `Your plan stays on until ${until} and won’t renew. You can turn renewal back on anytime.`
+                    : plan.tier === 'plus'
+                      ? `$${plan.amount} a ${plan.billing === 'year' ? 'year' : 'month'}, renewing ${until}. You’re keeping Doin’ My Best going for everyone.`
+                      : 'You’re keeping Doin’ My Best going for everyone.'}
+            </p>
           </>
         ) : (
           <>
@@ -214,13 +260,26 @@ export function DoinMorePage() {
         <p className="more-note">Rough share of each dollar. Once costs are covered, the rest goes to building new things.</p>
       </div>
 
+      {paid ? (
+        <>
+          {plan?.tier === 'plus' && (
+            <a className="more-cta" href={`${BASE}/api/billing/portal`}>
+              <Icon name="wallet" size={17} /> {plan.pastDue ? 'Update my card' : 'Manage or cancel'}
+            </a>
+          )}
+          <p className="more-fine">
+            {plan?.tier === 'plus' ? 'Cancel, change your card, or see receipts on Stripe’s secure page. Canceling takes one tap.' : 'Paid once, yours for good. Thank you for being a founding supporter.'}
+          </p>
+        </>
+      ) : (
+        <>
       <h2 className="h2">Pick what works</h2>
       <div className="more-plans" role="radiogroup" aria-label="Plan">
         {(
           [
             ['year', 'Yearly', `$${amount}`, '/yr', amount === 36 ? '$3 a month' : 'Your price', 'Best value'],
             ['month', 'Monthly', '$4', '/mo', 'Cancel anytime', ''],
-            ['life', 'Lifetime', '$99', '', 'Founding: $79', 'Once'],
+            ['life', 'Lifetime', info?.founding === false ? '$99' : '$79', '', info?.founding === false ? 'Paid once' : 'Founding price, usually $99', 'Once'],
           ] as const
         ).map(([id, n, p, u, s, tag]) => (
           <button key={id} type="button" role="radio" aria-checked={billing === id} className={`more-plan${billing === id ? ' on' : ''}`} onClick={() => setBilling(id)}>
@@ -255,9 +314,14 @@ export function DoinMorePage() {
           <Icon name="sparkle" size={17} /> Start 14 free days
         </button>
       ) : (
-        <button type="button" className="more-cta" onClick={checkout}>
-          <Icon name="heart" size={17} /> {billing === 'life' ? 'Become a founding supporter' : 'Become a supporter'}
-        </button>
+        <form method="post" action={`${BASE}/api/billing/checkout`} className="more-form">
+          <input type="hidden" name="plan" value={billing} />
+          <input type="hidden" name="amount" value={amount} />
+          <input type="hidden" name="key" value={checkoutKey} />
+          <button type="submit" className="more-cta">
+            <Icon name="heart" size={17} /> {billing === 'life' ? 'Become a founding supporter' : 'Become a supporter'}
+          </button>
+        </form>
       )}
       <p className="more-fine">
         {!plan?.active && !plan?.trialUsed
@@ -279,6 +343,8 @@ export function DoinMorePage() {
         >
           End my trial now
         </button>
+      )}
+        </>
       )}
 
       <h2 className="h2">Our promises</h2>

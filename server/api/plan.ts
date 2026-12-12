@@ -6,7 +6,7 @@ import { getSetting, setSetting } from '../lib/settings.js';
  *
  * - free: the whole core app, always.
  * - trial: 14 days of everything, started with one tap and no card. When it ends it simply ends.
- * - plus: a monthly or yearly supporter (set by checkout, once that's connected).
+ * - plus: a monthly or yearly supporter (set by Stripe checkout, see billing.ts).
  * - lifetime: paid once.
  *
  * Nothing is locked behind a plan yet (`GATED` is empty), so turning this on changes nothing you can already do.
@@ -20,6 +20,10 @@ export type Plan = {
   /** For plus: monthly or yearly, and the yearly amount you chose. */
   billing?: 'month' | 'year';
   amount?: number;
+  /** For plus: whether it renews at the end of the period (false once canceled in Stripe's portal). */
+  renews?: boolean;
+  /** For plus: Stripe couldn't take the last payment and is retrying. */
+  pastDue?: boolean;
 };
 
 export const TRIAL_DAYS = 14;
@@ -27,7 +31,9 @@ export const TRIAL_DAYS = 14;
 export async function currentPlan(now = new Date()): Promise<Plan & { active: boolean; daysLeft: number | null }> {
   const p = await getSetting<Plan>('plan', { tier: 'free' });
   const ends = p.until ? new Date(p.until) : null;
-  const lapsed = (p.tier === 'trial' || p.tier === 'plus') && ends !== null && ends <= now;
+  // A paid period gets a few days' grace, so a renewal that Stripe is still confirming never switches anything off.
+  const grace = p.tier === 'plus' ? 3 * 86_400_000 : 0;
+  const lapsed = (p.tier === 'trial' || p.tier === 'plus') && ends !== null && ends.getTime() + grace <= now.getTime();
   const plan: Plan = lapsed ? { tier: 'free', trialUsed: p.trialUsed || p.tier === 'trial' } : p;
   if (lapsed) await setSetting('plan', plan);
   const active = plan.tier !== 'free';

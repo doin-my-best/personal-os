@@ -4758,6 +4758,13 @@ body {
 .more-cta:active {
   transform: scale(0.98);
 }
+a.more-cta {
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.more-form {
+  margin: 0;
+}
 .more-fine {
   text-align: center;
   font-size: 12.5px;

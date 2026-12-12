@@ -131,6 +131,13 @@ export async function checkDue(now = new Date()): Promise<{ due: number; sent: n
     const warn = new Date(new Date(plan.until).getTime() - 3 * 86_400_000);
     if (warn <= now) due.push({ id: `trial-ends:${plan.until}`, title: 'Your free trial ends in 3 days', body: 'Nothing you made goes anywhere. Pick a plan if you’d like to keep Doin’ More.', url: '/settings/more' });
   }
+  // And 3 days before every renewal, so a charge is never a surprise.
+  if (plan.tier === 'plus' && plan.renews !== false && plan.until) {
+    const warn = new Date(new Date(plan.until).getTime() - 3 * 86_400_000);
+    const price = plan.amount ? `$${plan.amount}` : 'Your plan';
+    if (warn <= now && new Date(plan.until) > now)
+      due.push({ id: `renews:${plan.until}`, title: 'Doin’ More renews in 3 days', body: `${price} renews soon. You can change or cancel in one tap.`, url: '/settings/more' });
+  }
 
   const quiet = inQuiet(p, now);
   let n = 0;

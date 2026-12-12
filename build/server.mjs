@@ -477,22 +477,22 @@ function __disposeResources(env) {
   }
   return next();
 }
-function __rewriteRelativeImportExtension(path3, preserveJsx, extraExtensions, ignoreCase) {
-  if (typeof path3 === "string" && /^\.\.?\//.test(path3)) {
+function __rewriteRelativeImportExtension(path4, preserveJsx, extraExtensions, ignoreCase) {
+  if (typeof path4 === "string" && /^\.\.?\//.test(path4)) {
     if (extraExtensions) {
       for (var extension in extraExtensions) {
-        var suffix = path3.slice(-extension.length);
+        var suffix = path4.slice(-extension.length);
         if (suffix === extension || ignoreCase && suffix.toLowerCase() === extension.toLowerCase()) {
           var output2 = extraExtensions[extension];
-          return output2 === extension ? path3 : path3.slice(0, -extension.length) + output2;
+          return output2 === extension ? path4 : path4.slice(0, -extension.length) + output2;
         }
       }
     }
-    return path3.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
+    return path4.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
       return tsx ? preserveJsx ? ".jsx" : ".js" : d && (!ext || !cm) ? m : d + ext + "." + cm.toLowerCase() + "js";
     });
   }
-  return path3;
+  return path4;
 }
 var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
 var init_tslib_es6 = __esm({
@@ -1330,7 +1330,7 @@ var require_build2 = __commonJS({
         throw new Error("BigInt is not defined. Your environment doesn't implement BigInt.");
       }
     }
-    function concat2(buffers) {
+    function concat3(buffers) {
       let outputLength = 0;
       let prevLength = 0;
       for (let i = 0; i < buffers.length; i++) {
@@ -1373,10 +1373,10 @@ var require_build2 = __commonJS({
         this.items = [];
       }
       write(buf) {
-        this.items.push(buf instanceof ArrayBuffer ? buf : concat2([buf]));
+        this.items.push(buf instanceof ArrayBuffer ? buf : concat3([buf]));
       }
       final() {
-        return concat2(this.items);
+        return concat3(this.items);
       }
     };
     var ORIGINAL_VIEW_WRITER_WRITE = ViewWriter.prototype.write;
@@ -3517,7 +3517,7 @@ ${values.join("\n")}` : `${blockName} :`;
           }
           retBuffers.push(valueBuf);
         }
-        return concat2(retBuffers);
+        return concat3(retBuffers);
       }
       fromString(string4) {
         this.value = [];
@@ -3761,7 +3761,7 @@ ${values.join("\n")}` : `${blockName} :`;
           }
           retBuffers.push(valueBuf);
         }
-        return concat2(retBuffers);
+        return concat3(retBuffers);
       }
       fromString(string4) {
         this.value = [];
@@ -4997,7 +4997,7 @@ var require_concat = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.concatToUint8Array = concatToUint8Array;
-    exports.concat = concat2;
+    exports.concat = concat3;
     var buffer_source_js_1 = require_buffer_source();
     function concatToUint8Array(buffers) {
       const views = [];
@@ -5015,7 +5015,7 @@ var require_concat = __commonJS({
       }
       return result;
     }
-    function concat2(first, second, ...rest) {
+    function concat3(first, second, ...rest) {
       let buffers;
       let type;
       if (typeof second === "function") {
@@ -14390,14 +14390,14 @@ var require_dependency_container = __commonJS({
           provider = providerOrConstructor;
         }
         if (providers_1.isTokenProvider(provider)) {
-          const path3 = [token];
+          const path4 = [token];
           let tokenProvider = provider;
           while (tokenProvider != null) {
             const currentToken = tokenProvider.useToken;
-            if (path3.includes(currentToken)) {
-              throw new Error(`Token registration cycle detected! ${[...path3, currentToken].join(" -> ")}`);
+            if (path4.includes(currentToken)) {
+              throw new Error(`Token registration cycle detected! ${[...path4, currentToken].join(" -> ")}`);
             }
-            path3.push(currentToken);
+            path4.push(currentToken);
             const registration = this._registry.get(currentToken);
             if (registration && providers_1.isTokenProvider(registration.provider)) {
               tokenProvider = registration.provider;
@@ -16681,7 +16681,7 @@ var require_x509_cjs = __commonJS({
     _AsnData_rawData = /* @__PURE__ */ new WeakMap(), _AsnData_options = /* @__PURE__ */ new WeakMap();
     AsnData.NAME = "ASN";
     var _a3;
-    var CryptoProvider = class _CryptoProvider {
+    var CryptoProvider2 = class _CryptoProvider {
       static isCryptoKeyPair(data) {
         return data && data.privateKey && data.publicKey;
       }
@@ -16725,11 +16725,11 @@ var require_x509_cjs = __commonJS({
         return this.items[Symbol.iterator]();
       }
       get(key = _CryptoProvider.DEFAULT) {
-        const crypto5 = this.items.get(key.toLowerCase());
-        if (!crypto5) {
+        const crypto7 = this.items.get(key.toLowerCase());
+        if (!crypto7) {
           throw new Error(`Cannot get Crypto by name '${key}'`);
         }
-        return crypto5;
+        return crypto7;
       }
       set(key, value) {
         if (typeof key === "string") {
@@ -16744,8 +16744,8 @@ var require_x509_cjs = __commonJS({
       }
     };
     _a3 = Symbol.toStringTag;
-    CryptoProvider.DEFAULT = "default";
-    var cryptoProvider = new CryptoProvider();
+    CryptoProvider2.DEFAULT = "default";
+    var cryptoProvider = new CryptoProvider2();
     var selfProducedParseOptions = {
       berOptions: {
         maxDepth: Infinity,
@@ -16773,9 +16773,9 @@ var require_x509_cjs = __commonJS({
     function normalizeCertificateSerialNumber(input2) {
       return toPositiveIntegerOctets(pvtsutils.BufferSourceConverter.toUint8Array(pvtsutils.Convert.FromHex(input2 || "")));
     }
-    function generateCertificateSerialNumber(input2, crypto5 = cryptoProvider.get()) {
+    function generateCertificateSerialNumber(input2, crypto7 = cryptoProvider.get()) {
       const inputView = pvtsutils.BufferSourceConverter.toUint8Array(pvtsutils.Convert.FromHex(input2 || ""));
-      const serialNumber = inputView.length && inputView.some((o) => o > 0) ? inputView : crypto5.getRandomValues(new Uint8Array(16));
+      const serialNumber = inputView.length && inputView.some((o) => o > 0) ? inputView : crypto7.getRandomValues(new Uint8Array(16));
       return toPositiveIntegerOctets(serialNumber);
     }
     function getCertificateSerialNumber(raw2) {
@@ -17030,18 +17030,18 @@ var require_x509_cjs = __commonJS({
         return asn1Schema.AsnConvert.serialize(this.asn);
       }
       async getThumbprint(arg1, arg2) {
-        let crypto5;
+        let crypto7;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto5 = arg1;
+            crypto7 = arg1;
           } else {
             algorithm = arg1;
-            crypto5 = arg2;
+            crypto7 = arg2;
           }
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
-        return await crypto5.subtle.digest(algorithm, this.toArrayBuffer());
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        return await crypto7.subtle.digest(algorithm, this.toArrayBuffer());
       }
     };
     var ERR_GN_CONSTRUCTOR = "Cannot initialize GeneralName from ASN.1 data.";
@@ -17433,14 +17433,14 @@ var require_x509_cjs = __commonJS({
       }
     };
     var PublicKey = class _PublicKey extends PemData {
-      static async create(data, crypto5 = cryptoProvider.get()) {
+      static async create(data, crypto7 = cryptoProvider.get()) {
         if (data instanceof _PublicKey) {
           return data;
-        } else if (CryptoProvider.isCryptoKey(data)) {
+        } else if (CryptoProvider2.isCryptoKey(data)) {
           if (data.type !== "public") {
             throw new TypeError("Public key is required");
           }
-          const spki = await crypto5.subtle.exportKey("spki", data);
+          const spki = await crypto7.subtle.exportKey("spki", data);
           return new _PublicKey(spki);
         } else if (data.publicKey) {
           return data.publicKey;
@@ -17459,7 +17459,7 @@ var require_x509_cjs = __commonJS({
         this.tag = PemConverter.PublicKeyTag;
       }
       async export(arg1, arg2, arg3) {
-        let crypto5;
+        let crypto7;
         let keyUsages = ["verify"];
         let algorithm = {
           hash: "SHA-256",
@@ -17468,17 +17468,17 @@ var require_x509_cjs = __commonJS({
         if (arg2) {
           algorithm = arg1;
           keyUsages = arg2;
-          crypto5 = arg3;
+          crypto7 = arg3;
         } else {
-          crypto5 = arg1;
+          crypto7 = arg1;
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
         let raw2 = this.rawData;
         const asnSpki = asn1Schema.AsnConvert.parse(this.rawData, asn1X509.SubjectPublicKeyInfo, this.parseOptions);
         if (asnSpki.algorithm.algorithm === asn1Rsa.id_RSASSA_PSS) {
           raw2 = convertSpkiToRsaPkcs1(asnSpki, raw2);
         }
-        return crypto5.subtle.importKey("spki", raw2, algorithm, true, keyUsages);
+        return crypto7.subtle.importKey("spki", raw2, algorithm, true, keyUsages);
       }
       onInit(asn) {
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
@@ -17494,33 +17494,33 @@ var require_x509_cjs = __commonJS({
         }
       }
       async getThumbprint(arg1, arg2) {
-        let crypto5;
+        let crypto7;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto5 = arg1;
+            crypto7 = arg1;
           } else {
             algorithm = arg1;
-            crypto5 = arg2;
+            crypto7 = arg2;
           }
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
-        return await crypto5.subtle.digest(algorithm, this.rawData);
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        return await crypto7.subtle.digest(algorithm, this.rawData);
       }
       async getKeyIdentifier(arg1, arg2) {
-        let crypto5;
+        let crypto7;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto5 = arg1;
+            crypto7 = arg1;
           } else {
             algorithm = arg1;
-            crypto5 = arg2;
+            crypto7 = arg2;
           }
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
         const asn = asn1Schema.AsnConvert.parse(this.rawData, asn1X509.SubjectPublicKeyInfo, this.parseOptions);
-        return await crypto5.subtle.digest(algorithm, asn.subjectPublicKey);
+        return await crypto7.subtle.digest(algorithm, asn.subjectPublicKey);
       }
       toTextObject() {
         const obj = this.toTextObjectEmpty();
@@ -17546,12 +17546,12 @@ var require_x509_cjs = __commonJS({
       return raw2;
     }
     var AuthorityKeyIdentifierExtension2 = class _AuthorityKeyIdentifierExtension extends Extension {
-      static async create(param, critical = false, crypto5 = cryptoProvider.get()) {
+      static async create(param, critical = false, crypto7 = cryptoProvider.get()) {
         if ("name" in param && "serialNumber" in param) {
           return new _AuthorityKeyIdentifierExtension(param, critical);
         }
-        const key = await PublicKey.create(param, crypto5);
-        const id = await key.getKeyIdentifier(crypto5);
+        const key = await PublicKey.create(param, crypto7);
+        const id = await key.getKeyIdentifier(crypto7);
         return new _AuthorityKeyIdentifierExtension(pvtsutils.Convert.ToHex(id), critical);
       }
       constructor(...args) {
@@ -17691,9 +17691,9 @@ var require_x509_cjs = __commonJS({
     };
     KeyUsagesExtension.NAME = "Key Usages";
     var SubjectKeyIdentifierExtension2 = class _SubjectKeyIdentifierExtension extends Extension {
-      static async create(publicKey, critical = false, crypto5 = cryptoProvider.get()) {
-        const key = await PublicKey.create(publicKey, crypto5);
-        const id = await key.getKeyIdentifier(crypto5);
+      static async create(publicKey, critical = false, crypto7 = cryptoProvider.get()) {
+        const key = await PublicKey.create(publicKey, crypto7);
+        const id = await key.getKeyIdentifier(crypto7);
         return new _SubjectKeyIdentifierExtension(pvtsutils.Convert.ToHex(id), critical);
       }
       constructor(...args) {
@@ -18551,12 +18551,12 @@ var require_x509_cjs = __commonJS({
       getExtensions(type) {
         return this.extensions.filter((o) => o.type === type);
       }
-      async verify(crypto5 = cryptoProvider.get()) {
+      async verify(crypto7 = cryptoProvider.get()) {
         const algorithm = {
           ...this.publicKey.algorithm,
           ...this.signatureAlgorithm
         };
-        const publicKey = await this.publicKey.export(algorithm, ["verify"], crypto5);
+        const publicKey = await this.publicKey.export(algorithm, ["verify"], crypto7);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let signature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -18568,7 +18568,7 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert WebCrypto signature value to ASN.1 format");
         }
-        const ok = await crypto5.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        const ok = await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
         return ok;
       }
       toTextObject() {
@@ -18599,14 +18599,14 @@ var require_x509_cjs = __commonJS({
     _Pkcs10CertificateRequest_tbs = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_subjectName = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_subject = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_signatureAlgorithm = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_signature = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_publicKey = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_attributes = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_extensions = /* @__PURE__ */ new WeakMap();
     Pkcs10CertificateRequest.NAME = "PKCS#10 Certificate Request";
     var Pkcs10CertificateRequestGenerator = class {
-      static async create(params, crypto5 = cryptoProvider.get()) {
+      static async create(params, crypto7 = cryptoProvider.get()) {
         if (!params.keys.privateKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'privateKey' is empty");
         }
         if (!params.keys.publicKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'publicKey' is empty");
         }
-        const spki = await crypto5.subtle.exportKey("spki", params.keys.publicKey);
+        const spki = await crypto7.subtle.exportKey("spki", params.keys.publicKey);
         const asnReq = new asn1Csr.CertificationRequest({
           certificationRequestInfo: new asn1Csr.CertificationRequestInfo({
             subjectPKInfo: asn1Schema.AsnConvert.parse(spki, asn1X509.SubjectPublicKeyInfo, selfProducedParseOptions)
@@ -18637,7 +18637,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnReq.signatureAlgorithm = algProv.toAsnAlgorithm(signingAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnReq.certificationRequestInfo);
-        const signature = await crypto5.subtle.sign(signingAlgorithm, params.keys.privateKey, tbs);
+        const signature = await crypto7.subtle.sign(signingAlgorithm, params.keys.privateKey, tbs);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -18792,7 +18792,7 @@ var require_x509_cjs = __commonJS({
           }
         });
       }
-      async verify(params = {}, crypto5 = cryptoProvider.get()) {
+      async verify(params = {}, crypto7 = cryptoProvider.get()) {
         let keyAlgorithm;
         let publicKey;
         const paramsKey = params.publicKey;
@@ -18802,26 +18802,26 @@ var require_x509_cjs = __commonJS({
               ...this.publicKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await this.publicKey.export(keyAlgorithm, ["verify"], crypto5);
+            publicKey = await this.publicKey.export(keyAlgorithm, ["verify"], crypto7);
           } else if ("publicKey" in paramsKey) {
             keyAlgorithm = {
               ...paramsKey.publicKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await paramsKey.publicKey.export(keyAlgorithm, ["verify"], crypto5);
+            publicKey = await paramsKey.publicKey.export(keyAlgorithm, ["verify"], crypto7);
           } else if (paramsKey instanceof PublicKey) {
             keyAlgorithm = {
               ...paramsKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await paramsKey.export(keyAlgorithm, ["verify"], crypto5);
+            publicKey = await paramsKey.export(keyAlgorithm, ["verify"], crypto7);
           } else if (pvtsutils.BufferSourceConverter.isBufferSource(paramsKey)) {
             const key = new PublicKey(paramsKey);
             keyAlgorithm = {
               ...key.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await key.export(keyAlgorithm, ["verify"], crypto5);
+            publicKey = await key.export(keyAlgorithm, ["verify"], crypto7);
           } else {
             keyAlgorithm = {
               ...paramsKey.algorithm,
@@ -18843,7 +18843,7 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert ASN.1 signature value to WebCrypto format");
         }
-        const ok = await crypto5.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        const ok = await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
         if (params.signatureOnly) {
           return ok;
         } else {
@@ -18853,21 +18853,21 @@ var require_x509_cjs = __commonJS({
         }
       }
       async getThumbprint(arg1, arg2) {
-        let crypto5;
+        let crypto7;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto5 = arg1;
+            crypto7 = arg1;
           } else {
             algorithm = arg1;
-            crypto5 = arg2;
+            crypto7 = arg2;
           }
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
-        return await crypto5.subtle.digest(algorithm, this.rawData);
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        return await crypto7.subtle.digest(algorithm, this.rawData);
       }
-      async isSelfSigned(crypto5 = cryptoProvider.get()) {
-        return this.subject === this.issuer && await this.verify({ signatureOnly: true }, crypto5);
+      async isSelfSigned(crypto7 = cryptoProvider.get()) {
+        return this.subject === this.issuer && await this.verify({ signatureOnly: true }, crypto7);
       }
       toTextObject() {
         const obj = this.toTextObjectEmpty();
@@ -19009,13 +19009,13 @@ var require_x509_cjs = __commonJS({
           this.certificates = params.certificates;
         }
       }
-      async build(cert, crypto5 = cryptoProvider.get()) {
+      async build(cert, crypto7 = cryptoProvider.get()) {
         const chain = new X509Certificates(cert);
         let current = cert;
-        while (current = await this.findIssuer(current, crypto5)) {
-          const thumbprint = await current.getThumbprint(crypto5);
+        while (current = await this.findIssuer(current, crypto7)) {
+          const thumbprint = await current.getThumbprint(crypto7);
           for (const item of chain) {
-            const thumbprint2 = await item.getThumbprint(crypto5);
+            const thumbprint2 = await item.getThumbprint(crypto7);
             if (pvtsutils.isEqual(thumbprint, thumbprint2)) {
               throw new Error("Cannot build a certificate chain. Circular dependency.");
             }
@@ -19024,8 +19024,8 @@ var require_x509_cjs = __commonJS({
         }
         return chain;
       }
-      async findIssuer(cert, crypto5 = cryptoProvider.get()) {
-        if (!await cert.isSelfSigned(crypto5)) {
+      async findIssuer(cert, crypto7 = cryptoProvider.get()) {
+        if (!await cert.isSelfSigned(crypto7)) {
           const akiExt = cert.getExtension(asn1X509__namespace.id_ce_authorityKeyIdentifier);
           for (const item of this.certificates) {
             if (item.subject !== cert.issuer) {
@@ -19049,11 +19049,11 @@ var require_x509_cjs = __commonJS({
                 ...item.publicKey.algorithm,
                 ...cert.signatureAlgorithm
               };
-              const publicKey = await item.publicKey.export(algorithm, ["verify"], crypto5);
+              const publicKey = await item.publicKey.export(algorithm, ["verify"], crypto7);
               const ok = await cert.verify({
                 publicKey,
                 signatureOnly: true
-              }, crypto5);
+              }, crypto7);
               if (!ok) {
                 continue;
               }
@@ -19067,7 +19067,7 @@ var require_x509_cjs = __commonJS({
       }
     };
     var X509CertificateGenerator = class {
-      static async createSelfSigned(params, crypto5 = cryptoProvider.get()) {
+      static async createSelfSigned(params, crypto7 = cryptoProvider.get()) {
         if (!params.keys.privateKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'privateKey' is empty");
         }
@@ -19084,9 +19084,9 @@ var require_x509_cjs = __commonJS({
           signingKey: params.keys.privateKey,
           signingAlgorithm: params.signingAlgorithm,
           extensions: params.extensions
-        }, crypto5);
+        }, crypto7);
       }
-      static async create(params, crypto5 = cryptoProvider.get()) {
+      static async create(params, crypto7 = cryptoProvider.get()) {
         var _a4;
         let spki;
         let spkiOptions = selfProducedParseOptions;
@@ -19098,9 +19098,9 @@ var require_x509_cjs = __commonJS({
           spki = params.publicKey;
           spkiOptions = void 0;
         } else {
-          spki = await crypto5.subtle.exportKey("spki", params.publicKey);
+          spki = await crypto7.subtle.exportKey("spki", params.publicKey);
         }
-        const serialNumber = generateCertificateSerialNumber(params.serialNumber, crypto5);
+        const serialNumber = generateCertificateSerialNumber(params.serialNumber, crypto7);
         const notBefore = params.notBefore || /* @__PURE__ */ new Date();
         const notAfter = params.notAfter || new Date(notBefore.getTime() + 31536e6);
         const asnX509 = new asn1X509__namespace.Certificate({
@@ -19135,7 +19135,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnX509.tbsCertificate.signature = asnX509.signatureAlgorithm = algProv.toAsnAlgorithm(signatureAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnX509.tbsCertificate);
-        const signatureValue = "signingKey" in params ? await crypto5.subtle.sign(signatureAlgorithm, params.signingKey, tbs) : params.signature;
+        const signatureValue = "signingKey" in params ? await crypto7.subtle.sign(signatureAlgorithm, params.signingKey, tbs) : params.signature;
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -19361,7 +19361,7 @@ var require_x509_cjs = __commonJS({
           }
         });
       }
-      async verify(params, crypto5 = cryptoProvider.get()) {
+      async verify(params, crypto7 = cryptoProvider.get()) {
         if (!this.certListSignatureAlgorithm.isEqual(this.tbsCertListSignatureAlgorithm)) {
           throw new Error("algorithm identifier in the sequence tbsCertList and CertificateList mismatch");
         }
@@ -19402,21 +19402,21 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert ASN.1 signature value to WebCrypto format");
         }
-        return await crypto5.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        return await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
       }
       async getThumbprint(arg1, arg2) {
-        let crypto5;
+        let crypto7;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto5 = arg1;
+            crypto7 = arg1;
           } else {
             algorithm = arg1;
-            crypto5 = arg2;
+            crypto7 = arg2;
           }
         }
-        crypto5 !== null && crypto5 !== void 0 ? crypto5 : crypto5 = cryptoProvider.get();
-        return await crypto5.subtle.digest(algorithm, this.rawData);
+        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        return await crypto7.subtle.digest(algorithm, this.rawData);
       }
       findRevoked(certOrSerialNumber) {
         const serialNumber = typeof certOrSerialNumber === "string" ? certOrSerialNumber : certOrSerialNumber.serialNumber;
@@ -19431,7 +19431,7 @@ var require_x509_cjs = __commonJS({
     };
     _X509Crl_tbs = /* @__PURE__ */ new WeakMap(), _X509Crl_signatureAlgorithm = /* @__PURE__ */ new WeakMap(), _X509Crl_issuerName = /* @__PURE__ */ new WeakMap(), _X509Crl_thisUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_nextUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_entries = /* @__PURE__ */ new WeakMap(), _X509Crl_extensions = /* @__PURE__ */ new WeakMap();
     var X509CrlGenerator = class {
-      static async create(params, crypto5 = cryptoProvider.get()) {
+      static async create(params, crypto7 = cryptoProvider.get()) {
         var _a4;
         const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
         const asnX509Crl = new asn1X509__namespace.CertificateList({
@@ -19498,7 +19498,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnX509Crl.tbsCertList.signature = asnX509Crl.signatureAlgorithm = algProv.toAsnAlgorithm(signingAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnX509Crl.tbsCertList);
-        const signature = await crypto5.subtle.sign(signingAlgorithm, params.signingKey, tbs);
+        const signature = await crypto7.subtle.sign(signingAlgorithm, params.signingKey, tbs);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -19543,7 +19543,7 @@ var require_x509_cjs = __commonJS({
     exports.CRLDistributionPointsExtension = CRLDistributionPointsExtension2;
     exports.CertificatePolicyExtension = CertificatePolicyExtension;
     exports.ChallengePasswordAttribute = ChallengePasswordAttribute;
-    exports.CryptoProvider = CryptoProvider;
+    exports.CryptoProvider = CryptoProvider2;
     exports.DN = DN;
     exports.DNS = DNS;
     exports.DefaultAlgorithmSerializer = DefaultAlgorithmSerializer;
@@ -21461,7 +21461,7 @@ var init_sql = __esm({
         return new SQL([new StringChunk(str)]);
       }
       sql2.raw = raw2;
-      function join2(chunks, separator) {
+      function join3(chunks, separator) {
         const result = [];
         for (const [i, chunk] of chunks.entries()) {
           if (i > 0 && separator !== void 0) {
@@ -21471,7 +21471,7 @@ var init_sql = __esm({
         }
         return new SQL(result);
       }
-      sql2.join = join2;
+      sql2.join = join3;
       function identifier(value) {
         return new Name(value);
       }
@@ -21757,7 +21757,7 @@ var init_query_promise = __esm({
 function mapResultRow(columns2, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns2.reduce(
-    (result2, { path: path3, field }, columnIndex) => {
+    (result2, { path: path4, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -21769,8 +21769,8 @@ function mapResultRow(columns2, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node2 = result2;
-      for (const [pathChunkIndex, pathChunk] of path3.entries()) {
-        if (pathChunkIndex < path3.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path4.entries()) {
+        if (pathChunkIndex < path4.length - 1) {
           if (!(pathChunk in node2)) {
             node2[pathChunk] = {};
           }
@@ -21778,8 +21778,8 @@ function mapResultRow(columns2, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node2[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path3.length === 2) {
-            const objectName = path3[0];
+          if (joinsNotNullableMap && is(field, Column) && path4.length === 2) {
+            const objectName = path4[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -25790,7 +25790,7 @@ var init_select2 = __esm({
           const baseTableName = this.tableName;
           const tableName = getTableLikeName(table);
           for (const item of extractUsedTable(table)) this.usedTables.add(item);
-          if (typeof tableName === "string" && this.config.joins?.some((join2) => join2.alias === tableName)) {
+          if (typeof tableName === "string" && this.config.joins?.some((join3) => join3.alias === tableName)) {
             throw new Error(`Alias "${tableName}" is already used in this query`);
           }
           if (!this.isPartialSelect) {
@@ -27317,7 +27317,7 @@ var init_update = __esm({
       createJoin(joinType) {
         return (table, on) => {
           const tableName = getTableLikeName(table);
-          if (typeof tableName === "string" && this.config.joins.some((join2) => join2.alias === tableName)) {
+          if (typeof tableName === "string" && this.config.joins.some((join3) => join3.alias === tableName)) {
             throw new Error(`Alias "${tableName}" is already used in this query`);
           }
           if (typeof on === "function") {
@@ -27413,10 +27413,10 @@ var init_update = __esm({
               const fromFields = this.getTableLikeFields(this.config.from);
               fields[tableName] = fromFields;
             }
-            for (const join2 of this.config.joins) {
-              const tableName2 = getTableLikeName(join2.table);
-              if (typeof tableName2 === "string" && !is(join2.table, SQL)) {
-                const fromFields = this.getTableLikeFields(join2.table);
+            for (const join3 of this.config.joins) {
+              const tableName2 = getTableLikeName(join3.table);
+              if (typeof tableName2 === "string" && !is(join3.table, SQL)) {
+                const fromFields = this.getTableLikeFields(join3.table);
                 fields[tableName2] = fromFields;
               }
             }
@@ -29504,7 +29504,7 @@ var require_utils3 = __commonJS({
     var nodeCrypto = __require("crypto");
     module.exports = {
       postgresMd5PasswordHash,
-      randomBytes: randomBytes4,
+      randomBytes: randomBytes5,
       deriveKey,
       sha256: sha2562,
       hashByName,
@@ -29514,7 +29514,7 @@ var require_utils3 = __commonJS({
     var webCrypto2 = nodeCrypto.webcrypto || globalThis.crypto;
     var subtleCrypto = webCrypto2.subtle;
     var textEncoder = new TextEncoder();
-    function randomBytes4(length) {
+    function randomBytes5(length) {
       return webCrypto2.getRandomValues(Buffer.alloc(length));
     }
     async function md5(string4) {
@@ -29666,7 +29666,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "node_modules/pg/lib/crypto/sasl.js"(exports, module) {
     "use strict";
-    var crypto5 = require_utils3();
+    var crypto7 = require_utils3();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
       const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
@@ -29684,7 +29684,7 @@ var require_sasl = __commonJS({
       if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate !== "function") {
         throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
       }
-      const clientNonce = crypto5.randomBytes(18).toString("base64");
+      const clientNonce = crypto7.randomBytes(18).toString("base64");
       const gs2Header = mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n";
       return {
         mechanism,
@@ -29726,20 +29726,20 @@ var require_sasl = __commonJS({
         const peerCert = stream.getPeerCertificate().raw;
         let hashName = signatureAlgorithmHashFromCertificate(peerCert);
         if (hashName === "MD5" || hashName === "SHA-1") hashName = "SHA-256";
-        const certHash = await crypto5.hashByName(hashName, peerCert);
+        const certHash = await crypto7.hashByName(hashName, peerCert);
         const bindingData = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]);
         channelBinding = bindingData.toString("base64");
       }
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto5.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto5.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto5.sha256(clientKey);
-      const clientSignature = await crypto5.hmacSha256(storedKey, authMessage);
+      const saltedPassword = await crypto7.deriveKey(saslprep(password), saltBytes, sv.iteration);
+      const clientKey = await crypto7.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto7.sha256(clientKey);
+      const clientSignature = await crypto7.hmacSha256(storedKey, authMessage);
       const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
-      const serverKey = await crypto5.hmacSha256(saltedPassword, "Server Key");
-      const serverSignatureBytes = await crypto5.hmacSha256(serverKey, authMessage);
+      const serverKey = await crypto7.hmacSha256(saltedPassword, "Server Key");
+      const serverSignatureBytes = await crypto7.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
       session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64");
       session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
@@ -29942,15 +29942,15 @@ var require_pg_connection_string = __commonJS({
       if (config3.sslnegotiation === "direct" && config3.ssl === void 0) {
         config3.ssl = true;
       }
-      const fs2 = config3.sslcert || config3.sslkey || config3.sslrootcert ? __require("fs") : null;
+      const fs3 = config3.sslcert || config3.sslkey || config3.sslrootcert ? __require("fs") : null;
       if (config3.sslcert) {
-        config3.ssl.cert = fs2.readFileSync(config3.sslcert).toString();
+        config3.ssl.cert = fs3.readFileSync(config3.sslcert).toString();
       }
       if (config3.sslkey) {
-        config3.ssl.key = fs2.readFileSync(config3.sslkey).toString();
+        config3.ssl.key = fs3.readFileSync(config3.sslkey).toString();
       }
       if (config3.sslrootcert) {
-        config3.ssl.ca = fs2.readFileSync(config3.sslrootcert).toString();
+        config3.ssl.ca = fs3.readFileSync(config3.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config3.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -30316,10 +30316,10 @@ var require_result = __commonJS({
 var require_query = __commonJS({
   "node_modules/pg/lib/query.js"(exports, module) {
     "use strict";
-    var { EventEmitter } = __require("events");
+    var { EventEmitter: EventEmitter2 } = __require("events");
     var Result2 = require_result();
     var utils = require_utils2();
-    var Query2 = class extends EventEmitter {
+    var Query2 = class extends EventEmitter2 {
       constructor(config3, values, callback) {
         super();
         config3 = utils.normalizeQueryConfig(config3, values, callback);
@@ -31475,14 +31475,14 @@ var require_stream = __commonJS({
 var require_connection = __commonJS({
   "node_modules/pg/lib/connection.js"(exports, module) {
     "use strict";
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter2 = __require("events").EventEmitter;
     var { parse: parse5, serialize: serialize2 } = require_dist();
     var stream = require_stream();
     var { getStream } = stream;
     var flushBuffer = serialize2.flush();
     var syncBuffer = serialize2.sync();
     var endBuffer = serialize2.end();
-    var Connection2 = class extends EventEmitter {
+    var Connection2 = class extends EventEmitter2 {
       constructor(config3) {
         super();
         config3 = config3 || {};
@@ -31778,7 +31778,7 @@ var require_split2 = __commonJS({
 var require_helper2 = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module) {
     "use strict";
-    var path3 = __require("path");
+    var path4 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -31817,7 +31817,7 @@ var require_helper2 = __commonJS({
     };
     module.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file2 = env.PGPASSFILE || (isWin ? path3.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path3.join(env.HOME || "./", ".pgpass"));
+      var file2 = env.PGPASSFILE || (isWin ? path4.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path4.join(env.HOME || "./", ".pgpass"));
       return file2;
     };
     module.exports.usePgPass = function(stats, fname) {
@@ -31949,16 +31949,16 @@ var require_helper2 = __commonJS({
 var require_lib = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module) {
     "use strict";
-    var path3 = __require("path");
-    var fs2 = __require("fs");
+    var path4 = __require("path");
+    var fs3 = __require("fs");
     var helper = require_helper2();
     module.exports = function(connInfo, cb) {
       var file2 = helper.getFileName();
-      fs2.stat(file2, function(err, stat) {
+      fs3.stat(file2, function(err, stat) {
         if (err || !helper.usePgPass(stat, file2)) {
           return cb(void 0);
         }
-        var st = fs2.createReadStream(file2);
+        var st = fs3.createReadStream(file2);
         helper.getPassword(connInfo, st, cb);
       });
     };
@@ -31969,7 +31969,7 @@ var require_lib = __commonJS({
 // node_modules/pg/lib/client.js
 var require_client = __commonJS({
   "node_modules/pg/lib/client.js"(exports, module) {
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter2 = __require("events").EventEmitter;
     var utils = require_utils2();
     var nodeUtils = __require("util");
     var sasl = require_sasl();
@@ -31978,7 +31978,7 @@ var require_client = __commonJS({
     var Query2 = require_query();
     var defaults2 = require_defaults2();
     var Connection2 = require_connection();
-    var crypto5 = require_utils3();
+    var crypto7 = require_utils3();
     var activeQueryDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -32014,7 +32014,7 @@ var require_client = __commonJS({
       }
       return defaultValue;
     }
-    var Client2 = class extends EventEmitter {
+    var Client2 = class extends EventEmitter2 {
       constructor(config3) {
         super();
         this.connectionParameters = new ConnectionParameters(config3);
@@ -32233,7 +32233,7 @@ var require_client = __commonJS({
       _handleAuthMD5Password(msg) {
         this._getPassword(async () => {
           try {
-            const hashedPassword = await crypto5.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            const hashedPassword = await crypto7.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
           } catch (e) {
             this.emit("error", e);
@@ -32447,8 +32447,8 @@ var require_client = __commonJS({
         }
         return data;
       }
-      cancel(client, query) {
-        if (client.activeQuery === query) {
+      cancel(client2, query) {
+        if (client2.activeQuery === query) {
           const con = this.connection;
           if (this.host && this.host.indexOf("/") === 0) {
             con.connect(this.host + "/.s.PGSQL." + this.port);
@@ -32456,11 +32456,11 @@ var require_client = __commonJS({
             con.connect(this.port, this.host);
           }
           con.on("connect", function() {
-            con.cancel(client.processID, client.secretKey);
+            con.cancel(client2.processID, client2.secretKey);
           });
-        } else if (client._queryQueue.indexOf(query) !== -1) {
-          client._queryQueue.splice(client._queryQueue.indexOf(query), 1);
-        } else if (client._sentQueryQueue.indexOf(query) !== -1) {
+        } else if (client2._queryQueue.indexOf(query) !== -1) {
+          client2._queryQueue.splice(client2._queryQueue.indexOf(query), 1);
+        } else if (client2._sentQueryQueue.indexOf(query) !== -1) {
           query.callback = () => {
           };
         }
@@ -32667,7 +32667,7 @@ var require_client = __commonJS({
 var require_pg_pool = __commonJS({
   "node_modules/pg-pool/index.js"(exports, module) {
     "use strict";
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter2 = __require("events").EventEmitter;
     var NOOP = function() {
     };
     var removeWhere = (list, predicate) => {
@@ -32675,8 +32675,8 @@ var require_pg_pool = __commonJS({
       return i === -1 ? void 0 : list.splice(i, 1)[0];
     };
     var IdleItem = class {
-      constructor(client, idleListener, timeoutId) {
-        this.client = client;
+      constructor(client2, idleListener, timeoutId) {
+        this.client = client2;
         this.idleListener = idleListener;
         this.timeoutId = timeoutId;
       }
@@ -32695,8 +32695,8 @@ var require_pg_pool = __commonJS({
       }
       let rej;
       let res;
-      const cb = function(err, client) {
-        err ? rej(err) : res(client);
+      const cb = function(err, client2) {
+        err ? rej(err) : res(client2);
       };
       const result = new Promise2(function(resolve, reject) {
         res = resolve;
@@ -32707,18 +32707,18 @@ var require_pg_pool = __commonJS({
       });
       return { callback: cb, result };
     }
-    function makeIdleListener(pool, client) {
+    function makeIdleListener(pool, client2) {
       return function idleListener(err) {
-        err.client = client;
-        client.removeListener("error", idleListener);
-        client.on("error", () => {
+        err.client = client2;
+        client2.removeListener("error", idleListener);
+        client2.on("error", () => {
           pool.log("additional client error after disconnection due to error", err);
         });
-        pool._remove(client);
-        pool.emit("error", err, client);
+        pool._remove(client2);
+        pool.emit("error", err, client2);
       };
     }
-    var Pool3 = class extends EventEmitter {
+    var Pool3 = class extends EventEmitter2 {
       constructor(options, Client2) {
         super();
         this.options = Object.assign({}, options);
@@ -32798,25 +32798,25 @@ var require_pg_pool = __commonJS({
         if (this._idle.length) {
           const idleItem = this._idle.pop();
           clearTimeout(idleItem.timeoutId);
-          const client = idleItem.client;
-          client.ref && client.ref();
+          const client2 = idleItem.client;
+          client2.ref && client2.ref();
           const idleListener = idleItem.idleListener;
-          return this._acquireClient(client, pendingItem, idleListener, false);
+          return this._acquireClient(client2, pendingItem, idleListener, false);
         }
         if (!this._isFull()) {
           return this.newClient(pendingItem);
         }
         throw new Error("unexpected condition");
       }
-      _remove(client, callback) {
-        const removed = removeWhere(this._idle, (item) => item.client === client);
+      _remove(client2, callback) {
+        const removed = removeWhere(this._idle, (item) => item.client === client2);
         if (removed !== void 0) {
           clearTimeout(removed.timeoutId);
         }
-        this._clients = this._clients.filter((c) => c !== client);
+        this._clients = this._clients.filter((c) => c !== client2);
         const context = this;
-        client.end(() => {
-          context.emit("remove", client);
+        client2.end(() => {
+          context.emit("remove", client2);
           if (typeof callback === "function") {
             callback();
           }
@@ -32857,34 +32857,34 @@ var require_pg_pool = __commonJS({
         return result;
       }
       newClient(pendingItem) {
-        const client = new this.Client(this.options);
-        this._clients.push(client);
-        const idleListener = makeIdleListener(this, client);
+        const client2 = new this.Client(this.options);
+        this._clients.push(client2);
+        const idleListener = makeIdleListener(this, client2);
         this.log("checking client timeout");
         let tid;
         let timeoutHit = false;
         if (this.options.connectionTimeoutMillis) {
           tid = setTimeout(() => {
-            if (client.connection) {
+            if (client2.connection) {
               this.log("ending client due to timeout");
               timeoutHit = true;
-              client.connection.stream.destroy();
-            } else if (!client.isConnected()) {
+              client2.connection.stream.destroy();
+            } else if (!client2.isConnected()) {
               this.log("ending client due to timeout");
               timeoutHit = true;
-              client.end();
+              client2.end();
             }
           }, this.options.connectionTimeoutMillis);
         }
         this.log("connecting new client");
-        client.connect((err) => {
+        client2.connect((err) => {
           if (tid) {
             clearTimeout(tid);
           }
-          client.on("error", idleListener);
+          client2.on("error", idleListener);
           if (err) {
             this.log("client failed to connect", err);
-            this._clients = this._clients.filter((c) => c !== client);
+            this._clients = this._clients.filter((c) => c !== client2);
             if (timeoutHit) {
               err = new Error("Connection terminated due to connection timeout", { cause: err });
             }
@@ -32895,13 +32895,13 @@ var require_pg_pool = __commonJS({
           } else {
             this.log("new client connected");
             if (this.options.onConnect) {
-              this._promiseTry(() => this.options.onConnect(client)).then(
+              this._promiseTry(() => this.options.onConnect(client2)).then(
                 () => {
-                  this._afterConnect(client, pendingItem, idleListener);
+                  this._afterConnect(client2, pendingItem, idleListener);
                 },
                 (hookErr) => {
-                  this._clients = this._clients.filter((c) => c !== client);
-                  client.end(() => {
+                  this._clients = this._clients.filter((c) => c !== client2);
+                  client2.end(() => {
                     this._pulseQueue();
                     if (!pendingItem.timedOut) {
                       pendingItem.callback(hookErr, void 0, NOOP);
@@ -32911,93 +32911,93 @@ var require_pg_pool = __commonJS({
               );
               return;
             }
-            return this._afterConnect(client, pendingItem, idleListener);
+            return this._afterConnect(client2, pendingItem, idleListener);
           }
         });
       }
-      _afterConnect(client, pendingItem, idleListener) {
+      _afterConnect(client2, pendingItem, idleListener) {
         if (this.options.maxLifetimeSeconds !== 0) {
           const maxLifetimeTimeout = setTimeout(() => {
             this.log("ending client due to expired lifetime");
-            this._expired.add(client);
-            const idleIndex = this._idle.findIndex((idleItem) => idleItem.client === client);
+            this._expired.add(client2);
+            const idleIndex = this._idle.findIndex((idleItem) => idleItem.client === client2);
             if (idleIndex !== -1) {
               this._acquireClient(
-                client,
-                new PendingItem((err, client2, clientRelease) => clientRelease()),
+                client2,
+                new PendingItem((err, client3, clientRelease) => clientRelease()),
                 idleListener,
                 false
               );
             }
           }, this.options.maxLifetimeSeconds * 1e3);
           maxLifetimeTimeout.unref();
-          client.once("end", () => clearTimeout(maxLifetimeTimeout));
+          client2.once("end", () => clearTimeout(maxLifetimeTimeout));
         }
-        return this._acquireClient(client, pendingItem, idleListener, true);
+        return this._acquireClient(client2, pendingItem, idleListener, true);
       }
       // acquire a client for a pending work item
-      _acquireClient(client, pendingItem, idleListener, isNew) {
+      _acquireClient(client2, pendingItem, idleListener, isNew) {
         if (isNew) {
-          this.emit("connect", client);
+          this.emit("connect", client2);
         }
-        this.emit("acquire", client);
-        client.release = this._releaseOnce(client, idleListener);
-        client.removeListener("error", idleListener);
+        this.emit("acquire", client2);
+        client2.release = this._releaseOnce(client2, idleListener);
+        client2.removeListener("error", idleListener);
         if (!pendingItem.timedOut) {
           if (isNew && this.options.verify) {
-            this.options.verify(client, (err) => {
+            this.options.verify(client2, (err) => {
               if (err) {
-                client.release(err);
+                client2.release(err);
                 return pendingItem.callback(err, void 0, NOOP);
               }
-              pendingItem.callback(void 0, client, client.release);
+              pendingItem.callback(void 0, client2, client2.release);
             });
           } else {
-            pendingItem.callback(void 0, client, client.release);
+            pendingItem.callback(void 0, client2, client2.release);
           }
         } else {
           if (isNew && this.options.verify) {
-            this.options.verify(client, client.release);
+            this.options.verify(client2, client2.release);
           } else {
-            client.release();
+            client2.release();
           }
         }
       }
       // returns a function that wraps _release and throws if called more than once
-      _releaseOnce(client, idleListener) {
+      _releaseOnce(client2, idleListener) {
         let released = false;
         return (err) => {
           if (released) {
             throwOnDoubleRelease();
           }
           released = true;
-          this._release(client, idleListener, err);
+          this._release(client2, idleListener, err);
         };
       }
       // release a client back to the poll, include an error
       // to remove it from the pool
-      _release(client, idleListener, err) {
-        client.on("error", idleListener);
-        client._poolUseCount = (client._poolUseCount || 0) + 1;
-        this.emit("release", err, client);
-        if (err || this.ending || !client._queryable || client._ending || client._poolUseCount >= this.options.maxUses) {
-          if (client._poolUseCount >= this.options.maxUses) {
+      _release(client2, idleListener, err) {
+        client2.on("error", idleListener);
+        client2._poolUseCount = (client2._poolUseCount || 0) + 1;
+        this.emit("release", err, client2);
+        if (err || this.ending || !client2._queryable || client2._ending || client2._poolUseCount >= this.options.maxUses) {
+          if (client2._poolUseCount >= this.options.maxUses) {
             this.log("remove expended client");
           }
-          return this._remove(client, this._pulseQueue.bind(this));
+          return this._remove(client2, this._pulseQueue.bind(this));
         }
-        const isExpired = this._expired.has(client);
+        const isExpired = this._expired.has(client2);
         if (isExpired) {
           this.log("remove expired client");
-          this._expired.delete(client);
-          return this._remove(client, this._pulseQueue.bind(this));
+          this._expired.delete(client2);
+          return this._remove(client2, this._pulseQueue.bind(this));
         }
         let tid;
         if (this.options.idleTimeoutMillis && this._isAboveMin()) {
           tid = setTimeout(() => {
             if (this._isAboveMin()) {
               this.log("remove idle client");
-              this._remove(client, this._pulseQueue.bind(this));
+              this._remove(client2, this._pulseQueue.bind(this));
             }
           }, this.options.idleTimeoutMillis);
           if (this.options.allowExitOnIdle) {
@@ -33005,9 +33005,9 @@ var require_pg_pool = __commonJS({
           }
         }
         if (this.options.allowExitOnIdle) {
-          client.unref();
+          client2.unref();
         }
-        this._idle.push(new IdleItem(client, idleListener, tid));
+        this._idle.push(new IdleItem(client2, idleListener, tid));
         this._pulseQueue();
       }
       query(text2, values, cb) {
@@ -33024,7 +33024,7 @@ var require_pg_pool = __commonJS({
         }
         const response = promisify(this.Promise, cb);
         cb = response.callback;
-        this.connect((err, client) => {
+        this.connect((err, client2) => {
           if (err) {
             return cb(err);
           }
@@ -33034,27 +33034,27 @@ var require_pg_pool = __commonJS({
               return;
             }
             clientReleased = true;
-            client.release(err2);
+            client2.release(err2);
             cb(err2);
           };
-          client.once("error", onError);
+          client2.once("error", onError);
           this.log("dispatching query");
           try {
-            client.query(text2, values, (err2, res) => {
+            client2.query(text2, values, (err2, res) => {
               this.log("query dispatched");
-              client.removeListener("error", onError);
+              client2.removeListener("error", onError);
               if (clientReleased) {
                 return;
               }
               clientReleased = true;
-              client.release(err2);
+              client2.release(err2);
               if (err2) {
                 return cb(err2);
               }
               return cb(void 0, res);
             });
           } catch (err2) {
-            client.release(err2);
+            client2.release(err2);
             return cb(err2);
           }
         });
@@ -33079,7 +33079,7 @@ var require_pg_pool = __commonJS({
         return this._idle.length;
       }
       get expiredCount() {
-        return this._clients.reduce((acc, client) => acc + (this._expired.has(client) ? 1 : 0), 0);
+        return this._clients.reduce((acc, client2) => acc + (this._expired.has(client2) ? 1 : 0), 0);
       }
       get totalCount() {
         return this._clients.length;
@@ -33093,11 +33093,11 @@ var require_pg_pool = __commonJS({
 var require_query2 = __commonJS({
   "node_modules/pg/lib/native/query.js"(exports, module) {
     "use strict";
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter2 = __require("events").EventEmitter;
     var util = __require("util");
     var utils = require_utils2();
     var NativeQuery = module.exports = function(config3, values, callback) {
-      EventEmitter.call(this);
+      EventEmitter2.call(this);
       config3 = utils.normalizeQueryConfig(config3, values, callback);
       this.text = config3.text;
       this.values = config3.values;
@@ -33114,7 +33114,7 @@ var require_query2 = __commonJS({
         }.bind(this)
       );
     };
-    util.inherits(NativeQuery, EventEmitter);
+    util.inherits(NativeQuery, EventEmitter2);
     var errorFieldMap = {
       sqlState: "code",
       statementPosition: "position",
@@ -33162,13 +33162,13 @@ var require_query2 = __commonJS({
       );
       return this._promise;
     };
-    NativeQuery.prototype.submit = function(client) {
+    NativeQuery.prototype.submit = function(client2) {
       this.state = "running";
       const self2 = this;
-      this.native = client.native;
-      client.native.arrayMode = this._arrayMode;
+      this.native = client2.native;
+      client2.native.arrayMode = this._arrayMode;
       let after = function(err, rows, results) {
-        client.native.arrayMode = false;
+        client2.native.arrayMode = false;
         setImmediate(function() {
           self2.emit("_done");
         });
@@ -33204,16 +33204,16 @@ var require_query2 = __commonJS({
           console.error("This can cause conflicts and silent errors executing queries");
         }
         const values = (this.values || []).map(utils.prepareValue);
-        if (client.namedQueries[this.name] !== void 0) {
-          if (this.text && client.namedQueries[this.name] !== this.text) {
+        if (client2.namedQueries[this.name] !== void 0) {
+          if (this.text && client2.namedQueries[this.name] !== this.text) {
             const err = new Error(`Prepared statements must be unique - '${this.name}' was used for a different statement`);
             return after(err);
           }
-          return client.native.execute(this.name, values, after);
+          return client2.native.execute(this.name, values, after);
         }
-        return client.native.prepare(this.name, this.text, values.length, function(err) {
+        return client2.native.prepare(this.name, this.text, values.length, function(err) {
           if (err) return after(err);
-          client.namedQueries[self2.name] = self2.text;
+          client2.namedQueries[self2.name] = self2.text;
           return self2.native.execute(self2.name, values, after);
         });
       } else if (this.values) {
@@ -33222,11 +33222,11 @@ var require_query2 = __commonJS({
           return after(err);
         }
         const vals = this.values.map(utils.prepareValue);
-        client.native.query(this.text, vals, after);
+        client2.native.query(this.text, vals, after);
       } else if (this.queryMode === "extended") {
-        client.native.query(this.text, [], after);
+        client2.native.query(this.text, [], after);
       } else {
-        client.native.query(this.text, after);
+        client2.native.query(this.text, after);
       }
     };
   }
@@ -33243,7 +33243,7 @@ var require_client2 = __commonJS({
       throw e;
     }
     var TypeOverrides2 = require_type_overrides();
-    var EventEmitter = __require("events").EventEmitter;
+    var EventEmitter2 = __require("events").EventEmitter;
     var util = __require("util");
     var ConnectionParameters = require_connection_parameters();
     var NativeQuery = require_query2();
@@ -33253,7 +33253,7 @@ var require_client2 = __commonJS({
       "Calling client.query() when the client is already executing a query is deprecated and will be removed in pg@9.0. Use async/await or an external async flow control mechanism instead."
     );
     var Client2 = module.exports = function(config3) {
-      EventEmitter.call(this);
+      EventEmitter2.call(this);
       config3 = config3 || {};
       this._Promise = config3.Promise || global.Promise;
       this._types = new TypeOverrides2(config3.types);
@@ -33282,7 +33282,7 @@ var require_client2 = __commonJS({
       this.namedQueries = {};
     };
     Client2.Query = NativeQuery;
-    util.inherits(Client2, EventEmitter);
+    util.inherits(Client2, EventEmitter2);
     Client2.prototype._errorAllQueries = function(err) {
       const enqueueError = (query) => {
         process.nextTick(() => {
@@ -33701,9 +33701,9 @@ var init_session2 = __esm({
     init_utils();
     ({ Pool: Pool2, types: types2 } = esm_default);
     NodePgPreparedQuery = class extends PgPreparedQuery {
-      constructor(client, queryString, params, logger, cache2, queryMetadata, cacheConfig, fields, name2, _isResponseInArrayMode, customResultMapper) {
+      constructor(client2, queryString, params, logger, cache2, queryMetadata, cacheConfig, fields, name2, _isResponseInArrayMode, customResultMapper) {
         super({ sql: queryString, params }, cache2, queryMetadata, cacheConfig);
-        this.client = client;
+        this.client = client2;
         this.queryString = queryString;
         this.params = params;
         this.logger = logger;
@@ -33793,7 +33793,7 @@ var init_session2 = __esm({
         return tracer.startActiveSpan("drizzle.execute", async () => {
           const params = fillPlaceholders(this.params, placeholderValues);
           this.logger.logQuery(this.rawQueryConfig.text, params);
-          const { fields, rawQueryConfig: rawQuery, client, queryConfig: query, joinsNotNullableMap, customResultMapper } = this;
+          const { fields, rawQueryConfig: rawQuery, client: client2, queryConfig: query, joinsNotNullableMap, customResultMapper } = this;
           if (!fields && !customResultMapper) {
             return tracer.startActiveSpan("drizzle.driver.execute", async (span) => {
               span?.setAttributes({
@@ -33802,7 +33802,7 @@ var init_session2 = __esm({
                 "drizzle.query.params": JSON.stringify(params)
               });
               return this.queryWithCache(rawQuery.text, params, async () => {
-                return await client.query(rawQuery, params);
+                return await client2.query(rawQuery, params);
               });
             });
           }
@@ -33813,7 +33813,7 @@ var init_session2 = __esm({
               "drizzle.query.params": JSON.stringify(params)
             });
             return this.queryWithCache(query.text, params, async () => {
-              return await client.query(query, params);
+              return await client2.query(query, params);
             });
           });
           return tracer.startActiveSpan("drizzle.mapResponse", () => {
@@ -33843,9 +33843,9 @@ var init_session2 = __esm({
       }
     };
     NodePgSession = class _NodePgSession extends PgSession {
-      constructor(client, dialect, schema, options = {}) {
+      constructor(client2, dialect, schema, options = {}) {
         super(dialect);
-        this.client = client;
+        this.client = client2;
         this.schema = schema;
         this.options = options;
         this.logger = options.logger ?? new NoopLogger();
@@ -33917,7 +33917,7 @@ var init_session2 = __esm({
 });
 
 // node_modules/drizzle-orm/node-postgres/driver.js
-function construct(client, config3 = {}) {
+function construct(client2, config3 = {}) {
   const dialect = new PgDialect({ casing: config3.casing });
   let logger;
   if (config3.logger === true) {
@@ -33937,10 +33937,10 @@ function construct(client, config3 = {}) {
       tableNamesMap: tablesConfig.tableNamesMap
     };
   }
-  const driver = new NodePgDriver(client, dialect, { logger, cache: config3.cache });
+  const driver = new NodePgDriver(client2, dialect, { logger, cache: config3.cache });
   const session = driver.createSession(schema);
   const db2 = new NodePgDatabase(dialect, session, schema);
-  db2.$client = client;
+  db2.$client = client2;
   db2.$cache = config3.cache;
   if (db2.$cache) {
     db2.$cache["invalidate"] = config3.cache?.onMutate;
@@ -33955,8 +33955,8 @@ function drizzle(...params) {
     return construct(instance, params[1]);
   }
   if (isConfig(params[0])) {
-    const { connection, client, ...drizzleConfig } = params[0];
-    if (client) return construct(client, drizzleConfig);
+    const { connection, client: client2, ...drizzleConfig } = params[0];
+    if (client2) return construct(client2, drizzleConfig);
     const instance = typeof connection === "string" ? new esm_default.Pool({
       connectionString: connection
     }) : new esm_default.Pool(connection);
@@ -33976,8 +33976,8 @@ var init_driver = __esm({
     init_utils();
     init_session2();
     NodePgDriver = class {
-      constructor(client, dialect, options = {}) {
-        this.client = client;
+      constructor(client2, dialect, options = {}) {
+        this.client = client2;
         this.dialect = dialect;
         this.options = options;
       }
@@ -37690,7 +37690,7 @@ var require_reporter = __commonJS({
       if (state.obj !== null)
         state.obj[key] = value;
     };
-    Reporter.prototype.path = function path3() {
+    Reporter.prototype.path = function path4() {
       return this._reporterState.path.join("/");
     };
     Reporter.prototype.enterObject = function enterObject() {
@@ -37731,8 +37731,8 @@ var require_reporter = __commonJS({
         errors: state.errors
       };
     };
-    function ReporterError(path3, msg) {
-      this.path = path3;
+    function ReporterError(path4, msg) {
+      this.path = path4;
       this.rethrow(msg);
     }
     inherits(ReporterError, Error);
@@ -37843,7 +37843,7 @@ var require_buffer = __commonJS({
       const isCompatible = typeof data === "object" && data.constructor.name === "EncoderBuffer" && typeof data.length === "number" && typeof data.join === "function";
       return isCompatible;
     };
-    EncoderBuffer.prototype.join = function join2(out, offset) {
+    EncoderBuffer.prototype.join = function join3(out, offset) {
       if (!out)
         out = Buffer2.alloc(this.length);
       if (!offset)
@@ -39470,14 +39470,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports, module) {
     var Buffer2 = require_safe_buffer().Buffer;
-    var crypto5 = __require("crypto");
+    var crypto7 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto5.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto7.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -39567,18 +39567,18 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto5.createHmac("sha" + bits, secret);
+        var hmac = crypto7.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual2 = "timingSafeEqual" in crypto5 ? function timingSafeEqual3(a, b) {
+    var timingSafeEqual3 = "timingSafeEqual" in crypto7 ? function timingSafeEqual4(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto5.timingSafeEqual(a, b);
-    } : function timingSafeEqual3(a, b) {
+      return crypto7.timingSafeEqual(a, b);
+    } : function timingSafeEqual4(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
       }
@@ -39587,14 +39587,14 @@ var require_jwa = __commonJS({
     function createHmacVerifier(bits) {
       return function verify2(thing, signature, secret) {
         var computedSig = createHmacSigner(bits)(thing, secret);
-        return timingSafeEqual2(Buffer2.from(signature), Buffer2.from(computedSig));
+        return timingSafeEqual3(Buffer2.from(signature), Buffer2.from(computedSig));
       };
     }
     function createKeySigner(bits) {
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto5.createSign("RSA-SHA" + bits);
+        var signer = crypto7.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -39604,7 +39604,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto5.createVerify("RSA-SHA" + bits);
+        var verifier = crypto7.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -39613,11 +39613,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto5.createSign("RSA-SHA" + bits);
+        var signer = crypto7.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto5.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto5.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto7.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto7.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -39627,12 +39627,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto5.createVerify("RSA-SHA" + bits);
+        var verifier = crypto7.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto5.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto5.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto7.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto7.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -39789,11 +39789,11 @@ var require_verify_stream = __commonJS({
     var toString = require_tostring();
     var util = __require("util");
     var JWS_REGEX = /^[a-zA-Z0-9\-_]+?\.[a-zA-Z0-9\-_]+?\.([a-zA-Z0-9\-_]+)?$/;
-    function isObject2(thing) {
+    function isObject3(thing) {
       return Object.prototype.toString.call(thing) === "[object Object]";
     }
     function safeJsonParse(thing) {
-      if (isObject2(thing))
+      if (isObject3(thing))
         return thing;
       try {
         return JSON.parse(thing);
@@ -39931,7 +39931,7 @@ var require_jws = __commonJS({
 var require_ece = __commonJS({
   "node_modules/http_ece/ece.js"(exports, module) {
     "use strict";
-    var crypto5 = __require("crypto");
+    var crypto7 = __require("crypto");
     var AES_GCM = "aes-128-gcm";
     var PAD_SIZE = { "aes128gcm": 1, "aesgcm": 2 };
     var TAG_LENGTH = 16;
@@ -39958,7 +39958,7 @@ var require_ece = __commonJS({
       return b;
     }
     function HMAC_hash(key, input2) {
-      var hmac = crypto5.createHmac("sha256", key);
+      var hmac = crypto7.createHmac("sha256", key);
       hmac.update(input2);
       return hmac.digest();
     }
@@ -40226,7 +40226,7 @@ var require_ece = __commonJS({
     function decryptRecord(key, counter, buffer, header, last) {
       keylog("decrypt", buffer);
       var nonce = generateNonce(key.nonce, counter);
-      var gcm = crypto5.createDecipheriv(AES_GCM, key.key, nonce);
+      var gcm = crypto7.createDecipheriv(AES_GCM, key.key, nonce);
       gcm.setAuthTag(buffer.slice(buffer.length - TAG_LENGTH));
       var data = gcm.update(buffer.slice(0, buffer.length - TAG_LENGTH));
       data = Buffer.concat([data, gcm.final()]);
@@ -40274,7 +40274,7 @@ var require_ece = __commonJS({
       keylog("encrypt", buffer);
       pad3 = pad3 || 0;
       var nonce = generateNonce(key.nonce, counter);
-      var gcm = crypto5.createCipheriv(AES_GCM, key.key, nonce);
+      var gcm = crypto7.createCipheriv(AES_GCM, key.key, nonce);
       var ciphertext = [];
       var padSize = PAD_SIZE[header.version];
       var padding = Buffer.alloc(pad3 + padSize);
@@ -40317,7 +40317,7 @@ var require_ece = __commonJS({
       }
       var header = parseParams(params);
       if (!header.salt) {
-        header.salt = crypto5.randomBytes(KEY_LENGTH);
+        header.salt = crypto7.randomBytes(KEY_LENGTH);
       }
       var result;
       if (header.version === "aes128gcm") {
@@ -40379,8 +40379,8 @@ var require_ece = __commonJS({
 });
 
 // server/index.ts
-import { existsSync as existsSync2, readFileSync } from "node:fs";
-import path2 from "node:path";
+import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
+import path3 from "node:path";
 
 // node_modules/@hono/node-server/dist/constants-BLSFu_RU.mjs
 var X_ALREADY_SENT = "x-hono-already-sent";
@@ -41901,10 +41901,10 @@ var ENCODINGS = {
   gzip: ".gz"
 };
 var ENCODINGS_ORDERED_KEYS = Object.keys(ENCODINGS);
-var getStats = (path3) => {
+var getStats = (path4) => {
   let stats;
   try {
-    stats = statSync(path3);
+    stats = statSync(path4);
   } catch {
   }
   return stats;
@@ -41975,29 +41975,29 @@ var serveStatic = (options = { root: "" }) => {
       await options.onNotFound?.(c.req.path, c);
       return next();
     }
-    let path3 = join(root, !optionPath && options.rewriteRequestPath ? options.rewriteRequestPath(filename, c) : filename);
-    let stats = getStats(path3);
+    let path4 = join(root, !optionPath && options.rewriteRequestPath ? options.rewriteRequestPath(filename, c) : filename);
+    let stats = getStats(path4);
     if (stats && stats.isDirectory()) {
       const indexFile = options.index ?? "index.html";
-      path3 = join(path3, indexFile);
-      stats = getStats(path3);
+      path4 = join(path4, indexFile);
+      stats = getStats(path4);
     }
     if (!stats) {
-      await options.onNotFound?.(path3, c);
+      await options.onNotFound?.(path4, c);
       return next();
     }
-    const mimeType = getMimeType(path3);
+    const mimeType = getMimeType(path4);
     c.header("Content-Type", mimeType || "application/octet-stream");
     if (options.precompressed && (!mimeType || mimeType === "application/octet-stream" || COMPRESSIBLE_CONTENT_TYPE_REGEX.test(mimeType))) {
       const acceptEncodingSet = new Set(c.req.header("Accept-Encoding")?.split(",").map((encoding) => encoding.trim()));
       for (const encoding of ENCODINGS_ORDERED_KEYS) {
         if (!acceptEncodingSet.has(encoding)) continue;
-        const precompressedStats = getStats(path3 + ENCODINGS[encoding]);
+        const precompressedStats = getStats(path4 + ENCODINGS[encoding]);
         if (precompressedStats) {
           c.header("Content-Encoding", encoding);
           c.header("Vary", "Accept-Encoding", { append: true });
           stats = precompressedStats;
-          path3 = path3 + ENCODINGS[encoding];
+          path4 = path4 + ENCODINGS[encoding];
           break;
         }
       }
@@ -42012,7 +42012,7 @@ var serveStatic = (options = { root: "" }) => {
       result = c.body(null);
     } else if (!range) {
       c.header("Content-Length", size.toString());
-      result = c.body(createStreamBody(createReadStream(path3)), 200);
+      result = c.body(createStreamBody(createReadStream(path4)), 200);
     } else {
       c.header("Accept-Ranges", "bytes");
       const resolvedRange = resolveByteRange(parseByteRange(range) ?? {
@@ -42025,7 +42025,7 @@ var serveStatic = (options = { root: "" }) => {
       } else {
         const { start, end } = resolvedRange;
         const chunkSize = end - start + 1;
-        const stream = createReadStream(path3, {
+        const stream = createReadStream(path4, {
           start,
           end
         });
@@ -42034,7 +42034,7 @@ var serveStatic = (options = { root: "" }) => {
         result = c.body(createStreamBody(stream), 206);
       }
     }
-    await options.onFound?.(path3, c);
+    await options.onFound?.(path4, c);
     return result;
   };
 };
@@ -42140,26 +42140,26 @@ var throwNestingLimitExceeded = () => {
 };
 
 // node_modules/hono/dist/utils/url.js
-var splitPath = (path3) => {
-  const paths = path3.split("/");
+var splitPath = (path4) => {
+  const paths = path4.split("/");
   if (paths[0] === "") paths.shift();
   return paths;
 };
 var splitRoutingPath = (routePath2) => {
-  const { groups, path: path3 } = extractGroupsFromPath(routePath2);
-  const paths = splitPath(path3);
+  const { groups, path: path4 } = extractGroupsFromPath(routePath2);
+  const paths = splitPath(path4);
   return replaceGroupMarks(paths, groups);
 };
-var extractGroupsFromPath = (path3) => {
+var extractGroupsFromPath = (path4) => {
   const groups = [];
-  path3 = path3.replace(/\{[^}]+\}/g, (match2, index2) => {
+  path4 = path4.replace(/\{[^}]+\}/g, (match2, index2) => {
     const mark = `@${index2}`;
     groups.push([mark, match2]);
     return mark;
   });
   return {
     groups,
-    path: path3
+    path: path4
   };
 };
 var replaceGroupMarks = (paths, groups) => {
@@ -42222,12 +42222,12 @@ var getPath = (request) => {
       const queryIndex = url2.indexOf("?", i);
       const hashIndex = url2.indexOf("#", i);
       const end = queryIndex === -1 ? hashIndex === -1 ? void 0 : hashIndex : hashIndex === -1 ? queryIndex : Math.min(queryIndex, hashIndex);
-      const path3 = url2.slice(start, end);
-      const decoded = tryDecode2(path3, decodeURIWithPreservedPercent);
-      if (/%(?![0-9A-Fa-f]{2})/.test(path3)) {
+      const path4 = url2.slice(start, end);
+      const decoded = tryDecode2(path4, decodeURIWithPreservedPercent);
+      if (/%(?![0-9A-Fa-f]{2})/.test(path4)) {
         const rewritten = new URL("http://localhost");
         rewritten.pathname = decoded.replace(/[\\\t\n\r]/g, encodeURIComponent);
-        if (tryDecode2(rewritten.pathname, decodeURIWithPreservedPercent) !== decoded) return tryDecode2(path3.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"), decodeURIWithPreservedPercent);
+        if (tryDecode2(rewritten.pathname, decodeURIWithPreservedPercent) !== decoded) return tryDecode2(path4.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"), decodeURIWithPreservedPercent);
       }
       return decoded;
     } else if (charCode === 63 || charCode === 35) break;
@@ -42242,9 +42242,9 @@ var mergePath = (base, sub, ...rest) => {
   if (rest.length) sub = mergePath(sub, ...rest);
   return `${base?.[0] === "/" ? "" : "/"}${base}${sub === "/" ? "" : `${base?.at(-1) === "/" ? "" : "/"}${sub?.[0] === "/" ? sub.slice(1) : sub}`}`;
 };
-var checkOptionalParameter = (path3) => {
-  if (path3.charCodeAt(path3.length - 1) !== 63 || !path3.includes(":")) return null;
-  const segments = path3.split("/");
+var checkOptionalParameter = (path4) => {
+  if (path4.charCodeAt(path4.length - 1) !== 63 || !path4.includes(":")) return null;
+  const segments = path4.split("/");
   const results = [];
   let basePath = "";
   segments.forEach((segment) => {
@@ -42355,9 +42355,9 @@ var HonoRequest = class {
   */
   path;
   bodyCache = {};
-  constructor(request, path3 = "/", matchResult = [[]]) {
+  constructor(request, path4 = "/", matchResult = [[]]) {
     this.raw = request;
-    this.path = path3;
+    this.path = path4;
     this.#matchResult = matchResult;
   }
   param(key) {
@@ -43052,14 +43052,14 @@ var UnsupportedPathError = class extends Error {
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
 
 // node_modules/hono/dist/utils/mount.js
-var countTrailingSlashes = (path3) => {
-  let index2 = path3.length;
-  while (index2 > 0 && path3.charCodeAt(index2 - 1) === 47) index2--;
-  return path3.length - index2;
+var countTrailingSlashes = (path4) => {
+  let index2 = path4.length;
+  while (index2 > 0 && path4.charCodeAt(index2 - 1) === 47) index2--;
+  return path4.length - index2;
 };
 var getPathPrefixLength = (c, pathPrefix, routePath2) => {
   if (!/[:*]/.test(pathPrefix)) return pathPrefix.length;
-  const path3 = c.req.path;
+  const path4 = c.req.path;
   const matchResult = c.req[GET_MATCH_RESULT];
   const paramNames = /* @__PURE__ */ new Set();
   let length = 0;
@@ -43075,8 +43075,8 @@ var getPathPrefixLength = (c, pathPrefix, routePath2) => {
       const value = matchResult.length === 2 ? matchResult[1][matchResult[0][c.req.routeIndex][1][pattern[1]]] : matchResult[0][c.req.routeIndex][1][pattern[1]];
       length += value.length + 1;
     } else if (pattern || part.endsWith("*")) {
-      const end = path3.indexOf("/", length + 1);
-      length = end === -1 ? path3.length : end;
+      const end = path4.indexOf("/", length + 1);
+      length = end === -1 ? path4.length : end;
     } else length += part.length + 1;
   }
   return length;
@@ -43084,23 +43084,23 @@ var getPathPrefixLength = (c, pathPrefix, routePath2) => {
 var createMountedRequest = (c, pathPrefix, routePath2) => {
   if (/[^/]\*$/.test(routePath2)) throw new Error(`mount(): Wildcard must follow "/" in "${routePath2}".`);
   const prefixLength = getPathPrefixLength(c, pathPrefix, routePath2);
-  const path3 = c.req.path.slice(prefixLength) || "/";
-  if (prefixLength > c.req.path.length || path3[0] !== "/" || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path3)) throw new HTTPException(400, { message: "Invalid mounted path" });
+  const path4 = c.req.path.slice(prefixLength) || "/";
+  if (prefixLength > c.req.path.length || path4[0] !== "/" || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path4)) throw new HTTPException(400, { message: "Invalid mounted path" });
   const rawUrl = c.req.raw.url;
   if (/^[^/?#]*\/\/[^/?#\\]*[?#\\]/.test(rawUrl)) throw new HTTPException(400, { message: "Invalid mounted path" });
   const rawPathEnd = rawUrl.search(/[?#]/);
   const rawTrailingSlashes = countTrailingSlashes(rawPathEnd === -1 ? rawUrl : rawUrl.slice(0, rawPathEnd));
   if (rawTrailingSlashes > 1 && countTrailingSlashes(c.req.path) === rawTrailingSlashes - 1) throw new HTTPException(400, { message: "Invalid mounted path" });
   const url2 = new URL(rawUrl);
-  url2.pathname = path3.replace(/[\\\t\n\r]/g, encodeURIComponent);
-  if (path3.includes("%")) {
+  url2.pathname = path4.replace(/[\\\t\n\r]/g, encodeURIComponent);
+  if (path4.includes("%")) {
     let decoded;
     try {
-      decoded = decodeURI(path3);
+      decoded = decodeURI(path4);
     } catch {
     }
     if (decoded === void 0) {
-      if (tryDecode2(url2.pathname, (value) => decodeURI(value.replace(/%25/g, "%2525"))) !== path3) throw new HTTPException(400, { message: "Invalid mounted path" });
+      if (tryDecode2(url2.pathname, (value) => decodeURI(value.replace(/%25/g, "%2525"))) !== path4) throw new HTTPException(400, { message: "Invalid mounted path" });
     }
   }
   return new Request(url2, c.req.raw);
@@ -43146,8 +43146,8 @@ var Hono = class Hono2 {
         return this;
       };
     });
-    this.on = (method, path3, ...handlers) => {
-      for (const p of [path3].flat()) {
+    this.on = (method, path4, ...handlers) => {
+      for (const p of [path4].flat()) {
         this.#path = p;
         for (const m of [method].flat()) {
           const methodName = m.toUpperCase();
@@ -43201,8 +43201,8 @@ var Hono = class Hono2 {
   * app.route("/api", app2) // GET /api/user
   * ```
   */
-  route(path3, app2) {
-    const subApp = this.basePath(path3);
+  route(path4, app2) {
+    const subApp = this.basePath(path4);
     app2.routes.map((r) => {
       let handler;
       if (app2.errorHandler === errorHandler) handler = r.handler;
@@ -43227,9 +43227,9 @@ var Hono = class Hono2 {
   * const api = new Hono().basePath('/api')
   * ```
   */
-  basePath(path3) {
+  basePath(path4) {
     const subApp = this.#clone();
-    subApp._basePath = mergePath(this._basePath, path3);
+    subApp._basePath = mergePath(this._basePath, path4);
     return subApp;
   }
   /**
@@ -43307,7 +43307,7 @@ var Hono = class Hono2 {
   * })
   * ```
   */
-  mount(path3, applicationHandler, options) {
+  mount(path4, applicationHandler, options) {
     let replaceRequest;
     let optionHandler;
     if (options) {
@@ -43338,18 +43338,18 @@ var Hono = class Hono2 {
       if (res) return res;
       await next();
     };
-    this.#addRoute("ALL", mergePath(path3, "*"), handler);
+    this.#addRoute("ALL", mergePath(path4, "*"), handler);
     return this;
   }
-  #addRoute(method, path3, handler, baseRoutePath) {
-    path3 = mergePath(this._basePath, path3);
+  #addRoute(method, path4, handler, baseRoutePath) {
+    path4 = mergePath(this._basePath, path4);
     const r = {
       basePath: baseRoutePath !== void 0 ? mergePath(this._basePath, baseRoutePath) : this._basePath,
-      path: path3,
+      path: path4,
       method,
       handler
     };
-    this.router.add(method, path3, [handler, r]);
+    this.router.add(method, path4, [handler, r]);
     this.routes.push(r);
   }
   #handleError(err, c) {
@@ -43358,10 +43358,10 @@ var Hono = class Hono2 {
   }
   #dispatch(request, executionCtx, env, method) {
     if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env, "GET")))();
-    const path3 = this.getPath(request, { env });
-    const matchResult = this.router.match(method, path3);
+    const path4 = this.getPath(request, { env });
+    const matchResult = this.router.match(method, path4);
     const c = new Context(request, {
-      path: path3,
+      path: path4,
       matchResult,
       env,
       executionCtx,
@@ -43449,19 +43449,19 @@ var createNullObject = () => /* @__PURE__ */ Object.create(null);
 
 // node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
-function match(method, path3) {
+function match(method, path4) {
   const matchers = this.buildAllMatchers();
-  const match2 = ((method2, path4) => {
+  const match2 = ((method2, path5) => {
     const matcher = matchers[method2] || matchers["ALL"];
-    const staticMatch = matcher[2][path4];
+    const staticMatch = matcher[2][path5];
     if (staticMatch) return staticMatch;
-    const match3 = path4.match(matcher[0]);
+    const match3 = path5.match(matcher[0]);
     if (!match3) return [[], emptyParam];
     const index2 = match3.indexOf("", 1);
     return [matcher[1][index2], match3];
   });
   this.match = match2;
-  return match2(method, path3);
+  return match2(method, path4);
 }
 
 // node_modules/hono/dist/router/reg-exp-router/node.js
@@ -43554,11 +43554,11 @@ var Trie = class {
   #root = new Node();
   #index = 0;
   paths = createNullObject();
-  insert(path3, isStatic) {
+  insert(path4, isStatic) {
     const keys2 = [];
     if (isStatic) {
-      this.#root.insert(path3.split(""), -1, [], this.#context, keys2);
-      this.paths[path3] = [
+      this.#root.insert(path4.split(""), -1, [], this.#context, keys2);
+      this.paths[path4] = [
         -1,
         [],
         keys2
@@ -43567,7 +43567,7 @@ var Trie = class {
     }
     const paramAssoc = [];
     const groups = [];
-    let markedPath = path3;
+    let markedPath = path4;
     for (let i = 0; ; ) {
       let replaced = false;
       markedPath = markedPath.replace(/\{(?:\{[\d,]+\}|[^}])+\}/g, (m) => {
@@ -43588,7 +43588,7 @@ var Trie = class {
       }
     }
     this.#root.insert(tokens, this.#index, paramAssoc, this.#context, keys2);
-    this.paths[path3] = [
+    this.paths[path4] = [
       this.#index++,
       paramAssoc,
       keys2
@@ -43641,14 +43641,14 @@ var RegExpRouter = class {
     this.#handlers = { ["ALL"]: [] };
     this.#tries = { ["ALL"]: new Trie() };
   }
-  #insertPath(method, path3) {
+  #insertPath(method, path4) {
     try {
-      this.#tries[method].insert(path3, !/\*|\/:/.test(path3));
+      this.#tries[method].insert(path4, !/\*|\/:/.test(path4));
     } catch (e) {
-      throw e === PATH_ERROR ? new UnsupportedPathError(path3) : e;
+      throw e === PATH_ERROR ? new UnsupportedPathError(path4) : e;
     }
   }
-  add(method, path3, handler) {
+  add(method, path4, handler) {
     const handlers = this.#handlers;
     if (!handlers) throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT);
     const tries = this.#tries;
@@ -43657,12 +43657,12 @@ var RegExpRouter = class {
       handlers[method] = [...handlers["ALL"]];
       for (const p in tries["ALL"].paths) this.#insertPath(method, p);
     }
-    if (path3 === "/*") path3 = "*";
+    if (path4 === "/*") path4 = "*";
     const methods = method === "ALL" ? Object.keys(handlers) : [method];
-    const paths = checkOptionalParameter(path3) || [path3];
-    for (const path4 of paths) for (const m of methods) {
-      if (!tries[m].paths[path4]) this.#insertPath(m, path4);
-      handlers[m].push([handler, path4]);
+    const paths = checkOptionalParameter(path4) || [path4];
+    for (const path5 of paths) for (const m of methods) {
+      if (!tries[m].paths[path5]) this.#insertPath(m, path5);
+      handlers[m].push([handler, path5]);
     }
   }
   match = match;
@@ -43687,14 +43687,14 @@ var RegExpRouter = class {
       }, createNullObject())];
     });
     const wildcards = Object.keys(own2).filter((p) => endsWithWildcard(trie.paths[p][2]));
-    for (const path3 in trie.paths) {
-      const [index2, , keys2] = trie.paths[path3];
-      const indexes = [...own2[path3]];
-      for (const p of wildcards) if (p !== path3 && covers(trie.paths[p][2], keys2)) indexes.push(...own2[p]);
+    for (const path4 in trie.paths) {
+      const [index2, , keys2] = trie.paths[path4];
+      const indexes = [...own2[path4]];
+      for (const p of wildcards) if (p !== path4 && covers(trie.paths[p][2], keys2)) indexes.push(...own2[p]);
       const data = indexes.sort((a, b) => a - b).map((i) => entries[i]);
       if (index2 === -1) {
         const last = Math.max(-1, ...data.flatMap(([, map2]) => Object.values(map2)));
-        staticMap[path3] = [data, last === -1 ? emptyParam : path3.match(regexp).slice(0, last + 1)];
+        staticMap[path4] = [data, last === -1 ? emptyParam : path4.match(regexp).slice(0, last + 1)];
       } else handlerData[index2] = data;
     }
     return [
@@ -43713,15 +43713,15 @@ var SmartRouter = class {
   constructor(init) {
     this.#routers = init.routers;
   }
-  add(method, path3, handler) {
+  add(method, path4, handler) {
     if (!this.#routes) throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT);
     this.#routes.push([
       method,
-      path3,
+      path4,
       handler
     ]);
   }
-  match(method, path3) {
+  match(method, path4) {
     if (!this.#routes) throw new Error("Fatal error");
     const routers = this.#routers;
     const routes = this.#routes;
@@ -43732,7 +43732,7 @@ var SmartRouter = class {
       const router = routers[i];
       try {
         for (let i2 = 0, len2 = routes.length; i2 < len2; i2++) router.add(...routes[i2]);
-        res = router.match(method, path3);
+        res = router.match(method, path4);
       } catch (e) {
         if (e instanceof UnsupportedPathError) continue;
         throw e;
@@ -43761,9 +43761,9 @@ var Node3 = class Node4 {
   #patterns = [];
   #pattern;
   #params = emptyParams;
-  insert(method, path3, handler) {
+  insert(method, path4, handler) {
     let curNode = this;
-    const parts2 = splitRoutingPath(path3);
+    const parts2 = splitRoutingPath(path4);
     const possibleKeys = /* @__PURE__ */ new Set();
     let i = 0;
     for (const p of parts2) {
@@ -43801,11 +43801,11 @@ var Node3 = class Node4 {
       }
     }
   }
-  search(method, path3) {
+  search(method, path4) {
     const handlerSets = [];
     this.#params = emptyParams;
     let curNodes = [this];
-    const parts2 = splitPath(path3);
+    const parts2 = splitPath(path4);
     const curNodesQueue = [];
     const len = parts2.length;
     let partOffsets = null;
@@ -43841,13 +43841,13 @@ var Node3 = class Node4 {
           if (matcher !== true) {
             if (!partOffsets) {
               partOffsets = [];
-              let offset = path3[0] === "/" ? 1 : 0;
+              let offset = path4[0] === "/" ? 1 : 0;
               for (let p = 0; p < len; p++) {
                 partOffsets[p] = offset;
                 offset += parts2[p].length + 1;
               }
             }
-            const restPathString = path3.slice(partOffsets[i]);
+            const restPathString = path4.slice(partOffsets[i]);
             const m = matcher.exec(restPathString);
             if (m) {
               if (!Object.hasOwn(params, name2)) params[name2] = m[0];
@@ -43888,11 +43888,11 @@ var Node3 = class Node4 {
 var TrieRouter = class {
   name = "TrieRouter";
   #node = new Node3();
-  add(method, path3, handler) {
-    for (const result of checkOptionalParameter(path3) || [path3]) this.#node.insert(method, result, handler);
+  add(method, path4, handler) {
+    for (const result of checkOptionalParameter(path4) || [path4]) this.#node.insert(method, result, handler);
   }
-  match(method, path3) {
-    return this.#node.search(method, path3);
+  match(method, path4) {
+    return this.#node.search(method, path4);
   }
 };
 
@@ -44726,10 +44726,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path3) {
-  if (!path3)
+function getElementAtPath(obj, path4) {
+  if (!path4)
     return obj;
-  return path3.reduce((acc, key) => acc?.[key], obj);
+  return path4.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys2 = Object.keys(promisesObj);
@@ -45069,11 +45069,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path3, issues) {
+function prefixIssues(path4, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path3);
+    iss.path.unshift(path4);
     return iss;
   });
 }
@@ -45535,16 +45535,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -45583,17 +45583,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path3 = []) => {
+  const processError = (error63, path4 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path3, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path3, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
       } else {
-        const fullpath = [...path3, ...issue2.path];
+        const fullpath = [...path4, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -45632,8 +45632,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path3 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path3) {
+  const path4 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path4) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -47471,7 +47471,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
     }
     return propValues;
   });
-  const isObject2 = isObject;
+  const isObject3 = isObject;
   const catchall = def.catchall;
   let value;
   const memo2 = globalConfig.memoizer;
@@ -47479,7 +47479,7 @@ var $ZodObject = /* @__PURE__ */ $constructor("$ZodObject", (inst, def) => {
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input2 = payload.value;
-    if (!isObject2(input2)) {
+    if (!isObject3(input2)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -47615,7 +47615,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
     return doc.compile();
   };
   let fastpass;
-  const isObject2 = isObject;
+  const isObject3 = isObject;
   const jit = !globalConfig.jitless;
   const allowsEval2 = allowsEval;
   const fastEnabled = jit && allowsEval2.value;
@@ -47624,7 +47624,7 @@ var $ZodObjectJIT = /* @__PURE__ */ $constructor("$ZodObjectJIT", (inst, def) =>
   inst._zod.parse = (payload, ctx) => {
     value ?? (value = _normalized.value);
     const input2 = payload.value;
-    if (!isObject2(input2)) {
+    if (!isObject3(input2)) {
       payload.issues.push({
         expected: "object",
         code: "invalid_type",
@@ -62771,13 +62771,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path3 = ref.slice(1).split("/").filter(Boolean);
-  if (path3.length === 0) {
+  const path4 = ref.slice(1).split("/").filter(Boolean);
+  if (path4.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path3[0] === defsKey) {
-    const key = path3[1] === void 0 ? void 0 : decodeJSONPointerSegment(path3[1]);
+  if (path4[0] === defsKey) {
+    const key = path4[1] === void 0 ? void 0 : decodeJSONPointerSegment(path4[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -69750,7 +69750,7 @@ ${present.map((f) => `- **${f.slice(0, -1)}**: ${FOLDER_NOTES[f]}`).join("\n")}
 // server/export/vault.ts
 var RETIRED = ["Projects/"];
 var MANAGED = [...VAULT_FOLDERS, "README.md", ...RETIRED];
-var managed = (path3) => MANAGED.some((m) => path3 === m || path3.startsWith(m));
+var managed = (path4) => MANAGED.some((m) => path4 === m || path4.startsWith(m));
 var config2 = () => ({
   token: process.env.GITHUB_TOKEN,
   repo: process.env.VAULT_REPO,
@@ -69798,8 +69798,8 @@ async function doSync({ force }) {
   const { token, repo, branch } = config2();
   if (!token || !repo) return { ok: false, error: "Add GITHUB_TOKEN and VAULT_REPO secrets to turn on the markdown copy." };
   if (!force && !await getSetting("vaultDirty", false)) return { ok: true, changed: 0 };
-  const gh = async (path3, init = {}) => {
-    const res = await fetch(`https://api.github.com/repos/${repo}${path3}`, {
+  const gh = async (path4, init = {}) => {
+    const res = await fetch(`https://api.github.com/repos/${repo}${path4}`, {
       ...init,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -69832,17 +69832,17 @@ async function doSync({ force }) {
     for (const e of tree.data.tree ?? []) if (e.type === "blob") existing.set(e.path, e.sha);
     const entries = [];
     let changed = 0;
-    for (const [path3, content] of files) {
+    for (const [path4, content] of files) {
       const sha = blobSha(content);
-      if (existing.get(path3) === sha) entries.push({ path: path3, mode: "100644", type: "blob", sha });
+      if (existing.get(path4) === sha) entries.push({ path: path4, mode: "100644", type: "blob", sha });
       else {
-        entries.push({ path: path3, mode: "100644", type: "blob", content });
+        entries.push({ path: path4, mode: "100644", type: "blob", content });
         changed++;
       }
     }
-    for (const [path3, sha] of existing) {
-      if (!managed(path3)) entries.push({ path: path3, mode: "100644", type: "blob", sha });
-      else if (!files.has(path3)) changed++;
+    for (const [path4, sha] of existing) {
+      if (!managed(path4)) entries.push({ path: path4, mode: "100644", type: "blob", sha });
+      else if (!files.has(path4)) changed++;
     }
     if (changed === 0) {
       await setSetting("vaultLastSync", (/* @__PURE__ */ new Date()).toISOString());
@@ -79127,8 +79127,8 @@ function zipFiles(files, opts = {}) {
   const { time: time7, date: date6 } = dosStamp(wallClock(opts.at ?? /* @__PURE__ */ new Date(), opts.timeZone ?? "UTC"));
   const entries = [];
   const dirs = /* @__PURE__ */ new Set();
-  for (const [path3, content] of files) {
-    const parts2 = path3.split("/");
+  for (const [path4, content] of files) {
+    const parts2 = path4.split("/");
     for (let i = 1; i < parts2.length; i++) {
       const dir = `${parts2.slice(0, i).join("/")}/`;
       if (dirs.has(dir)) continue;
@@ -79138,7 +79138,7 @@ function zipFiles(files, opts = {}) {
     const raw2 = Buffer.from(content, "utf8");
     const packed = raw2.length > 64 ? deflateRawSync(raw2, { level: 9 }) : null;
     const deflate = !!packed && packed.length < raw2.length;
-    entries.push({ name: Buffer.from(path3, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
+    entries.push({ name: Buffer.from(path4, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
   }
   if (entries.length > 65535) throw new Error("Too many files for one zip");
   const chunks = [];
@@ -79342,7 +79342,8 @@ var TRIAL_DAYS = 14;
 async function currentPlan(now = /* @__PURE__ */ new Date()) {
   const p = await getSetting("plan", { tier: "free" });
   const ends = p.until ? new Date(p.until) : null;
-  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends <= now;
+  const grace = p.tier === "plus" ? 3 * 864e5 : 0;
+  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends.getTime() + grace <= now.getTime();
   const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
   if (lapsed) await setSetting("plan", plan);
   const active = plan.tier !== "free";
@@ -79364,11 +79365,19731 @@ planApi.post("/plan/end-trial", async (c) => {
   return c.json(await currentPlan());
 });
 
+// server/api/billing.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+
+// node_modules/stripe/esm/Error.js
+var Error_exports = {};
+__export(Error_exports, {
+  AlreadyCanceledError: () => AlreadyCanceledError,
+  BlockedByStripeError: () => BlockedByStripeError,
+  CannotProceedError: () => CannotProceedError,
+  CapabilityNotEnabledError: () => CapabilityNotEnabledError,
+  ControlledByAlternateResourceError: () => ControlledByAlternateResourceError,
+  FeatureNotEnabledError: () => FeatureNotEnabledError,
+  FinancialAccountNotOpenError: () => FinancialAccountNotOpenError,
+  FxQuoteNeedsRefreshError: () => FxQuoteNeedsRefreshError,
+  InsufficientFundsError: () => InsufficientFundsError,
+  InvalidPaymentMethodError: () => InvalidPaymentMethodError,
+  InvalidPayoutMethodError: () => InvalidPayoutMethodError,
+  InvalidVaultedCredentialError: () => InvalidVaultedCredentialError,
+  NotCancelableError: () => NotCancelableError,
+  QuotaExceededError: () => QuotaExceededError,
+  RateLimitError: () => RateLimitError,
+  RecipientNotNotifiableError: () => RecipientNotNotifiableError,
+  StripeAPIError: () => StripeAPIError,
+  StripeAuthenticationError: () => StripeAuthenticationError,
+  StripeCardError: () => StripeCardError,
+  StripeConnectionError: () => StripeConnectionError,
+  StripeError: () => StripeError,
+  StripeIdempotencyError: () => StripeIdempotencyError,
+  StripeInvalidClientError: () => StripeInvalidClientError,
+  StripeInvalidGrantError: () => StripeInvalidGrantError,
+  StripeInvalidRequestError: () => StripeInvalidRequestError,
+  StripeInvalidScopeError: () => StripeInvalidScopeError,
+  StripeOAuthError: () => StripeOAuthError,
+  StripeOAuthInvalidRequestError: () => StripeOAuthInvalidRequestError,
+  StripePermissionError: () => StripePermissionError,
+  StripeRateLimitError: () => StripeRateLimitError,
+  StripeSignatureVerificationError: () => StripeSignatureVerificationError,
+  StripeUnsupportedGrantTypeError: () => StripeUnsupportedGrantTypeError,
+  StripeUnsupportedResponseTypeError: () => StripeUnsupportedResponseTypeError,
+  TemporarySessionExpiredError: () => TemporarySessionExpiredError,
+  VerificationAttemptFailedError: () => VerificationAttemptFailedError,
+  VerificationExpiredError: () => VerificationExpiredError,
+  VerificationNotInitiatedError: () => VerificationNotInitiatedError,
+  generateOAuthError: () => generateOAuthError,
+  generateV1Error: () => generateV1Error,
+  generateV2Error: () => generateV2Error
+});
+var generateV1Error = (rawStripeError) => {
+  const statusCode = rawStripeError.statusCode;
+  if (statusCode === 429 || statusCode === 400 && rawStripeError.code === "rate_limit") {
+    return new StripeRateLimitError(rawStripeError);
+  }
+  if (statusCode === 400 || statusCode === 404) {
+    if (rawStripeError.type === "idempotency_error") {
+      return new StripeIdempotencyError(rawStripeError);
+    }
+    return new StripeInvalidRequestError(rawStripeError);
+  }
+  if (statusCode === 401) {
+    return new StripeAuthenticationError(rawStripeError);
+  }
+  if (statusCode === 402) {
+    return new StripeCardError(rawStripeError);
+  }
+  if (statusCode === 403) {
+    return new StripePermissionError(rawStripeError);
+  }
+  return new StripeAPIError(rawStripeError);
+};
+var generateOAuthError = (rawStripeError) => {
+  const oauthType = rawStripeError.type;
+  switch (oauthType) {
+    case "invalid_grant":
+      return new StripeInvalidGrantError(rawStripeError);
+    case "invalid_client":
+      return new StripeInvalidClientError(rawStripeError);
+    case "invalid_request":
+      return new StripeOAuthInvalidRequestError(rawStripeError);
+    case "invalid_scope":
+      return new StripeInvalidScopeError(rawStripeError);
+    case "unsupported_grant_type":
+      return new StripeUnsupportedGrantTypeError(rawStripeError);
+    case "unsupported_response_type":
+      return new StripeUnsupportedResponseTypeError(rawStripeError);
+    default:
+      return new StripeOAuthError(rawStripeError);
+  }
+};
+var generateV2Error = (rawStripeError) => {
+  switch (rawStripeError.type) {
+    case "idempotency_error":
+      return new StripeIdempotencyError(rawStripeError);
+    // switchCases: The beginning of the section generated from our OpenAPI spec
+    case "already_canceled":
+      return new AlreadyCanceledError(rawStripeError);
+    case "blocked_by_stripe":
+      return new BlockedByStripeError(rawStripeError);
+    case "cannot_proceed":
+      return new CannotProceedError(rawStripeError);
+    case "capability_not_enabled":
+      return new CapabilityNotEnabledError(rawStripeError);
+    case "controlled_by_alternate_resource":
+      return new ControlledByAlternateResourceError(rawStripeError);
+    case "feature_not_enabled":
+      return new FeatureNotEnabledError(rawStripeError);
+    case "financial_account_not_open":
+      return new FinancialAccountNotOpenError(rawStripeError);
+    case "fx_quote_needs_refresh":
+      return new FxQuoteNeedsRefreshError(rawStripeError);
+    case "insufficient_funds":
+      return new InsufficientFundsError(rawStripeError);
+    case "invalid_payment_method":
+      return new InvalidPaymentMethodError(rawStripeError);
+    case "invalid_payout_method":
+      return new InvalidPayoutMethodError(rawStripeError);
+    case "invalid_vaulted_credential":
+      return new InvalidVaultedCredentialError(rawStripeError);
+    case "not_cancelable":
+      return new NotCancelableError(rawStripeError);
+    case "quota_exceeded":
+      return new QuotaExceededError(rawStripeError);
+    case "rate_limit":
+      return new RateLimitError(rawStripeError);
+    case "recipient_not_notifiable":
+      return new RecipientNotNotifiableError(rawStripeError);
+    case "temporary_session_expired":
+      return new TemporarySessionExpiredError(rawStripeError);
+    case "verification_attempt_failed":
+      return new VerificationAttemptFailedError(rawStripeError);
+    case "verification_expired":
+      return new VerificationExpiredError(rawStripeError);
+    case "verification_not_initiated":
+      return new VerificationNotInitiatedError(rawStripeError);
+  }
+  switch (rawStripeError.code) {
+    case "invalid_fields":
+      return new StripeInvalidRequestError(rawStripeError);
+  }
+  return generateV1Error(rawStripeError);
+};
+var StripeError = class extends Error {
+  // errorProperties: The end of the section generated from our OpenAPI spec
+  constructor(raw2 = {}, type = null) {
+    const message = raw2.requestId ? `[${raw2.requestId}] ${raw2.message ?? ""}` : raw2.message;
+    super(message);
+    this.type = type || this.constructor.name;
+    this.raw = raw2;
+    this.rawType = raw2.type;
+    this.detail = raw2.detail;
+    this.headers = raw2.headers;
+    this.requestId = raw2.requestId;
+    this.statusCode = raw2.statusCode;
+    this.message = message ?? "";
+    this.userMessage = raw2.user_message;
+    this.advice_code = raw2.advice_code;
+    this.charge = raw2.charge;
+    this.code = raw2.code;
+    this.decline_code = raw2.decline_code;
+    this.doc_url = raw2.doc_url;
+    this.network_advice_code = raw2.network_advice_code;
+    this.network_decline_code = raw2.network_decline_code;
+    this.param = raw2.param;
+    this.payment_intent = raw2.payment_intent;
+    this.payment_method = raw2.payment_method;
+    this.payment_method_type = raw2.payment_method_type;
+    this.request_log_url = raw2.request_log_url;
+    this.setup_intent = raw2.setup_intent;
+    this.source = raw2.source;
+    this.user_message = raw2.user_message;
+  }
+};
+StripeError.generate = generateV1Error;
+var StripeCardError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeCardError");
+    this.decline_code = raw2.decline_code ?? "";
+  }
+};
+var StripeInvalidRequestError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeInvalidRequestError");
+  }
+};
+var StripeAPIError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeAPIError");
+  }
+};
+var StripeAuthenticationError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeAuthenticationError");
+  }
+};
+var StripePermissionError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripePermissionError");
+  }
+};
+var StripeRateLimitError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeRateLimitError");
+  }
+};
+var StripeConnectionError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeConnectionError");
+  }
+};
+var StripeSignatureVerificationError = class extends StripeError {
+  constructor(header, payload, raw2 = {}) {
+    super(raw2, "StripeSignatureVerificationError");
+    this.header = header;
+    this.payload = payload;
+  }
+};
+var StripeIdempotencyError = class extends StripeError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeIdempotencyError");
+  }
+};
+var StripeOAuthError = class extends StripeError {
+  constructor(raw2 = {}, type = "StripeOAuthError") {
+    super(raw2, type);
+  }
+};
+var StripeInvalidGrantError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeInvalidGrantError");
+  }
+};
+var StripeInvalidClientError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeInvalidClientError");
+  }
+};
+var StripeOAuthInvalidRequestError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeOAuthInvalidRequestError");
+  }
+};
+var StripeInvalidScopeError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeInvalidScopeError");
+  }
+};
+var StripeUnsupportedGrantTypeError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeUnsupportedGrantTypeError");
+  }
+};
+var StripeUnsupportedResponseTypeError = class extends StripeOAuthError {
+  constructor(raw2 = {}) {
+    super(raw2, "StripeUnsupportedResponseTypeError");
+  }
+};
+var AlreadyCanceledError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "AlreadyCanceledError");
+  }
+};
+var BlockedByStripeError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "BlockedByStripeError");
+  }
+};
+var CannotProceedError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "CannotProceedError");
+    this.reason = this.raw.reason;
+  }
+};
+var CapabilityNotEnabledError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "CapabilityNotEnabledError");
+  }
+};
+var ControlledByAlternateResourceError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "ControlledByAlternateResourceError");
+  }
+};
+var FeatureNotEnabledError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "FeatureNotEnabledError");
+  }
+};
+var FinancialAccountNotOpenError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "FinancialAccountNotOpenError");
+  }
+};
+var FxQuoteNeedsRefreshError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "FxQuoteNeedsRefreshError");
+  }
+};
+var InsufficientFundsError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "InsufficientFundsError");
+  }
+};
+var InvalidPaymentMethodError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "InvalidPaymentMethodError");
+    this.invalid_param = this.raw.invalid_param;
+  }
+};
+var InvalidPayoutMethodError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "InvalidPayoutMethodError");
+  }
+};
+var InvalidVaultedCredentialError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "InvalidVaultedCredentialError");
+    this.invalid_param = this.raw.invalid_param;
+  }
+};
+var NotCancelableError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "NotCancelableError");
+  }
+};
+var QuotaExceededError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "QuotaExceededError");
+  }
+};
+var RateLimitError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "RateLimitError");
+  }
+};
+var RecipientNotNotifiableError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "RecipientNotNotifiableError");
+  }
+};
+var TemporarySessionExpiredError = class extends StripeError {
+  constructor(rawStripeError = {}) {
+    super(rawStripeError, "TemporarySessionExpiredError");
+  }
+};
+var VerificationAttemptFailedError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "VerificationAttemptFailedError");
+    this.verification_status = this.raw.verification_status;
+  }
+};
+var VerificationExpiredError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "VerificationExpiredError");
+    this.verification_status = this.raw.verification_status;
+  }
+};
+var VerificationNotInitiatedError = class extends StripeError {
+  constructor(rawStripeError) {
+    super(rawStripeError, "VerificationNotInitiatedError");
+    this.verification_status = this.raw.verification_status;
+  }
+};
+
+// node_modules/stripe/esm/net/HttpClient.js
+var HttpClient = class _HttpClient {
+  /** The client name used for diagnostics. */
+  getClientName() {
+    throw new Error("getClientName not implemented.");
+  }
+  makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+    throw new Error("makeRequest not implemented.");
+  }
+  /** Helper to make a consistent timeout error across implementations. */
+  static makeTimeoutError() {
+    const timeoutErr = new TypeError(_HttpClient.TIMEOUT_ERROR_CODE);
+    timeoutErr.code = _HttpClient.TIMEOUT_ERROR_CODE;
+    return timeoutErr;
+  }
+  /**
+   * Helper to wrap a failure that occurred while reading a response body, so
+   * that implementations can report one consistently.
+   */
+  static makeResponseBodyError(exception) {
+    const error62 = new HttpClientResponseBodyError("Failed to read the response body");
+    error62.exception = exception;
+    if (exception && typeof exception.code === "string") {
+      error62.code = exception.code;
+    }
+    return error62;
+  }
+};
+HttpClient.CONNECTION_CLOSED_ERROR_CODES = ["ECONNRESET", "EPIPE"];
+HttpClient.TIMEOUT_ERROR_CODE = "ETIMEDOUT";
+var HttpClientResponse = class {
+  constructor(statusCode, headers) {
+    this._statusCode = statusCode;
+    this._headers = headers;
+  }
+  getStatusCode() {
+    return this._statusCode;
+  }
+  getHeaders() {
+    return this._headers;
+  }
+  getRawResponse() {
+    throw new Error("getRawResponse not implemented.");
+  }
+  toStream(streamCompleteCallback) {
+    throw new Error("toStream not implemented.");
+  }
+  toJSON() {
+    throw new Error("toJSON not implemented.");
+  }
+  _parseResponseBody(body) {
+    try {
+      return JSON.parse(body);
+    } catch (e) {
+      if (e instanceof Error) {
+        e.rawBody = body;
+      }
+      throw e;
+    }
+  }
+};
+var HttpClientRuntimeError = class extends Error {
+};
+var HttpClientResponseBodyError = class extends Error {
+};
+
+// node_modules/stripe/esm/Types.js
+var DEFAULT_BASE_ADDRESSES = {
+  api: "api.stripe.com",
+  files: "files.stripe.com",
+  connect: "connect.stripe.com",
+  meter_events: "meter-events.stripe.com"
+};
+
+// node_modules/stripe/esm/utils.js
+function queryStringifyRequestData(data) {
+  return stringifyRequestData(data);
+}
+function encodeQueryValue(value) {
+  return encodeURIComponent(value).replace(/!/g, "%21").replace(/\*/g, "%2A").replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/'/g, "%27").replace(/%5B/g, "[").replace(/%5D/g, "]");
+}
+function valueToString(value) {
+  if (value instanceof Date) {
+    return Math.floor(value.getTime() / 1e3).toString();
+  }
+  if (value === null) {
+    return "";
+  }
+  return String(value);
+}
+function stringifyRequestData(data) {
+  const pairs = [];
+  function encode4(key, value) {
+    if (value === void 0) {
+      return;
+    }
+    if (value === null || typeof value !== "object" || value instanceof Date) {
+      pairs.push(encodeQueryValue(key) + "=" + encodeQueryValue(valueToString(value)));
+      return;
+    }
+    if (Array.isArray(value)) {
+      for (let i = 0; i < value.length; i++) {
+        if (value[i] !== void 0) {
+          encode4(key + "[" + i + "]", value[i]);
+        }
+      }
+      return;
+    }
+    for (const k of Object.keys(value)) {
+      encode4(key + "[" + k + "]", value[k]);
+    }
+  }
+  if (typeof data === "object" && data !== null) {
+    for (const key of Object.keys(data)) {
+      encode4(key, data[key]);
+    }
+  }
+  return pairs.join("&");
+}
+var makeURLInterpolator = /* @__PURE__ */ (() => {
+  const rc = {
+    "\n": "\\n",
+    '"': '\\"',
+    "\u2028": "\\u2028",
+    "\u2029": "\\u2029"
+  };
+  return (str) => {
+    const cleanString = str.replace(/["\n\r\u2028\u2029]/g, ($0) => rc[$0]);
+    return (outputs) => {
+      return cleanString.replace(/\{([\s\S]+?)\}/g, ($0, $1) => {
+        const output2 = outputs[$1];
+        if (isValidEncodeUriComponentType(output2))
+          return encodeURIComponent(output2);
+        return "";
+      });
+    };
+  };
+})();
+function isValidEncodeUriComponentType(value) {
+  return ["number", "string", "boolean"].includes(typeof value);
+}
+function processOptions(options) {
+  const result = {
+    authenticator: null,
+    headers: {},
+    settings: {},
+    streaming: false,
+    apiBase: null
+  };
+  if (!options) {
+    return result;
+  }
+  if (options.apiKey) {
+    result.authenticator = createApiKeyAuthenticator(options.apiKey);
+  }
+  if (options.idempotencyKey) {
+    result.headers["Idempotency-Key"] = options.idempotencyKey;
+  }
+  if (options.stripeAccount) {
+    result.headers["Stripe-Account"] = options.stripeAccount;
+  }
+  if (options.stripeContext) {
+    if (result.headers["Stripe-Account"]) {
+      throw new Error("Can't specify both stripeAccount and stripeContext.");
+    }
+    result.headers["Stripe-Context"] = options.stripeContext;
+  }
+  if (options.apiVersion) {
+    result.headers["Stripe-Version"] = options.apiVersion;
+  }
+  if (Number.isInteger(options.maxNetworkRetries)) {
+    result.settings.maxNetworkRetries = options.maxNetworkRetries;
+  }
+  if (Number.isInteger(options.timeout)) {
+    result.settings.timeout = options.timeout;
+  }
+  if (options.authenticator) {
+    if (options.apiKey) {
+      throw new Error("Can't specify both apiKey and authenticator.");
+    }
+    if (typeof options.authenticator !== "function") {
+      throw new Error("The authenticator must be a function receiving a request as the first parameter.");
+    }
+    result.authenticator = options.authenticator;
+  }
+  if (options.headers) {
+    Object.assign(result.headers, options.headers);
+  }
+  if (options.streaming) {
+    result.streaming = true;
+  }
+  return result;
+}
+function removeNullish(obj) {
+  if (typeof obj !== "object") {
+    throw new Error("Argument must be an object");
+  }
+  return Object.keys(obj).reduce((result, key) => {
+    if (obj[key] != null) {
+      result[key] = obj[key];
+    }
+    return result;
+  }, {});
+}
+function normalizeHeaders(obj) {
+  if (!(obj && typeof obj === "object")) {
+    return obj;
+  }
+  return Object.keys(obj).reduce((result, header) => {
+    result[normalizeHeader(header)] = obj[header];
+    return result;
+  }, {});
+}
+function normalizeHeader(header) {
+  return header.split("-").map((text2) => text2.charAt(0).toUpperCase() + text2.substr(1).toLowerCase()).join("-");
+}
+function pascalToCamelCase(name2) {
+  if (name2 === "OAuth") {
+    return "oauth";
+  } else {
+    return name2[0].toLowerCase() + name2.substring(1);
+  }
+}
+function isObject2(obj) {
+  const type = typeof obj;
+  return (type === "function" || type === "object") && !!obj;
+}
+function flattenAndStringify(data) {
+  const result = {};
+  const step = (obj, prevKey) => {
+    Object.entries(obj).forEach(([key, value]) => {
+      const newKey = prevKey ? `${prevKey}[${key}]` : key;
+      if (value === void 0) {
+        return;
+      }
+      if (value === null || value instanceof Date || !isObject2(value)) {
+        result[newKey] = valueToString(value);
+        return;
+      }
+      if (!(value instanceof Uint8Array) && !Object.prototype.hasOwnProperty.call(value, "data")) {
+        return step(value, newKey);
+      } else {
+        result[newKey] = value;
+      }
+    });
+  };
+  step(data, null);
+  return result;
+}
+function validateInteger(name2, n, defaultVal) {
+  if (!Number.isInteger(n)) {
+    if (defaultVal !== void 0) {
+      return defaultVal;
+    } else {
+      throw new Error(`${name2} must be an integer`);
+    }
+  }
+  return n;
+}
+var AI_AGENTS = [
+  // The beginning of the section generated from our OpenAPI spec
+  ["ANTIGRAVITY_CLI_ALIAS", "antigravity"],
+  ["CLAUDECODE", "claude_code"],
+  ["CLINE_ACTIVE", "cline"],
+  ["CODEX_SANDBOX", "codex_cli"],
+  ["CODEX_THREAD_ID", "codex_cli"],
+  ["CODEX_SANDBOX_NETWORK_DISABLED", "codex_cli"],
+  ["CODEX_CI", "codex_cli"],
+  ["CURSOR_AGENT", "cursor"],
+  ["GEMINI_CLI", "gemini_cli"],
+  ["HERMES_AGENT", "hermes"],
+  ["OPENCLAW_SHELL", "openclaw"],
+  ["OPENCODE", "open_code"]
+  // The end of the section generated from our OpenAPI spec
+];
+function detectAIAgent(env) {
+  for (const [envVar, agentName] of AI_AGENTS) {
+    if (env[envVar]) {
+      return agentName;
+    }
+  }
+  return "";
+}
+function detectRuntime(globalObj = globalThis) {
+  if (globalObj.Bun) {
+    return { name: "bun", version: globalObj.Bun.version ?? null };
+  }
+  if (globalObj.Deno) {
+    return { name: "deno", version: globalObj.Deno.version?.deno ?? null };
+  }
+  if (typeof globalObj.EdgeRuntime === "string") {
+    return { name: "edge-light", version: null };
+  }
+  if (globalObj.navigator?.userAgent === "Cloudflare-Workers") {
+    return { name: "workerd", version: null };
+  }
+  if (globalObj.process?.versions?.node) {
+    return { name: "node", version: globalObj.process.versions.node };
+  }
+  return null;
+}
+function createApiKeyAuthenticator(apiKey) {
+  return (request) => {
+    request.headers.Authorization = "Bearer " + apiKey;
+    return Promise.resolve();
+  };
+}
+function concat2(arrays) {
+  const totalLength = arrays.reduce((len, array2) => len + array2.length, 0);
+  const merged = new Uint8Array(totalLength);
+  let offset = 0;
+  arrays.forEach((array2) => {
+    merged.set(array2, offset);
+    offset += array2.length;
+  });
+  return merged;
+}
+function dateTimeReplacer(key, value) {
+  if (this[key] instanceof Date) {
+    return Math.floor(this[key].getTime() / 1e3).toString();
+  }
+  return value;
+}
+function jsonStringifyRequestData(data) {
+  return JSON.stringify(data, dateTimeReplacer);
+}
+function validatePath(path4) {
+  if (typeof path4 !== "string" || !path4.startsWith("/") || path4.startsWith("//")) {
+    throw new Error(`Request path must be a string beginning with a single "/", got: ${JSON.stringify(path4)}`);
+  }
+  const pathOnly = path4.split(/[?#]/, 1)[0];
+  const hasDotSegment = pathOnly.split(/\/|%2f/i).some((segment) => {
+    const decoded = segment.toLowerCase().replace(/%2e/g, ".");
+    return decoded === "." || decoded === "..";
+  });
+  if (hasDotSegment) {
+    throw new Error(`Request path may not contain a "." or ".." segment, got: ${JSON.stringify(pathOnly)}`);
+  }
+}
+function getAPIMode(path4) {
+  if (!path4) {
+    return "v1";
+  }
+  return path4.startsWith("/v2") ? "v2" : "v1";
+}
+function parseHttpHeaderAsString(header) {
+  if (Array.isArray(header)) {
+    return header.join(", ");
+  }
+  return String(header);
+}
+function parseHeadersForFetch(headers) {
+  return Object.entries(headers).map(([key, value]) => {
+    return [key, parseHttpHeaderAsString(value)];
+  });
+}
+function decodePayload(payload) {
+  return payload instanceof Uint8Array ? new TextDecoder("utf8").decode(payload) : payload;
+}
+function parsePayload(payload) {
+  return JSON.parse(decodePayload(payload));
+}
+function isBlankWebhookSecret(secret) {
+  return !secret || /^[ \t\r\n\f\v]*$/.test(secret);
+}
+function maybeExtractFromCloudProviderEnvelope(payload) {
+  const parsed = parsePayload(payload);
+  if ("detail" in parsed) {
+    return parsed.detail;
+  }
+  if ("specversion" in parsed && "data" in parsed) {
+    return parsed.data;
+  }
+  if (parsed.object === "event" || parsed.object === "v2.core.event") {
+    return parsed;
+  }
+  throw new Error("Unrecognized event format. The payload must be an AWS EventBridge/Azure Event Grid event envelope or a Stripe webhook (thin event notification or snapshot).");
+}
+var CALL_SITE_MARKER = "\nOriginating from:";
+function attachCallSiteToError(err, callSiteStack) {
+  if (!err || !err.stack || !callSiteStack) {
+    return;
+  }
+  const callerFrames = callSiteStack.substring(callSiteStack.indexOf("\n") + 1);
+  const existingMarkerIdx = err.stack.indexOf(CALL_SITE_MARKER);
+  const baseStack = existingMarkerIdx >= 0 ? err.stack.substring(0, existingMarkerIdx) : err.stack;
+  err.stack = `${baseStack}${CALL_SITE_MARKER}
+${callerFrames}`;
+}
+
+// node_modules/stripe/esm/RequestSender.js
+var STRIPE_NOTICE_SUPPRESSION_MESSAGE = "To suppress Stripe notices in test and sandbox environments, set the STRIPE_SUPPRESS_NOTICES environment variable to true.";
+var RequestSender = class _RequestSender {
+  constructor(stripe2, maxBufferedRequestMetric) {
+    this._stripe = stripe2;
+    this._maxBufferedRequestMetric = maxBufferedRequestMetric;
+  }
+  _normalizeStripeContext(optsContext, clientContext) {
+    if (optsContext) {
+      return optsContext.toString() || null;
+    }
+    return clientContext?.toString() || null;
+  }
+  _addHeadersDirectlyToObject(obj, headers) {
+    obj.requestId = headers["request-id"];
+    obj.stripeAccount = obj.stripeAccount || headers["stripe-account"];
+    obj.apiVersion = obj.apiVersion || headers["stripe-version"];
+    obj.idempotencyKey = obj.idempotencyKey || headers["idempotency-key"];
+  }
+  _makeResponseEvent(requestEvent, statusCode, headers) {
+    const requestEndTime = Date.now();
+    const requestDurationMs = requestEndTime - requestEvent.request_start_time;
+    return removeNullish({
+      api_version: headers["stripe-version"],
+      account: headers["stripe-account"],
+      idempotency_key: headers["idempotency-key"],
+      method: requestEvent.method,
+      path: requestEvent.path,
+      status: statusCode,
+      request_id: this._getRequestId(headers),
+      elapsed: requestDurationMs,
+      request_start_time: requestEvent.request_start_time,
+      request_end_time: requestEndTime
+    });
+  }
+  _getRequestId(headers) {
+    return headers["request-id"];
+  }
+  _emitStripeNotice(headers) {
+    const notice = headers["stripe-notice"];
+    if (!notice) {
+      return;
+    }
+    const aiAgent = this._stripe.getConstant("AI_AGENT");
+    const suppressionValue = this._stripe._platformFunctions.getEnv()?.STRIPE_SUPPRESS_NOTICES?.toLowerCase();
+    const shouldSuppress = !aiAgent && suppressionValue === "true";
+    if (shouldSuppress) {
+      return;
+    }
+    const noticeMessage = typeof notice === "string" ? notice : notice[0];
+    this._stripe._platformFunctions.emitWarning(aiAgent ? noticeMessage : `${noticeMessage}
+${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
+  }
+  /**
+   * Used by methods with spec.streaming === true. For these methods, we do not
+   * buffer successful responses into memory or do parse them into stripe
+   * objects, we delegate that all of that to the user and pass back the raw
+   * http.Response object to the callback.
+   *
+   * (Unsuccessful responses shouldn't make it here, they should
+   * still be buffered/parsed and handled by _jsonResponseHandler -- see
+   * makeRequest)
+   */
+  _streamingResponseHandler(requestEvent, usage, requestRetries, callback) {
+    return (res) => {
+      const headers = res.getHeaders();
+      this._emitStripeNotice(headers);
+      const streamCompleteCallback = () => {
+        const responseEvent = this._makeResponseEvent(requestEvent, res.getStatusCode(), headers);
+        this._stripe._emitter.emit("response", responseEvent);
+        this._recordRequestMetrics({
+          request_id: this._getRequestId(headers),
+          http_status: res.getStatusCode(),
+          request_start_ms: requestEvent.request_start_time,
+          retry_count: requestRetries
+        }, responseEvent.elapsed, usage);
+      };
+      const stream = res.toStream(streamCompleteCallback);
+      this._addHeadersDirectlyToObject(stream, headers);
+      return callback(null, stream);
+    };
+  }
+  /**
+   * Default handler for Stripe responses. Buffers the response into memory,
+   * parses the JSON and returns it (i.e. passes it to the callback) if there
+   * is no "error" field. Otherwise constructs/passes an appropriate Error.
+   */
+  _jsonResponseHandler(requestEvent, apiMode, usage, timeout, requestRetries, callback) {
+    return (res) => {
+      const headers = res.getHeaders();
+      this._emitStripeNotice(headers);
+      const requestId = this._getRequestId(headers);
+      const statusCode = res.getStatusCode();
+      const outcome = {
+        request_id: requestId,
+        http_status: statusCode,
+        request_start_ms: requestEvent.request_start_time,
+        retry_count: requestRetries
+      };
+      const responseEvent = this._makeResponseEvent(requestEvent, statusCode, headers);
+      res.toJSON().then((jsonResponse) => {
+        if (this._stripe.getEmitEventBodiesEnabled()) {
+          responseEvent.body = jsonResponse;
+        }
+        if (jsonResponse.error) {
+          outcome.error = "api_error";
+          const isOAuth = typeof jsonResponse.error === "string";
+          if (isOAuth) {
+            jsonResponse.error = {
+              type: jsonResponse.error,
+              message: jsonResponse.error_description
+            };
+          }
+          jsonResponse.error.headers = headers;
+          jsonResponse.error.statusCode = statusCode;
+          jsonResponse.error.requestId = requestId;
+          let err;
+          if (isOAuth) {
+            err = generateOAuthError(jsonResponse.error);
+          } else if (apiMode === "v2") {
+            err = generateV2Error(jsonResponse.error);
+          } else {
+            err = generateV1Error(jsonResponse.error);
+          }
+          throw err;
+        }
+        return jsonResponse;
+      }, (e) => {
+        if (this._stripe.getEmitEventBodiesEnabled() && e.rawBody) {
+          responseEvent.body = e.rawBody;
+        }
+        if (e instanceof HttpClientResponseBodyError) {
+          outcome.error = _RequestSender._classifyConnectionError(e);
+          throw _RequestSender._generateConnectionError(e, timeout, requestRetries, requestId);
+        }
+        outcome.error = "invalid_response";
+        throw new StripeAPIError({
+          message: "Invalid JSON received from the Stripe API",
+          exception: e,
+          requestId: headers["request-id"]
+        });
+      }).then((jsonResponse) => {
+        this._stripe._emitter.emit("response", responseEvent);
+        this._recordRequestMetrics(outcome, responseEvent.elapsed, usage);
+        const lastResponse = { headers, statusCode };
+        this._addHeadersDirectlyToObject(lastResponse, headers);
+        Object.defineProperty(jsonResponse, "lastResponse", {
+          enumerable: false,
+          writable: false,
+          value: lastResponse
+        });
+        callback(null, jsonResponse);
+      }, (e) => {
+        this._stripe._emitter.emit("response", responseEvent);
+        outcome.error = outcome.error || "invalid_response";
+        this._recordRequestMetrics(outcome, Date.now() - requestEvent.request_start_time, usage);
+        callback(e, null);
+      });
+    };
+  }
+  static _classifyConnectionError(error62) {
+    return error62.code === HttpClient.TIMEOUT_ERROR_CODE ? "timeout" : "connection_error";
+  }
+  static _generateConnectionErrorMessage(requestRetries) {
+    return `An error occurred with our connection to Stripe.${requestRetries > 0 ? ` Request was retried ${requestRetries} times.` : ""}`;
+  }
+  static _generateConnectionError(error62, timeout, requestRetries, requestId) {
+    const isTimeoutError = _RequestSender._classifyConnectionError(error62) === "timeout";
+    return new StripeConnectionError({
+      message: isTimeoutError ? `Request aborted due to timeout being reached (${timeout}ms)` : _RequestSender._generateConnectionErrorMessage(requestRetries),
+      detail: error62,
+      requestId
+    });
+  }
+  // For more on when and how to retry API requests, see https://stripe.com/docs/error-handling#safely-retrying-requests-with-idempotency
+  static _shouldRetry(res, numRetries, maxRetries, error62) {
+    if (error62 && numRetries === 0 && HttpClient.CONNECTION_CLOSED_ERROR_CODES.includes(error62.code)) {
+      return true;
+    }
+    if (numRetries >= maxRetries) {
+      return false;
+    }
+    if (!res) {
+      return true;
+    }
+    if (res.getHeaders()["stripe-should-retry"] === "false") {
+      return false;
+    }
+    if (res.getHeaders()["stripe-should-retry"] === "true") {
+      return true;
+    }
+    if (res.getStatusCode() === 409) {
+      return true;
+    }
+    if (res.getStatusCode() >= 500) {
+      return true;
+    }
+    return false;
+  }
+  _getSleepTimeInMS(numRetries) {
+    const initialNetworkRetryDelay = this._stripe.getInitialNetworkRetryDelay();
+    const maxNetworkRetryDelay = this._stripe.getMaxNetworkRetryDelay();
+    let sleepSeconds = Math.min(initialNetworkRetryDelay * Math.pow(2, numRetries - 1), maxNetworkRetryDelay);
+    sleepSeconds *= 0.5 * (1 + Math.random());
+    sleepSeconds = Math.max(initialNetworkRetryDelay, sleepSeconds);
+    return sleepSeconds * 1e3;
+  }
+  // Max retries can be set on a per request basis. Favor those over the global setting
+  _getMaxNetworkRetries(settings2 = {}) {
+    return settings2.maxNetworkRetries !== void 0 && Number.isInteger(settings2.maxNetworkRetries) ? settings2.maxNetworkRetries : this._stripe.getMaxNetworkRetries();
+  }
+  _defaultIdempotencyKey(method, apiMode) {
+    const genKey = () => {
+      let uuid5;
+      try {
+        uuid5 = this._stripe._platformFunctions.uuid4();
+      } catch {
+        uuid5 = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+          const r = Math.random() * 16 | 0;
+          const v = c === "x" ? r : r & 3 | 8;
+          return v.toString(16);
+        });
+      }
+      return `stripe-node-retry-${uuid5}`;
+    };
+    if (apiMode === "v2") {
+      if (method === "POST" || method === "DELETE") {
+        return genKey();
+      }
+    } else if (apiMode === "v1") {
+      if (method === "POST") {
+        return genKey();
+      }
+    }
+    return null;
+  }
+  _makeHeaders({ contentType: contentType2, contentLength, apiVersion, clientUserAgent, method, userSuppliedHeaders, userSuppliedSettings, stripeAccount, stripeContext, apiMode }) {
+    const defaultHeaders = {
+      Accept: "application/json",
+      "Content-Type": contentType2,
+      "User-Agent": this._getUserAgentString(apiMode),
+      "X-Stripe-Client-User-Agent": clientUserAgent,
+      "X-Stripe-Client-Telemetry": this._getTelemetryHeader(),
+      "Stripe-Version": apiVersion,
+      "Stripe-Account": stripeAccount,
+      "Stripe-Context": stripeContext,
+      "Idempotency-Key": this._defaultIdempotencyKey(method, apiMode)
+    };
+    const methodHasPayload = method == "POST" || method == "PUT" || method == "PATCH";
+    if (methodHasPayload || contentLength) {
+      if (!methodHasPayload) {
+        this._stripe._platformFunctions.emitWarning(`${method} method had non-zero contentLength but no payload is expected for this verb`);
+      }
+      defaultHeaders["Content-Length"] = contentLength;
+    }
+    return Object.assign(
+      removeNullish(defaultHeaders),
+      // If the user supplied, say 'idempotency-key', override instead of appending by ensuring caps are the same.
+      normalizeHeaders(userSuppliedHeaders)
+    );
+  }
+  _getUserAgentString(apiMode) {
+    const packageVersion = this._stripe.getConstant("PACKAGE_VERSION");
+    const appInfo = this._stripe._appInfo ? this._stripe.getAppInfoAsString() : "";
+    const aiAgent = this._stripe.getConstant("AI_AGENT");
+    let uaString = `Stripe/${apiMode} NodeBindings/${packageVersion}`;
+    if (appInfo) {
+      uaString += ` ${appInfo}`;
+    }
+    if (aiAgent) {
+      uaString += ` AIAgent/${aiAgent}`;
+    }
+    return uaString;
+  }
+  _getTelemetryHeader() {
+    if (this._stripe.getTelemetryEnabled() && this._stripe._prevRequestMetrics.length > 0) {
+      const metrics = this._stripe._prevRequestMetrics.shift();
+      return JSON.stringify({
+        last_request_metrics: metrics
+      });
+    }
+  }
+  _recordRequestMetrics(outcome, requestDurationMs, usage) {
+    if (!this._stripe.getTelemetryEnabled()) {
+      return;
+    }
+    if (this._stripe._prevRequestMetrics.length > this._maxBufferedRequestMetric) {
+      this._stripe._platformFunctions.emitWarning("Request metrics buffer is full, dropping telemetry message.");
+      return;
+    }
+    let requestMetricId;
+    try {
+      requestMetricId = this._stripe._platformFunctions.uuid4();
+    } catch {
+      return;
+    }
+    this._stripe._prevRequestMetrics.push(removeNullish({
+      request_id: outcome.request_id || void 0,
+      http_status: outcome.http_status,
+      error: outcome.error,
+      request_start_ms: outcome.request_start_ms,
+      retry_count: outcome.retry_count,
+      request_duration_ms: requestDurationMs,
+      request_metric_id: requestMetricId,
+      usage: usage && usage.length > 0 ? usage : void 0
+    }));
+  }
+  _rawRequest(method, path4, params, options, usage) {
+    return new Promise((resolve, reject) => {
+      try {
+        const requestMethod = method.toUpperCase();
+        if (requestMethod !== "POST" && params && Object.keys(params).length !== 0) {
+          throw new Error("rawRequest only supports params on POST requests. Please pass null and add your parameters to path.");
+        }
+        const data = requestMethod === "POST" ? Object.assign({}, params) : null;
+        const processed = processOptions(options);
+        if (options?.additionalHeaders) {
+          Object.assign(processed.headers, options.additionalHeaders);
+        }
+        const apiBase = processed.apiBase || (options?.apiBase ?? null);
+        const host = apiBase ? this._stripe.resolveBaseAddress(apiBase) : null;
+        this._request(requestMethod, host, path4, data, processed.authenticator, {
+          headers: processed.headers,
+          settings: processed.settings,
+          streaming: processed.streaming
+        }, usage || ["raw_request"], (err, response) => {
+          if (err) {
+            reject(err);
+          } else {
+            resolve(response);
+          }
+        });
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+  _getContentLength(data) {
+    return typeof data === "string" ? new TextEncoder().encode(data).length : data.length;
+  }
+  /**
+   * This is the main HTTP method that all resources eventually call
+   */
+  _request(method, host, path4, data, authenticator, options, usage = [], callback, requestDataProcessor = null) {
+    let requestData;
+    authenticator = authenticator ?? this._stripe._authenticator;
+    validatePath(path4);
+    const apiMode = getAPIMode(path4);
+    const retryRequest = (requestFn, apiVersion, headers, requestRetries) => {
+      return setTimeout(requestFn, this._getSleepTimeInMS(requestRetries), apiVersion, headers, requestRetries + 1);
+    };
+    const makeRequest = (apiVersion, headers, numRetries) => {
+      const timeout = options.settings && options.settings.timeout && Number.isInteger(options.settings.timeout) && options.settings.timeout >= 0 ? options.settings.timeout : this._stripe.getApiField("timeout");
+      const request = {
+        host: host || this._stripe.getApiField("host"),
+        port: this._stripe.getApiField("port"),
+        path: path4,
+        method,
+        headers: Object.assign({}, headers),
+        body: requestData,
+        protocol: this._stripe.getApiField("protocol")
+      };
+      if (!authenticator) {
+        throw Error("Authenticator was't initialized. Please pass an API Key or an Authenticator when initializing StripeClient.");
+      }
+      authenticator(request).then(() => {
+        const requestStartTime = Date.now();
+        let req;
+        try {
+          req = this._stripe.getApiField("httpClient").makeRequest(request.host, request.port, request.path, request.method, request.headers, request.body, request.protocol, timeout);
+        } catch (error62) {
+          req = Promise.reject(error62);
+        }
+        const requestEvent = removeNullish({
+          api_version: apiVersion,
+          account: parseHttpHeaderAsString(headers["Stripe-Account"]),
+          idempotency_key: parseHttpHeaderAsString(headers["Idempotency-Key"]),
+          method,
+          path: path4,
+          body: this._stripe.getEmitEventBodiesEnabled() ? data ?? void 0 : void 0,
+          request_start_time: requestStartTime
+        });
+        const requestRetries = numRetries || 0;
+        const maxRetries = this._getMaxNetworkRetries(options.settings || {});
+        this._stripe._emitter.emit("request", requestEvent);
+        req.then((res) => {
+          if (_RequestSender._shouldRetry(res, requestRetries, maxRetries)) {
+            res.dispose?.();
+            return retryRequest(makeRequest, apiVersion, headers, requestRetries);
+          } else if (options.streaming && res.getStatusCode() < 400) {
+            return this._streamingResponseHandler(requestEvent, usage, requestRetries, callback)(res);
+          } else {
+            return this._jsonResponseHandler(requestEvent, apiMode, usage, timeout, requestRetries, callback)(res);
+          }
+        }).catch((error62) => {
+          if (error62 instanceof HttpClientRuntimeError) {
+            return callback(error62);
+          }
+          if (_RequestSender._shouldRetry(null, requestRetries, maxRetries, error62)) {
+            return retryRequest(makeRequest, apiVersion, headers, requestRetries);
+          } else {
+            this._recordRequestMetrics({
+              error: _RequestSender._classifyConnectionError(error62),
+              request_start_ms: requestStartTime,
+              retry_count: requestRetries
+            }, Date.now() - requestStartTime, usage);
+            return callback(_RequestSender._generateConnectionError(error62, timeout, requestRetries));
+          }
+        });
+      }).catch((e) => {
+        throw new StripeError({
+          message: "Unable to authenticate the request",
+          exception: e
+        });
+      });
+    };
+    const prepareAndMakeRequest = (error62, data2) => {
+      if (error62) {
+        return callback(error62);
+      }
+      requestData = data2;
+      this._stripe.getClientUserAgent((clientUserAgent) => {
+        const apiVersion = this._stripe.getApiField("version");
+        const headers = this._makeHeaders({
+          contentType: apiMode == "v2" ? "application/json" : "application/x-www-form-urlencoded",
+          contentLength: this._getContentLength(data2),
+          apiVersion,
+          clientUserAgent,
+          method,
+          // other callers expect null, but .headers being optional means it's undefined if not supplied. So we normalize to null.
+          userSuppliedHeaders: options.headers ?? null,
+          userSuppliedSettings: options.settings ?? {},
+          stripeAccount: options.stripeAccount ?? this._stripe.getApiField("stripeAccount"),
+          stripeContext: this._normalizeStripeContext(options.stripeContext, this._stripe.getApiField("stripeContext")),
+          apiMode
+        });
+        makeRequest(apiVersion, headers, 0);
+      });
+    };
+    if (requestDataProcessor) {
+      requestDataProcessor(method, data, options.headers, prepareAndMakeRequest);
+    } else {
+      let stringifiedData;
+      if (apiMode == "v2") {
+        stringifiedData = data ? jsonStringifyRequestData(data) : "";
+      } else {
+        stringifiedData = queryStringifyRequestData(data || {});
+      }
+      prepareAndMakeRequest(null, stringifiedData);
+    }
+  }
+};
+
+// node_modules/stripe/esm/Decimal.js
+var ROUNDING_PRESETS = {
+  "ubb-usage-count": { mode: "significant-figures", value: 15 },
+  "v1-api": { mode: "decimal-places", value: 12 }
+};
+var PLAIN_NOTATION_DIGIT_LIMIT = 30;
+var MAX_EXPONENT = 1e6;
+var DecimalImpl = class _DecimalImpl {
+  /**
+   * Construct and normalise a decimal value.
+   *
+   * @param coefficient - The unscaled integer value.
+   * @param exponent - The power-of-ten scale factor.
+   *
+   * @internal
+   */
+  constructor(coefficient, exponent) {
+    const [normalizedCoef, normalizedExp] = _DecimalImpl.normalize(coefficient, exponent);
+    this._coefficient = normalizedCoef;
+    this._exponent = normalizedExp;
+    Object.freeze(this);
+  }
+  /**
+   * Strip trailing zeros from `coefficient`, incrementing `exponent`
+   * for each zero removed. Zero always normalises to `(0n, 0)`.
+   *
+   * @param coefficient - Raw coefficient before normalisation.
+   * @param exponent - Raw exponent before normalisation.
+   * @returns A `[coefficient, exponent]` tuple with trailing zeros removed.
+   *
+   * @internal
+   */
+  static normalize(coefficient, exponent) {
+    if (coefficient === 0n) {
+      return [0n, 0];
+    }
+    let coef = coefficient;
+    let exp = exponent;
+    while (coef !== 0n && coef % 10n === 0n) {
+      coef /= 10n;
+      exp += 1;
+    }
+    return [coef, exp];
+  }
+  /**
+   * Apply rounding to the result of an integer division.
+   *
+   * @remarks
+   * BigInt division truncates toward zero. This helper inspects the
+   * `remainder` to decide whether to adjust the truncated `quotient`
+   * by ±1 according to the chosen {@link RoundDirection}.
+   *
+   * The rounding direction is derived from the signs of `remainder`
+   * and `divisor`: when they agree the exact fractional part is
+   * positive (the truncation point is below the true value, so +1
+   * rounds to nearest); when they disagree the fractional part is
+   * negative (−1 rounds to nearest).
+   *
+   * @param quotient - Truncated integer quotient (`dividend / divisor`).
+   * @param remainder - Division remainder (`dividend % divisor`).
+   * @param divisor - The divisor used in the division.
+   * @param direction - The rounding strategy to apply.
+   * @returns The rounded quotient.
+   *
+   * @internal
+   */
+  static roundDivision(quotient, remainder, divisor, direction) {
+    if (remainder === 0n) {
+      return quotient;
+    }
+    if (direction === "round-down") {
+      return quotient;
+    }
+    const roundDir = remainder > 0n === divisor > 0n ? 1n : -1n;
+    if (direction === "round-up") {
+      return quotient + roundDir;
+    }
+    if (direction === "ceil") {
+      return roundDir === 1n ? quotient + 1n : quotient;
+    }
+    if (direction === "floor") {
+      return roundDir === -1n ? quotient - 1n : quotient;
+    }
+    const absRemainder = remainder < 0n ? -remainder : remainder;
+    const absDivisor = divisor < 0n ? -divisor : divisor;
+    const doubled = absRemainder * 2n;
+    let cmp;
+    if (doubled === absDivisor) {
+      cmp = 0;
+    } else if (doubled < absDivisor) {
+      cmp = -1;
+    } else {
+      cmp = 1;
+    }
+    if (cmp < 0) {
+      return quotient;
+    }
+    if (cmp > 0) {
+      return quotient + roundDir;
+    }
+    if (direction === "half-up") {
+      return quotient + roundDir;
+    }
+    if (direction === "half-down") {
+      return quotient;
+    }
+    if (quotient % 2n === 0n) {
+      return quotient;
+    } else {
+      return quotient + roundDir;
+    }
+  }
+  // -------------------------------------------------------------------
+  // Arithmetic
+  // -------------------------------------------------------------------
+  /**
+   * Return the sum of this value and `other`.
+   *
+   * @param other - The addend.
+   * @returns A new {@link Decimal} equal to `this + other`.
+   *
+   * @public
+   */
+  add(other) {
+    const otherImpl = other;
+    if (this._exponent === otherImpl._exponent) {
+      return new _DecimalImpl(this._coefficient + otherImpl._coefficient, this._exponent);
+    }
+    if (this._exponent < otherImpl._exponent) {
+      const scale = 10n ** BigInt(otherImpl._exponent - this._exponent);
+      return new _DecimalImpl(this._coefficient + otherImpl._coefficient * scale, this._exponent);
+    } else {
+      const scale = 10n ** BigInt(this._exponent - otherImpl._exponent);
+      return new _DecimalImpl(this._coefficient * scale + otherImpl._coefficient, otherImpl._exponent);
+    }
+  }
+  /**
+   * Return the difference of this value and `other`.
+   *
+   * @param other - The subtrahend.
+   * @returns A new {@link Decimal} equal to `this - other`.
+   *
+   * @public
+   */
+  sub(other) {
+    const otherImpl = other;
+    if (this._exponent === otherImpl._exponent) {
+      return new _DecimalImpl(this._coefficient - otherImpl._coefficient, this._exponent);
+    }
+    if (this._exponent < otherImpl._exponent) {
+      const scale = 10n ** BigInt(otherImpl._exponent - this._exponent);
+      return new _DecimalImpl(this._coefficient - otherImpl._coefficient * scale, this._exponent);
+    } else {
+      const scale = 10n ** BigInt(this._exponent - otherImpl._exponent);
+      return new _DecimalImpl(this._coefficient * scale - otherImpl._coefficient, otherImpl._exponent);
+    }
+  }
+  /**
+   * Return the product of this value and `other`.
+   *
+   * @param other - The multiplicand.
+   * @returns A new {@link Decimal} equal to `this × other`.
+   *
+   * @public
+   */
+  mul(other) {
+    const otherImpl = other;
+    return new _DecimalImpl(this._coefficient * otherImpl._coefficient, this._exponent + otherImpl._exponent);
+  }
+  /**
+   * Return the quotient of this value divided by `other`.
+   *
+   * @remarks
+   * Division scales the dividend to produce `precision` decimal digits
+   * in the result, then applies integer division and rounds the
+   * remainder according to `direction`.
+   *
+   * Division requires explicit rounding control — no invisible defaults
+   * in financial code. For full precision use {@link DEFAULT_DIV_PRECISION}
+   * (34, matching the IEEE 754 decimal128 coefficient size).
+   *
+   * @example
+   * ```ts
+   * Decimal.from('1').div(Decimal.from('3'), 5, 'half-up');   // "0.33333"
+   * Decimal.from('5').div(Decimal.from('2'), 0, 'half-up');   // "3"
+   * Decimal.from('5').div(Decimal.from('2'), 0, 'half-even'); // "2"
+   * ```
+   *
+   * @param other - The divisor. Must not be zero.
+   * @param precision - Maximum number of decimal digits in the result.
+   * @param direction - How to round when the exact quotient cannot
+   *   be represented at the requested precision.
+   * @returns A new {@link Decimal} equal to `this ÷ other`, rounded to
+   *   `precision` decimal places.
+   * @throws {@link Error} if `other` is zero.
+   * @throws {@link Error} if `precision` is negative or non-integer.
+   *
+   * @public
+   */
+  div(other, precision, direction) {
+    if (precision < 0 || !Number.isInteger(precision)) {
+      throw new Error("precision must be a non-negative integer");
+    }
+    const otherImpl = other;
+    if (otherImpl._coefficient === 0n) {
+      throw new Error("Division by zero");
+    }
+    const scale = this._exponent - otherImpl._exponent + precision;
+    let quotient;
+    let remainder;
+    let roundingDivisor;
+    if (scale >= 0) {
+      const scaledDividend = this._coefficient * 10n ** BigInt(scale);
+      quotient = scaledDividend / otherImpl._coefficient;
+      remainder = scaledDividend % otherImpl._coefficient;
+      roundingDivisor = otherImpl._coefficient;
+    } else {
+      const scaledDivisor = otherImpl._coefficient * 10n ** BigInt(-scale);
+      quotient = this._coefficient / scaledDivisor;
+      remainder = this._coefficient % scaledDivisor;
+      roundingDivisor = scaledDivisor;
+    }
+    const roundedQuotient = _DecimalImpl.roundDivision(quotient, remainder, roundingDivisor, direction);
+    return new _DecimalImpl(roundedQuotient, -precision);
+  }
+  // -------------------------------------------------------------------
+  // Comparison
+  // -------------------------------------------------------------------
+  /**
+   * Three-way comparison of this value with `other`.
+   *
+   * @example
+   * ```ts
+   * const a = Decimal.from('1.5');
+   * const b = Decimal.from('2');
+   * a.cmp(b); // -1
+   * b.cmp(a); //  1
+   * a.cmp(a); //  0
+   * ```
+   *
+   * @param other - The value to compare against.
+   * @returns `-1` if `this \< other`, `0` if equal, `1` if `this \> other`.
+   *
+   * @public
+   */
+  cmp(other) {
+    const otherImpl = other;
+    if (this._exponent === otherImpl._exponent) {
+      if (this._coefficient < otherImpl._coefficient)
+        return -1;
+      if (this._coefficient > otherImpl._coefficient)
+        return 1;
+      return 0;
+    }
+    if (this._exponent < otherImpl._exponent) {
+      const scale = 10n ** BigInt(otherImpl._exponent - this._exponent);
+      const scaledOther = otherImpl._coefficient * scale;
+      if (this._coefficient < scaledOther)
+        return -1;
+      if (this._coefficient > scaledOther)
+        return 1;
+      return 0;
+    } else {
+      const scale = 10n ** BigInt(this._exponent - otherImpl._exponent);
+      const scaledThis = this._coefficient * scale;
+      if (scaledThis < otherImpl._coefficient)
+        return -1;
+      if (scaledThis > otherImpl._coefficient)
+        return 1;
+      return 0;
+    }
+  }
+  /**
+   * Return `true` if this value is numerically equal to `other`.
+   *
+   * @param other - The value to compare against.
+   * @returns `true` if `this === other` in value, `false` otherwise.
+   *
+   * @public
+   */
+  eq(other) {
+    return this.cmp(other) === 0;
+  }
+  /**
+   * Return `true` if this value is strictly less than `other`.
+   *
+   * @param other - The value to compare against.
+   * @returns `true` if `this \< other`, `false` otherwise.
+   *
+   * @public
+   */
+  lt(other) {
+    return this.cmp(other) === -1;
+  }
+  /**
+   * Return `true` if this value is less than or equal to `other`.
+   *
+   * @param other - The value to compare against.
+   * @returns `true` if `this ≤ other`, `false` otherwise.
+   *
+   * @public
+   */
+  lte(other) {
+    return this.cmp(other) <= 0;
+  }
+  /**
+   * Return `true` if this value is strictly greater than `other`.
+   *
+   * @param other - The value to compare against.
+   * @returns `true` if `this \> other`, `false` otherwise.
+   *
+   * @public
+   */
+  gt(other) {
+    return this.cmp(other) === 1;
+  }
+  /**
+   * Return `true` if this value is greater than or equal to `other`.
+   *
+   * @param other - The value to compare against.
+   * @returns `true` if `this ≥ other`, `false` otherwise.
+   *
+   * @public
+   */
+  gte(other) {
+    return this.cmp(other) >= 0;
+  }
+  // -------------------------------------------------------------------
+  // Predicates
+  // -------------------------------------------------------------------
+  /**
+   * Return `true` if this value is exactly zero.
+   *
+   * @returns `true` if the value is zero, `false` otherwise.
+   *
+   * @public
+   */
+  isZero() {
+    return this._coefficient === 0n;
+  }
+  /**
+   * Return `true` if this value is strictly less than zero.
+   *
+   * @returns `true` if negative, `false` if zero or positive.
+   *
+   * @public
+   */
+  isNegative() {
+    return this._coefficient < 0n;
+  }
+  /**
+   * Return `true` if this value is strictly greater than zero.
+   *
+   * @returns `true` if positive, `false` if zero or negative.
+   *
+   * @public
+   */
+  isPositive() {
+    return this._coefficient > 0n;
+  }
+  // -------------------------------------------------------------------
+  // Unary operations
+  // -------------------------------------------------------------------
+  /**
+   * Return the additive inverse of this value.
+   *
+   * @returns A new {@link Decimal} equal to `-this`.
+   *
+   * @public
+   */
+  neg() {
+    return new _DecimalImpl(-this._coefficient, this._exponent);
+  }
+  /**
+   * Return the absolute value.
+   *
+   * @returns A new {@link Decimal} equal to `|this|`. If this value is
+   *   already non-negative, returns `this` (no allocation).
+   *
+   * @public
+   */
+  abs() {
+    if (this._coefficient < 0n) {
+      return new _DecimalImpl(-this._coefficient, this._exponent);
+    }
+    return this;
+  }
+  // -------------------------------------------------------------------
+  // Rounding
+  // -------------------------------------------------------------------
+  /**
+   * Round this value to a specified precision.
+   *
+   * @remarks
+   * **Rounding directions** (IEEE 754-2019 §4.3):
+   *
+   * | Direction      | Behavior                                       |
+   * | -------------- | ---------------------------------------------- |
+   * | `'ceil'`       |  1.1→2, -1.1→-1, 1.0→1 (toward +∞)             |
+   * | `'floor'`      |  1.9→1, -1.1→-2, 1.0→1 (toward -∞)             |
+   * | `'round-down'` |  1.9→1, -1.9→-1 (toward zero / truncate)       |
+   * | `'round-up'`   |  1.1→2, -1.1→-2 (away from zero)               |
+   * | `'half-up'`    |  0.5→1, 1.5→2, -0.5→-1 (ties away from zero)   |
+   * | `'half-down'`  |  0.5→0, 1.5→1, -0.5→0 (ties toward zero)       |
+   * | `'half-even'`  |  0.5→0, 1.5→2, 2.5→2, 3.5→4 (ties to even)     |
+   *
+   * **Precision** is specified as a {@link DecimalRoundingOptions} object
+   * or a preset name from {@link DecimalRoundingPresets}:
+   *
+   * @example
+   * ```ts
+   * // Using a preset
+   * amount.round('half-even', 'v1-api');
+   *
+   * // Using explicit options
+   * amount.round('half-even', { mode: 'decimal-places', value: 2 });
+   * amount.round('half-up', { mode: 'significant-figures', value: 4 });
+   * ```
+   *
+   * @param direction - How to round.
+   * @param options - A {@link DecimalRoundingOptions} object or key of {@link DecimalRoundingPresets}.
+   * @returns A new {@link Decimal} rounded to the specified precision.
+   * @throws {@link Error} if `options.value` is negative or non-integer.
+   * @throws {@link Error} if the preset name is not recognized.
+   *
+   * @public
+   */
+  round(direction, options) {
+    const resolved = typeof options === "string" ? (
+      // Declaration merging allows consumers to add keys at compile time, but
+      // ROUNDING_PRESETS only knows about built-in keys at runtime.  The double
+      // cast through `unknown` is intentional: we want an undefined-safe lookup
+      // so the runtime guard below can produce a clear error for unrecognised
+      // (e.g. declaration-merged) preset names that were not also added to
+      // ROUNDING_PRESETS.
+      ROUNDING_PRESETS[options]
+    ) : options;
+    if (resolved === void 0) {
+      throw new Error(`Unknown rounding preset: "${options}"`);
+    }
+    if (resolved.value < 0 || !Number.isInteger(resolved.value)) {
+      throw new Error("DecimalRoundingOptions.value must be a non-negative integer");
+    }
+    if (resolved.mode === "decimal-places") {
+      const fixed = this.toFixed(resolved.value, direction);
+      return Decimal.from(fixed);
+    }
+    if (this._coefficient === 0n) {
+      return this;
+    }
+    const coeffStr = this._coefficient < 0n ? (-this._coefficient).toString() : this._coefficient.toString();
+    const currentSigFigs = coeffStr.length;
+    if (resolved.value === 0) {
+      return Decimal.zero;
+    }
+    if (currentSigFigs <= resolved.value) {
+      return this;
+    }
+    const digitsToTrim = currentSigFigs - resolved.value;
+    const divisor = 10n ** BigInt(digitsToTrim);
+    const quotient = this._coefficient / divisor;
+    const remainder = this._coefficient % divisor;
+    const rounded = _DecimalImpl.roundDivision(quotient, remainder, divisor, direction);
+    return new _DecimalImpl(rounded, this._exponent + digitsToTrim);
+  }
+  // -------------------------------------------------------------------
+  // Conversion / serialisation
+  // -------------------------------------------------------------------
+  /**
+   * Return a human-readable string representation.
+   *
+   * @remarks
+   * Plain notation for values whose digit count is at most 30, and
+   * scientific notation (`1.23E+40`) for larger values. Trailing zeros
+   * are never present because the internal representation is normalised.
+   *
+   * @public
+   */
+  toString() {
+    if (this._coefficient === 0n) {
+      return "0";
+    }
+    const coeffStr = this._coefficient.toString();
+    const isNeg = coeffStr.startsWith("-");
+    const absCoeffStr = isNeg ? coeffStr.slice(1) : coeffStr;
+    if (this._exponent < 0) {
+      const decimalPlaces = -this._exponent;
+      const leadingZeroCount = decimalPlaces >= absCoeffStr.length ? decimalPlaces - absCoeffStr.length : 0;
+      if (leadingZeroCount > PLAIN_NOTATION_DIGIT_LIMIT) {
+        if (absCoeffStr.length === 1) {
+          return `${coeffStr}E${String(this._exponent)}`;
+        }
+        const intPart = absCoeffStr[0] ?? "";
+        const fracPart = absCoeffStr.slice(1);
+        const adjustedExp = this._exponent + absCoeffStr.length - 1;
+        return `${isNeg ? "-" : ""}${intPart}.${fracPart}E${String(adjustedExp)}`;
+      }
+      if (decimalPlaces >= absCoeffStr.length) {
+        const leadingZeros = "0".repeat(decimalPlaces - absCoeffStr.length);
+        return `${isNeg ? "-" : ""}0.${leadingZeros}${absCoeffStr}`;
+      } else {
+        const integerPart = absCoeffStr.slice(0, absCoeffStr.length - decimalPlaces);
+        const fractionalPart = absCoeffStr.slice(absCoeffStr.length - decimalPlaces);
+        return `${isNeg ? "-" : ""}${integerPart}.${fractionalPart}`;
+      }
+    }
+    const plainLength = absCoeffStr.length + this._exponent;
+    if (plainLength <= PLAIN_NOTATION_DIGIT_LIMIT) {
+      if (this._exponent === 0) {
+        return coeffStr;
+      }
+      const trailingZeros = "0".repeat(this._exponent);
+      return `${isNeg ? "-" : ""}${absCoeffStr}${trailingZeros}`;
+    } else {
+      if (absCoeffStr.length === 1) {
+        return `${coeffStr}E+${String(this._exponent)}`;
+      }
+      const integerPart = absCoeffStr[0] ?? "";
+      const fractionalPart = absCoeffStr.slice(1);
+      const adjustedExponent = this._exponent + absCoeffStr.length - 1;
+      return `${isNeg ? "-" : ""}${integerPart}.${fractionalPart}E+${String(adjustedExponent)}`;
+    }
+  }
+  /**
+   * Return the JSON-serialisable representation.
+   *
+   * @remarks
+   * Returns a plain string matching the Stripe API convention where
+   * decimal values are serialised as strings in JSON. Called
+   * automatically by `JSON.stringify`.
+   *
+   * @public
+   */
+  toJSON() {
+    return this.toString();
+  }
+  /**
+   * Convert to a JavaScript `number`.
+   *
+   * @remarks
+   * This is an explicit, intentionally lossy conversion. Use it only
+   * when you need a numeric value for display or interop with APIs
+   * that require `number`. Prefer {@link Decimal.toString | toString}
+   * or {@link Decimal.toFixed | toFixed} for lossless output.
+   *
+   * @public
+   */
+  toNumber() {
+    return Number(this.toString());
+  }
+  /**
+   * Format this value as a fixed-point string with exactly
+   * `decimalPlaces` digits after the decimal point.
+   *
+   * @remarks
+   * Values are rounded according to `direction` when the internal
+   * precision exceeds the requested number of decimal places.
+   * The rounding direction is always required — no invisible defaults
+   * in financial code.
+   *
+   * @example
+   * ```ts
+   * Decimal.from('1.235').toFixed(2, 'half-up');   // "1.24"
+   * Decimal.from('1.225').toFixed(2, 'half-even'); // "1.22"
+   * Decimal.from('42').toFixed(3, 'half-up');      // "42.000"
+   * ```
+   *
+   * @param decimalPlaces - Number of digits after the decimal point.
+   *   Must be a non-negative integer.
+   * @param direction - How to round when truncating excess digits.
+   * @returns A string with exactly `decimalPlaces` fractional digits.
+   * @throws {@link Error} if `decimalPlaces` is negative or non-integer.
+   *
+   * @public
+   */
+  toFixed(decimalPlaces, direction) {
+    if (decimalPlaces < 0 || !Number.isInteger(decimalPlaces)) {
+      throw new Error("decimalPlaces must be a non-negative integer");
+    }
+    const formatFixed = (coef) => {
+      const coeffStr = coef.toString();
+      const isNeg = coeffStr.startsWith("-");
+      const absCoeffStr = isNeg ? coeffStr.slice(1) : coeffStr;
+      if (decimalPlaces === 0) {
+        return coeffStr;
+      }
+      if (decimalPlaces >= absCoeffStr.length) {
+        const leadingZeros = "0".repeat(decimalPlaces - absCoeffStr.length);
+        return `${isNeg ? "-" : ""}0.${leadingZeros}${absCoeffStr}`;
+      } else {
+        const integerPart = absCoeffStr.slice(0, absCoeffStr.length - decimalPlaces);
+        const fractionalPart = absCoeffStr.slice(absCoeffStr.length - decimalPlaces);
+        return `${isNeg ? "-" : ""}${integerPart}.${fractionalPart}`;
+      }
+    };
+    const targetExponent = -decimalPlaces;
+    if (this._exponent === targetExponent) {
+      return formatFixed(this._coefficient);
+    }
+    if (this._exponent < targetExponent) {
+      const scaleDiff = targetExponent - this._exponent;
+      const divisor = 10n ** BigInt(scaleDiff);
+      const quotient = this._coefficient / divisor;
+      const remainder = this._coefficient % divisor;
+      const rounded = _DecimalImpl.roundDivision(quotient, remainder, divisor, direction);
+      return formatFixed(rounded);
+    } else {
+      const scaleDiff = this._exponent - targetExponent;
+      const scaled = this._coefficient * 10n ** BigInt(scaleDiff);
+      return formatFixed(scaled);
+    }
+  }
+  /**
+   * Return a string primitive when the runtime coerces the value.
+   *
+   * @remarks
+   * Deliberately returns a `string` (not a `number`) to discourage
+   * silent precision loss through implicit arithmetic coercion.
+   * When used in a numeric context (for example, `+myDecimal`), the
+   * JavaScript runtime will first call this method and then coerce
+   * the resulting string to a `number`, which may lose precision.
+   * Callers should prefer the explicit
+   * {@link Decimal.toNumber | toNumber} method when an IEEE 754
+   * `number` is required.
+   *
+   * @public
+   */
+  valueOf() {
+    return this.toString();
+  }
+};
+var Decimal = {
+  /**
+   * Create a {@link Decimal} from a string, number, or bigint.
+   *
+   * @remarks
+   * - **string**: Parsed as a decimal literal. Accepts an optional sign,
+   *   integer digits, an optional fractional part, and an optional `e`/`E`
+   *   exponent. Leading/trailing whitespace is trimmed.
+   * - **number**: Must be finite. Converted via `Number.prototype.toString()`
+   *   then parsed, so `Decimal.from(0.1)` produces `"0.1"` (not the
+   *   53-bit binary approximation).
+   * - **bigint**: Treated as an integer with exponent 0.
+   *
+   * @example
+   * ```ts
+   * Decimal.from('1.23');   // string
+   * Decimal.from(42);       // number
+   * Decimal.from(100n);     // bigint
+   * Decimal.from('1.5e3');  // scientific notation → 1500
+   * ```
+   *
+   * @param value - The value to convert.
+   * @returns A new frozen {@link Decimal} instance.
+   * @throws {@link Error} if `value` is a non-finite number, an empty
+   *   string, or a string that does not match the decimal literal grammar.
+   *
+   * @public
+   */
+  from(value) {
+    if (typeof value === "bigint") {
+      return new DecimalImpl(value, 0);
+    }
+    if (typeof value === "number") {
+      if (!Number.isFinite(value)) {
+        throw new Error("Number must be finite");
+      }
+      return Decimal.from(value.toString());
+    }
+    const trimmed = value.trim();
+    if (trimmed === "") {
+      throw new Error("Cannot parse empty string as Decimal");
+    }
+    const match2 = /^([+-]?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(trimmed);
+    if (!match2) {
+      throw new Error(`Invalid decimal string: ${value}`);
+    }
+    const sign = match2[1] === "-" ? -1n : 1n;
+    const integerPart = match2[2] ?? "";
+    const fractionalPart = match2[3] ?? "";
+    const exponentPart = match2[4] ? Number(match2[4]) : 0;
+    if (!Number.isSafeInteger(exponentPart) || exponentPart > MAX_EXPONENT || exponentPart < -MAX_EXPONENT) {
+      throw new Error(`Exponent out of range: ${String(match2[4])} exceeds safe integer bounds`);
+    }
+    const coefficientStr = integerPart + fractionalPart;
+    const coefficient = sign * BigInt(coefficientStr);
+    const exponent = exponentPart - fractionalPart.length;
+    if (!Number.isSafeInteger(exponent) || exponent > MAX_EXPONENT || exponent < -MAX_EXPONENT) {
+      throw new Error(`Computed exponent out of range: ${String(exponent)} exceeds safe integer bounds`);
+    }
+    return new DecimalImpl(coefficient, exponent);
+  },
+  /**
+   * The {@link Decimal} value representing zero.
+   *
+   * @remarks
+   * Pre-allocated singleton — prefer `Decimal.zero` over
+   * `Decimal.from(0)` to avoid an unnecessary allocation.
+   *
+   * @public
+   */
+  zero: new DecimalImpl(0n, 0)
+};
+
+// node_modules/stripe/esm/V2Coercion.js
+var coerceV2RequestDiscriminatedUnion = (data, schema) => {
+  if (typeof data !== "object" || Array.isArray(data)) {
+    return data;
+  }
+  const obj = data;
+  const discriminatorValue = obj[schema.discriminator];
+  if (typeof discriminatorValue !== "string") {
+    throw new Error(`Missing or invalid discriminator \`${schema.discriminator}\` for a polymorphic parameter. Stripe uses this field to determine the shape of the value, so we cannot encode the request without it. Provide \`${schema.discriminator}\` with one of: ${Object.keys(schema.variants).join(", ")}.`);
+  }
+  const variant = schema.variants[discriminatorValue];
+  return variant ? coerceV2RequestData(data, variant) : data;
+};
+var coerceV2RequestObject = (data, schema) => {
+  if (typeof data !== "object" || Array.isArray(data)) {
+    return data;
+  }
+  const obj = data;
+  const result = {};
+  for (const key of Object.keys(obj)) {
+    const fieldSchema = schema.fields[key];
+    result[key] = fieldSchema ? coerceV2RequestData(obj[key], fieldSchema) : obj[key];
+  }
+  return result;
+};
+var coerceV2RequestData = (data, schema) => {
+  if (data == null) {
+    return data;
+  }
+  switch (schema.kind) {
+    case "int64_string":
+      return typeof data === "bigint" || typeof data === "number" ? String(data) : data;
+    case "decimal_string":
+      return typeof data.toFixed === "function" && typeof data.isZero === "function" ? data.toString() : data;
+    case "object": {
+      return coerceV2RequestObject(data, schema);
+    }
+    case "array": {
+      if (!Array.isArray(data)) {
+        return data;
+      }
+      return data.map((element) => coerceV2RequestData(element, schema.element));
+    }
+    case "nullable":
+      return coerceV2RequestData(data, schema.inner);
+    case "discriminatedUnion": {
+      return coerceV2RequestDiscriminatedUnion(data, schema);
+    }
+  }
+};
+var coerceV2ResponseDiscriminatedUnion = (data, schema) => {
+  if (typeof data !== "object" || Array.isArray(data)) {
+    return data;
+  }
+  const obj = data;
+  const discriminatorValue = obj[schema.discriminator];
+  if (typeof discriminatorValue === "string" && discriminatorValue in schema.variants) {
+    return coerceV2ResponseData(data, schema.variants[discriminatorValue]);
+  }
+  return data;
+};
+var coerceV2ResponseObject = (data, schema) => {
+  if (typeof data !== "object" || Array.isArray(data)) {
+    return data;
+  }
+  const obj = data;
+  for (const key of Object.keys(schema.fields)) {
+    if (key in obj) {
+      obj[key] = coerceV2ResponseData(obj[key], schema.fields[key]);
+    }
+  }
+  return obj;
+};
+var coerceV2ResponseData = (data, schema) => {
+  if (data == null) {
+    return data;
+  }
+  switch (schema.kind) {
+    case "int64_string":
+      if (typeof data === "string") {
+        try {
+          return BigInt(data);
+        } catch {
+          throw new Error(`Failed to coerce int64_string value: expected an integer string, got '${data}'`);
+        }
+      }
+      return data;
+    case "decimal_string":
+      if (typeof data === "string") {
+        try {
+          return Decimal.from(data);
+        } catch {
+          throw new Error(`Failed to coerce decimal_string value: expected a decimal string, got '${data}'`);
+        }
+      }
+      return data;
+    case "object": {
+      return coerceV2ResponseObject(data, schema);
+    }
+    case "array": {
+      if (!Array.isArray(data)) {
+        return data;
+      }
+      for (let i = 0; i < data.length; i++) {
+        data[i] = coerceV2ResponseData(data[i], schema.element);
+      }
+      return data;
+    }
+    case "nullable":
+      return coerceV2ResponseData(data, schema.inner);
+    case "discriminatedUnion": {
+      return coerceV2ResponseDiscriminatedUnion(data, schema);
+    }
+  }
+};
+
+// node_modules/stripe/esm/autoPagination.js
+var V1Iterator = class {
+  constructor(firstPagePromise, params, options, method, path4, spec, stripeResource) {
+    this.index = 0;
+    this.pagePromise = firstPagePromise;
+    this.promiseCache = { currentPromise: null };
+    this.params = params;
+    this.options = options;
+    this.method = method;
+    this.path = path4;
+    this.spec = spec;
+    this.stripeResource = stripeResource;
+  }
+  async iterate(pageResult) {
+    if (!(pageResult && pageResult.data && typeof pageResult.data.length === "number")) {
+      throw Error("Unexpected: Stripe API response does not have a well-formed `data` array.");
+    }
+    const reverseIteration = !!this.params.ending_before;
+    if (this.index < pageResult.data.length) {
+      const idx = reverseIteration ? pageResult.data.length - 1 - this.index : this.index;
+      const value = pageResult.data[idx];
+      this.index += 1;
+      return { value, done: false };
+    } else if (pageResult.has_more) {
+      this.index = 0;
+      this.pagePromise = this.getNextPage(pageResult);
+      const nextPageResult = await this.pagePromise;
+      return this.iterate(nextPageResult);
+    }
+    return { done: true, value: void 0 };
+  }
+  /** @abstract */
+  getNextPage(_pageResult) {
+    throw new Error("Unimplemented");
+  }
+  async _next() {
+    return this.iterate(await this.pagePromise);
+  }
+  next() {
+    if (this.promiseCache.currentPromise) {
+      return this.promiseCache.currentPromise;
+    }
+    const nextPromise = (async () => {
+      const ret = await this._next();
+      this.promiseCache.currentPromise = null;
+      return ret;
+    })();
+    this.promiseCache.currentPromise = nextPromise;
+    return nextPromise;
+  }
+};
+var V1ListIterator = class extends V1Iterator {
+  getNextPage(pageResult) {
+    const reverseIteration = !!this.params.ending_before;
+    const lastId = getLastId(pageResult, reverseIteration);
+    const nextParams = {
+      ...this.params,
+      [reverseIteration ? "ending_before" : "starting_after"]: lastId
+    };
+    return this.stripeResource._makeRequest(this.method, this.path, nextParams, this.options, this.spec);
+  }
+};
+var V1SearchIterator = class extends V1Iterator {
+  getNextPage(pageResult) {
+    if (!pageResult.next_page) {
+      throw Error("Unexpected: Stripe API response does not have a well-formed `next_page` field, but `has_more` was true.");
+    }
+    const nextParams = {
+      ...this.params,
+      page: pageResult.next_page
+    };
+    return this.stripeResource._makeRequest(this.method, this.path, nextParams, this.options, this.spec);
+  }
+};
+var V2ListIterator = class {
+  constructor(firstPagePromise, options, spec, stripeResource, method = "GET", params) {
+    this.firstPagePromise = firstPagePromise;
+    this.currentPageIterator = null;
+    this.nextPageUrl = null;
+    this.promiseCache = { currentPromise: null };
+    this.options = options;
+    this.spec = spec;
+    this.stripeResource = stripeResource;
+    this.method = method;
+    this.params = params ? JSON.parse(jsonStringifyRequestData(spec?.requestSchema ? coerceV2RequestData(params, spec.requestSchema) : params)) : void 0;
+  }
+  async initFirstPage() {
+    if (this.firstPagePromise) {
+      const page2 = await this.firstPagePromise;
+      this.firstPagePromise = null;
+      this.currentPageIterator = page2.data[Symbol.iterator]();
+      this.nextPageUrl = page2.next_page_url || null;
+    }
+  }
+  async turnPage() {
+    if (!this.nextPageUrl)
+      return null;
+    const page2 = await this.stripeResource._makeRequest(this.method, this.nextPageUrl, this.params, this.options, this.spec);
+    this.nextPageUrl = page2.next_page_url || null;
+    this.currentPageIterator = page2.data[Symbol.iterator]();
+    return this.currentPageIterator;
+  }
+  async _next() {
+    await this.initFirstPage();
+    if (this.currentPageIterator) {
+      const result = this.currentPageIterator.next();
+      if (!result.done)
+        return { done: false, value: result.value };
+    }
+    return this.nextFromNewPage();
+  }
+  async nextFromNewPage() {
+    const nextPageIterator = await this.turnPage();
+    if (!nextPageIterator) {
+      return { done: true, value: void 0 };
+    }
+    const result = nextPageIterator.next();
+    if (!result.done)
+      return { done: false, value: result.value };
+    return this.nextFromNewPage();
+  }
+  next() {
+    if (this.promiseCache.currentPromise) {
+      return this.promiseCache.currentPromise;
+    }
+    const nextPromise = (async () => {
+      try {
+        return await this._next();
+      } finally {
+        this.promiseCache.currentPromise = null;
+      }
+    })();
+    this.promiseCache.currentPromise = nextPromise;
+    return nextPromise;
+  }
+};
+var makeAutoPaginationMethods = (stripeResource, params, options, method, path4, spec, firstPagePromise) => {
+  const apiMode = getAPIMode(path4);
+  const methodType = spec?.methodType;
+  if (apiMode !== "v2" && methodType === "search") {
+    return makeAutoPaginationMethodsFromIterator(new V1SearchIterator(firstPagePromise, params, options, method, path4, spec, stripeResource));
+  }
+  if (apiMode !== "v2" && methodType === "list") {
+    return makeAutoPaginationMethodsFromIterator(new V1ListIterator(firstPagePromise, params, options, method, path4, spec, stripeResource));
+  }
+  if (apiMode === "v2" && methodType === "list") {
+    return makeAutoPaginationMethodsFromIterator(new V2ListIterator(firstPagePromise, options, spec, stripeResource));
+  }
+  if (apiMode === "v2" && methodType === "search") {
+    return makeAutoPaginationMethodsFromIterator(new V2ListIterator(firstPagePromise, options, spec, stripeResource, "POST", params));
+  }
+  return null;
+};
+var makeAutoPaginationMethodsFromIterator = (iterator) => {
+  const autoPagingEach = makeAutoPagingEach((...args) => iterator.next(...args));
+  const autoPagingToArray = makeAutoPagingToArray(autoPagingEach);
+  const autoPaginationMethods = {
+    autoPagingEach,
+    autoPagingToArray,
+    // Async iterator functions:
+    next: () => iterator.next(),
+    return: () => {
+      return {};
+    },
+    [getAsyncIteratorSymbol()]: () => {
+      return autoPaginationMethods;
+    }
+  };
+  return autoPaginationMethods;
+};
+function getAsyncIteratorSymbol() {
+  if (typeof Symbol !== "undefined" && Symbol.asyncIterator) {
+    return Symbol.asyncIterator;
+  }
+  return "@@asyncIterator";
+}
+function getDoneCallback(args) {
+  if (args.length < 2) {
+    return null;
+  }
+  const onDone = args[1];
+  if (typeof onDone !== "function") {
+    throw Error(`The second argument to autoPagingEach, if present, must be a callback function; received ${typeof onDone}`);
+  }
+  return onDone;
+}
+function getItemCallback(args) {
+  if (args.length === 0) {
+    return void 0;
+  }
+  const onItem = args[0];
+  if (typeof onItem !== "function") {
+    throw Error(`The first argument to autoPagingEach, if present, must be a callback function; received ${typeof onItem}`);
+  }
+  if (onItem.length === 2) {
+    return onItem;
+  }
+  if (onItem.length > 2) {
+    throw Error(`The \`onItem\` callback function passed to autoPagingEach must accept at most two arguments; got ${onItem}`);
+  }
+  return function _onItem(item, next) {
+    const shouldContinue = onItem(item);
+    next(shouldContinue);
+  };
+}
+function getLastId(listResult, reverseIteration) {
+  const lastIdx = reverseIteration ? 0 : listResult.data.length - 1;
+  const lastItem = listResult.data[lastIdx];
+  const lastId = lastItem && lastItem.id;
+  if (!lastId) {
+    throw Error("Unexpected: No `id` found on the last item while auto-paging a list.");
+  }
+  return lastId;
+}
+function makeAutoPagingEach(asyncIteratorNext) {
+  return function autoPagingEach() {
+    const callSiteStack = new Error().stack;
+    const args = [].slice.call(arguments);
+    const onItem = getItemCallback(args);
+    const onDone = getDoneCallback(args);
+    if (args.length > 2) {
+      throw Error(`autoPagingEach takes up to two arguments; received ${args}`);
+    }
+    const autoPagePromise = wrapAsyncIteratorWithCallback(
+      asyncIteratorNext,
+      // @ts-ignore we might need a null check
+      onItem
+    ).catch((err) => {
+      attachCallSiteToError(err, callSiteStack);
+      throw err;
+    });
+    if (onDone) {
+      autoPagePromise.then(() => onDone(), (err) => onDone(err));
+    }
+    return autoPagePromise;
+  };
+}
+function makeAutoPagingToArray(autoPagingEach) {
+  return function autoPagingToArray(opts, onDone) {
+    const callSiteStack = new Error().stack;
+    const limit = opts && opts.limit;
+    if (!limit) {
+      throw Error("You must pass a `limit` option to autoPagingToArray, e.g., `autoPagingToArray({limit: 1000});`.");
+    }
+    if (limit > 1e4) {
+      throw Error("You cannot specify a limit of more than 10,000 items to fetch in `autoPagingToArray`; use `autoPagingEach` to iterate through longer lists.");
+    }
+    const promise2 = new Promise((resolve, reject) => {
+      const items2 = [];
+      autoPagingEach((item) => {
+        items2.push(item);
+        if (items2.length >= limit) {
+          return false;
+        }
+      }).then(() => {
+        resolve(items2);
+      }).catch((err) => {
+        attachCallSiteToError(err, callSiteStack);
+        reject(err);
+      });
+    });
+    if (onDone) {
+      promise2.then((items2) => onDone(null, items2), (err) => onDone(err));
+    }
+    return promise2;
+  };
+}
+function wrapAsyncIteratorWithCallback(asyncIteratorNext, onItem) {
+  return new Promise((resolve, reject) => {
+    function handleIteration(iterResult) {
+      if (iterResult.done) {
+        resolve();
+        return;
+      }
+      const item = iterResult.value;
+      return new Promise((next) => {
+        onItem(item, next);
+      }).then((shouldContinue) => {
+        if (shouldContinue === false) {
+          return handleIteration({ done: true, value: void 0 });
+        } else {
+          return asyncIteratorNext().then(handleIteration);
+        }
+      });
+    }
+    asyncIteratorNext().then(handleIteration).catch(reject);
+  });
+}
+
+// node_modules/stripe/esm/StripeResource.js
+var StripeResource = class {
+  constructor(stripe2, deprecatedUrlData) {
+    this.resourcePath = "";
+    this.requestDataProcessor = null;
+    this._stripe = stripe2;
+    if (deprecatedUrlData) {
+      throw new Error("Support for curried url params was dropped in stripe-node v7.0.0. Instead, pass two ids.");
+    }
+    this.basePath = makeURLInterpolator(
+      // @ts-expect-error changing type of basePath
+      this.basePath || stripe2.getApiField("basePath")
+    );
+    const rawPath = this.path || "";
+    this.resourcePath = rawPath;
+    this.path = makeURLInterpolator(rawPath);
+    this.initialize(stripe2, deprecatedUrlData);
+  }
+  initialize(_stripe, _deprecatedUrlData) {
+  }
+  _makeRequest(method, path4, params, options, spec) {
+    const requestMethod = method.toUpperCase();
+    const encode4 = spec?.encode || ((data2) => data2);
+    let data = encode4(params ? { ...params } : {});
+    if (spec?.methodType === "search" && getAPIMode(path4) === "v2" && data.limit !== void 0) {
+      if (!path4.includes("?")) {
+        path4 = `${path4}?limit=${encodeURIComponent(String(data.limit))}`;
+      }
+      delete data.limit;
+    }
+    const processed = processOptions(options);
+    const apiBase = processed.apiBase || spec?.apiBase || null;
+    const host = apiBase ? this._stripe.resolveBaseAddress(apiBase) : null;
+    const streaming = processed.streaming || !!spec?.streaming;
+    const headers = Object.assign(processed.headers, spec?.headers);
+    const usage = spec?.usage || [];
+    try {
+      if (spec?.validator) {
+        spec.validator(data, { headers });
+      }
+      if (spec?.requestSchema) {
+        data = coerceV2RequestData(data, spec.requestSchema);
+      }
+    } catch (err) {
+      return Promise.reject(err);
+    }
+    const dataInQuery = requestMethod === "GET" || requestMethod === "DELETE";
+    const bodyData = dataInQuery ? null : data;
+    const queryData = dataInQuery ? data : {};
+    const callSiteStack = new Error().stack;
+    const innerPromise = new Promise((resolve, reject) => {
+      function requestCallback(err, response) {
+        if (err) {
+          attachCallSiteToError(err, callSiteStack);
+          reject(err);
+        } else {
+          try {
+            if (spec?.responseSchema) {
+              coerceV2ResponseData(response, spec.responseSchema);
+            }
+            resolve(spec?.transformResponseData ? spec.transformResponseData(response, processed.authenticator) : response);
+          } catch (e) {
+            reject(e);
+          }
+        }
+      }
+      const emptyQuery = Object.keys(queryData).length === 0;
+      const fullPath = [
+        path4,
+        emptyQuery ? "" : "?",
+        queryStringifyRequestData(queryData)
+      ].join("");
+      this._stripe._requestSender._request(requestMethod, host, fullPath, bodyData, processed.authenticator, {
+        headers,
+        settings: processed.settings,
+        streaming
+      }, usage, requestCallback, this.requestDataProcessor?.bind(this));
+    });
+    if (spec?.methodType) {
+      Object.assign(innerPromise, makeAutoPaginationMethods(this, params ? { ...params } : {}, options, requestMethod, path4, spec, innerPromise));
+    }
+    return innerPromise;
+  }
+};
+StripeResource.MAX_BUFFERED_REQUEST_METRICS = 100;
+
+// node_modules/stripe/esm/StripeContext.js
+var StripeContext = class _StripeContext {
+  /**
+   * Creates a new StripeContext with the given segments.
+   */
+  constructor(segments = []) {
+    this._segments = [...segments];
+  }
+  /**
+   * Gets a copy of the segments of this Context.
+   */
+  get segments() {
+    return [...this._segments];
+  }
+  /**
+   * Creates a new StripeContext with an additional segment appended.
+   */
+  push(segment) {
+    if (!segment) {
+      throw new Error("Segment cannot be null or undefined");
+    }
+    return new _StripeContext([...this._segments, segment]);
+  }
+  /**
+   * Creates a new StripeContext with the last segment removed.
+   * If there are no segments, throws an error.
+   */
+  pop() {
+    if (this._segments.length === 0) {
+      throw new Error("Cannot pop from an empty context");
+    }
+    return new _StripeContext(this._segments.slice(0, -1));
+  }
+  /**
+   * Converts this context to its string representation.
+   */
+  toString() {
+    return this._segments.join("/");
+  }
+  /**
+   * Parses a context string into a StripeContext instance.
+   */
+  static parse(contextStr) {
+    if (!contextStr) {
+      return new _StripeContext([]);
+    }
+    return new _StripeContext(contextStr.split("/"));
+  }
+};
+
+// node_modules/stripe/esm/platform/NodePlatformFunctions.js
+import * as crypto4 from "crypto";
+import * as fs2 from "fs";
+import * as os from "os";
+import * as path2 from "path";
+import { EventEmitter } from "events";
+
+// node_modules/stripe/esm/crypto/NodeCryptoProvider.js
+import * as crypto3 from "crypto";
+
+// node_modules/stripe/esm/crypto/CryptoProvider.js
+var CryptoProvider = class {
+  /**
+   * Computes a SHA-256 HMAC given a secret and a payload (encoded in UTF-8).
+   * The output HMAC should be encoded in hexadecimal.
+   *
+   * Sample values for implementations:
+   * - computeHMACSignature('', 'test_secret') => 'f7f9bd47fb987337b5796fdc1fdb9ba221d0d5396814bfcaf9521f43fd8927fd'
+   * - computeHMACSignature('\ud83d\ude00', 'test_secret') => '837da296d05c4fe31f61d5d7ead035099d9585a5bcde87de952012a78f0b0c43
+   */
+  computeHMACSignature(payload, secret) {
+    throw new Error("computeHMACSignature not implemented.");
+  }
+  /**
+   * Asynchronous version of `computeHMACSignature`. Some implementations may
+   * only allow support async signature computation.
+   *
+   * Computes a SHA-256 HMAC given a secret and a payload (encoded in UTF-8).
+   * The output HMAC should be encoded in hexadecimal.
+   *
+   * Sample values for implementations:
+   * - computeHMACSignature('', 'test_secret') => 'f7f9bd47fb987337b5796fdc1fdb9ba221d0d5396814bfcaf9521f43fd8927fd'
+   * - computeHMACSignature('\ud83d\ude00', 'test_secret') => '837da296d05c4fe31f61d5d7ead035099d9585a5bcde87de952012a78f0b0c43
+   */
+  computeHMACSignatureAsync(payload, secret) {
+    throw new Error("computeHMACSignatureAsync not implemented.");
+  }
+  /**
+   * Computes a SHA-256 hash of the data.
+   */
+  computeSHA256(data) {
+    throw new Error("computeSHA256 not implemented.");
+  }
+  /**
+   * Asynchronous version of `computeSHA256`.
+   */
+  computeSHA256Async(data) {
+    throw new Error("computeSHA256 not implemented.");
+  }
+};
+var CryptoProviderOnlySupportsAsyncError = class extends Error {
+};
+
+// node_modules/stripe/esm/crypto/NodeCryptoProvider.js
+var NodeCryptoProvider = class extends CryptoProvider {
+  /** @override */
+  computeHMACSignature(payload, secret) {
+    return crypto3.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
+  }
+  /** @override */
+  async computeHMACSignatureAsync(payload, secret) {
+    const signature = await this.computeHMACSignature(payload, secret);
+    return signature;
+  }
+  /** @override */
+  computeSHA256(data) {
+    return new Uint8Array(crypto3.createHash("sha256").update(data).digest());
+  }
+  /** @override */
+  async computeSHA256Async(data) {
+    return new Uint8Array(await crypto3.webcrypto.subtle.digest("SHA-256", data));
+  }
+};
+
+// node_modules/stripe/esm/net/NodeHttpClient.js
+import * as http_ from "http";
+import * as https_ from "https";
+var http = http_.default || http_;
+var https = https_.default || https_;
+var defaultHttpAgent = new http.Agent({ keepAlive: true });
+var defaultHttpsAgent = new https.Agent({ keepAlive: true });
+var NodeHttpClient = class extends HttpClient {
+  constructor(agent) {
+    super();
+    this._agent = agent;
+  }
+  /** @override. */
+  getClientName() {
+    return "node";
+  }
+  makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+    const isInsecureConnection = protocol === "http";
+    let agent = this._agent;
+    if (!agent) {
+      agent = isInsecureConnection ? defaultHttpAgent : defaultHttpsAgent;
+    }
+    const requestPromise = new Promise((resolve, reject) => {
+      const req = (isInsecureConnection ? http : https).request({
+        host,
+        port,
+        path: path4,
+        method,
+        agent,
+        headers,
+        ciphers: "DEFAULT:!aNULL:!eNULL:!LOW:!EXPORT:!SSLv2:!MD5"
+      });
+      let requestTimedOut = false;
+      req.setTimeout(timeout, () => {
+        requestTimedOut = true;
+        req.destroy(HttpClient.makeTimeoutError());
+      });
+      req.on("response", (response) => {
+        resolve(new NodeHttpClientResponse(response, () => requestTimedOut));
+      });
+      req.on("error", (error62) => {
+        reject(error62);
+      });
+      req.write(requestData);
+      req.end();
+    });
+    return requestPromise;
+  }
+};
+var NodeHttpClientResponse = class extends HttpClientResponse {
+  constructor(res, isRequestTimedOut = () => false) {
+    super(res.statusCode, res.headers || {});
+    this._res = res;
+    this._isRequestTimedOut = isRequestTimedOut;
+  }
+  getRawResponse() {
+    return this._res;
+  }
+  /** Returns the raw Node response stream; stream errors are emitted unchanged. */
+  toStream(streamCompleteCallback) {
+    this._res.once("end", () => streamCompleteCallback());
+    return this._res;
+  }
+  /** Buffers and parses the body; body-read failures are normalized for SDK handling. */
+  toJSON() {
+    return new Promise((resolve, reject) => {
+      let response = "";
+      const makeBodyError = (error62) => HttpClient.makeResponseBodyError(this._isRequestTimedOut() ? HttpClient.makeTimeoutError() : error62);
+      this._res.setEncoding("utf8");
+      this._res.on("data", (chunk) => {
+        response += chunk;
+      });
+      this._res.once("error", (error62) => {
+        reject(makeBodyError(error62));
+      });
+      this._res.once("close", () => {
+        if (!this._res.complete) {
+          reject(makeBodyError(null));
+        }
+      });
+      this._res.once("end", () => {
+        try {
+          resolve(this._parseResponseBody(response));
+        } catch (e) {
+          reject(e);
+        }
+      });
+    });
+  }
+};
+
+// node_modules/stripe/esm/net/FetchHttpClient.js
+var NOOP_REQUEST_TIMEOUT = {
+  guard: (promise2) => promise2,
+  release: () => {
+  }
+};
+var FetchHttpClient = class _FetchHttpClient extends HttpClient {
+  constructor(fetchFn) {
+    super();
+    if (!fetchFn) {
+      if (!globalThis.fetch) {
+        throw new Error("fetch() function not provided and is not defined in the global scope. You must provide a fetch implementation.");
+      }
+      fetchFn = globalThis.fetch;
+    }
+    if (globalThis.AbortController) {
+      this._fetchFn = _FetchHttpClient.makeFetchWithAbortTimeout(fetchFn);
+    } else {
+      this._fetchFn = _FetchHttpClient.makeFetchWithRaceTimeout(fetchFn);
+    }
+  }
+  static makeFetchWithRaceTimeout(fetchFn) {
+    return async (url2, init, timeout) => {
+      let pendingTimeoutId;
+      const timeoutPromise = new Promise((_, reject) => {
+        pendingTimeoutId = setTimeout(() => {
+          pendingTimeoutId = null;
+          reject(HttpClient.makeTimeoutError());
+        }, timeout);
+      });
+      timeoutPromise.catch(() => {
+      });
+      const release2 = () => {
+        if (pendingTimeoutId) {
+          clearTimeout(pendingTimeoutId);
+          pendingTimeoutId = null;
+        }
+      };
+      const requestTimeout = {
+        // Racing cannot cancel the underlying read, but it does stop the
+        // request from hanging past the timeout.
+        guard: (promise2) => Promise.race([promise2, timeoutPromise]),
+        release: release2
+      };
+      try {
+        const res = await Promise.race([fetchFn(url2, init), timeoutPromise]);
+        return { res, requestTimeout };
+      } catch (err) {
+        release2();
+        throw err;
+      }
+    };
+  }
+  static makeFetchWithAbortTimeout(fetchFn) {
+    return async (url2, init, timeout) => {
+      const abort = new AbortController();
+      let timeoutId = setTimeout(() => {
+        timeoutId = null;
+        abort.abort(HttpClient.makeTimeoutError());
+      }, timeout);
+      const release2 = () => {
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+      };
+      const normalizeAbortError2 = (err) => {
+        if (err?.name === "AbortError") {
+          throw HttpClient.makeTimeoutError();
+        }
+        throw err;
+      };
+      const requestTimeout = {
+        // The signal stays armed after the headers arrive, so aborting it also
+        // interrupts the body read.
+        guard: (promise2) => promise2.catch(normalizeAbortError2),
+        release: release2,
+        abort: () => abort.abort()
+      };
+      try {
+        const res = await fetchFn(url2, {
+          ...init,
+          signal: abort.signal
+        });
+        return { res, requestTimeout };
+      } catch (err) {
+        release2();
+        return normalizeAbortError2(err);
+      }
+    };
+  }
+  /** @override. */
+  getClientName() {
+    return "fetch";
+  }
+  async makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+    const isInsecureConnection = protocol === "http";
+    if (!path4.startsWith("/")) {
+      throw new Error(`Only relative paths are supported, got: "${path4}"`);
+    }
+    const url2 = new URL(`${isInsecureConnection ? "http" : "https"}://${host}${path4}`);
+    url2.port = port;
+    const methodHasPayload = method == "POST" || method == "PUT" || method == "PATCH";
+    const body = requestData || (methodHasPayload ? "" : void 0);
+    const { res, requestTimeout } = await this._fetchFn(url2.toString(), {
+      method,
+      headers: parseHeadersForFetch(headers),
+      body
+    }, timeout);
+    return new FetchHttpClientResponse(res, requestTimeout);
+  }
+};
+var FetchHttpClientResponse = class _FetchHttpClientResponse extends HttpClientResponse {
+  constructor(res, requestTimeout) {
+    super(res.status, _FetchHttpClientResponse._transformHeadersToObject(res.headers));
+    this._res = res;
+    this._requestTimeout = requestTimeout ?? NOOP_REQUEST_TIMEOUT;
+  }
+  getRawResponse() {
+    return this._res;
+  }
+  dispose() {
+    this._requestTimeout.release();
+    this._requestTimeout.abort?.();
+    const body = this._res.body;
+    if (body && typeof body.cancel === "function" && !body.locked) {
+      body.cancel().catch(() => {
+      });
+    } else if (body && typeof body.destroy === "function") {
+      body.destroy();
+    }
+  }
+  toStream(streamCompleteCallback) {
+    this._requestTimeout.release();
+    streamCompleteCallback();
+    return this._res.body;
+  }
+  async toJSON() {
+    let text2;
+    try {
+      text2 = await this._requestTimeout.guard(this._res.text());
+    } catch (e) {
+      throw HttpClient.makeResponseBodyError(e);
+    } finally {
+      this._requestTimeout.release();
+    }
+    return this._parseResponseBody(text2);
+  }
+  static _transformHeadersToObject(headers) {
+    const headersObj = {};
+    for (const entry of headers) {
+      if (!Array.isArray(entry) || entry.length != 2) {
+        throw new Error("Response objects produced by the fetch function given to FetchHttpClient do not have an iterable headers map. Response#headers should be an iterable object.");
+      }
+      headersObj[entry[0]] = entry[1];
+    }
+    return headersObj;
+  }
+};
+
+// node_modules/stripe/esm/crypto/SubtleCryptoProvider.js
+var SubtleCryptoProvider = class extends CryptoProvider {
+  constructor(subtleCrypto) {
+    super();
+    this.subtleCrypto = subtleCrypto || crypto.subtle;
+  }
+  /** @override */
+  computeHMACSignature(payload, secret) {
+    throw new CryptoProviderOnlySupportsAsyncError("SubtleCryptoProvider cannot be used in a synchronous context.");
+  }
+  /** @override */
+  async computeHMACSignatureAsync(payload, secret) {
+    const encoder = new TextEncoder();
+    const key = await this.subtleCrypto.importKey("raw", encoder.encode(secret), {
+      name: "HMAC",
+      hash: { name: "SHA-256" }
+    }, false, ["sign"]);
+    const signatureBuffer = await this.subtleCrypto.sign("hmac", key, encoder.encode(payload));
+    const signatureBytes = new Uint8Array(signatureBuffer);
+    const signatureHexCodes = new Array(signatureBytes.length);
+    for (let i = 0; i < signatureBytes.length; i++) {
+      signatureHexCodes[i] = byteHexMapping[signatureBytes[i]];
+    }
+    return signatureHexCodes.join("");
+  }
+  /** @override */
+  computeSHA256(data) {
+    throw new CryptoProviderOnlySupportsAsyncError("SubtleCryptoProvider cannot be used in a synchronous context.");
+  }
+  /** @override */
+  async computeSHA256Async(data) {
+    return new Uint8Array(await this.subtleCrypto.digest("SHA-256", data));
+  }
+};
+var byteHexMapping = new Array(256);
+for (let i = 0; i < byteHexMapping.length; i++) {
+  byteHexMapping[i] = i.toString(16).padStart(2, "0");
+}
+
+// node_modules/stripe/esm/platform/PlatformFunctions.js
+var PlatformFunctions = class {
+  constructor() {
+    this._fetchFn = null;
+    this._agent = null;
+  }
+  /**
+   * Returns platform info string for telemetry, or null if unavailable.
+   */
+  getPlatformInfo() {
+    return null;
+  }
+  getTelemetryId() {
+    return null;
+  }
+  /**
+   * Writes a message to stderr, or does nothing if unavailable.
+   */
+  writeStderr(_msg) {
+  }
+  /**
+   * Emits a warning. Node.js uses process.emitWarning; other runtimes
+   * fall back to console.warn.
+   */
+  emitWarning(warning) {
+    console.warn(`Stripe: ${warning}`);
+  }
+  /**
+   * Returns environment variables, or null if unavailable.
+   */
+  getEnv() {
+    return null;
+  }
+  /**
+   * Returns the Node-compatible version string (e.g. from `process.version`), or null if unavailable.
+   * Deno and Bun report a Node version here, not their own.
+   */
+  getRuntimeVersion() {
+    return null;
+  }
+  /**
+   * Returns the actual JS runtime and its version, or null if unknown.
+   */
+  getRuntime() {
+    return detectRuntime();
+  }
+  /**
+   * Returns the default number of network retries for this platform.
+   */
+  getDefaultMaxNetworkRetries() {
+    return 2;
+  }
+  /**
+   * Returns the default request authenticator for this platform.
+   */
+  createDefaultAuthenticator() {
+    return null;
+  }
+  /**
+   * Generates a v4 UUID. Must be cryptographically secure: this seeds both `Idempotency-Key` values and the multipart/form-data boundary.
+   *
+   * Deliberately throws rather than degrading to `Math.random()`.
+   */
+  uuid4() {
+    if (typeof crypto === "undefined" || !crypto.randomUUID) {
+      throw new Error("Stripe: no cryptographically secure random number generator is available in this runtime; `crypto.randomUUID` is required.");
+    }
+    return crypto.randomUUID();
+  }
+  /**
+   * Compares strings in constant time.
+   */
+  secureCompare(a, b) {
+    if (a.length !== b.length) {
+      return false;
+    }
+    const len = a.length;
+    let result = 0;
+    for (let i = 0; i < len; ++i) {
+      result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    }
+    return result === 0;
+  }
+  /**
+   * Creates an event emitter.
+   */
+  createEmitter() {
+    throw new Error("createEmitter not implemented.");
+  }
+  /**
+   * Checks if the request data is a stream. If so, read the entire stream
+   * to a buffer and return the buffer.
+   */
+  tryBufferData(data) {
+    throw new Error("tryBufferData not implemented.");
+  }
+  /**
+   * Creates an HTTP client which uses the Node `http` and `https` packages
+   * to issue requests.
+   */
+  createNodeHttpClient(agent) {
+    throw new Error("createNodeHttpClient not implemented.");
+  }
+  /**
+   * Creates an HTTP client for issuing Stripe API requests which uses the Web
+   * Fetch API.
+   *
+   * A fetch function can optionally be passed in as a parameter. If none is
+   * passed, will default to the default `fetch` function in the global scope.
+   */
+  createFetchHttpClient(fetchFn) {
+    return new FetchHttpClient(fetchFn);
+  }
+  /**
+   * Creates an HTTP client using runtime-specific APIs.
+   */
+  createDefaultHttpClient() {
+    throw new Error("createDefaultHttpClient not implemented.");
+  }
+  /**
+   * Creates a CryptoProvider which uses the Node `crypto` package for its computations.
+   */
+  createNodeCryptoProvider() {
+    throw new Error("createNodeCryptoProvider not implemented.");
+  }
+  /**
+   * Creates a CryptoProvider which uses the SubtleCrypto interface of the Web Crypto API.
+   */
+  createSubtleCryptoProvider(subtleCrypto) {
+    return new SubtleCryptoProvider(subtleCrypto);
+  }
+  createDefaultCryptoProvider() {
+    throw new Error("createDefaultCryptoProvider not implemented.");
+  }
+};
+
+// node_modules/stripe/esm/platform/NodePlatformFunctions.js
+var StreamProcessingError = class extends StripeError {
+};
+var NodePlatformFunctions = class extends PlatformFunctions {
+  constructor() {
+    super(...arguments);
+    this._telemetryId = void 0;
+  }
+  /** @override */
+  getPlatformInfo() {
+    return `${process.platform} ${os.release()} ${os.arch()}`;
+  }
+  /** @override */
+  writeStderr(msg) {
+    process.stderr.write(msg);
+  }
+  /** @override */
+  emitWarning(warning) {
+    if (typeof process.emitWarning === "function") {
+      process.emitWarning(warning, "Stripe");
+    } else {
+      super.emitWarning(warning);
+    }
+  }
+  /** @override */
+  getEnv() {
+    return process.env;
+  }
+  /** @override */
+  getRuntimeVersion() {
+    return process.version;
+  }
+  /** @override */
+  getTelemetryId() {
+    if (this._telemetryId !== void 0) {
+      return this._telemetryId;
+    }
+    const filePath = this._getTelemetryIdPath();
+    if (!filePath) {
+      this._telemetryId = null;
+      return null;
+    }
+    try {
+      const content = fs2.readFileSync(filePath, "utf8").trim();
+      if (content) {
+        this._telemetryId = content;
+        return content;
+      }
+    } catch {
+    }
+    const newId = crypto4.randomBytes(16).toString("hex");
+    try {
+      fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
+      fs2.writeFileSync(filePath, newId, "utf8");
+    } catch {
+      this._telemetryId = null;
+      return null;
+    }
+    this._telemetryId = newId;
+    return newId;
+  }
+  _getTelemetryIdPath() {
+    if (process.platform === "win32") {
+      const appData = process.env.APPDATA;
+      if (!appData)
+        return null;
+      return path2.join(appData, "Stripe", "telemetry_id");
+    }
+    const xdg = process.env.XDG_CONFIG_HOME;
+    if (xdg) {
+      return path2.join(xdg, "stripe", "telemetry_id");
+    }
+    const home = os.homedir();
+    if (!home)
+      return null;
+    return path2.join(home, ".config", "stripe", "telemetry_id");
+  }
+  /**
+   * @override
+   * Secure compare, from https://github.com/freewil/scmp
+   */
+  secureCompare(a, b) {
+    if (!a || !b) {
+      throw new Error("secureCompare must receive two arguments");
+    }
+    if (a.length !== b.length) {
+      return false;
+    }
+    if (crypto4.timingSafeEqual) {
+      const textEncoder = new TextEncoder();
+      const aEncoded = textEncoder.encode(a);
+      const bEncoded = textEncoder.encode(b);
+      return crypto4.timingSafeEqual(aEncoded, bEncoded);
+    }
+    return super.secureCompare(a, b);
+  }
+  createEmitter() {
+    return new EventEmitter();
+  }
+  /** @override */
+  tryBufferData(data) {
+    if (!(data.file.data instanceof EventEmitter)) {
+      return Promise.resolve(data);
+    }
+    const bufferArray = [];
+    return new Promise((resolve, reject) => {
+      data.file.data.on("data", (line2) => {
+        bufferArray.push(line2);
+      }).once("end", () => {
+        const bufferData = Object.assign({}, data);
+        bufferData.file.data = concat2(bufferArray);
+        resolve(bufferData);
+      }).on("error", (err) => {
+        reject(new StreamProcessingError({
+          message: "An error occurred while attempting to process the file for upload.",
+          detail: err
+        }));
+      });
+    });
+  }
+  /** @override */
+  createNodeHttpClient(agent) {
+    return new NodeHttpClient(agent);
+  }
+  /** @override */
+  createDefaultHttpClient() {
+    return new NodeHttpClient();
+  }
+  /** @override */
+  createNodeCryptoProvider() {
+    return new NodeCryptoProvider();
+  }
+  /** @override */
+  createDefaultCryptoProvider() {
+    return this.createNodeCryptoProvider();
+  }
+};
+
+// node_modules/stripe/esm/Webhooks.js
+function createWebhooks(platformFunctions) {
+  function buildEvent(jsonPayload) {
+    if (jsonPayload && jsonPayload.object === "v2.core.event") {
+      throw new Error("You passed a thin event notification to a function that expects a webhook. Use the corresponding EventNotification method instead.");
+    }
+    return jsonPayload;
+  }
+  const Webhook = {
+    DEFAULT_TOLERANCE: 300,
+    signature: null,
+    constructEvent(payload, header, secret, tolerance, cryptoProvider, receivedAt) {
+      const decodedPayload = decodePayload(payload);
+      try {
+        if (!this.signature) {
+          throw new Error("ERR: missing signature helper, unable to verify");
+        }
+        cryptoProvider = cryptoProvider || getCryptoProvider();
+        this.signature.verifyHeader(decodedPayload, header, secret, tolerance ?? Webhook.DEFAULT_TOLERANCE, cryptoProvider, receivedAt);
+      } catch (e) {
+        if (e instanceof CryptoProviderOnlySupportsAsyncError) {
+          e.message += "\nUse `await constructEventAsync(...)` instead of `constructEvent(...)`";
+        }
+        throw e;
+      }
+      return buildEvent(parsePayload(decodedPayload));
+    },
+    async constructEventAsync(payload, header, secret, tolerance, cryptoProvider, receivedAt) {
+      if (!this.signature) {
+        throw new Error("ERR: missing signature helper, unable to verify");
+      }
+      cryptoProvider = cryptoProvider || getCryptoProvider();
+      const decodedPayload = decodePayload(payload);
+      await this.signature.verifyHeaderAsync(decodedPayload, header, secret, tolerance ?? Webhook.DEFAULT_TOLERANCE, cryptoProvider, receivedAt);
+      return buildEvent(parsePayload(decodedPayload));
+    },
+    constructEventWithoutVerification(payload) {
+      return buildEvent(maybeExtractFromCloudProviderEnvelope(payload));
+    },
+    generateTestHeaderString: function(opts) {
+      try {
+        const preparedOpts = prepareOptions(opts);
+        const signature2 = preparedOpts.signature || preparedOpts.cryptoProvider.computeHMACSignature(preparedOpts.payloadString, preparedOpts.secret);
+        return preparedOpts.generateHeaderString(signature2);
+      } catch (e) {
+        if (e instanceof CryptoProviderOnlySupportsAsyncError) {
+          e.message += "\nUse `await generateTestHeaderStringAsync(...)` instead of `generateTestHeaderString(...)`";
+        }
+        throw e;
+      }
+    },
+    generateTestHeaderStringAsync: async function(opts) {
+      const preparedOpts = prepareOptions(opts);
+      const signature2 = preparedOpts.signature || await preparedOpts.cryptoProvider.computeHMACSignatureAsync(preparedOpts.payloadString, preparedOpts.secret);
+      return preparedOpts.generateHeaderString(signature2);
+    }
+  };
+  const signature = {
+    EXPECTED_SCHEME: "v1",
+    verifyHeader(encodedPayload, encodedHeader, secret, tolerance, cryptoProvider, receivedAt) {
+      const { decodedHeader: header, decodedPayload: payload, details, suspectPayloadType } = parseEventDetails(encodedPayload, encodedHeader, this.EXPECTED_SCHEME);
+      if (isBlankWebhookSecret(secret)) {
+        throw new StripeSignatureVerificationError(header, payload, {
+          message: "No webhook secret value was provided. It should start with `whsec_`"
+        });
+      }
+      const provider = cryptoProvider || getCryptoProvider();
+      const expectedSignature = provider.computeHMACSignature(makeHMACContent(payload, details), secret);
+      const failure2 = validateComputedSignature(details, expectedSignature, tolerance ?? Webhook.DEFAULT_TOLERANCE, suspectPayloadType, receivedAt);
+      if (failure2) {
+        throw new StripeSignatureVerificationError(header, payload, {
+          message: getSignatureVerificationErrorMessage(header, payload, secret, failure2, provider)
+        });
+      }
+      return true;
+    },
+    async verifyHeaderAsync(encodedPayload, encodedHeader, secret, tolerance, cryptoProvider, receivedAt) {
+      const { decodedHeader: header, decodedPayload: payload, details, suspectPayloadType } = parseEventDetails(encodedPayload, encodedHeader, this.EXPECTED_SCHEME);
+      if (isBlankWebhookSecret(secret)) {
+        throw new StripeSignatureVerificationError(header, payload, {
+          message: "No webhook secret value was provided. It should start with `whsec_`"
+        });
+      }
+      const provider = cryptoProvider || getCryptoProvider();
+      const expectedSignature = await provider.computeHMACSignatureAsync(makeHMACContent(payload, details), secret);
+      const failure2 = validateComputedSignature(details, expectedSignature, tolerance ?? Webhook.DEFAULT_TOLERANCE, suspectPayloadType, receivedAt);
+      if (failure2) {
+        throw new StripeSignatureVerificationError(header, payload, {
+          message: await getSignatureVerificationErrorMessageAsync(header, payload, secret, failure2, provider)
+        });
+      }
+      return true;
+    }
+  };
+  function makeHMACContent(payload, details) {
+    return `${details.timestamp}.${payload}`;
+  }
+  function parseEventDetails(encodedPayload, encodedHeader, expectedScheme) {
+    if (Array.isArray(encodedHeader)) {
+      throw new Error("Unexpected: An array was passed as a header, which should not be possible for the stripe-signature header.");
+    }
+    if (!encodedPayload) {
+      throw new StripeSignatureVerificationError(encodedHeader, encodedPayload, {
+        message: "No webhook payload was provided."
+      });
+    }
+    const suspectPayloadType = typeof encodedPayload != "string" && !(encodedPayload instanceof Uint8Array);
+    const textDecoder3 = new TextDecoder("utf8");
+    const decodedPayload = decodePayload(encodedPayload);
+    if (encodedHeader == null || encodedHeader == "") {
+      throw new StripeSignatureVerificationError(encodedHeader, encodedPayload, {
+        message: "No stripe-signature header value was provided."
+      });
+    }
+    const decodedHeader = encodedHeader instanceof Uint8Array ? textDecoder3.decode(encodedHeader) : encodedHeader;
+    const details = parseHeader(decodedHeader, expectedScheme);
+    if (!details || details.timestamp === -1) {
+      throw new StripeSignatureVerificationError(decodedHeader, decodedPayload, {
+        message: "Unable to extract timestamp and signatures from header"
+      });
+    }
+    if (!details.signatures.length) {
+      throw new StripeSignatureVerificationError(decodedHeader, decodedPayload, {
+        message: "No signatures found with expected scheme"
+      });
+    }
+    return {
+      decodedPayload,
+      decodedHeader,
+      details,
+      suspectPayloadType
+    };
+  }
+  function validateComputedSignature(details, expectedSignature, tolerance, suspectPayloadType, receivedAt) {
+    const matchingSignatureFound = !!details.signatures.filter(platformFunctions.secureCompare.bind(platformFunctions, expectedSignature)).length;
+    if (!matchingSignatureFound) {
+      return suspectPayloadType ? "invalid_payload_type" : "signature_mismatch";
+    }
+    const timestampAge = Math.floor((typeof receivedAt === "number" ? receivedAt : Date.now()) / 1e3) - details.timestamp;
+    if (tolerance > 0 && timestampAge > tolerance) {
+      return "timestamp_outside_tolerance";
+    }
+    return null;
+  }
+  function getSignatureVerificationErrorMessage(header, payload, secret, failure2, cryptoProvider) {
+    if (failure2 === "signature_mismatch") {
+      const metadata = getSignatureDebugMetadata(header);
+      let errorMessage = getMismatchedSecretErrorMessage(metadata, secret);
+      if (!errorMessage && metadata.payload) {
+        try {
+          const hash3 = cryptoProvider.computeSHA256(new TextEncoder().encode(payload));
+          errorMessage = getMismatchedPayloadErrorMessage(metadata.payload, hash3);
+        } catch {
+        }
+      }
+      if (errorMessage) {
+        return errorMessage;
+      }
+    }
+    return getDefaultSignatureErrorMessage(failure2, secret);
+  }
+  async function getSignatureVerificationErrorMessageAsync(header, payload, secret, failure2, cryptoProvider) {
+    if (failure2 === "signature_mismatch") {
+      const metadata = getSignatureDebugMetadata(header);
+      let errorMessage = getMismatchedSecretErrorMessage(metadata, secret);
+      if (!errorMessage && metadata.payload) {
+        try {
+          const hash3 = await cryptoProvider.computeSHA256Async(new TextEncoder().encode(payload));
+          errorMessage = getMismatchedPayloadErrorMessage(metadata.payload, hash3);
+        } catch {
+        }
+      }
+      if (errorMessage) {
+        return errorMessage;
+      }
+    }
+    return getDefaultSignatureErrorMessage(failure2, secret);
+  }
+  function getMismatchedSecretErrorMessage(metadata, secret) {
+    const maskedSecret = metadata.secret || "";
+    const secretSuffix = secret.slice(-4);
+    if (maskedSecret.includes("*") && (secret.length !== maskedSecret.length || secretSuffix !== maskedSecret.slice(-4))) {
+      let dashboardUrl = "https://dashboard.stripe.com/webhooks";
+      if (metadata.destination) {
+        dashboardUrl += `/${encodeURIComponent(metadata.destination)}`;
+      }
+      return `Webhook signature verification failed. This request may not have originated from Stripe.
+
+The signing secret you provided is ${secret.length} characters long and ends in \`${secretSuffix}\`. However, the signing secret for this destination is ${maskedSecret.length} characters long and looks like \`${maskedSecret}\`. Ensure you're using the signing secret for this destination, as shown on the Dashboard: ${dashboardUrl}
+
+Learn more: https://docs.stripe.com/webhooks/signature`;
+    }
+    return null;
+  }
+  function getMismatchedPayloadErrorMessage(expectedHash, hash3) {
+    const actualHash = Array.from(hash3.slice(-4), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (expectedHash === actualHash) {
+      return null;
+    }
+    return `Webhook signature verification failed.
+
+The request body you passed to this function differs from the request body sent by Stripe to this webhook destination.
+The SHA-256 hash of the body should end in \`${expectedHash}\`. However, the SHA-256 hash of the body you provided ends in \`${actualHash}\`.
+
+Make sure your code does not reformat or otherwise alter the raw HTTP request body before passing it to this function.
+
+Learn more: https://docs.stripe.com/webhooks/signature`;
+  }
+  function getDefaultSignatureErrorMessage(failure2, secret) {
+    if (failure2 === "timestamp_outside_tolerance") {
+      return "Timestamp outside the tolerance zone";
+    }
+    const docsLocation = "\nLearn more about webhook signing and explore webhook integration examples for various frameworks at https://docs.stripe.com/webhooks/signature";
+    const whitespaceMessage = /\s/.test(secret) ? "\n\nNote: The provided signing secret contains whitespace. This often indicates an extra newline or space is in the value" : "";
+    if (failure2 === "invalid_payload_type") {
+      return "Webhook payload must be provided as a string or a Buffer (https://nodejs.org/api/buffer.html) instance representing the _raw_ request body.Payload was provided as a parsed JavaScript object instead. \nSignature verification is impossible without access to the original signed material. \n" + docsLocation + "\n" + whitespaceMessage;
+    }
+    return "No signatures found matching the expected signature for payload. Are you passing the raw request body you received from Stripe?\nIf a webhook request is being forwarded by a third-party tool, ensure that the exact request body, including JSON formatting and new line style, is preserved.\n" + docsLocation + "\n" + whitespaceMessage;
+  }
+  function getSignatureDebugMetadata(header) {
+    const metadata = {};
+    for (const item of header.split(/,\s*/)) {
+      const separator = item.indexOf("=");
+      const key = separator === -1 ? item : item.slice(0, separator);
+      if ((key === "secret" || key === "destination" || key === "payload") && !Object.prototype.hasOwnProperty.call(metadata, key)) {
+        const value = separator === -1 ? null : item.slice(separator + 1);
+        metadata[key] = getSafeMetadataValue(value);
+      }
+    }
+    if (metadata.payload) {
+      metadata.payload = metadata.payload.length === 8 && /^[0-9a-fA-F]{8}$/.test(metadata.payload) ? metadata.payload.toLowerCase() : null;
+    }
+    return metadata;
+  }
+  function getSafeMetadataValue(value) {
+    if (value === null || value.length > 100) {
+      return null;
+    }
+    try {
+      encodeURIComponent(value);
+      return value.trim() || null;
+    } catch {
+      return null;
+    }
+  }
+  function parseHeader(header, scheme) {
+    if (typeof header !== "string") {
+      return null;
+    }
+    scheme = scheme || signature.EXPECTED_SCHEME;
+    return header.split(",").reduce((accum, item) => {
+      const kv = item.split("=");
+      if (kv[0] === "t") {
+        accum.timestamp = parseInt(kv[1], 10);
+      }
+      if (kv[0] === scheme) {
+        accum.signatures.push(kv[1]);
+      }
+      return accum;
+    }, {
+      timestamp: -1,
+      signatures: []
+    });
+  }
+  let webhooksCryptoProviderInstance = null;
+  function getCryptoProvider() {
+    if (!webhooksCryptoProviderInstance) {
+      webhooksCryptoProviderInstance = platformFunctions.createDefaultCryptoProvider();
+    }
+    return webhooksCryptoProviderInstance;
+  }
+  function prepareOptions(opts) {
+    if (!opts) {
+      throw new StripeError({
+        message: "Options are required"
+      });
+    }
+    const timestamp2 = opts.timestamp && Math.floor(opts.timestamp) || Math.floor(Date.now() / 1e3);
+    const scheme = opts.scheme || signature.EXPECTED_SCHEME;
+    const cryptoProvider = opts.cryptoProvider || getCryptoProvider();
+    const payloadString = `${timestamp2}.${opts.payload}`;
+    const generateHeaderString = (signature2) => {
+      return `t=${timestamp2},${scheme}=${signature2}`;
+    };
+    return {
+      ...opts,
+      timestamp: timestamp2,
+      scheme,
+      cryptoProvider,
+      payloadString,
+      generateHeaderString
+    };
+  }
+  Webhook.signature = signature;
+  return Webhook;
+}
+
+// node_modules/stripe/esm/apiVersion.js
+var ApiVersion = "2026-11-18.endive";
+var ApiMajorVersion = "endive";
+
+// node_modules/stripe/esm/resources.js
+var resources_exports = {};
+__export(resources_exports, {
+  Account: () => AccountResource3,
+  AccountLinks: () => AccountLinkResource2,
+  AccountSessions: () => AccountSessionResource,
+  Accounts: () => AccountResource3,
+  ApplePayDomains: () => ApplePayDomainResource,
+  ApplicationFees: () => ApplicationFeeResource,
+  Apps: () => Apps,
+  Balance: () => BalanceResource,
+  BalanceSettings: () => BalanceSettingResource,
+  BalanceTransactions: () => BalanceTransactionResource,
+  Balances: () => BalanceResource,
+  Billing: () => Billing,
+  BillingPortal: () => BillingPortal,
+  Charges: () => ChargeResource,
+  Checkout: () => Checkout,
+  Climate: () => Climate,
+  ConfirmationTokens: () => ConfirmationTokenResource2,
+  CountrySpecs: () => CountrySpecResource,
+  Coupons: () => CouponResource,
+  CreditNotes: () => CreditNoteResource,
+  CustomerSessions: () => CustomerSessionResource,
+  Customers: () => CustomerResource2,
+  Disputes: () => DisputeResource2,
+  Entitlements: () => Entitlements,
+  EphemeralKeys: () => EphemeralKeyResource,
+  Events: () => EventResource2,
+  ExchangeRates: () => ExchangeRateResource,
+  FileLinks: () => FileLinkResource,
+  Files: () => FileResource,
+  FinancialConnections: () => FinancialConnections,
+  Forwarding: () => Forwarding,
+  Identity: () => Identity,
+  InvoiceItems: () => InvoiceItemResource,
+  InvoicePayments: () => InvoicePaymentResource,
+  InvoiceRenderingTemplates: () => InvoiceRenderingTemplateResource,
+  Invoices: () => InvoiceResource,
+  Issuing: () => Issuing,
+  Mandates: () => MandateResource,
+  OAuthResource: () => OAuthResource,
+  PaymentAttemptRecords: () => PaymentAttemptRecordResource,
+  PaymentIntents: () => PaymentIntentResource,
+  PaymentLinks: () => PaymentLinkResource,
+  PaymentMethodConfigurations: () => PaymentMethodConfigurationResource,
+  PaymentMethodDomains: () => PaymentMethodDomainResource,
+  PaymentMethods: () => PaymentMethodResource,
+  PaymentRecords: () => PaymentRecordResource,
+  Payouts: () => PayoutResource,
+  Plans: () => PlanResource,
+  Prices: () => PriceResource,
+  ProductCatalog: () => ProductCatalog,
+  Products: () => ProductResource2,
+  PromotionCodes: () => PromotionCodeResource,
+  Quotes: () => QuoteResource,
+  Radar: () => Radar,
+  Refunds: () => RefundResource2,
+  Reporting: () => Reporting,
+  Reviews: () => ReviewResource,
+  SetupAttempts: () => SetupAttemptResource,
+  SetupIntents: () => SetupIntentResource,
+  ShippingRates: () => ShippingRateResource,
+  Sigma: () => Sigma,
+  Sources: () => SourceResource,
+  SubscriptionItems: () => SubscriptionItemResource,
+  SubscriptionSchedules: () => SubscriptionScheduleResource,
+  Subscriptions: () => SubscriptionResource,
+  Tax: () => Tax,
+  TaxCodes: () => TaxCodeResource,
+  TaxIds: () => TaxIdResource,
+  TaxRates: () => TaxRateResource,
+  Terminal: () => Terminal,
+  TestHelpers: () => TestHelpers,
+  ThreeDSecure: () => ThreeDSecure,
+  Tokens: () => TokenResource2,
+  Topups: () => TopupResource,
+  Transfers: () => TransferResource,
+  Treasury: () => Treasury,
+  V2: () => V2,
+  WebhookEndpoints: () => WebhookEndpointResource
+});
+
+// node_modules/stripe/esm/ResourceNamespace.js
+function ResourceNamespace(stripe2, resources) {
+  for (const name2 in resources) {
+    if (!Object.prototype.hasOwnProperty.call(resources, name2)) {
+      continue;
+    }
+    const camelCaseName = name2[0].toLowerCase() + name2.substring(1);
+    const resource = new resources[name2](stripe2);
+    this[camelCaseName] = resource;
+  }
+}
+function resourceNamespace(namespace, resources) {
+  return function(stripe2) {
+    return new ResourceNamespace(stripe2, resources);
+  };
+}
+
+// node_modules/stripe/esm/resources/V2/Core/AccountLinks.js
+var AccountLinkResource = class extends StripeResource {
+  /**
+   * Creates an AccountLink object that includes a single-use URL that an account can use to access a Stripe-hosted flow for collecting or updating required information, or to access its Stripe-hosted Dashboard.
+   * @throws Stripe.RateLimitError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/account_links", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/AccountTokens.js
+var AccountTokenResource = class extends StripeResource {
+  /**
+   * Create an account token with a publishable key and pass it to the Accounts v2 API to
+   * create or update an account without its data touching your server.
+   * Learn more about [account tokens](https://docs.stripe.com/connect/account-tokens).
+   * In live mode, you must create account tokens using a live publishable key.
+   * In a sandbox, you can create account tokens with secret or publishable keys.
+   * @throws Stripe.RateLimitError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/account_tokens", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves an Account Token.
+   * @throws Stripe.RateLimitError
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/account_tokens/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/FinancialConnections/Accounts.js
+var AccountResource = class extends StripeResource {
+  /**
+   * Returns a list of Financial Connections Account objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/financial_connections/accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a Financial Connections Account.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/financial_connections/accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Disables your access to a Financial Connections Account. You will no longer be able to access data associated with the account (e.g. balances, transactions).
+   */
+  disconnect(id, params, options) {
+    return this._makeRequest("POST", `/v1/financial_connections/accounts/${encodeURIComponent(id)}/disconnect`, params, options);
+  }
+  /**
+   * Refreshes the data associated with a Financial Connections Account.
+   */
+  refresh(id, params, options) {
+    return this._makeRequest("POST", `/v1/financial_connections/accounts/${encodeURIComponent(id)}/refresh`, params, options);
+  }
+  /**
+   * Subscribes to periodic refreshes of data associated with a Financial Connections Account. When the account status is active, data is typically refreshed once a day.
+   */
+  subscribe(id, params, options) {
+    return this._makeRequest("POST", `/v1/financial_connections/accounts/${encodeURIComponent(id)}/subscribe`, params, options);
+  }
+  /**
+   * Unsubscribes from periodic refreshes of data associated with a Financial Connections Account.
+   */
+  unsubscribe(id, params, options) {
+    return this._makeRequest("POST", `/v1/financial_connections/accounts/${encodeURIComponent(id)}/unsubscribe`, params, options);
+  }
+  /**
+   * Lists all owners for a given Account
+   */
+  listOwners(id, params, options) {
+    return this._makeRequest("GET", `/v1/financial_connections/accounts/${encodeURIComponent(id)}/owners`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Accounts/Persons.js
+var PersonResource = class extends StripeResource {
+  /**
+   * Returns a paginated list of Persons associated with an Account.
+   * @throws Stripe.RateLimitError
+   */
+  list(accountId, params, options) {
+    return this._makeRequest("GET", `/v2/core/accounts/${encodeURIComponent(accountId)}/persons`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                relationship: {
+                  kind: "object",
+                  fields: { percent_ownership: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Create a Person. Adds an individual to an Account's identity. You can set relationship attributes and identity information at creation.
+   * @throws Stripe.RateLimitError
+   */
+  create(accountId, params, options) {
+    return this._makeRequest("POST", `/v2/core/accounts/${encodeURIComponent(accountId)}/persons`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Delete a Person associated with an Account.
+   * @throws Stripe.RateLimitError
+   */
+  del(accountId, id, params, options) {
+    return this._makeRequest("DELETE", `/v2/core/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a Person associated with an Account.
+   * @throws Stripe.RateLimitError
+   */
+  retrieve(accountId, id, params, options) {
+    return this._makeRequest("GET", `/v2/core/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates a Person associated with an Account.
+   * @throws Stripe.RateLimitError
+   */
+  update(accountId, id, params, options) {
+    return this._makeRequest("POST", `/v2/core/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Accounts/PersonTokens.js
+var PersonTokenResource = class extends StripeResource {
+  /**
+   * Creates a single-use token that represents the details for a person. Use this when you create or update persons associated with an Account v2. Learn more about [account tokens](https://docs.stripe.com/connect/account-tokens).
+   * In live mode, you must create person tokens using a live publishable key.
+   * In a sandbox, you can create person tokens with secret or publishable keys.
+   * @throws Stripe.RateLimitError
+   */
+  create(accountId, params, options) {
+    return this._makeRequest("POST", `/v2/core/accounts/${encodeURIComponent(accountId)}/person_tokens`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          relationship: {
+            kind: "object",
+            fields: { percent_ownership: { kind: "decimal_string" } }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves a Person Token associated with an Account.
+   * @throws Stripe.RateLimitError
+   */
+  retrieve(accountId, id, params, options) {
+    return this._makeRequest("GET", `/v2/core/accounts/${encodeURIComponent(accountId)}/person_tokens/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Accounts.js
+var AccountResource2 = class extends StripeResource {
+  constructor(stripe2) {
+    super(stripe2);
+    this.stripe = stripe2;
+    this.persons = new PersonResource(stripe2);
+    this.personTokens = new PersonTokenResource(stripe2);
+  }
+  /**
+   * Returns a list of Accounts.
+   * @throws Stripe.RateLimitError
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/core/accounts", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                identity: {
+                  kind: "object",
+                  fields: {
+                    individual: {
+                      kind: "object",
+                      fields: {
+                        relationship: {
+                          kind: "object",
+                          fields: { percent_ownership: { kind: "decimal_string" } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Create an Account that represents a company, individual, or other entity that your business interacts with. Accounts contain identifying information about the entity, and configurations that store the features an account has access to. An account can be configured as any or all of the following configurations: Customer, Merchant and/or Recipient.
+   * @throws Stripe.RateLimitError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/accounts", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the details of an Account.
+   * @throws Stripe.RateLimitError
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/accounts/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the details of an Account.
+   * @throws Stripe.RateLimitError
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/accounts/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Removes access to the Account and its associated resources. Closed Accounts can no longer be operated on, but limited information can still be retrieved through the API in order to be able to track their history.
+   * @throws Stripe.RateLimitError
+   */
+  close(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/accounts/${encodeURIComponent(id)}/close`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          identity: {
+            kind: "object",
+            fields: {
+              individual: {
+                kind: "object",
+                fields: {
+                  relationship: {
+                    kind: "object",
+                    fields: { percent_ownership: { kind: "decimal_string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Entitlements/ActiveEntitlements.js
+var ActiveEntitlementResource = class extends StripeResource {
+  /**
+   * Retrieve a list of active entitlements for a customer
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/entitlements/active_entitlements", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieve an active entitlement
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/entitlements/active_entitlements/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/Adjustments.js
+var AdjustmentResource = class extends StripeResource {
+  /**
+   * Returns a list of Adjustments that match the provided filters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/adjustments", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an Adjustment by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/adjustments/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/Alerts.js
+var AlertResource = class extends StripeResource {
+  /**
+   * Lists billing active and inactive alerts
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing/alerts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a billing alert
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/alerts", params, options);
+  }
+  /**
+   * Retrieves a billing alert given an ID
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/alerts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Reactivates this alert, allowing it to trigger again.
+   */
+  activate(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/alerts/${encodeURIComponent(id)}/activate`, params, options);
+  }
+  /**
+   * Archives this alert, removing it from the list view and APIs. This is non-reversible.
+   */
+  archive(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/alerts/${encodeURIComponent(id)}/archive`, params, options);
+  }
+  /**
+   * Deactivates this alert, preventing it from triggering.
+   */
+  deactivate(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/alerts/${encodeURIComponent(id)}/deactivate`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Associations.js
+var AssociationResource = class extends StripeResource {
+  /**
+   * Finds a tax association object by PaymentIntent id.
+   */
+  find(params, options) {
+    return this._makeRequest("GET", "/v1/tax/associations/find", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ThreeDSecure/Authentications.js
+var AuthenticationResource = class extends StripeResource {
+  /**
+   * Returns a list of 3D Secure Authentications.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/three_d_secure/authentications", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * This endpoint creates a 3DS Authentication. Refer to the [Create a 3DS Authentication object section of the Standalone 3DS guide](https://docs.stripe.com/payments/3d-secure/standalone-3d-secure#create-a-3ds-authentication-object) for more information.
+   *
+   * You can pass the submit parameter to automatically submit the 3DS Authentication object when you create it. Refer to the [Submit at creation section of the Standalone 3DS guide](https://docs.stripe.com/payments/3d-secure/standalone-3d-secure#submit-at-creation) for more information.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/three_d_secure/authentications", params, options);
+  }
+  /**
+   * This endpoint retrieves a 3DS Authentication.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/three_d_secure/authentications/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * This endpoint cancels a 3DS Authentication. You can cancel a 3DS Authentication object when it's in a non-final status:
+   * requires_submission or requires_challenge.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/three_d_secure/authentications/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * This endpoint submits a 3DS Authentication. You can submit a 3DS Authentication object when it has status requires_submission. Refer to the [Submit the 3DS Authentication object section of the Standalone 3DS guide](https://docs.stripe.com/payments/3d-secure/standalone-3d-secure#submit-the-3ds-authentication-object) for more information.
+   */
+  submit(id, params, options) {
+    return this._makeRequest("POST", `/v1/three_d_secure/authentications/${encodeURIComponent(id)}/submit`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Authorizations.js
+var AuthorizationResource = class extends StripeResource {
+  /**
+   * Returns a list of Issuing Authorization objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/authorizations", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                transactions: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      purchase_details: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fleet: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  reported_breakdown: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        fuel: {
+                                          kind: "nullable",
+                                          inner: {
+                                            kind: "object",
+                                            fields: {
+                                              gross_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        non_fuel: {
+                                          kind: "nullable",
+                                          inner: {
+                                            kind: "object",
+                                            fields: {
+                                              gross_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        tax: {
+                                          kind: "nullable",
+                                          inner: {
+                                            kind: "object",
+                                            fields: {
+                                              local_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              national_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  quantity_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  unit_cost_decimal: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves an Issuing Authorization object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/authorizations/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the specified Issuing Authorization object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/authorizations/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * [Deprecated] Approves a pending Issuing Authorization object. This request should be made within the timeout window of the [real-time authorization](https://docs.stripe.com/docs/issuing/controls/real-time-authorizations) flow.
+   * This method is deprecated. Instead, [respond directly to the webhook request to approve an authorization](https://docs.stripe.com/docs/issuing/controls/real-time-authorizations#authorization-handling).
+   * @deprecated
+   */
+  approve(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/authorizations/${encodeURIComponent(id)}/approve`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * [Deprecated] Declines a pending Issuing Authorization object. This request should be made within the timeout window of the [real time authorization](https://docs.stripe.com/docs/issuing/controls/real-time-authorizations) flow.
+   * This method is deprecated. Instead, [respond directly to the webhook request to decline an authorization](https://docs.stripe.com/docs/issuing/controls/real-time-authorizations#authorization-handling).
+   * @deprecated
+   */
+  decline(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/authorizations/${encodeURIComponent(id)}/decline`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Issuing/Authorizations.js
+var AuthorizationResource2 = class extends StripeResource {
+  /**
+   * Create a test-mode authorization.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/issuing/authorizations", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "object",
+            fields: {
+              reported_breakdown: {
+                kind: "object",
+                fields: {
+                  fuel: {
+                    kind: "object",
+                    fields: { gross_amount_decimal: { kind: "decimal_string" } }
+                  },
+                  non_fuel: {
+                    kind: "object",
+                    fields: { gross_amount_decimal: { kind: "decimal_string" } }
+                  },
+                  tax: {
+                    kind: "object",
+                    fields: {
+                      local_amount_decimal: { kind: "decimal_string" },
+                      national_amount_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "object",
+            fields: {
+              quantity_decimal: { kind: "decimal_string" },
+              unit_cost_decimal: { kind: "decimal_string" }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Capture a test-mode authorization.
+   */
+  capture(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/capture`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "object",
+            fields: {
+              fleet: {
+                kind: "object",
+                fields: {
+                  reported_breakdown: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      tax: {
+                        kind: "object",
+                        fields: {
+                          local_amount_decimal: { kind: "decimal_string" },
+                          national_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              fuel: {
+                kind: "object",
+                fields: {
+                  quantity_decimal: { kind: "decimal_string" },
+                  unit_cost_decimal: { kind: "decimal_string" }
+                }
+              },
+              receipt: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: { quantity: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Expire a test-mode Authorization.
+   */
+  expire(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/expire`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Finalize the amount on an Authorization prior to capture, when the initial authorization was for an estimated amount.
+   */
+  finalizeAmount(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/finalize_amount`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "object",
+            fields: {
+              reported_breakdown: {
+                kind: "object",
+                fields: {
+                  fuel: {
+                    kind: "object",
+                    fields: { gross_amount_decimal: { kind: "decimal_string" } }
+                  },
+                  non_fuel: {
+                    kind: "object",
+                    fields: { gross_amount_decimal: { kind: "decimal_string" } }
+                  },
+                  tax: {
+                    kind: "object",
+                    fields: {
+                      local_amount_decimal: { kind: "decimal_string" },
+                      national_amount_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "object",
+            fields: {
+              quantity_decimal: { kind: "decimal_string" },
+              unit_cost_decimal: { kind: "decimal_string" }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Respond to a fraud challenge on a testmode Issuing authorization, simulating either a confirmation of fraud or a correction of legitimacy.
+   */
+  respond(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/fraud_challenges/respond`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Increment a test-mode Authorization.
+   */
+  increment(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/increment`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Reverse a test-mode Authorization.
+   */
+  reverse(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/authorizations/${encodeURIComponent(id)}/reverse`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          fleet: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                reported_breakdown: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            gross_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tax: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            local_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            national_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          fuel: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_cost_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          transactions: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Calculations.js
+var CalculationResource = class extends StripeResource {
+  /**
+   * Retrieves a Tax Calculation object, if the calculation hasn't expired.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/calculations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Calculates tax based on the input and returns a Tax Calculation object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tax/calculations", params, options);
+  }
+  /**
+   * Retrieves the line items of a tax calculation as a collection, if the calculation hasn't expired.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/calculations/${encodeURIComponent(id)}/line_items`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Cardholders.js
+var CardholderResource = class extends StripeResource {
+  /**
+   * Returns a list of Issuing Cardholder objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/cardholders", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new Issuing Cardholder object that can be issued cards.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/issuing/cardholders", params, options);
+  }
+  /**
+   * Retrieves an Issuing Cardholder object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/cardholders/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified Issuing Cardholder object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/cardholders/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Cards.js
+var CardResource = class extends StripeResource {
+  /**
+   * Returns a list of Issuing Card objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/cards", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an Issuing Card object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/issuing/cards", params, options);
+  }
+  /**
+   * Retrieves an Issuing Card object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/cards/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified Issuing Card object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/cards/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Issuing/Cards.js
+var CardResource2 = class extends StripeResource {
+  /**
+   * Updates the shipping status of the specified Issuing Card object to delivered.
+   */
+  deliverCard(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/cards/${encodeURIComponent(id)}/shipping/deliver`, params, options);
+  }
+  /**
+   * Updates the shipping status of the specified Issuing Card object to failure.
+   */
+  failCard(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/cards/${encodeURIComponent(id)}/shipping/fail`, params, options);
+  }
+  /**
+   * Updates the shipping status of the specified Issuing Card object to returned.
+   */
+  returnCard(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/cards/${encodeURIComponent(id)}/shipping/return`, params, options);
+  }
+  /**
+   * Updates the shipping status of the specified Issuing Card object to shipped.
+   */
+  shipCard(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/cards/${encodeURIComponent(id)}/shipping/ship`, params, options);
+  }
+  /**
+   * Updates the shipping status of the specified Issuing Card object to submitted. This method requires Stripe Version ‘2024-09-30.acacia' or later.
+   */
+  submitCard(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/cards/${encodeURIComponent(id)}/shipping/submit`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/ClaimableSandboxes.js
+var ClaimableSandboxResource = class extends StripeResource {
+  /**
+   * Create a claimable sandbox with prefilled data. The response includes an onboarding link that lets
+   * a user claim the sandbox into a new or existing Stripe account.
+   * @throws Stripe.RateLimitError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/claimable_sandboxes", params, options);
+  }
+  /**
+   * Retrieves the details of a claimable sandbox that was previously been created.
+   * Supply the unique claimable sandbox ID that was returned from your creation request,
+   * and Stripe will return the corresponding sandbox information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/claimable_sandboxes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Renew the claimable sandbox onboarding link. This invalidates the existing onboarding link.
+   * The endpoint only works on a claimable sandbox with status `unclaimed` or `claimed`.
+   */
+  renewOnboardingLink(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/claimable_sandboxes/${encodeURIComponent(id)}/renew_onboarding_link`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/BillingPortal/Configurations.js
+var ConfigurationResource = class extends StripeResource {
+  /**
+   * Returns a list of configurations that describe the functionality of the customer portal.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing_portal/configurations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a configuration that describes the functionality and behavior of a PortalSession
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing_portal/configurations", params, options);
+  }
+  /**
+   * Retrieves a configuration that describes the functionality of the customer portal.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing_portal/configurations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a configuration that describes the functionality of the customer portal.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing_portal/configurations/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/Configurations.js
+var ConfigurationResource2 = class extends StripeResource {
+  /**
+   * Deletes a Configuration object.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/terminal/configurations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a Configuration object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/terminal/configurations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a new Configuration object.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/configurations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of Configuration objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/terminal/configurations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new Configuration object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/terminal/configurations", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/ConfirmationTokens.js
+var ConfirmationTokenResource = class extends StripeResource {
+  /**
+   * Creates a test mode Confirmation Token server side for your integration tests.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/confirmation_tokens", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/ConnectionTokens.js
+var ConnectionTokenResource = class extends StripeResource {
+  /**
+   * To connect to a reader the Stripe Terminal SDK needs to retrieve a short-lived connection token from Stripe, proxied through your server. On your backend, add an endpoint that creates and returns a connection token.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/terminal/connection_tokens", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/CreditBalanceSummary.js
+var CreditBalanceSummaryResource = class extends StripeResource {
+  /**
+   * Retrieves the credit balance summary for a customer.
+   */
+  retrieve(params, options) {
+    return this._makeRequest("GET", "/v1/billing/credit_balance_summary", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/CreditBalanceTransactions.js
+var CreditBalanceTransactionResource = class extends StripeResource {
+  /**
+   * Retrieve a list of credit balance transactions.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing/credit_balance_transactions", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a credit balance transaction.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/credit_balance_transactions/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/CreditGrants.js
+var CreditGrantResource = class extends StripeResource {
+  /**
+   * Retrieve a list of credit grants.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing/credit_grants", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a credit grant.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/credit_grants", params, options);
+  }
+  /**
+   * Retrieves a credit grant.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/credit_grants/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a credit grant.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/credit_grants/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Expires a credit grant.
+   */
+  expire(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/credit_grants/${encodeURIComponent(id)}/expire`, params, options);
+  }
+  /**
+   * Voids a credit grant.
+   */
+  voidGrant(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/credit_grants/${encodeURIComponent(id)}/void`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/CreditReversals.js
+var CreditReversalResource = class extends StripeResource {
+  /**
+   * Returns a list of CreditReversals.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/credit_reversals", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Reverses a ReceivedCredit and creates a CreditReversal object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/credit_reversals", params, options);
+  }
+  /**
+   * Retrieves the details of an existing CreditReversal by passing the unique CreditReversal ID from either the CreditReversal creation request or CreditReversal list
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/credit_reversals/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Customers.js
+var CustomerResource = class extends StripeResource {
+  /**
+   * Create a test incoming bank transfer
+   */
+  fundCashBalance(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/customers/${encodeURIComponent(id)}/fund_cash_balance`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/DebitReversals.js
+var DebitReversalResource = class extends StripeResource {
+  /**
+   * Returns a list of DebitReversals.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/debit_reversals", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Reverses a ReceivedDebit and creates a DebitReversal object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/debit_reversals", params, options);
+  }
+  /**
+   * Retrieves a DebitReversal object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/debit_reversals/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Disputes.js
+var DisputeResource = class extends StripeResource {
+  /**
+   * Returns a list of Issuing Dispute objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/disputes", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an Issuing Dispute object. Individual pieces of evidence within the evidence object are optional at this point. Stripe only validates that required evidence is present during submission. Refer to [Dispute reasons and evidence](https://docs.stripe.com/docs/issuing/purchases/disputes#dispute-reasons-and-evidence) for more details about evidence requirements.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/issuing/disputes", params, options);
+  }
+  /**
+   * Retrieves an Issuing Dispute object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/disputes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified Issuing Dispute object by setting the values of the parameters passed. Any parameters not provided will be left unchanged. Properties on the evidence object can be unset by passing in an empty string.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/disputes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Submits an Issuing Dispute to the card network. Stripe validates that all evidence fields required for the dispute's reason are present. For more details, see [Dispute reasons and evidence](https://docs.stripe.com/docs/issuing/purchases/disputes#dispute-reasons-and-evidence).
+   */
+  submit(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/disputes/${encodeURIComponent(id)}/submit`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Radar/EarlyFraudWarnings.js
+var EarlyFraudWarningResource = class extends StripeResource {
+  /**
+   * Returns a list of early fraud warnings.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/radar/early_fraud_warnings", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an early fraud warning that has previously been created.
+   *
+   * Please refer to the [early fraud warning](https://docs.stripe.com/api#early_fraud_warning_object) object reference for more details.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/radar/early_fraud_warnings/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/EventDestinations.js
+var EventDestinationResource = class extends StripeResource {
+  /**
+   * Lists all event destinations.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/core/event_destinations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create a new event destination.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/event_destinations", params, options);
+  }
+  /**
+   * Delete an event destination.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v2/core/event_destinations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the details of an event destination.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/event_destinations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update the details of an event destination.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/event_destinations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Disable an event destination.
+   */
+  disable(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/event_destinations/${encodeURIComponent(id)}/disable`, params, options);
+  }
+  /**
+   * Enable an event destination.
+   */
+  enable(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/event_destinations/${encodeURIComponent(id)}/enable`, params, options);
+  }
+  /**
+   * Send a `ping` event to an event destination.
+   */
+  ping(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/event_destinations/${encodeURIComponent(id)}/ping`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Events.js
+var EventResource = class extends StripeResource {
+  /**
+   * List events, going back up to 30 days.
+   */
+  list(params, options) {
+    const transformResponseData = (response, authenticator) => {
+      return {
+        ...response,
+        data: response.data.map((event) => this.addFetchRelatedObjectIfNeeded(event, authenticator))
+      };
+    };
+    return this._makeRequest("GET", "/v2/core/events", params, options, {
+      methodType: "list",
+      transformResponseData
+    });
+  }
+  /**
+   * Retrieves the details of an event if it was created in the last 30 days. Supply the unique
+   * identifier of the event, which might have been delivered to your event destination.
+   */
+  retrieve(id, params, options) {
+    const transformResponseData = (response, authenticator) => {
+      return this.addFetchRelatedObjectIfNeeded(response, authenticator);
+    };
+    return this._makeRequest("GET", `/v2/core/events/${encodeURIComponent(id)}`, params, options, {
+      transformResponseData
+    });
+  }
+  /**
+   * @private
+   *
+   * For internal use in stripe-node.
+   *
+   * @param pulledEvent The retrieved event object
+   * @param authenticator The per-request authenticator used to retrieve the event
+   * @returns The retrieved event object with a fetchRelatedObject method,
+   * if pulledEvent.related_object is valid (non-null and has a url)
+   */
+  addFetchRelatedObjectIfNeeded(pulledEvent, authenticator) {
+    if (!pulledEvent.related_object || !pulledEvent.related_object.url) {
+      return pulledEvent;
+    }
+    return {
+      ...pulledEvent,
+      fetchRelatedObject: () => {
+        const eventClient = this._stripe.withStripeContext(pulledEvent.context);
+        return eventClient._requestSender._rawRequest("GET", pulledEvent.related_object.url, void 0, {
+          stripeContext: pulledEvent.context,
+          authenticator: authenticator ?? void 0,
+          headers: {
+            "Stripe-Request-Trigger": `event=${pulledEvent.id}`
+          }
+        });
+      }
+    };
+  }
+};
+
+// node_modules/stripe/esm/resources/Entitlements/Features.js
+var FeatureResource = class extends StripeResource {
+  /**
+   * Retrieve a list of features
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/entitlements/features", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a feature
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/entitlements/features", params, options);
+  }
+  /**
+   * Retrieves a feature
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/entitlements/features/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update a feature's metadata or permanently deactivate it.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/entitlements/features/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/FeedbackOptions.js
+var FeedbackOptionResource = class extends StripeResource {
+  /**
+   * Returns a list of your feedback options.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing/feedback_options", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new feedback option.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/feedback_options", params, options);
+  }
+  /**
+   * Retrieves a feedback option object given an ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/feedback_options/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the description of an existing feedback option.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/feedback_options/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Deactivates a feedback option. Deactivated feedback options cannot be used in portal configurations.
+   */
+  deactivate(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/feedback_options/${encodeURIComponent(id)}/deactivate`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/FinancialAccounts.js
+var FinancialAccountResource = class extends StripeResource {
+  /**
+   * Returns a list of FinancialAccounts.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/financial_accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new FinancialAccount. Each connected account can have up to three FinancialAccounts by default.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/financial_accounts", params, options);
+  }
+  /**
+   * Retrieves the details of a FinancialAccount.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/financial_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the details of a FinancialAccount.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/financial_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Closes a FinancialAccount. A FinancialAccount can only be closed if it has a zero balance, has no pending InboundTransfers, and has canceled all attached Issuing cards.
+   */
+  close(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/financial_accounts/${encodeURIComponent(id)}/close`, params, options);
+  }
+  /**
+   * Updates the Features associated with a FinancialAccount.
+   */
+  updateFeatures(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/financial_accounts/${encodeURIComponent(id)}/features`, params, options);
+  }
+  /**
+   * Retrieves Features information associated with the FinancialAccount.
+   */
+  retrieveFeatures(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/financial_accounts/${encodeURIComponent(id)}/features`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/FinancialAccounts.js
+var FinancialAccountResource2 = class extends StripeResource {
+  /**
+   * Returns a list of FinancialAccounts in your account that match the provided filters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/financial_accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an existing FinancialAccount.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/financial_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing FinancialAccount using the provided parameters.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/financial_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/FinancialAddresses.js
+var FinancialAddressResource = class extends StripeResource {
+  /**
+   * List all FinancialAddresses for a FinancialAccount (V2 shape).
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/financial_addresses", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create a new FinancialAddress for a FinancialAccount (V2 shape).
+   * @throws Stripe.FinancialAccountNotOpenError
+   * @throws Stripe.FeatureNotEnabledError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/financial_addresses", params, options);
+  }
+  /**
+   * Retrieve a FinancialAddress (V2 shape).
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/financial_addresses/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/TestHelpers/FinancialAddresses.js
+var FinancialAddressResource2 = class extends StripeResource {
+  /**
+   * Simulate crediting a FinancialAddress in a Sandbox environment. This can be used to add virtual funds and increase your balance for testing.
+   * @throws Stripe.FeatureNotEnabledError
+   */
+  credit(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/test_helpers/financial_addresses/${encodeURIComponent(id)}/credit`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Vault/GbBankAccounts.js
+var GbBankAccountResource = class extends StripeResource {
+  /**
+   * List objects that can be used as destinations for outbound money movement via OutboundPayment.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/core/vault/gb_bank_accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create a GB bank account.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.CannotProceedError
+   * @throws Stripe.InvalidVaultedCredentialError
+   * @throws Stripe.QuotaExceededError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/vault/gb_bank_accounts", params, options);
+  }
+  /**
+   * Retrieve a GB bank account.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/vault/gb_bank_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Archive a GBBankAccount object. Archived GBBankAccount objects cannot be used as outbound destinations
+   * and will not appear in the outbound destination list.
+   * @throws Stripe.CannotProceedError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  archive(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/gb_bank_accounts/${encodeURIComponent(id)}/archive`, params, options);
+  }
+  /**
+   * Unarchive a GBBankAccount object.
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  unarchive(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/gb_bank_accounts/${encodeURIComponent(id)}/unarchive`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Commerce/ProductCatalog/Imports.js
+var ImportResource = class extends StripeResource {
+  /**
+   * Returns a list of ProductCatalogImport objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/commerce/product_catalog/imports", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                status_details: {
+                  kind: "object",
+                  fields: {
+                    processing: {
+                      kind: "object",
+                      fields: {
+                        error_count: { kind: "int64_string" },
+                        success_count: { kind: "int64_string" }
+                      }
+                    },
+                    succeeded: {
+                      kind: "object",
+                      fields: { success_count: { kind: "int64_string" } }
+                    },
+                    succeeded_with_errors: {
+                      kind: "object",
+                      fields: {
+                        error_count: { kind: "int64_string" },
+                        error_file: {
+                          kind: "object",
+                          fields: { size: { kind: "int64_string" } }
+                        },
+                        samples: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: { row: { kind: "int64_string" } }
+                          }
+                        },
+                        success_count: { kind: "int64_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a ProductCatalogImport.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/commerce/product_catalog/imports", params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          status_details: {
+            kind: "object",
+            fields: {
+              processing: {
+                kind: "object",
+                fields: {
+                  error_count: { kind: "int64_string" },
+                  success_count: { kind: "int64_string" }
+                }
+              },
+              succeeded: {
+                kind: "object",
+                fields: { success_count: { kind: "int64_string" } }
+              },
+              succeeded_with_errors: {
+                kind: "object",
+                fields: {
+                  error_count: { kind: "int64_string" },
+                  error_file: {
+                    kind: "object",
+                    fields: { size: { kind: "int64_string" } }
+                  },
+                  samples: {
+                    kind: "array",
+                    element: {
+                      kind: "object",
+                      fields: { row: { kind: "int64_string" } }
+                    }
+                  },
+                  success_count: { kind: "int64_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves a ProductCatalogImport by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/commerce/product_catalog/imports/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          status_details: {
+            kind: "object",
+            fields: {
+              processing: {
+                kind: "object",
+                fields: {
+                  error_count: { kind: "int64_string" },
+                  success_count: { kind: "int64_string" }
+                }
+              },
+              succeeded: {
+                kind: "object",
+                fields: { success_count: { kind: "int64_string" } }
+              },
+              succeeded_with_errors: {
+                kind: "object",
+                fields: {
+                  error_count: { kind: "int64_string" },
+                  error_file: {
+                    kind: "object",
+                    fields: { size: { kind: "int64_string" } }
+                  },
+                  samples: {
+                    kind: "array",
+                    element: {
+                      kind: "object",
+                      fields: { row: { kind: "int64_string" } }
+                    }
+                  },
+                  success_count: { kind: "int64_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/InboundTransfers.js
+var InboundTransferResource = class extends StripeResource {
+  /**
+   * Transitions a test InboundTransfer to the failed status. The InboundTransfer must already be in the processing state.
+   */
+  fail(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/inbound_transfers/${encodeURIComponent(id)}/fail`, params, options);
+  }
+  /**
+   * Marks the test InboundTransfer object as returned and links the InboundTransfer to a ReceivedDebit. The InboundTransfer must already be in the succeeded state.
+   */
+  returnInboundTransfer(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/inbound_transfers/${encodeURIComponent(id)}/return`, params, options);
+  }
+  /**
+   * Transitions a test InboundTransfer to the succeeded status. The InboundTransfer must already be in the processing state.
+   */
+  succeed(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/inbound_transfers/${encodeURIComponent(id)}/succeed`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/InboundTransfers.js
+var InboundTransferResource2 = class extends StripeResource {
+  /**
+   * Returns a list of InboundTransfers sent from the specified FinancialAccount.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/inbound_transfers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an InboundTransfer.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/inbound_transfers", params, options);
+  }
+  /**
+   * Retrieves the details of an existing InboundTransfer.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/inbound_transfers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancels an InboundTransfer.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/inbound_transfers/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/InboundTransfers.js
+var InboundTransferResource3 = class extends StripeResource {
+  /**
+   * Retrieves a list of InboundTransfers.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/inbound_transfers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an InboundTransfer to pull funds from a bank account into a financial account. Per-transfer and rolling weekly limits vary by account and payment rail. See [transfer limits](https://docs.stripe.com/treasury/add-funds#transfer-limits).
+   * @throws Stripe.BlockedByStripeError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/inbound_transfers", params, options);
+  }
+  /**
+   * Retrieve an InboundTransfer by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/inbound_transfers/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Apps/Installs.js
+var InstallResource = class extends StripeResource {
+  /**
+   * Returns a list of app installs. An app developer filtering by its own app with its own key sees that app's installs across the accounts that installed it. An app developer acting on a connected account through Stripe-Account and filtering by its app sees that account's installs of the app, and an embedding platform acting on a connected account sees only the installs it created there. Other callers see the installs on their own account. A live key lists live installs and a test key lists test installs; the key of an app's managed sandbox filtering by app lists that app's installs across every sandbox, and also that app's legacy test mode installs when the developer has no legacy test mode.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/apps/installs", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an app install. An account installs its own private app with its own key; public and testing installs are made from the Dashboard. An app developer acting on a connected account through Stripe-Account installs or reinstalls its app there, and an embedding platform can do the same once the app's developer approves its request to embed the app and the platform has accepted the Embedding Platform Terms and Conditions in the Dashboard. For a private app, creating an install installs the newest completed upload; when that version is already installed with nothing pending, the existing install is returned.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/apps/installs", params, options);
+  }
+  /**
+   * Retrieves an app install. The installing account, the app's developer (with the keys of the account that owns the app or of the app's managed sandbox), and the embedding platform that created the install can retrieve it.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/apps/installs/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Reauthorizes an app install. The installer grants the permissions, content security policy entries, and endpoints that the version being installed requests. An account reauthorizes its own installs on any channel with its own key, which grants all of that access, so only give app_install_write to keys that may approve an app's access. App developers and embedding platforms reauthorize installs on connected accounts through Stripe-Account. An app developer can't grant new access. An embedding platform can grant new access only once the app's developer approves its request to embed the app. For private apps, the version being installed is the newest completed upload.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/apps/installs/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Uninstalls an app from the account that installed it.
+   */
+  uninstall(id, params, options) {
+    return this._makeRequest("POST", `/v1/apps/installs/${encodeURIComponent(id)}/uninstall`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Locations.js
+var LocationResource = class extends StripeResource {
+  /**
+   * Retrieve a list of all tax locations. Tax locations can represent the venues for services, tickets, or other product types.
+   *
+   * The response includes detailed information for each tax location, such as its address, type, and description.
+   *
+   * You can paginate through the list by using the limit parameter to control the number of results returned in each request.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/tax/locations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create a tax location to use in calculating taxes for a service, ticket, or other type of product. The resulting object contains the ID, address, type, and description of the tax location.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tax/locations", params, options);
+  }
+  /**
+   * Fetch the details of a specific tax location using its unique identifier. Use a tax location to calculate taxes based on the location of the end product, such as a performance, instead of the customer address. For more details, check the [integration guide](https://docs.stripe.com/tax/tax-for-tickets/integration-guide).
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/locations/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/Locations.js
+var LocationResource2 = class extends StripeResource {
+  /**
+   * Deletes a Location object.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/terminal/locations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a Location object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/terminal/locations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a Location object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/locations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of Location objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/terminal/locations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new Location object.
+   * For further details, including which address fields are required in each country, see the [Manage locations](https://docs.stripe.com/docs/terminal/fleet/locations) guide.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/terminal/locations", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/MeterEventAdjustments.js
+var MeterEventAdjustmentResource = class extends StripeResource {
+  /**
+   * Creates a billing meter event adjustment.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/meter_event_adjustments", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Billing/MeterEventAdjustments.js
+var MeterEventAdjustmentResource2 = class extends StripeResource {
+  /**
+   * Creates a meter event adjustment to cancel a previously sent meter event.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/billing/meter_event_adjustments", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Billing/MeterEventSession.js
+var MeterEventSessionResource = class extends StripeResource {
+  /**
+   * Creates a meter event session to send usage on the high-throughput meter event stream. Authentication tokens are only valid for 15 minutes, so you need to create a new meter event session when your token expires.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/billing/meter_event_session", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Billing/MeterEventStream.js
+var MeterEventStreamResource = class extends StripeResource {
+  /**
+   * Creates meter events. Events are processed asynchronously, including validation. Requires a meter event session for authentication. Supports up to 10,000 requests per second in livemode. For even higher rate-limits, contact sales.
+   * @throws Stripe.TemporarySessionExpiredError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/billing/meter_event_stream", params, options, {
+      apiBase: "meter_events"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/MeterEvents.js
+var MeterEventResource = class extends StripeResource {
+  /**
+   * Creates a billing meter event.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/meter_events", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Billing/MeterEvents.js
+var MeterEventResource2 = class extends StripeResource {
+  /**
+   * Creates a meter event. Events are validated synchronously, but are processed asynchronously. Supports up to 1,000 events per second in livemode. For higher rate-limits, please use meter event streams instead.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/billing/meter_events", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/Meters.js
+var MeterResource = class extends StripeResource {
+  /**
+   * Retrieve a list of billing meters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/billing/meters", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a billing meter.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing/meters", params, options);
+  }
+  /**
+   * Retrieves a billing meter given an ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/meters/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a billing meter.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/meters/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * When a meter is deactivated, no more meter events will be accepted for this meter. You can't attach a deactivated meter to a price.
+   */
+  deactivate(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/meters/${encodeURIComponent(id)}/deactivate`, params, options);
+  }
+  /**
+   * When a meter is reactivated, events for this meter can be accepted and you can attach the meter to a price.
+   */
+  reactivate(id, params, options) {
+    return this._makeRequest("POST", `/v1/billing/meters/${encodeURIComponent(id)}/reactivate`, params, options);
+  }
+  /**
+   * Retrieve a list of billing meter event summaries.
+   */
+  listEventSummaries(id, params, options) {
+    return this._makeRequest("GET", `/v1/billing/meters/${encodeURIComponent(id)}/event_summaries`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/TestHelpers/MoneyManagement.js
+var MoneyManagementResource = class extends StripeResource {
+  /**
+   * Creates a RecipientVerification with a specified match result for testing purposes in a Sandbox environment.
+   */
+  recipientVerifications(params, options) {
+    return this._makeRequest("POST", "/v2/test_helpers/money_management/recipient_verifications", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/OnboardingLinks.js
+var OnboardingLinkResource = class extends StripeResource {
+  /**
+   * Creates a new OnboardingLink object that contains a redirect_url used for onboarding onto Tap to Pay on iPhone.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/terminal/onboarding_links", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Climate/Orders.js
+var OrderResource = class extends StripeResource {
+  /**
+   * Lists all Climate order objects. The orders are returned sorted by creation date, with the
+   * most recently created orders appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/climate/orders", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: { metric_tons: { kind: "decimal_string" } }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a Climate order object for a given Climate product. The order will be processed immediately
+   * after creation and payment will be deducted your Stripe balance.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/climate/orders", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: { metric_tons: { kind: "decimal_string" } }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: { metric_tons: { kind: "decimal_string" } }
+      }
+    });
+  }
+  /**
+   * Retrieves the details of a Climate order object with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/climate/orders/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: { metric_tons: { kind: "decimal_string" } }
+      }
+    });
+  }
+  /**
+   * Updates the specified order by setting the values of the parameters passed.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/climate/orders/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: { metric_tons: { kind: "decimal_string" } }
+      }
+    });
+  }
+  /**
+   * Cancels a Climate order. You can cancel an order within 24 hours of creation. Stripe refunds the
+   * reservation amount_subtotal, but not the amount_fees for user-triggered cancellations. Frontier
+   * might cancel reservations if suppliers fail to deliver. If Frontier cancels the reservation, Stripe
+   * provides 90 days advance notice and refunds the amount_total.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/climate/orders/${encodeURIComponent(id)}/cancel`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: { metric_tons: { kind: "decimal_string" } }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/OutboundPayments.js
+var OutboundPaymentResource = class extends StripeResource {
+  /**
+   * Updates a test OutboundPayment with tracking details. The OutboundPayment must not be cancelable, and can't be in the canceled or failed states.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_payments/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Transitions a test OutboundPayment to the failed status. The OutboundPayment must already be in the processing state.
+   */
+  fail(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_payments/${encodeURIComponent(id)}/fail`, params, options);
+  }
+  /**
+   * Transitions a test OutboundPayment to the posted status. The OutboundPayment must already be in the processing state.
+   */
+  post(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_payments/${encodeURIComponent(id)}/post`, params, options);
+  }
+  /**
+   * Transitions a test OutboundPayment to the returned status. The OutboundPayment must already be in the posted state.
+   */
+  returnOutboundPayment(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_payments/${encodeURIComponent(id)}/return`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/OutboundPayments.js
+var OutboundPaymentResource2 = class extends StripeResource {
+  /**
+   * Returns a list of OutboundPayments sent from the specified FinancialAccount.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/outbound_payments", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an OutboundPayment.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/outbound_payments", params, options);
+  }
+  /**
+   * Retrieves the details of an existing OutboundPayment by passing the unique OutboundPayment ID from either the OutboundPayment creation request or OutboundPayment list.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/outbound_payments/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancel an OutboundPayment.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/outbound_payments/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/OutboundPayments.js
+var OutboundPaymentResource3 = class extends StripeResource {
+  /**
+   * Returns a list of OutboundPayments that match the provided filters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/outbound_payments", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an OutboundPayment.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.InsufficientFundsError
+   * @throws Stripe.CapabilityNotEnabledError
+   * @throws Stripe.QuotaExceededError
+   * @throws Stripe.RecipientNotNotifiableError
+   * @throws Stripe.FeatureNotEnabledError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/outbound_payments", params, options);
+  }
+  /**
+   * Retrieves the details of an existing OutboundPayment by passing the unique OutboundPayment ID from either the OutboundPayment create or list response.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/outbound_payments/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancels an OutboundPayment. Only processing OutboundPayments can be canceled.
+   * @throws Stripe.AlreadyCanceledError
+   * @throws Stripe.NotCancelableError
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/outbound_payments/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/OutboundSetupIntents.js
+var OutboundSetupIntentResource = class extends StripeResource {
+  /**
+   * List the OutboundSetupIntent objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/outbound_setup_intents", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create an OutboundSetupIntent object.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.CannotProceedError
+   * @throws Stripe.InvalidPayoutMethodError
+   * @throws Stripe.QuotaExceededError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/outbound_setup_intents", params, options);
+  }
+  /**
+   * Retrieve an OutboundSetupIntent object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/outbound_setup_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update an OutboundSetupIntent object.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.InvalidPayoutMethodError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/outbound_setup_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancel an OutboundSetupIntent object.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/outbound_setup_intents/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/OutboundTransfers.js
+var OutboundTransferResource = class extends StripeResource {
+  /**
+   * Updates a test OutboundTransfer with tracking details. The OutboundTransfer must not be cancelable, and can't be in the canceled or failed states.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_transfers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Transitions a test OutboundTransfer to the failed status. The OutboundTransfer must already be in the processing state.
+   */
+  fail(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_transfers/${encodeURIComponent(id)}/fail`, params, options);
+  }
+  /**
+   * Transitions a test OutboundTransfer to the posted status. The OutboundTransfer must already be in the processing state.
+   */
+  post(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_transfers/${encodeURIComponent(id)}/post`, params, options);
+  }
+  /**
+   * Transitions a test OutboundTransfer to the returned status. The OutboundTransfer must already be in the posted state.
+   */
+  returnOutboundTransfer(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/treasury/outbound_transfers/${encodeURIComponent(id)}/return`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/OutboundTransfers.js
+var OutboundTransferResource2 = class extends StripeResource {
+  /**
+   * Returns a list of OutboundTransfers sent from the specified FinancialAccount.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/outbound_transfers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an OutboundTransfer.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/treasury/outbound_transfers", params, options);
+  }
+  /**
+   * Retrieves the details of an existing OutboundTransfer by passing the unique OutboundTransfer ID from either the OutboundTransfer creation request or OutboundTransfer list.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/outbound_transfers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * An OutboundTransfer can be canceled if the funds have not yet been paid out.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/treasury/outbound_transfers/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Radar/PaymentEvaluations.js
+var PaymentEvaluationResource = class extends StripeResource {
+  /**
+   * Request a Radar API fraud risk score from Stripe for a payment before sending it for external processor authorization.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/radar/payment_evaluations", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/PayoutIntents.js
+var PayoutIntentResource = class extends StripeResource {
+  /**
+   * Returns a list of PayoutIntents.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/payout_intents", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a PayoutIntent.
+   * @throws Stripe.CapabilityNotEnabledError
+   * @throws Stripe.RecipientNotNotifiableError
+   * @throws Stripe.FeatureNotEnabledError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/payout_intents", params, options);
+  }
+  /**
+   * Retrieves the details of an existing PayoutIntent by passing the unique PayoutIntent ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/payout_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an editable PayoutIntent in the `pending` or `requires_action` state.
+   * @throws Stripe.CapabilityNotEnabledError
+   * @throws Stripe.RecipientNotNotifiableError
+   * @throws Stripe.FeatureNotEnabledError
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancels a PayoutIntent in the `pending` or `requires_action` state, or a `processing` PayoutIntent with a cancelable OutboundPayment.
+   * @throws Stripe.NotCancelableError
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_intents/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Confirms a PayoutIntent in the `requires_action` state, transitioning it to `pending`.
+   * @throws Stripe.FxQuoteNeedsRefreshError
+   */
+  confirm(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_intents/${encodeURIComponent(id)}/confirm`, params, options);
+  }
+  /**
+   * Refreshes the FX quote for a PayoutIntent.
+   */
+  refreshFxQuote(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_intents/${encodeURIComponent(id)}/refresh_fx_quote`, params, options);
+  }
+  /**
+   * Refreshes the recipient verification for a PayoutIntent.
+   */
+  refreshRecipientVerification(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_intents/${encodeURIComponent(id)}/refresh_recipient_verification`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/PayoutMethods.js
+var PayoutMethodResource = class extends StripeResource {
+  /**
+   * List objects that adhere to the PayoutMethod interface.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/payout_methods", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieve a PayoutMethod object.
+   * @throws Stripe.InvalidPayoutMethodError
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/payout_methods/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Archive a `PayoutMethod`. Archiving prevents the Payout Method from being used for outbound payments
+   * or transfers and omits it from normal list results. To restore list visibility, use the
+   * [unarchive endpoint](https://docs.stripe.com/api/v2/money-management/payout-methods/unarchive).
+   * @throws Stripe.CannotProceedError
+   * @throws Stripe.InvalidPayoutMethodError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  archive(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_methods/${encodeURIComponent(id)}/archive`, params, options);
+  }
+  /**
+   * Unarchive a `PayoutMethod`. Unarchiving restores the Payout Method to normal list results and clears
+   * only its archived state. It doesn't guarantee that the Payout Method can be used.
+   * @throws Stripe.InvalidPayoutMethodError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  unarchive(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/payout_methods/${encodeURIComponent(id)}/unarchive`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/PayoutMethodsBankAccountSpec.js
+var PayoutMethodsBankAccountSpecResource = class extends StripeResource {
+  /**
+   * Fetch the specifications for a set of countries to know which
+   * credential fields are required, the validations for each fields, and how to translate these
+   * country-specific fields to the generic fields in the PayoutMethodBankAccount type.
+   */
+  retrieve(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/payout_methods_bank_account_spec", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/PersonalizationDesigns.js
+var PersonalizationDesignResource = class extends StripeResource {
+  /**
+   * Returns a list of personalization design objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/personalization_designs", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a personalization design object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/issuing/personalization_designs", params, options);
+  }
+  /**
+   * Retrieves a personalization design object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/personalization_designs/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a card personalization object.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/personalization_designs/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Issuing/PersonalizationDesigns.js
+var PersonalizationDesignResource2 = class extends StripeResource {
+  /**
+   * Updates the status of the specified testmode personalization design object to active.
+   */
+  activate(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/personalization_designs/${encodeURIComponent(id)}/activate`, params, options);
+  }
+  /**
+   * Updates the status of the specified testmode personalization design object to inactive.
+   */
+  deactivate(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/personalization_designs/${encodeURIComponent(id)}/deactivate`, params, options);
+  }
+  /**
+   * Updates the status of the specified testmode personalization design object to rejected.
+   */
+  reject(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/personalization_designs/${encodeURIComponent(id)}/reject`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/PhysicalBundles.js
+var PhysicalBundleResource = class extends StripeResource {
+  /**
+   * Returns a list of physical bundle objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/physical_bundles", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a physical bundle object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/physical_bundles/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Climate/Products.js
+var ProductResource = class extends StripeResource {
+  /**
+   * Lists all available Climate product objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/climate/products", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: { metric_tons_available: { kind: "decimal_string" } }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the details of a Climate product with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/climate/products/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: { metric_tons_available: { kind: "decimal_string" } }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/Readers.js
+var ReaderResource = class extends StripeResource {
+  /**
+   * Deletes a Reader object.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/terminal/readers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a Reader object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/terminal/readers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a Reader object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of Reader objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/terminal/readers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new Reader object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/terminal/readers", params, options);
+  }
+  /**
+   * Cancels the current reader action. See [Programmatic Cancellation](https://docs.stripe.com/docs/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven#programmatic-cancellation) for more details.
+   */
+  cancelAction(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/cancel_action`, params, options);
+  }
+  /**
+   * Initiates an [input collection flow](https://docs.stripe.com/docs/terminal/features/collect-inputs) on a Reader to display input forms and collect information from your customers.
+   */
+  collectInputs(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/collect_inputs`, params, options);
+  }
+  /**
+   * Initiates a payment flow on a Reader and updates the PaymentIntent with card details before manual confirmation. See [Collecting a Payment method](https://docs.stripe.com/docs/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven&process=inspect#collect-a-paymentmethod) for more details.
+   */
+  collectPaymentMethod(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/collect_payment_method`, params, options);
+  }
+  /**
+   * Finalizes a payment on a Reader. See [Confirming a Payment](https://docs.stripe.com/docs/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven&process=inspect#confirm-the-paymentintent) for more details.
+   */
+  confirmPaymentIntent(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/confirm_payment_intent`, params, options);
+  }
+  /**
+   * Initiates a payment flow on a Reader. See [process the payment](https://docs.stripe.com/docs/terminal/payments/collect-card-payment?terminal-sdk-platform=server-driven&process=immediately#process-payment) for more details.
+   */
+  processPaymentIntent(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/process_payment_intent`, params, options);
+  }
+  /**
+   * Initiates a SetupIntent flow on a Reader. See [Save directly without charging](https://docs.stripe.com/docs/terminal/features/saving-payment-details/save-directly) for more details.
+   */
+  processSetupIntent(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/process_setup_intent`, params, options);
+  }
+  /**
+   * Initiates an in-person refund on a Reader. See [Refund an Interac Payment](https://docs.stripe.com/docs/terminal/payments/regional?integration-country=CA#refund-an-interac-payment) for more details.
+   */
+  refundPayment(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/refund_payment`, params, options);
+  }
+  /**
+   * Sets the reader display to show [cart details](https://docs.stripe.com/docs/terminal/features/display).
+   */
+  setReaderDisplay(id, params, options) {
+    return this._makeRequest("POST", `/v1/terminal/readers/${encodeURIComponent(id)}/set_reader_display`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Terminal/Readers.js
+var ReaderResource2 = class extends StripeResource {
+  /**
+   * Presents a payment method on a simulated reader. Can be used to simulate accepting a payment, saving a card or refunding a transaction.
+   */
+  presentPaymentMethod(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/terminal/readers/${encodeURIComponent(id)}/present_payment_method`, params, options);
+  }
+  /**
+   * Use this endpoint to trigger a successful input collection on a simulated reader.
+   */
+  succeedInputCollection(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/terminal/readers/${encodeURIComponent(id)}/succeed_input_collection`, params, options);
+  }
+  /**
+   * Use this endpoint to complete an input collection with a timeout error on a simulated reader.
+   */
+  timeoutInputCollection(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/terminal/readers/${encodeURIComponent(id)}/timeout_input_collection`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/ReceivedCredits.js
+var ReceivedCreditResource = class extends StripeResource {
+  /**
+   * Simulates a test ReceivedCredit initiated by a third party. In live mode, you can't directly create ReceivedCredit objects initiated by third parties.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/treasury/received_credits", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/ReceivedCredits.js
+var ReceivedCreditResource2 = class extends StripeResource {
+  /**
+   * Returns a list of ReceivedCredits.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/received_credits", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an existing ReceivedCredit by passing the unique ReceivedCredit ID from the ReceivedCredit list.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/received_credits/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/ReceivedCredits.js
+var ReceivedCreditResource3 = class extends StripeResource {
+  /**
+   * Retrieves a list of ReceivedCredits.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/received_credits", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieve a ReceivedCredit by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/received_credits/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/ReceivedDebits.js
+var ReceivedDebitResource = class extends StripeResource {
+  /**
+   * Simulates a test ReceivedDebit initiated by a third party. In live mode, you can't directly create ReceivedDebit objects initiated by third parties.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/treasury/received_debits", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/ReceivedDebits.js
+var ReceivedDebitResource2 = class extends StripeResource {
+  /**
+   * Returns a list of ReceivedDebits.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/received_debits", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an existing ReceivedDebit by passing the unique ReceivedDebit ID from the ReceivedDebit list
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/received_debits/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/RecipientVerifications.js
+var RecipientVerificationResource = class extends StripeResource {
+  /**
+   * Creates a RecipientVerification to verify the recipient you intend to send funds to.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/money_management/recipient_verifications", params, options);
+  }
+  /**
+   * Retrieves the details of an existing RecipientVerification by passing the unique RecipientVerification ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/recipient_verifications/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Acknowledges an existing RecipientVerification in the `awaiting_acknowledgement` state.
+   */
+  acknowledge(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/recipient_verifications/${encodeURIComponent(id)}/acknowledge`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Refunds.js
+var RefundResource = class extends StripeResource {
+  /**
+   * Expire a refund with a status of requires_action.
+   */
+  expire(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/refunds/${encodeURIComponent(id)}/expire`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Registrations.js
+var RegistrationResource = class extends StripeResource {
+  /**
+   * Returns a list of Tax Registration objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/tax/registrations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new Tax Registration object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tax/registrations", params, options);
+  }
+  /**
+   * Returns a Tax Registration object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/registrations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing Tax Registration object.
+   *
+   * A registration cannot be deleted after it has been created. If you wish to end a registration you may do so by setting expires_at.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/tax/registrations/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Reporting/ReportRuns.js
+var ReportRunResource = class extends StripeResource {
+  /**
+   * Returns a list of Report Runs, with the most recent appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/reporting/report_runs", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new object and begin running the report. (Certain report types require a [live-mode API key](https://stripe.com/docs/keys#test-live-modes).)
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/reporting/report_runs", params, options);
+  }
+  /**
+   * Retrieves the details of an existing Report Run.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/reporting/report_runs/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Reporting/ReportTypes.js
+var ReportTypeResource = class extends StripeResource {
+  /**
+   * Returns a full list of Report Types.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/reporting/report_types", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a Report Type. (Certain report types require a [live-mode API key](https://stripe.com/docs/keys#test-live-modes).)
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/reporting/report_types/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Forwarding/Requests.js
+var RequestResource = class extends StripeResource {
+  /**
+   * Lists all ForwardingRequest objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/forwarding/requests", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a ForwardingRequest object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/forwarding/requests", params, options);
+  }
+  /**
+   * Retrieves a ForwardingRequest object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/forwarding/requests/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Sigma/ScheduledQueryRuns.js
+var ScheduledQueryRunResource = class extends StripeResource {
+  /**
+   * Returns a list of scheduled query runs.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/sigma/scheduled_query_runs", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a scheduled query run.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/sigma/scheduled_query_runs/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Apps/Secrets.js
+var SecretResource = class extends StripeResource {
+  /**
+   * List all secrets stored on the given scope.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/apps/secrets", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create or replace a secret in the secret store.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/apps/secrets", params, options);
+  }
+  /**
+   * Finds a secret in the secret store by name and scope.
+   */
+  find(params, options) {
+    return this._makeRequest("GET", "/v1/apps/secrets/find", params, options);
+  }
+  /**
+   * Deletes a secret from the secret store by name and scope.
+   */
+  deleteWhere(params, options) {
+    return this._makeRequest("POST", "/v1/apps/secrets/delete", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/BillingPortal/Sessions.js
+var SessionResource = class extends StripeResource {
+  /**
+   * Creates a session of the customer portal.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/billing_portal/sessions", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Checkout/Sessions.js
+var SessionResource2 = class extends StripeResource {
+  /**
+   * Returns a list of Checkout Sessions.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/checkout/sessions", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                currency_conversion: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: { fx_rate: { kind: "decimal_string" } }
+                  }
+                },
+                line_items: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          price: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                currency_options: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      tiers: {
+                                        kind: "array",
+                                        element: {
+                                          kind: "object",
+                                          fields: {
+                                            flat_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            },
+                                            unit_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a Checkout Session object.
+   *
+   * Validate requests on your server and protect your application's Session-creation endpoint with access controls and limits on repeated creation. See [Protect your Session-creation endpoint](https://docs.stripe.com/payments/accept-a-payment?payment-ui=elements&api-integration=checkout#protect-session-creation).
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/checkout/sessions", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_conversion: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: { fx_rate: { kind: "decimal_string" } }
+            }
+          },
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves a Checkout Session object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/checkout/sessions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_conversion: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: { fx_rate: { kind: "decimal_string" } }
+            }
+          },
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates a Checkout Session object.
+   *
+   * Related guide: [Dynamically update a Checkout Session](https://docs.stripe.com/payments/advanced/dynamic-updates)
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_conversion: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: { fx_rate: { kind: "decimal_string" } }
+            }
+          },
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * A Checkout Session can be expired when it is in one of these statuses: open
+   *
+   * After it expires, a customer can't complete a Checkout Session and customers loading the Checkout Session see a message saying the Checkout Session is expired.
+   */
+  expire(id, params, options) {
+    return this._makeRequest("POST", `/v1/checkout/sessions/${encodeURIComponent(id)}/expire`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_conversion: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: { fx_rate: { kind: "decimal_string" } }
+            }
+          },
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving a Checkout Session, there is an includable line_items property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of line items.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/checkout/sessions/${encodeURIComponent(id)}/line_items`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      currency_options: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            tiers: {
+                              kind: "array",
+                              element: {
+                                kind: "object",
+                                fields: {
+                                  flat_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/FinancialConnections/Sessions.js
+var SessionResource3 = class extends StripeResource {
+  /**
+   * Retrieves the details of a Financial Connections Session
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/financial_connections/sessions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * To launch the Financial Connections authorization flow, create a Session. The session's client_secret can be used to launch the flow using Stripe.js.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/financial_connections/sessions", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Settings.js
+var SettingResource = class extends StripeResource {
+  /**
+   * Retrieves Tax Settings for a merchant.
+   */
+  retrieve(params, options) {
+    return this._makeRequest("GET", "/v1/tax/settings", params, options);
+  }
+  /**
+   * Updates Tax Settings parameters used in tax calculations. All parameters are editable but none can be removed once set. Check the returned Tax Settings object and validate that its status is active.
+   */
+  update(params, options) {
+    return this._makeRequest("POST", "/v1/tax/settings", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Climate/Suppliers.js
+var SupplierResource = class extends StripeResource {
+  /**
+   * Lists all available Climate supplier objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/climate/suppliers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a Climate supplier object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/climate/suppliers/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/TestClocks.js
+var TestClockResource = class extends StripeResource {
+  /**
+   * Deletes a test clock.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/test_helpers/test_clocks/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a test clock.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/test_helpers/test_clocks/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of your test clocks.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/test_helpers/test_clocks", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new test clock that can be attached to new customers and quotes.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/test_clocks", params, options);
+  }
+  /**
+   * Starts advancing a test clock to a specified time in the future. Advancement is done when status changes to Ready.
+   */
+  advance(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/test_clocks/${encodeURIComponent(id)}/advance`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Tokens.js
+var TokenResource = class extends StripeResource {
+  /**
+   * Lists all Issuing Token objects for a given card.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/tokens", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves an Issuing Token object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/tokens/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Attempts to update the specified Issuing Token object to the status specified.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/tokens/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/TransactionEntries.js
+var TransactionEntryResource = class extends StripeResource {
+  /**
+   * Retrieves a list of TransactionEntry objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/transaction_entries", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flow_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      issuing_authorization: {
+                        kind: "object",
+                        fields: {
+                          fleet: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                reported_breakdown: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      fuel: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            gross_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      non_fuel: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            gross_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      tax: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            local_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            },
+                                            national_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          fuel: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                quantity_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_cost_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          transactions: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                purchase_details: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      fleet: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            reported_breakdown: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  fuel: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        gross_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  non_fuel: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        gross_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  tax: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        local_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        },
+                                                        national_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      fuel: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            quantity_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            },
+                                            unit_cost_decimal: {
+                                              kind: "decimal_string"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves a TransactionEntry object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/transaction_entries/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          flow_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                issuing_authorization: {
+                  kind: "object",
+                  fields: {
+                    fleet: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          reported_breakdown: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                fuel: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      gross_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                non_fuel: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      gross_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                tax: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      local_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      national_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    fuel: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          quantity_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_cost_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    transactions: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          purchase_details: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                fleet: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      reported_breakdown: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            fuel: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  gross_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            non_fuel: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  gross_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            tax: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  local_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  },
+                                                  national_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                fuel: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      quantity_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_cost_decimal: {
+                                        kind: "decimal_string"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/TransactionEntries.js
+var TransactionEntryResource2 = class extends StripeResource {
+  /**
+   * Returns a list of TransactionEntries that match the provided filters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/transaction_entries", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a TransactionEntry by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/transaction_entries/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/FinancialConnections/Transactions.js
+var TransactionResource = class extends StripeResource {
+  /**
+   * Returns a list of Financial Connections Transaction objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/financial_connections/transactions", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a Financial Connections Transaction
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/financial_connections/transactions/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/Transactions.js
+var TransactionResource2 = class extends StripeResource {
+  /**
+   * Returns a list of Issuing Transaction objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/issuing/transactions", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                purchase_details: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      fleet: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            reported_breakdown: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  non_fuel: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        gross_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tax: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        local_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        national_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      },
+                      fuel: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            quantity_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_cost_decimal: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves an Issuing Transaction object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/issuing/transactions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the specified Issuing Transaction object by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/issuing/transactions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/Transactions.js
+var TransactionResource3 = class extends StripeResource {
+  /**
+   * Retrieves a Tax Transaction object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Creates a Tax Transaction from a calculation, if that calculation hasn't expired. Calculations expire after 90 days.
+   */
+  createFromCalculation(params, options) {
+    return this._makeRequest("POST", "/v1/tax/transactions/create_from_calculation", params, options);
+  }
+  /**
+   * Partially or fully reverses a previously created Transaction.
+   */
+  createReversal(params, options) {
+    return this._makeRequest("POST", "/v1/tax/transactions/create_reversal", params, options);
+  }
+  /**
+   * Retrieves the line items of a committed standalone transaction as a collection.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax/transactions/${encodeURIComponent(id)}/line_items`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Issuing/Transactions.js
+var TransactionResource4 = class extends StripeResource {
+  /**
+   * Refund a test-mode Transaction.
+   */
+  refund(id, params, options) {
+    return this._makeRequest("POST", `/v1/test_helpers/issuing/transactions/${encodeURIComponent(id)}/refund`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Allows the user to capture an arbitrary amount, also known as a forced capture.
+   */
+  createForceCapture(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/issuing/transactions/create_force_capture", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "object",
+            fields: {
+              fleet: {
+                kind: "object",
+                fields: {
+                  reported_breakdown: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      tax: {
+                        kind: "object",
+                        fields: {
+                          local_amount_decimal: { kind: "decimal_string" },
+                          national_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              fuel: {
+                kind: "object",
+                fields: {
+                  quantity_decimal: { kind: "decimal_string" },
+                  unit_cost_decimal: { kind: "decimal_string" }
+                }
+              },
+              receipt: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: { quantity: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Allows the user to refund an arbitrary amount, also known as a unlinked refund.
+   */
+  createUnlinkedRefund(params, options) {
+    return this._makeRequest("POST", "/v1/test_helpers/issuing/transactions/create_unlinked_refund", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "object",
+            fields: {
+              fleet: {
+                kind: "object",
+                fields: {
+                  reported_breakdown: {
+                    kind: "object",
+                    fields: {
+                      fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      non_fuel: {
+                        kind: "object",
+                        fields: {
+                          gross_amount_decimal: { kind: "decimal_string" }
+                        }
+                      },
+                      tax: {
+                        kind: "object",
+                        fields: {
+                          local_amount_decimal: { kind: "decimal_string" },
+                          national_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              fuel: {
+                kind: "object",
+                fields: {
+                  quantity_decimal: { kind: "decimal_string" },
+                  unit_cost_decimal: { kind: "decimal_string" }
+                }
+              },
+              receipt: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: { quantity: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          purchase_details: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                fleet: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      reported_breakdown: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            non_fuel: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  gross_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            tax: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  local_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  national_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                fuel: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      quantity_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_cost_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/Transactions.js
+var TransactionResource5 = class extends StripeResource {
+  /**
+   * Retrieves a list of Transaction objects.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/treasury/transactions", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                entries: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flow_details: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  issuing_authorization: {
+                                    kind: "object",
+                                    fields: {
+                                      fleet: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            reported_breakdown: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  fuel: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        gross_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  non_fuel: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        gross_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  tax: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        local_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        },
+                                                        national_amount_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      fuel: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            quantity_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            },
+                                            unit_cost_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      transactions: {
+                                        kind: "array",
+                                        element: {
+                                          kind: "object",
+                                          fields: {
+                                            purchase_details: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  fleet: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        reported_breakdown: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "object",
+                                                            fields: {
+                                                              fuel: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "object",
+                                                                  fields: {
+                                                                    gross_amount_decimal: {
+                                                                      kind: "nullable",
+                                                                      inner: {
+                                                                        kind: "decimal_string"
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              non_fuel: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "object",
+                                                                  fields: {
+                                                                    gross_amount_decimal: {
+                                                                      kind: "nullable",
+                                                                      inner: {
+                                                                        kind: "decimal_string"
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              tax: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "object",
+                                                                  fields: {
+                                                                    local_amount_decimal: {
+                                                                      kind: "nullable",
+                                                                      inner: {
+                                                                        kind: "decimal_string"
+                                                                      }
+                                                                    },
+                                                                    national_amount_decimal: {
+                                                                      kind: "nullable",
+                                                                      inner: {
+                                                                        kind: "decimal_string"
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  fuel: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        quantity_decimal: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "decimal_string"
+                                                          }
+                                                        },
+                                                        unit_cost_decimal: {
+                                                          kind: "decimal_string"
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the details of an existing Transaction.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/treasury/transactions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          entries: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                data: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flow_details: {
+                        kind: "nullable",
+                        inner: {
+                          kind: "object",
+                          fields: {
+                            issuing_authorization: {
+                              kind: "object",
+                              fields: {
+                                fleet: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      reported_breakdown: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            fuel: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  gross_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            non_fuel: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  gross_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            tax: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  local_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  },
+                                                  national_amount_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                fuel: {
+                                  kind: "nullable",
+                                  inner: {
+                                    kind: "object",
+                                    fields: {
+                                      quantity_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_cost_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                transactions: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      purchase_details: {
+                                        kind: "nullable",
+                                        inner: {
+                                          kind: "object",
+                                          fields: {
+                                            fleet: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  reported_breakdown: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "object",
+                                                      fields: {
+                                                        fuel: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "object",
+                                                            fields: {
+                                                              gross_amount_decimal: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "decimal_string"
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        non_fuel: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "object",
+                                                            fields: {
+                                                              gross_amount_decimal: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "decimal_string"
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        tax: {
+                                                          kind: "nullable",
+                                                          inner: {
+                                                            kind: "object",
+                                                            fields: {
+                                                              local_amount_decimal: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "decimal_string"
+                                                                }
+                                                              },
+                                                              national_amount_decimal: {
+                                                                kind: "nullable",
+                                                                inner: {
+                                                                  kind: "decimal_string"
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            fuel: {
+                                              kind: "nullable",
+                                              inner: {
+                                                kind: "object",
+                                                fields: {
+                                                  quantity_decimal: {
+                                                    kind: "nullable",
+                                                    inner: {
+                                                      kind: "decimal_string"
+                                                    }
+                                                  },
+                                                  unit_cost_decimal: {
+                                                    kind: "decimal_string"
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/Transactions.js
+var TransactionResource6 = class extends StripeResource {
+  /**
+   * Returns a list of Transactions that match the provided filters.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/money_management/transactions", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of a Transaction by ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/money_management/transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing Transaction. You can update its description and metadata.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Creates a fresh hosted URL for a Transaction's regulatory receipt.
+   */
+  refreshRegulatoryReceipt(id, params, options) {
+    return this._makeRequest("POST", `/v2/money_management/transactions/${encodeURIComponent(id)}/refresh_regulatory_receipt`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ProductCatalog/TrialOffers.js
+var TrialOfferResource = class extends StripeResource {
+  /**
+   * Returns a list of trial offers.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/product_catalog/trial_offers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a trial offer.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/product_catalog/trial_offers", params, options);
+  }
+  /**
+   * Retrieves the trial offer with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/product_catalog/trial_offers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified trial offer by setting the values of the parameters passed. Any parameters not provided are left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/product_catalog/trial_offers/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Vault/UsBankAccounts.js
+var UsBankAccountResource = class extends StripeResource {
+  /**
+   * List USBankAccount objects. Optionally filter by verification status.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v2/core/vault/us_bank_accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create a USBankAccount object.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.InvalidPaymentMethodError
+   * @throws Stripe.QuotaExceededError
+   * @throws Stripe.CannotProceedError
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v2/core/vault/us_bank_accounts", params, options);
+  }
+  /**
+   * Retrieve a USBankAccount object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update a USBankAccount object. This is limited to supplying a previously empty routing_number field.
+   * @throws Stripe.BlockedByStripeError
+   * @throws Stripe.InvalidPaymentMethodError
+   * @throws Stripe.QuotaExceededError
+   * @throws Stripe.CannotProceedError
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Archive a USBankAccount object. USBankAccount objects will not be automatically archived by Stripe.
+   * Archived USBankAccount objects cannot be used as outbound destinations
+   * and will not appear in the outbound destination list.
+   * @throws Stripe.CannotProceedError
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  archive(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}/archive`, params, options);
+  }
+  /**
+   * Confirm microdeposits amounts or descriptor code that you have received from the Send Microdeposits request. Once you correctly confirm this, this US Bank Account will be verified and eligible to transfer funds with.
+   * @throws Stripe.VerificationAttemptFailedError
+   * @throws Stripe.ControlledByAlternateResourceError
+   * @throws Stripe.VerificationNotInitiatedError
+   * @throws Stripe.VerificationExpiredError
+   */
+  confirmMicrodeposits(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}/confirm_microdeposits`, params, options);
+  }
+  /**
+   * Send microdeposits in order to verify your US Bank Account so it is eligible to transfer funds. This will start the verification process and you must Confirm Microdeposits to successfully verify your US Bank Account.
+   * @throws Stripe.ControlledByAlternateResourceError
+   * @throws Stripe.CannotProceedError
+   */
+  sendMicrodeposits(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}/send_microdeposits`, params, options);
+  }
+  /**
+   * Unarchive a USBankAccount object.
+   * @throws Stripe.ControlledByAlternateResourceError
+   */
+  unarchive(id, params, options) {
+    return this._makeRequest("POST", `/v2/core/vault/us_bank_accounts/${encodeURIComponent(id)}/unarchive`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Radar/ValueListItems.js
+var ValueListItemResource = class extends StripeResource {
+  /**
+   * Deletes a ValueListItem object, removing it from its parent value list.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/radar/value_list_items/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a ValueListItem object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/radar/value_list_items/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of ValueListItem objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/radar/value_list_items", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new ValueListItem object, which is added to the specified parent value list.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/radar/value_list_items", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Radar/ValueLists.js
+var ValueListResource = class extends StripeResource {
+  /**
+   * Deletes a ValueList object, also deleting any items contained within the value list. To be deleted, a value list must not be referenced in any rules.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/radar/value_lists/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a ValueList object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/radar/value_lists/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a ValueList object by setting the values of the parameters passed. Any parameters not provided will be left unchanged. Note that item_type is immutable.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/radar/value_lists/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of ValueList objects. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/radar/value_lists", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new ValueList object, which can then be referenced in rules.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/radar/value_lists", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Identity/VerificationReports.js
+var VerificationReportResource = class extends StripeResource {
+  /**
+   * List all verification reports.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/identity/verification_reports", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves an existing VerificationReport
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/identity/verification_reports/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Identity/VerificationSessions.js
+var VerificationSessionResource = class extends StripeResource {
+  /**
+   * Returns a list of VerificationSessions
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/identity/verification_sessions", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a VerificationSession object.
+   *
+   * After the VerificationSession is created, display a verification modal using the session client_secret or send your users to the session's url.
+   *
+   * If your API key is in test mode, verification checks won't actually process, though everything else will occur as if in live mode.
+   *
+   * Related guide: [Verify your users' identity documents](https://docs.stripe.com/docs/identity/verify-identity-documents)
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/identity/verification_sessions", params, options);
+  }
+  /**
+   * Retrieves the details of a VerificationSession that was previously created.
+   *
+   * When the session status is requires_input, you can use this method to retrieve a valid
+   * client_secret or url to allow re-submission.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/identity/verification_sessions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a VerificationSession object.
+   *
+   * When the session status is requires_input, you can use this method to update the
+   * verification check and options.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/identity/verification_sessions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * A VerificationSession object can be canceled when it is in requires_input [status](https://docs.stripe.com/docs/identity/how-sessions-work).
+   *
+   * Once canceled, future submission attempts are disabled. This cannot be undone. [Learn more](https://docs.stripe.com/docs/identity/verification-sessions#cancel).
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/identity/verification_sessions/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Redact a VerificationSession to remove all collected information from Stripe. This will redact
+   * the VerificationSession and all objects related to it, including VerificationReports, Events,
+   * request logs, etc.
+   *
+   * A VerificationSession object can be redacted when it is in requires_input or verified
+   * [status](https://docs.stripe.com/docs/identity/how-sessions-work). Redacting a VerificationSession in requires_action
+   * state will automatically cancel it.
+   *
+   * The redaction process may take up to four days. When the redaction process is in progress, the
+   * VerificationSession's redaction.status field will be set to processing; when the process is
+   * finished, it will change to redacted and an identity.verification_session.redacted event
+   * will be emitted.
+   *
+   * Redaction is irreversible. Redacted objects are still accessible in the Stripe API, but all the
+   * fields that contain personal data will be replaced by the string [redacted] or a similar
+   * placeholder. The metadata field will also be erased. Redacted objects cannot be updated or
+   * used for any purpose.
+   *
+   * [Learn more](https://docs.stripe.com/docs/identity/verification-sessions#redact).
+   */
+  redact(id, params, options) {
+    return this._makeRequest("POST", `/v1/identity/verification_sessions/${encodeURIComponent(id)}/redact`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Accounts.js
+var AccountResource3 = class extends StripeResource {
+  /**
+   * With [Connect](https://docs.stripe.com/connect), you can delete accounts you manage.
+   *
+   * Test-mode accounts can be deleted at any time.
+   *
+   * Live-mode accounts that have access to the standard dashboard and Stripe is responsible for negative account balances cannot be deleted, which includes Standard accounts. All other Live-mode accounts, can be deleted when all [balances](https://docs.stripe.com/api/balance/balance_object) are zero.
+   *
+   * If you want to delete your own account, use the [account information tab in your account settings](https://dashboard.stripe.com/settings/account) instead.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the details of an account. Pass `null` as the account id to retrieve details about your own account.
+   */
+  retrieve(id, params, options) {
+    if (typeof id === "string") {
+      return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(id)}`, params, options);
+    } else {
+      return this._makeRequest("GET", "/v1/account", params, options);
+    }
+  }
+  /**
+   * Updates a [connected account](https://docs.stripe.com/connect/accounts) by setting the values of the parameters passed. Any parameters not provided are
+   * left unchanged.
+   *
+   * For accounts where [controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection)
+   * is application, which includes Custom accounts, you can update any information on the account.
+   *
+   * For accounts where [controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection)
+   * is stripe, which includes Standard and Express accounts, you can update all information until you create
+   * an [Account Link or <a href="/api/account_sessions">Account Session](https://docs.stripe.com/api/account_links) to start Connect onboarding,
+   * after which some properties can no longer be updated.
+   *
+   * To update your own account, use the [Dashboard](https://dashboard.stripe.com/settings/account). Refer to our
+   * [Connect](https://docs.stripe.com/docs/connect/updating-accounts) documentation to learn more about updating accounts.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the details of an account.
+   */
+  retrieveCurrent(params, options) {
+    return this._makeRequest("GET", "/v1/account", params, options);
+  }
+  /**
+   * Returns a list of accounts connected to your platform via [Connect](https://docs.stripe.com/docs/connect). If you're not a platform, the list is empty.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/accounts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * With [Connect](https://docs.stripe.com/docs/connect), you can create Stripe accounts for your users.
+   * To do this, you'll first need to [register your platform](https://dashboard.stripe.com/account/applications/settings).
+   *
+   * If you've already collected information for your connected accounts, you [can prefill that information](https://docs.stripe.com/connect/marketplace/tasks/create#prefill-account-information) when
+   * creating the account. Connect Onboarding won't ask for the prefilled information during account onboarding.
+   * You can prefill any information on the account.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/accounts", params, options);
+  }
+  /**
+   * With [Connect](https://docs.stripe.com/connect), you can reject accounts that you have flagged as suspicious.
+   *
+   * Only accounts where your platform is liable for negative account balances, which includes Custom and Express accounts, can be rejected.
+   */
+  reject(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}/reject`, params, options);
+  }
+  /**
+   * With Connect, you can unreject accounts that you have previously rejected.
+   *
+   * Only accounts that were rejected by your platform can be unrejected. This API cannot be used to unreject accounts that were rejected by Stripe.
+   *
+   * Unreject will only enable charges and/or payouts if there are no other restrictions other than those placed by a previous rejection. If you have separately paused charges and/or payouts outside of rejection, those pauses will remain in place after unrejection.
+   */
+  unreject(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}/unreject`, params, options);
+  }
+  /**
+   * Returns a list of capabilities associated with the account. The capabilities are returned sorted by creation date, with the most recent capability appearing first.
+   */
+  listCapabilities(id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(id)}/capabilities`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves information about the specified Account Capability.
+   */
+  retrieveCapability(accountId, id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(accountId)}/capabilities/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing Account Capability. Request or remove a capability by updating its requested parameter.
+   */
+  updateCapability(accountId, id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(accountId)}/capabilities/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Delete a specified external account for a given account.
+   */
+  deleteExternalAccount(accountId, id, params, options) {
+    return this._makeRequest("DELETE", `/v1/accounts/${encodeURIComponent(accountId)}/external_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieve a specified external account for a given account.
+   */
+  retrieveExternalAccount(accountId, id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(accountId)}/external_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the metadata, account holder name, account holder type of a bank account belonging to
+   * a connected account and optionally sets it as the default for its currency. Other bank account
+   * details are not editable by design.
+   *
+   * You can only update bank accounts when [account.controller.requirement_collection is application, which includes <a href="/connect/custom-accounts">Custom accounts](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection).
+   *
+   * You can re-enable a disabled bank account by performing an update call without providing any
+   * arguments or changes.
+   */
+  updateExternalAccount(accountId, id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(accountId)}/external_accounts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * List external accounts for an account.
+   */
+  listExternalAccounts(id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(id)}/external_accounts`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create an external account for a given account.
+   */
+  createExternalAccount(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}/external_accounts`, params, options);
+  }
+  /**
+   * Creates a login link for a connected account to access the Express Dashboard.
+   *
+   * You can only create login links for accounts that use the [Express Dashboard](https://docs.stripe.com/connect/express-dashboard) and are connected to your platform.
+   */
+  createLoginLink(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}/login_links`, params, options);
+  }
+  /**
+   * Deletes an existing person's relationship to the account's legal entity. Any person with a relationship for an account can be deleted through the API, except if the person is the representative. If your integration is using the executive parameter, you cannot delete the only verified executive on file.
+   */
+  deletePerson(accountId, id, params, options) {
+    return this._makeRequest("DELETE", `/v1/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves an existing person.
+   */
+  retrievePerson(accountId, id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing person.
+   */
+  updatePerson(accountId, id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(accountId)}/persons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of people associated with the account's legal entity. The people are returned sorted by creation date, with the most recent people appearing first.
+   */
+  listPersons(id, params, options) {
+    return this._makeRequest("GET", `/v1/accounts/${encodeURIComponent(id)}/persons`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new person.
+   */
+  createPerson(id, params, options) {
+    return this._makeRequest("POST", `/v1/accounts/${encodeURIComponent(id)}/persons`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/AccountLinks.js
+var AccountLinkResource2 = class extends StripeResource {
+  /**
+   * Creates an AccountLink object that includes a single-use Stripe URL that the platform can redirect their user to in order to take them through the Connect Onboarding flow.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/account_links", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/AccountSessions.js
+var AccountSessionResource = class extends StripeResource {
+  /**
+   * Creates an AccountSession object that includes a single-use token that the platform can use on their front-end to grant client-side API access.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/account_sessions", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ApplePayDomains.js
+var ApplePayDomainResource = class extends StripeResource {
+  /**
+   * Delete an apple pay domain.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/apple_pay/domains/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieve an apple pay domain.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/apple_pay/domains/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * List apple pay domains.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/apple_pay/domains", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Create an apple pay domain.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/apple_pay/domains", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ApplicationFees.js
+var ApplicationFeeResource = class extends StripeResource {
+  /**
+   * Returns a list of application fees you've previously collected. The application fees are returned in sorted order, with the most recent fees appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/application_fees", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an application fee that your account has collected. The same information is returned when refunding the application fee.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/application_fees/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * By default, you can see the 10 most recent refunds stored directly on the application fee object, but you can also retrieve details about a specific refund stored on the application fee.
+   */
+  retrieveRefund(feeId, id, params, options) {
+    return this._makeRequest("GET", `/v1/application_fees/${encodeURIComponent(feeId)}/refunds/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified application fee refund by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   *
+   * This request only accepts metadata as an argument.
+   */
+  updateRefund(feeId, id, params, options) {
+    return this._makeRequest("POST", `/v1/application_fees/${encodeURIComponent(feeId)}/refunds/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * You can see a list of the refunds belonging to a specific application fee. Note that the 10 most recent refunds are always available by default on the application fee object. If you need more than those 10, you can use this API method and the limit and starting_after parameters to page through additional refunds.
+   */
+  listRefunds(id, params, options) {
+    return this._makeRequest("GET", `/v1/application_fees/${encodeURIComponent(id)}/refunds`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Refunds an application fee that has previously been collected but not yet refunded.
+   * Funds will be refunded to the Stripe account from which the fee was originally collected.
+   *
+   * You can optionally refund only part of an application fee.
+   * You can do so multiple times, until the entire fee has been refunded.
+   *
+   * Once entirely refunded, an application fee can't be refunded again.
+   * This method will raise an error when called on an already-refunded application fee,
+   * or when trying to refund more money than is left on an application fee.
+   */
+  createRefund(id, params, options) {
+    return this._makeRequest("POST", `/v1/application_fees/${encodeURIComponent(id)}/refunds`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Balance.js
+var BalanceResource = class extends StripeResource {
+  /**
+   * Retrieves the current account balance, based on the authentication that was used to make the request.
+   *  For a sample request, see [Accounting for negative balances](https://docs.stripe.com/docs/connect/account-balances#accounting-for-negative-balances).
+   */
+  retrieve(params, options) {
+    return this._makeRequest("GET", "/v1/balance", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/BalanceSettings.js
+var BalanceSettingResource = class extends StripeResource {
+  /**
+   * Retrieves balance settings for a given connected account.
+   *  Related guide: [Making API calls for connected accounts](https://docs.stripe.com/connect/authentication)
+   */
+  retrieve(params, options) {
+    return this._makeRequest("GET", "/v1/balance_settings", params, options);
+  }
+  /**
+   * Updates balance settings for a given connected account.
+   *  Related guide: [Making API calls for connected accounts](https://docs.stripe.com/connect/authentication)
+   */
+  update(params, options) {
+    return this._makeRequest("POST", "/v1/balance_settings", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/BalanceTransactions.js
+var BalanceTransactionResource = class extends StripeResource {
+  /**
+   * Returns a list of transactions that have contributed to the Stripe account balance (for example, charges, transfers, and so on). The transactions return in sorted order, with the most recent transactions appearing first.
+   *
+   * The previous name of this endpoint was “Balance history,” and it used the path /v1/balance/history.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/balance_transactions", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the balance transaction with the given ID.
+   *
+   * Note that this endpoint previously used the path /v1/balance/history/:id.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/balance_transactions/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Charges.js
+var ChargeResource = class extends StripeResource {
+  /**
+   * Returns a list of charges you've previously created. The charges are returned in sorted order, with the most recent charges appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/charges", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * This method is deprecated and will be removed soon. If your integration uses it, you need to update it to use a different payment flow, such as [the Payment Intents API](https://docs.stripe.com/docs/payments/payment-intents).
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/charges", params, options);
+  }
+  /**
+   * Retrieves the details of a charge that has previously been created. Supply the unique charge ID that was returned from your previous request, and Stripe will return the corresponding charge information. The same information is returned when creating or refunding the charge.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/charges/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified charge by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/charges/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Search for charges you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/charges/search", params, options, {
+      methodType: "search"
+    });
+  }
+  /**
+   * This method is deprecated and will be removed soon. If your integration uses it, you need to update it to use a different payment flow, such as [the Payment Intents API](https://docs.stripe.com/docs/payments/payment-intents).
+   */
+  capture(id, params, options) {
+    return this._makeRequest("POST", `/v1/charges/${encodeURIComponent(id)}/capture`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ConfirmationTokens.js
+var ConfirmationTokenResource2 = class extends StripeResource {
+  /**
+   * Retrieves an existing ConfirmationToken object
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/confirmation_tokens/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/CountrySpecs.js
+var CountrySpecResource = class extends StripeResource {
+  /**
+   * Lists all Country Spec objects available in the API.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/country_specs", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Returns a Country Spec for a given Country code.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/country_specs/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Coupons.js
+var CouponResource = class extends StripeResource {
+  /**
+   * You can delete coupons via the [coupon management](https://dashboard.stripe.com/coupons) page of the Stripe dashboard. However, deleting a coupon does not affect any customers who have already applied the coupon; it means that new customers can't redeem the coupon. You can also delete coupons via the API.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/coupons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the coupon with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/coupons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the metadata of a coupon. Other coupon details (currency, duration, amount_off) are, by design, not editable.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/coupons/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of your coupons.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/coupons", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * You can create coupons easily via the [coupon management](https://dashboard.stripe.com/coupons) page of the Stripe dashboard. Coupon creation is also accessible via the API if you need to create coupons on the fly.
+   *
+   * A coupon has either a percent_off or an amount_off and currency. If you set an amount_off, that amount will be subtracted from any invoice's subtotal. For example, an invoice with a subtotal of 100 will have a final total of 0 if a coupon with an amount_off of 200 is applied to it and an invoice with a subtotal of 300 will have a final total of 100 if a coupon with an amount_off of 200 is applied to it.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/coupons", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/CreditNotes.js
+var CreditNoteResource = class extends StripeResource {
+  /**
+   * Returns a list of credit notes.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/credit_notes", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                lines: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Issue a credit note to adjust the amount of a finalized invoice. A credit note will first reduce the invoice's amount_remaining (and amount_due), but not below zero.
+   * This amount is indicated by the credit note's pre_payment_amount. The excess amount is indicated by post_payment_amount, and it can result in any combination of the following:
+   *
+   *
+   * Refunds: create a new refund (using refund_amount) or link existing refunds (using refunds).
+   * Customer balance credit: credit the customer's balance (using credit_amount) which will be automatically applied to their next invoice when it's finalized.
+   * Outside of Stripe credit: record the amount that is or will be credited outside of Stripe (using out_of_band_amount).
+   *
+   *
+   * The sum of refunds, customer balance credits, and outside of Stripe credits must equal the post_payment_amount.
+   *
+   * You may issue multiple credit notes for an invoice. Each credit note may increment the invoice's pre_payment_credit_notes_amount,
+   * post_payment_credit_notes_amount, or both, depending on the invoice's amount_remaining at the time of credit note creation.
+   *
+   * For invoices that also have refunds created through the [Refund API](https://docs.stripe.com/docs/api/refunds), the credit note API subtracts those refund amounts from the maximum creditable amount. This prevents the combined credit notes and refunds from exceeding the invoice amount. If you use both, ensure the combined total does not exceed the invoice's paid amount.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/credit_notes", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: { unit_amount_decimal: { kind: "decimal_string" } }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the credit note object with the given identifier.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/credit_notes/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates an existing credit note.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/credit_notes/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Get a preview of a credit note without creating it.
+   */
+  preview(params, options) {
+    return this._makeRequest("GET", "/v1/credit_notes/preview", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: { unit_amount_decimal: { kind: "decimal_string" } }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Marks a credit note as void. Learn more about [voiding credit notes](https://docs.stripe.com/docs/billing/invoices/credit-notes#voiding).
+   */
+  voidCreditNote(id, params, options) {
+    return this._makeRequest("POST", `/v1/credit_notes/${encodeURIComponent(id)}/void`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving a credit note preview, you'll get a lines property containing the first handful of those items. This URL you can retrieve the full (paginated) list of line items.
+   */
+  listPreviewLineItems(params, options) {
+    return this._makeRequest("GET", "/v1/credit_notes/preview/lines", params, options, {
+      methodType: "list",
+      requestSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: { unit_amount_decimal: { kind: "decimal_string" } }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving a credit note, you'll get a lines property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of line items.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/credit_notes/${encodeURIComponent(id)}/lines`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Customers.js
+var CustomerResource2 = class extends StripeResource {
+  /**
+   * Permanently deletes a customer. It cannot be undone. Also immediately cancels any active subscriptions on the customer.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/customers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a Customer object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified customer by setting the values of the parameters passed. Any parameters not provided are left unchanged. For example, if you pass the source parameter, that becomes the customer's active source (such as a card) to be used for all charges in the future. When you update a customer to a new valid card source by passing the source parameter: for each of the customer's current subscriptions, if the subscription bills automatically and is in the past_due state, then the latest open invoice for the subscription with automatic collection enabled is retried. This retry doesn't count as an automatic retry, and doesn't affect the next regularly scheduled payment for the invoice. Changing the default_source for a customer doesn't trigger this behavior.
+   *
+   * This request accepts mostly the same arguments as the customer creation call.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          subscriptions: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    items: {
+                      kind: "object",
+                      fields: {
+                        data: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              plan: {
+                                kind: "object",
+                                fields: {
+                                  amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              price: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Removes the currently applied discount on a customer.
+   */
+  deleteDiscount(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/customers/${encodeURIComponent(id)}/discount`, params, options);
+  }
+  /**
+   * Returns a list of your customers. The customers are returned sorted by creation date, with the most recent customers appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/customers", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                subscriptions: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          items: {
+                            kind: "object",
+                            fields: {
+                              data: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    plan: {
+                                      kind: "object",
+                                      fields: {
+                                        amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    price: {
+                                      kind: "object",
+                                      fields: {
+                                        currency_options: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              tiers: {
+                                                kind: "array",
+                                                element: {
+                                                  kind: "object",
+                                                  fields: {
+                                                    flat_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    },
+                                                    unit_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a new customer object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/customers", params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          subscriptions: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    items: {
+                      kind: "object",
+                      fields: {
+                        data: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              plan: {
+                                kind: "object",
+                                fields: {
+                                  amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              price: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Search for customers you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/customers/search", params, options, {
+      methodType: "search",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                subscriptions: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          items: {
+                            kind: "object",
+                            fields: {
+                              data: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    plan: {
+                                      kind: "object",
+                                      fields: {
+                                        amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    price: {
+                                      kind: "object",
+                                      fields: {
+                                        currency_options: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              tiers: {
+                                                kind: "array",
+                                                element: {
+                                                  kind: "object",
+                                                  fields: {
+                                                    flat_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    },
+                                                    unit_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Returns a list of transactions that updated the customer's [balances](https://docs.stripe.com/docs/billing/customer/balance).
+   */
+  listBalanceTransactions(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/balance_transactions`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates an immutable transaction that updates the customer's credit [balance](https://docs.stripe.com/docs/billing/customer/balance).
+   */
+  createBalanceTransaction(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}/balance_transactions`, params, options);
+  }
+  /**
+   * Retrieves a specific customer balance transaction that updated the customer's [balances](https://docs.stripe.com/docs/billing/customer/balance).
+   */
+  retrieveBalanceTransaction(customerId2, id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(customerId2)}/balance_transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Most credit balance transaction fields are immutable, but you may update its description and metadata.
+   */
+  updateBalanceTransaction(customerId2, id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(customerId2)}/balance_transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a customer's cash balance.
+   */
+  retrieveCashBalance(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/cash_balance`, params, options);
+  }
+  /**
+   * Changes the settings on a customer's cash balance.
+   */
+  updateCashBalance(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}/cash_balance`, params, options);
+  }
+  /**
+   * Returns a list of transactions that modified the customer's [cash balance](https://docs.stripe.com/docs/payments/customer-balance).
+   */
+  listCashBalanceTransactions(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/cash_balance_transactions`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a specific cash balance transaction, which updated the customer's [cash balance](https://docs.stripe.com/docs/payments/customer-balance).
+   */
+  retrieveCashBalanceTransaction(customerId2, id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(customerId2)}/cash_balance_transactions/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieve funding instructions for a customer cash balance. If funding instructions do not yet exist for the customer, new
+   * funding instructions will be created. If funding instructions have already been created for a given customer, the same
+   * funding instructions will be retrieved. In other words, we will return the same funding instructions each time.
+   */
+  createFundingInstructions(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}/funding_instructions`, params, options);
+  }
+  /**
+   * Returns a list of PaymentMethods for a given Customer
+   */
+  listPaymentMethods(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/payment_methods`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a PaymentMethod object for a given Customer.
+   */
+  retrievePaymentMethod(customerId2, id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(customerId2)}/payment_methods/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * List sources for a specified customer.
+   */
+  listSources(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/sources`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * When you create a new credit card, you must specify a customer or recipient on which to create it.
+   *
+   * If the card's owner has no default card, then the new card will become the default.
+   * However, if the owner already has a default, then it will not change.
+   * To change the default, you should [update the customer](https://docs.stripe.com/api/customers/update) to have a new default_source.
+   */
+  createSource(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}/sources`, params, options);
+  }
+  /**
+   * Retrieve a specified source for a given customer.
+   */
+  retrieveSource(customerId2, id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(customerId2)}/sources/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update a specified source for a given customer.
+   */
+  updateSource(customerId2, id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(customerId2)}/sources/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Delete a specified source for a given customer.
+   */
+  deleteSource(customerId2, id, params, options) {
+    return this._makeRequest("DELETE", `/v1/customers/${encodeURIComponent(customerId2)}/sources/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Verify a specified bank account for a given customer.
+   */
+  verifySource(customerId2, id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(customerId2)}/sources/${encodeURIComponent(id)}/verify`, params, options);
+  }
+  /**
+   * Deletes an existing tax_id object.
+   */
+  deleteTaxId(customerId2, id, params, options) {
+    return this._makeRequest("DELETE", `/v1/customers/${encodeURIComponent(customerId2)}/tax_ids/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the tax_id object with the given identifier.
+   */
+  retrieveTaxId(customerId2, id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(customerId2)}/tax_ids/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of tax IDs for a customer.
+   */
+  listTaxIds(id, params, options) {
+    return this._makeRequest("GET", `/v1/customers/${encodeURIComponent(id)}/tax_ids`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new tax_id object for a customer.
+   */
+  createTaxId(id, params, options) {
+    return this._makeRequest("POST", `/v1/customers/${encodeURIComponent(id)}/tax_ids`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/CustomerSessions.js
+var CustomerSessionResource = class extends StripeResource {
+  /**
+   * Creates a Customer Session object that includes a single-use client secret that you can use on your front-end to grant client-side API access for certain customer resources.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/customer_sessions", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Disputes.js
+var DisputeResource2 = class extends StripeResource {
+  /**
+   * Returns a list of your disputes.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/disputes", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the dispute with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/disputes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * When you get a dispute, contacting your customer is always the best first step. If that doesn't work, you can submit evidence to help us resolve the dispute in your favor. You can do this in your [dashboard](https://dashboard.stripe.com/disputes), but if you prefer, you can use the API to submit evidence programmatically.
+   *
+   * Depending on your dispute type, different evidence fields will give you a better chance of winning your dispute. To figure out which evidence fields to provide, see our [guide to dispute types](https://docs.stripe.com/docs/disputes/categories).
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/disputes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Closing the dispute for a charge indicates that you do not have any evidence to submit and are essentially dismissing the dispute (accepting it), acknowledging it as lost.
+   *
+   * The status of the dispute will change from needs_response to lost. Closing a dispute is irreversible.
+   */
+  close(id, params, options) {
+    return this._makeRequest("POST", `/v1/disputes/${encodeURIComponent(id)}/close`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/EphemeralKeys.js
+var EphemeralKeyResource = class extends StripeResource {
+  /**
+   * Invalidates a short-lived API key for a given resource.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/ephemeral_keys/${encodeURIComponent(id)}`, params, options);
+  }
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/ephemeral_keys", params, options, {
+      validator: (data, options2) => {
+        if (!options2.headers || !options2.headers["Stripe-Version"]) {
+          throw new Error("Passing apiVersion in a separate options hash is required to create an ephemeral key. See https://stripe.com/docs/api/versioning?lang=node");
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Events.js
+var EventResource2 = class extends StripeResource {
+  /**
+   * List events, going back up to 30 days. Each event data is rendered according to Stripe API version at its creation time, specified in [event object api_version attribute (not according to your current Stripe API version or Stripe-Version header). The list includes only events for the account that makes the request. A platform's list doesn't include events from its connected accounts. To list a connected account's events, make the request <a href="https://docs.stripe.com/connect/authentication">as the connected account](https://docs.stripe.com/api/events/object) using the Stripe-Account header.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/events", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an event if it was created in the last 30 days. Supply the unique identifier of the event, which you might have received in a webhook.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/events/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ExchangeRates.js
+var ExchangeRateResource = class extends StripeResource {
+  /**
+   * [Deprecated] The ExchangeRate APIs are deprecated. Please use the [FX Quotes API](https://docs.stripe.com/payments/currencies/localize-prices/fx-quotes-api) instead.
+   *
+   * Returns a list of objects that contain the rates at which foreign currencies are converted to one another. Only shows the currencies for which Stripe supports.
+   * @deprecated
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/exchange_rates", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * [Deprecated] The ExchangeRate APIs are deprecated. Please use the [FX Quotes API](https://docs.stripe.com/payments/currencies/localize-prices/fx-quotes-api) instead.
+   *
+   * Retrieves the exchange rates from the given currency to every supported currency.
+   * @deprecated
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/exchange_rates/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/multipart.js
+var multipartDataGenerator = (data, headers, segmentBoundary) => {
+  headers["Content-Type"] = `multipart/form-data; boundary=${segmentBoundary}`;
+  const textEncoder = new TextEncoder();
+  let buffer = new Uint8Array(0);
+  const endBuffer = textEncoder.encode("\r\n");
+  function push(l) {
+    const prevBuffer = buffer;
+    const newBuffer = l instanceof Uint8Array ? l : new Uint8Array(textEncoder.encode(l));
+    buffer = new Uint8Array(prevBuffer.length + newBuffer.length + 2);
+    buffer.set(prevBuffer);
+    buffer.set(newBuffer, prevBuffer.length);
+    buffer.set(endBuffer, buffer.length - 2);
+  }
+  function stripCrLf(s) {
+    return s.replace(/\r\n|\r|\n/g, " ");
+  }
+  function quote(s) {
+    return `"${stripCrLf(s.replace(/"/g, "%22"))}"`;
+  }
+  const flattenedData = flattenAndStringify(data);
+  for (const k in flattenedData) {
+    if (!Object.prototype.hasOwnProperty.call(flattenedData, k)) {
+      continue;
+    }
+    const v = flattenedData[k];
+    push(`--${segmentBoundary}`);
+    if (Object.prototype.hasOwnProperty.call(v, "data")) {
+      const typedEntry = v;
+      push(`Content-Disposition: form-data; name=${quote(k)}; filename=${quote(typedEntry.name || "blob")}`);
+      push(`Content-Type: ${stripCrLf(typedEntry.type || "application/octet-stream")}`);
+      push("");
+      push(typedEntry.data);
+    } else {
+      push(`Content-Disposition: form-data; name=${quote(k)}`);
+      push("");
+      push(v);
+    }
+  }
+  push(`--${segmentBoundary}--`);
+  return buffer;
+};
+function multipartRequestDataProcessor(method, data, headers, callback) {
+  data = data || {};
+  if (method !== "POST") {
+    return callback(null, queryStringifyRequestData(data));
+  }
+  this._stripe._platformFunctions.tryBufferData(data).then((bufferedData) => {
+    const buffer = multipartDataGenerator(
+      bufferedData,
+      headers,
+      // segment boundaries must be generated from a cryptographically secure method
+      // see: https://go/j/RUN_DEVSDK-2807
+      this._stripe._platformFunctions.uuid4()
+    );
+    return callback(null, buffer);
+  }).catch((err) => callback(err, null));
+}
+
+// node_modules/stripe/esm/resources/Files.js
+var FileResource = class extends StripeResource {
+  constructor() {
+    super(...arguments);
+    this.requestDataProcessor = multipartRequestDataProcessor;
+  }
+  /**
+   * Returns a list of the files that your account has access to. Stripe sorts and returns the files by their creation dates, placing the most recently created files at the top.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/files", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * To upload a file to Stripe, you need to send a request of type multipart/form-data. Include the file you want to upload in the request, and the parameters for creating a file.
+   *
+   * All of Stripe's officially supported Client libraries support sending multipart/form-data.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/files", params, options, {
+      headers: {
+        "Content-Type": "multipart/form-data"
+      },
+      apiBase: "files"
+    });
+  }
+  /**
+   * Retrieves the details of an existing file object. After you supply a unique file ID, Stripe returns the corresponding file object. Learn how to [access file contents](https://docs.stripe.com/docs/file-upload#download-file-contents).
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/files/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/FileLinks.js
+var FileLinkResource = class extends StripeResource {
+  /**
+   * Returns a list of file links.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/file_links", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new file link object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/file_links", params, options);
+  }
+  /**
+   * Retrieves the file link with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/file_links/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing file link object. Expired links can no longer be updated.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/file_links/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Invoices.js
+var InvoiceResource = class extends StripeResource {
+  /**
+   * Permanently deletes a one-off invoice draft. This cannot be undone. Attempts to delete invoices that are no longer in a draft state will fail; once an invoice has been finalized or if an invoice is for a subscription, it must be [voided](https://docs.stripe.com/api/invoices/void).
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/invoices/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the invoice with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/invoices/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Draft invoices are fully editable. Once an invoice is [finalized](https://docs.stripe.com/docs/billing/invoices/workflow#finalized),
+   * you can no longer change most of its details, including monetary values and collection_method. For most invoices,
+   * this also includes description.
+   *
+   * If you would like to stop the Stripe Billing engine from automatically finalizing, reattempting payments on,
+   * sending reminders for, or [automatically reconciling](https://docs.stripe.com/docs/billing/invoices/reconciliation) invoices, pass
+   * auto_advance=false.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * You can list all invoices, or list the invoices for a specific customer. The invoices are returned sorted by creation date, with the most recently created invoices appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/invoices", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                lines: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          pricing: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          quantity_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * This endpoint creates a draft invoice for a given customer. The invoice remains a draft until you [finalize the invoice, which allows you to [pay](/api/invoices/pay) or <a href="/api/invoices/send">send](https://docs.stripe.com/api/invoices/finalize) the invoice to your customers.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/invoices", params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Search for invoices you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/invoices/search", params, options, {
+      methodType: "search",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                lines: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          pricing: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          quantity_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Adds multiple line items to an invoice. This is only possible when an invoice is still a draft.
+   */
+  addLines(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/add_lines`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                },
+                quantity_decimal: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Attaches a PaymentIntent or an Out of Band Payment to the invoice, adding it to the list of payments.
+   *
+   * For the PaymentIntent, when the PaymentIntent's status changes to succeeded, the payment is credited
+   * to the invoice, increasing its amount_paid. When the invoice is fully paid, the
+   * invoice's status becomes paid.
+   *
+   * If the PaymentIntent's status is already succeeded when it's attached, it's
+   * credited to the invoice immediately.
+   *
+   * See: [Partial payments](https://docs.stripe.com/docs/invoicing/partial-payments) to learn more.
+   */
+  attachPayment(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/attach_payment`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Stripe automatically finalizes drafts before sending and attempting payment on invoices. However, if you'd like to finalize a draft invoice manually, you can do so using this method.
+   */
+  finalizeInvoice(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/finalize`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Marking an invoice as uncollectible is useful for keeping track of bad debts that can be written off for accounting purposes.
+   */
+  markUncollectible(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/mark_uncollectible`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Stripe automatically creates and then attempts to collect payment on invoices for customers on subscriptions according to your [subscriptions settings](https://dashboard.stripe.com/account/billing/automatic). However, if you'd like to attempt payment on an invoice out of the normal collection schedule or for some other reason, you can do so.
+   */
+  pay(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/pay`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Removes multiple line items from an invoice. This is only possible when an invoice is still a draft.
+   */
+  removeLines(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/remove_lines`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Stripe will automatically send invoices to customers according to your [subscriptions settings](https://dashboard.stripe.com/account/billing/automatic). However, if you'd like to manually send an invoice to your customer out of the normal schedule, you can do so. When sending invoices that have already been paid, there will be no reference to the payment in the email.
+   *
+   * Requests made in test-mode result in no emails being sent, despite sending an invoice.sent event.
+   */
+  sendInvoice(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/send`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates multiple line items on an invoice. This is only possible when an invoice is still a draft.
+   */
+  updateLines(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/update_lines`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                },
+                quantity_decimal: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Mark a finalized invoice as void. This cannot be undone. Voiding an invoice is similar to [deletion](https://docs.stripe.com/api/invoices/delete), however it only applies to finalized invoices and maintains a papertrail where the invoice can still be found.
+   *
+   * Consult with local regulations to determine whether and how an invoice might be amended, canceled, or voided in the jurisdiction you're doing business in. You might need to [issue another invoice or <a href="/api/credit_notes/create">credit note](https://docs.stripe.com/api/invoices/create) instead. Stripe recommends that you consult with your legal counsel for advice specific to your business.
+   */
+  voidInvoice(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(id)}/void`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * At any time, you can preview the upcoming invoice for a subscription or subscription schedule. This will show you all the charges that are pending, including subscription renewal charges, invoice item charges, etc. It will also show you any discounts that are applicable to the invoice.
+   *
+   * You can also preview the effects of creating or updating a subscription or subscription schedule, including a preview of any prorations that will take place. To ensure that the actual proration is calculated exactly the same as the previewed proration, you should pass the subscription_details.proration_date parameter when doing the actual subscription update.
+   *
+   * The recommended way to get only the prorations being previewed on the invoice is to consider line items where parent.subscription_item_details.proration is true.
+   *
+   * Note that when you are viewing an upcoming invoice, you are simply viewing a preview – the invoice has not yet been created. As such, the upcoming invoice will not show up in invoice listing calls, and you cannot use the API to pay or edit the invoice. If you want to change the amount that your customer will be billed, you can add, remove, or update pending invoice items, or update the customer's discount.
+   *
+   * Note: Currency conversion calculations use the latest exchange rates. Exchange rates may vary between the time of the preview and the time of the actual invoice creation. [Learn more](https://docs.stripe.com/currencies/conversions)
+   */
+  createPreview(params, options) {
+    return this._makeRequest("POST", "/v1/invoices/create_preview", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          invoice_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                },
+                quantity_decimal: { kind: "decimal_string" },
+                unit_amount_decimal: { kind: "decimal_string" }
+              }
+            }
+          },
+          schedule_details: {
+            kind: "object",
+            fields: {
+              phases: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    add_invoice_items: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          price_data: {
+                            kind: "object",
+                            fields: {
+                              unit_amount_decimal: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    items: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          price_data: {
+                            kind: "object",
+                            fields: {
+                              unit_amount_decimal: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          subscription_details: {
+            kind: "object",
+            fields: {
+              items: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price_data: {
+                      kind: "object",
+                      fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          lines: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    pricing: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    quantity_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving an invoice, you'll get a lines property containing the total count of line items and the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of line items.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/invoices/${encodeURIComponent(id)}/lines`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                pricing: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                quantity_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates an invoice's line item. Some fields, such as tax_amounts, only live on the invoice line item,
+   * so they can only be updated through this endpoint. Other fields, such as amount, live on both the invoice
+   * item and the invoice line item, so updates on this endpoint will propagate to the invoice item as well.
+   * Updating an invoice's line item is only possible before the invoice is finalized.
+   */
+  updateLineItem(invoiceId, id, params, options) {
+    return this._makeRequest("POST", `/v1/invoices/${encodeURIComponent(invoiceId)}/lines/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          price_data: {
+            kind: "object",
+            fields: { unit_amount_decimal: { kind: "decimal_string" } }
+          },
+          quantity_decimal: { kind: "decimal_string" }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          pricing: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          quantity_decimal: {
+            kind: "nullable",
+            inner: { kind: "decimal_string" }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/InvoiceItems.js
+var InvoiceItemResource = class extends StripeResource {
+  /**
+   * Deletes an invoice item, removing it from an invoice. Deleting invoice items is only possible when they're not attached to invoices, or if it's attached to a draft invoice.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/invoiceitems/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the invoice item with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/invoiceitems/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          pricing: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          quantity_decimal: { kind: "decimal_string" }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the amount or description of an invoice item on an upcoming invoice. Updating an invoice item is only possible before the invoice it's attached to is closed.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoiceitems/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          price_data: {
+            kind: "object",
+            fields: { unit_amount_decimal: { kind: "decimal_string" } }
+          },
+          quantity_decimal: { kind: "decimal_string" },
+          unit_amount_decimal: { kind: "decimal_string" }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          pricing: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          quantity_decimal: { kind: "decimal_string" }
+        }
+      }
+    });
+  }
+  /**
+   * Returns a list of your invoice items. Invoice items are returned sorted by creation date, with the most recently created invoice items appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/invoiceitems", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                pricing: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                quantity_decimal: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates an item to be added to a draft invoice (up to 250 items per invoice). If no invoice is specified, the item will be on the next invoice created for the customer specified.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/invoiceitems", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          price_data: {
+            kind: "object",
+            fields: { unit_amount_decimal: { kind: "decimal_string" } }
+          },
+          quantity_decimal: { kind: "decimal_string" },
+          unit_amount_decimal: { kind: "decimal_string" }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          pricing: {
+            kind: "nullable",
+            inner: {
+              kind: "object",
+              fields: {
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          quantity_decimal: { kind: "decimal_string" }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/InvoicePayments.js
+var InvoicePaymentResource = class extends StripeResource {
+  /**
+   * When retrieving an invoice, there is an includable payments property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of payments.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/invoice_payments", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the invoice payment with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/invoice_payments/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/InvoiceRenderingTemplates.js
+var InvoiceRenderingTemplateResource = class extends StripeResource {
+  /**
+   * List all templates, ordered by creation date, with the most recently created template appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/invoice_rendering_templates", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves an invoice rendering template with the given ID. It by default returns the latest version of the template. Optionally, specify a version to see previous versions.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/invoice_rendering_templates/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the status of an invoice rendering template to ‘archived' so no new Stripe objects (customers, invoices, etc.) can reference it. The template can also no longer be updated. However, if the template is already set on a Stripe object, it will continue to be applied on invoices generated by it.
+   */
+  archive(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoice_rendering_templates/${encodeURIComponent(id)}/archive`, params, options);
+  }
+  /**
+   * Unarchive an invoice rendering template so it can be used on new Stripe objects again.
+   */
+  unarchive(id, params, options) {
+    return this._makeRequest("POST", `/v1/invoice_rendering_templates/${encodeURIComponent(id)}/unarchive`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Mandates.js
+var MandateResource = class extends StripeResource {
+  /**
+   * Retrieves a Mandate object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/mandates/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/OAuth.js
+var OAuthResource = class extends StripeResource {
+  constructor() {
+    super(...arguments);
+    this.basePath = makeURLInterpolator("/");
+  }
+  authorizeUrl(params, options) {
+    params = params || {};
+    options = options || {};
+    let path4 = "oauth/authorize";
+    if (options.express) {
+      path4 = `express/${path4}`;
+    }
+    if (!params.response_type) {
+      params.response_type = "code";
+    }
+    if (!params.client_id) {
+      params.client_id = this._stripe.getClientId();
+    }
+    if (!params.scope) {
+      params.scope = "read_write";
+    }
+    const connectHost = this._stripe.resolveBaseAddress("connect");
+    return `https://${connectHost}/${path4}?${queryStringifyRequestData(params)}`;
+  }
+  token(params, options) {
+    return this._makeRequest("POST", "/oauth/token", params, options, {
+      apiBase: "connect"
+    });
+  }
+  deauthorize(params, options) {
+    if (!params.client_id) {
+      params.client_id = this._stripe.getClientId();
+    }
+    return this._makeRequest("POST", "/oauth/deauthorize", params, options, {
+      apiBase: "connect"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentAttemptRecords.js
+var PaymentAttemptRecordResource = class extends StripeResource {
+  /**
+   * List all the Payment Attempt Records attached to the specified Payment Record.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_attempt_records", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a Payment Attempt Record with the given ID
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_attempt_records/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentIntents.js
+var PaymentIntentResource = class extends StripeResource {
+  /**
+   * Returns a list of PaymentIntents.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_intents", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a PaymentIntent object.
+   *
+   * After the PaymentIntent is created, attach a payment method and [confirm](https://docs.stripe.com/docs/api/payment_intents/confirm)
+   * to continue the payment. Learn more about <a href="/docs/payments/payment-intents">the available payment flows
+   * with the Payment Intents API.
+   *
+   * When you use confirm=true during creation, it's equivalent to creating
+   * and confirming the PaymentIntent in the same call. You can use any parameters
+   * available in the [confirm API](https://docs.stripe.com/docs/api/payment_intents/confirm) when you supply
+   * confirm=true.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payment_intents", params, options);
+  }
+  /**
+   * Retrieves the details of a PaymentIntent that has previously been created.
+   *
+   * You can retrieve a PaymentIntent client-side using a publishable key when the client_secret is in the query string.
+   *
+   * If you retrieve a PaymentIntent with a publishable key, it only returns a subset of properties. Refer to the [payment intent](https://docs.stripe.com/api/payment_intents/object) object reference for more details.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates properties on a PaymentIntent object without confirming.
+   *
+   * Depending on which properties you update, you might need to confirm the
+   * PaymentIntent again. For example, updating the payment_method
+   * always requires you to confirm the PaymentIntent again. If you prefer to
+   * update and confirm at the same time, we recommend updating properties through
+   * the [confirm API](https://docs.stripe.com/docs/api/payment_intents/confirm) instead.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Search for PaymentIntents you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/payment_intents/search", params, options, {
+      methodType: "search"
+    });
+  }
+  /**
+   * Manually reconcile the remaining amount for a customer_balance PaymentIntent.
+   */
+  applyCustomerBalance(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/apply_customer_balance`, params, options);
+  }
+  /**
+   * You can cancel a PaymentIntent object when it's in one of these statuses: requires_payment_method, requires_capture, requires_confirmation, requires_action or, [in rare cases](https://docs.stripe.com/docs/payments/intents), processing.
+   *
+   * After it's canceled, no additional charges are made by the PaymentIntent and any operations on the PaymentIntent fail with an error. For PaymentIntents with a status of requires_capture, the remaining amount_capturable is automatically refunded.
+   *
+   * You can directly cancel the PaymentIntent for a Checkout Session only when the PaymentIntent has a status of requires_capture. Otherwise, you must [expire the Checkout Session](https://docs.stripe.com/docs/api/checkout/sessions/expire).
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Capture the funds of an existing uncaptured PaymentIntent when its status is requires_capture.
+   *
+   * Uncaptured PaymentIntents are cancelled a set number of days (7 by default) after their creation.
+   *
+   * Learn more about [separate authorization and capture](https://docs.stripe.com/docs/payments/capture-later).
+   */
+  capture(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/capture`, params, options);
+  }
+  /**
+   * Confirm that your customer intends to pay with current or provided
+   * payment method. Upon confirmation, the PaymentIntent will attempt to initiate
+   * a payment.
+   *
+   * If the selected payment method requires additional authentication steps, the
+   * PaymentIntent will transition to the requires_action status and
+   * suggest additional actions via next_action. If payment fails,
+   * the PaymentIntent transitions to the requires_payment_method status or the
+   * canceled status if the confirmation limit is reached. If
+   * payment succeeds, the PaymentIntent will transition to the succeeded
+   * status (or requires_capture, if capture_method is set to manual).
+   *
+   * If the confirmation_method is automatic, payment may be attempted
+   * using our [client SDKs](https://docs.stripe.com/docs/stripe-js/reference#stripe-handle-card-payment)
+   * and the PaymentIntent's [client_secret](https://docs.stripe.com/api#payment_intent_object-client_secret).
+   * After next_actions are handled by the client, no additional
+   * confirmation is required to complete the payment.
+   *
+   * If the confirmation_method is manual, all payment attempts must be
+   * initiated using a secret key.
+   *
+   * If any actions are required for the payment, the PaymentIntent will
+   * return to the requires_confirmation state
+   * after those actions are completed. Your server needs to then
+   * explicitly re-confirm the PaymentIntent to initiate the next payment
+   * attempt.
+   *
+   * There is a variable upper limit on how many times a PaymentIntent can be confirmed.
+   * After this limit is reached, any further calls to this endpoint will
+   * transition the PaymentIntent to the canceled state.
+   */
+  confirm(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/confirm`, params, options);
+  }
+  /**
+   * Perform an incremental authorization on an eligible
+   * [PaymentIntent](https://docs.stripe.com/docs/api/payment_intents/object). To be eligible, the
+   * PaymentIntent's status must be requires_capture and
+   * [incremental_authorization_supported](https://docs.stripe.com/docs/api/charges/object#charge_object-payment_method_details-card_present-incremental_authorization_supported)
+   * must be true.
+   *
+   * Incremental authorizations attempt to increase the authorized amount on
+   * your customer's card to the new, higher amount provided. Similar to the
+   * initial authorization, incremental authorizations can be declined. A
+   * single PaymentIntent can call this endpoint multiple times to further
+   * increase the authorized amount.
+   *
+   * If the incremental authorization succeeds, the PaymentIntent object
+   * returns with the updated
+   * [amount](https://docs.stripe.com/docs/api/payment_intents/object#payment_intent_object-amount).
+   * If the incremental authorization fails, a
+   * [card_declined](https://docs.stripe.com/docs/error-codes#card-declined) error returns, and no other
+   * fields on the PaymentIntent or Charge update. The PaymentIntent
+   * object remains capturable for the previously authorized amount.
+   *
+   * Each PaymentIntent can have a maximum of 10 incremental authorization attempts, including declines.
+   * After it's captured, a PaymentIntent can no longer be incremented.
+   *
+   * Learn more about incremental authorizations with
+   * [in-person payments](https://docs.stripe.com/docs/terminal/features/incremental-authorizations) and
+   * [online payments](https://docs.stripe.com/docs/payments/incremental-authorization?platform=web&ui=elements).
+   */
+  incrementAuthorization(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/increment_authorization`, params, options);
+  }
+  /**
+   * Verifies microdeposits on a PaymentIntent object.
+   */
+  verifyMicrodeposits(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_intents/${encodeURIComponent(id)}/verify_microdeposits`, params, options);
+  }
+  /**
+   * Lists all LineItems of a given PaymentIntent.
+   */
+  listAmountDetailsLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_intents/${encodeURIComponent(id)}/amount_details_line_items`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentLinks.js
+var PaymentLinkResource = class extends StripeResource {
+  /**
+   * Returns a list of your payment links.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_links", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                line_items: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          price: {
+                            kind: "nullable",
+                            inner: {
+                              kind: "object",
+                              fields: {
+                                currency_options: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      tiers: {
+                                        kind: "array",
+                                        element: {
+                                          kind: "object",
+                                          fields: {
+                                            flat_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            },
+                                            unit_amount_decimal: {
+                                              kind: "nullable",
+                                              inner: { kind: "decimal_string" }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a payment link.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payment_links", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieve a payment link.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_links/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates a payment link.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_links/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    price: {
+                      kind: "nullable",
+                      inner: {
+                        kind: "object",
+                        fields: {
+                          currency_options: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                tiers: {
+                                  kind: "array",
+                                  element: {
+                                    kind: "object",
+                                    fields: {
+                                      flat_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      },
+                                      unit_amount_decimal: {
+                                        kind: "nullable",
+                                        inner: { kind: "decimal_string" }
+                                      }
+                                    }
+                                  }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving a payment link, there is an includable line_items property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of line items.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_links/${encodeURIComponent(id)}/line_items`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      currency_options: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            tiers: {
+                              kind: "array",
+                              element: {
+                                kind: "object",
+                                fields: {
+                                  flat_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentMethods.js
+var PaymentMethodResource = class extends StripeResource {
+  /**
+   * Returns a list of all PaymentMethods.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_methods", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a PaymentMethod object. Read the [Stripe.js reference](https://docs.stripe.com/docs/stripe-js/reference#stripe-create-payment-method) to learn how to create PaymentMethods via Stripe.js.
+   *
+   * Instead of creating a PaymentMethod directly, we recommend using the [PaymentIntents API to accept a payment immediately or the <a href="/docs/payments/save-and-reuse">SetupIntent](https://docs.stripe.com/docs/payments/accept-a-payment) API to collect payment method details ahead of a future payment.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payment_methods", params, options);
+  }
+  /**
+   * Retrieves a PaymentMethod object attached to the StripeAccount. To retrieve a payment method attached to a Customer, you should use [Retrieve a Customer's PaymentMethods](https://docs.stripe.com/docs/api/payment_methods/customer)
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_methods/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a PaymentMethod object. A PaymentMethod must be attached to a customer to be updated.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_methods/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Attaches a PaymentMethod object to a Customer.
+   *
+   * To attach a new PaymentMethod to a customer for future payments, we recommend you use a [SetupIntent](https://docs.stripe.com/docs/api/setup_intents)
+   * or a PaymentIntent with [setup_future_usage](https://docs.stripe.com/docs/api/payment_intents/create#create_payment_intent-setup_future_usage).
+   * These approaches will perform any necessary steps to set up the PaymentMethod for future payments. Using the /v1/payment_methods/:id/attach
+   * endpoint without first using a SetupIntent or PaymentIntent with setup_future_usage does not optimize the PaymentMethod for
+   * future use, which makes later declines and payment friction more likely.
+   * See [Optimizing cards for future payments](https://docs.stripe.com/docs/payments/payment-intents#future-usage) for more information about setting up
+   * future payments.
+   *
+   * To use this PaymentMethod as the default for invoice or subscription payments,
+   * set [invoice_settings.default_payment_method](https://docs.stripe.com/docs/api/customers/update#update_customer-invoice_settings-default_payment_method),
+   * on the Customer to the PaymentMethod's ID.
+   */
+  attach(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_methods/${encodeURIComponent(id)}/attach`, params, options);
+  }
+  /**
+   * Detaches a PaymentMethod object from a Customer. Detachment is permanent and irreversible — once detached, a PaymentMethod can no longer be used for payments or re-attached to a Customer.
+   */
+  detach(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_methods/${encodeURIComponent(id)}/detach`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentMethodConfigurations.js
+var PaymentMethodConfigurationResource = class extends StripeResource {
+  /**
+   * List payment method configurations
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_method_configurations", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a payment method configuration
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payment_method_configurations", params, options);
+  }
+  /**
+   * Retrieve payment method configuration
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_method_configurations/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Update payment method configuration
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_method_configurations/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentMethodDomains.js
+var PaymentMethodDomainResource = class extends StripeResource {
+  /**
+   * Lists the details of existing payment method domains.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_method_domains", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a payment method domain.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payment_method_domains", params, options);
+  }
+  /**
+   * Retrieves the details of an existing payment method domain.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_method_domains/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing payment method domain.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_method_domains/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Some payment methods might require additional steps to register a domain. If the requirements weren't satisfied when the domain was created, the payment method will be inactive on the domain.
+   * The payment method doesn't appear in Elements or Embedded Checkout for this domain until it is active.
+   *
+   * To activate a payment method on an existing payment method domain, complete the required registration steps specific to the payment method, and then validate the payment method domain with this endpoint.
+   *
+   * Related guides: [Payment method domains](https://docs.stripe.com/docs/payments/payment-methods/pmd-registration).
+   */
+  validate(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_method_domains/${encodeURIComponent(id)}/validate`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/PaymentRecords.js
+var PaymentRecordResource = class extends StripeResource {
+  /**
+   * List all the Payment Records for a given merchant.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payment_records", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a Payment Record with the given ID
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payment_records/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Report a new payment attempt on the specified Payment Record. A new payment
+   *  attempt can only be specified if all other payment attempts are canceled or failed.
+   */
+  reportPaymentAttempt(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_payment_attempt`, params, options);
+  }
+  /**
+   * Report that the most recent payment attempt on the specified Payment Record
+   *  was canceled.
+   */
+  reportPaymentAttemptCanceled(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_payment_attempt_canceled`, params, options);
+  }
+  /**
+   * Report that the most recent payment attempt on the specified Payment Record
+   *  failed or errored.
+   */
+  reportPaymentAttemptFailed(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_payment_attempt_failed`, params, options);
+  }
+  /**
+   * Report that the most recent payment attempt on the specified Payment Record
+   *  was guaranteed.
+   */
+  reportPaymentAttemptGuaranteed(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_payment_attempt_guaranteed`, params, options);
+  }
+  /**
+   * Report informational updates on the specified Payment Record.
+   */
+  reportPaymentAttemptInformational(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_payment_attempt_informational`, params, options);
+  }
+  /**
+   * Report that the most recent payment attempt on the specified Payment Record
+   *  was refunded.
+   */
+  reportRefund(id, params, options) {
+    return this._makeRequest("POST", `/v1/payment_records/${encodeURIComponent(id)}/report_refund`, params, options);
+  }
+  /**
+   * Report a new Payment Record. You may report a Payment Record as it is
+   *  initialized and later report updates through the other report_* methods, or report Payment
+   *  Records in a terminal state directly, through this method.
+   */
+  reportPayment(params, options) {
+    return this._makeRequest("POST", "/v1/payment_records/report_payment", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Payouts.js
+var PayoutResource = class extends StripeResource {
+  /**
+   * Returns a list of existing payouts sent to third-party bank accounts or payouts that Stripe sent to you. The payouts return in sorted order, with the most recently created payouts appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/payouts", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * To send funds to your own bank account, create a new payout object. Your [Stripe balance](https://docs.stripe.com/api#balance) must cover the payout amount. If it doesn't, you receive an “Insufficient Funds” error.
+   *
+   * If your API key is in test mode, money won't actually be sent, though every other action occurs as if you're in live mode.
+   *
+   * If you create a manual payout on a Stripe account that uses multiple payment source types, you need to specify the source type balance that the payout draws from. The [balance object](https://docs.stripe.com/api/balances/object) details available and pending amounts by source type.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/payouts", params, options);
+  }
+  /**
+   * Retrieves the details of an existing payout. Supply the unique payout ID from either a payout creation request or the payout list. Stripe returns the corresponding payout information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/payouts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified payout by setting the values of the parameters you pass. We don't change parameters that you don't provide. This request only accepts the metadata as arguments.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/payouts/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * You can cancel a previously created payout if its status is pending. Stripe refunds the funds to your available balance. You can't cancel automatic Stripe payouts.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/payouts/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Reverses a payout by debiting the destination bank account. At this time, you can only reverse payouts for connected accounts to US and Canadian bank accounts. If the payout is manual and in the pending status, use /v1/payouts/:id/cancel instead.
+   *
+   * By requesting a reversal through /v1/payouts/:id/reverse, you confirm that the authorized signatory of the selected bank account authorizes the debit on the bank account and that no other authorization is required.
+   */
+  reverse(id, params, options) {
+    return this._makeRequest("POST", `/v1/payouts/${encodeURIComponent(id)}/reverse`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Plans.js
+var PlanResource = class extends StripeResource {
+  /**
+   * Deleting plans means new subscribers can't be added. Existing subscribers aren't affected.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/plans/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the plan with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/plans/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          amount_decimal: { kind: "nullable", inner: { kind: "decimal_string" } },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the specified plan by setting the values of the parameters passed. Any parameters not provided are left unchanged. By design, you cannot change a plan's ID, amount, currency, or billing cycle.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/plans/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          amount_decimal: { kind: "nullable", inner: { kind: "decimal_string" } },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Returns a list of your plans.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/plans", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * You can now model subscriptions more flexibly using the [Prices API](https://docs.stripe.com/api#prices). It replaces the Plans API and is backwards compatible to simplify your migration.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/plans", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          amount_decimal: { kind: "decimal_string" },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: { kind: "decimal_string" },
+                unit_amount_decimal: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          amount_decimal: { kind: "nullable", inner: { kind: "decimal_string" } },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Prices.js
+var PriceResource = class extends StripeResource {
+  /**
+   * Returns a list of your active prices, excluding [inline prices](https://docs.stripe.com/docs/products-prices/pricing-models#inline-pricing). For the list of inactive prices, set active to false.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/prices", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                currency_options: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a new [Price for an existing <a href="https://docs.stripe.com/api/products">Product](https://docs.stripe.com/api/prices). The Price can be recurring or one-time.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/prices", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          currency_options: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: { kind: "decimal_string" },
+                      unit_amount_decimal: { kind: "decimal_string" }
+                    }
+                  }
+                },
+                unit_amount_decimal: { kind: "decimal_string" }
+              }
+            }
+          },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: { kind: "decimal_string" },
+                unit_amount_decimal: { kind: "decimal_string" }
+              }
+            }
+          },
+          unit_amount_decimal: { kind: "decimal_string" }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_options: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          unit_amount_decimal: {
+            kind: "nullable",
+            inner: { kind: "decimal_string" }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the price with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/prices/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_options: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          unit_amount_decimal: {
+            kind: "nullable",
+            inner: { kind: "decimal_string" }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the specified price by setting the values of the parameters passed. Any parameters not provided are left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/prices/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          currency_options: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          tiers: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                flat_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          },
+          unit_amount_decimal: {
+            kind: "nullable",
+            inner: { kind: "decimal_string" }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Search for prices you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/prices/search", params, options, {
+      methodType: "search",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                currency_options: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                tiers: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      flat_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                },
+                unit_amount_decimal: {
+                  kind: "nullable",
+                  inner: { kind: "decimal_string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Products.js
+var ProductResource2 = class extends StripeResource {
+  /**
+   * Delete a product. Deleting a product is only possible if it has no prices associated with it. Additionally, deleting a product with type=good is only possible if it has no SKUs associated with it.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/products/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the details of an existing product. Supply the unique product ID from either a product creation request or the product list, and Stripe will return the corresponding product information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/products/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specific product by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/products/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of your products. The products are returned sorted by creation date, with the most recently created products appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/products", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new product object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/products", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          default_price_data: {
+            kind: "object",
+            fields: {
+              currency_options: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: { kind: "decimal_string" },
+                          unit_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    },
+                    unit_amount_decimal: { kind: "decimal_string" }
+                  }
+                }
+              },
+              unit_amount_decimal: { kind: "decimal_string" }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Search for products you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/products/search", params, options, {
+      methodType: "search"
+    });
+  }
+  /**
+   * Deletes the feature attachment to a product
+   */
+  deleteFeature(productId, id, params, options) {
+    return this._makeRequest("DELETE", `/v1/products/${encodeURIComponent(productId)}/features/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves a product_feature, which represents a feature attachment to a product
+   */
+  retrieveFeature(productId, id, params, options) {
+    return this._makeRequest("GET", `/v1/products/${encodeURIComponent(productId)}/features/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieve a list of features for a product
+   */
+  listFeatures(id, params, options) {
+    return this._makeRequest("GET", `/v1/products/${encodeURIComponent(id)}/features`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a product_feature, which represents a feature attachment to a product
+   */
+  createFeature(id, params, options) {
+    return this._makeRequest("POST", `/v1/products/${encodeURIComponent(id)}/features`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/PromotionCodes.js
+var PromotionCodeResource = class extends StripeResource {
+  /**
+   * Returns a list of your promotion codes.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/promotion_codes", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * A promotion code points to an underlying promotion. You can optionally restrict the code to a specific customer, redemption limit, and expiration date.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/promotion_codes", params, options);
+  }
+  /**
+   * Retrieves the promotion code with the given ID. In order to retrieve a promotion code by the customer-facing code use [list](https://docs.stripe.com/docs/api/promotion_codes/list) with the desired code.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/promotion_codes/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified promotion code by setting the values of the parameters passed. Most fields are, by design, not editable.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/promotion_codes/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Quotes.js
+var QuoteResource = class extends StripeResource {
+  /**
+   * Returns a list of your quotes.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/quotes", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                computed: {
+                  kind: "object",
+                  fields: {
+                    upfront: {
+                      kind: "object",
+                      fields: {
+                        line_items: {
+                          kind: "object",
+                          fields: {
+                            data: {
+                              kind: "array",
+                              element: {
+                                kind: "object",
+                                fields: {
+                                  price: {
+                                    kind: "nullable",
+                                    inner: {
+                                      kind: "object",
+                                      fields: {
+                                        currency_options: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              tiers: {
+                                                kind: "array",
+                                                element: {
+                                                  kind: "object",
+                                                  fields: {
+                                                    flat_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    },
+                                                    unit_amount_decimal: {
+                                                      kind: "nullable",
+                                                      inner: {
+                                                        kind: "decimal_string"
+                                                      }
+                                                    }
+                                                  }
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * A quote models prices and services for a customer. Default options for header, description, footer, and expires_at can be set in the dashboard via the [quote template](https://dashboard.stripe.com/settings/billing/quote).
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/quotes", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: { kind: "decimal_string" }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the quote with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/quotes/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * A quote models prices and services for a customer.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/quotes/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          line_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Accepts the specified quote.
+   */
+  accept(id, params, options) {
+    return this._makeRequest("POST", `/v1/quotes/${encodeURIComponent(id)}/accept`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Cancels the quote.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/quotes/${encodeURIComponent(id)}/cancel`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Finalizes the quote.
+   */
+  finalizeQuote(id, params, options) {
+    return this._makeRequest("POST", `/v1/quotes/${encodeURIComponent(id)}/finalize`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          computed: {
+            kind: "object",
+            fields: {
+              upfront: {
+                kind: "object",
+                fields: {
+                  line_items: {
+                    kind: "object",
+                    fields: {
+                      data: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            price: {
+                              kind: "nullable",
+                              inner: {
+                                kind: "object",
+                                fields: {
+                                  currency_options: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        tiers: {
+                                          kind: "array",
+                                          element: {
+                                            kind: "object",
+                                            fields: {
+                                              flat_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              },
+                                              unit_amount_decimal: {
+                                                kind: "nullable",
+                                                inner: {
+                                                  kind: "decimal_string"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  tiers: {
+                                    kind: "array",
+                                    element: {
+                                      kind: "object",
+                                      fields: {
+                                        flat_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        },
+                                        unit_amount_decimal: {
+                                          kind: "nullable",
+                                          inner: { kind: "decimal_string" }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Download the PDF for a finalized quote. Explanation for special handling can be found [here](https://docs.stripe.com/quotes/overview#quote_pdf)
+   */
+  pdf(id, params, options) {
+    return this._makeRequest("GET", `/v1/quotes/${encodeURIComponent(id)}/pdf`, params, options, {
+      apiBase: "files",
+      streaming: true
+    });
+  }
+  /**
+   * When retrieving a quote, there is an includable [computed.upfront.line_items](https://stripe.com/docs/api/quotes/object#quote_object-computed-upfront-line_items) property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of upfront line items.
+   */
+  listComputedUpfrontLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/quotes/${encodeURIComponent(id)}/computed_upfront_line_items`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      currency_options: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            tiers: {
+                              kind: "array",
+                              element: {
+                                kind: "object",
+                                fields: {
+                                  flat_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * When retrieving a quote, there is an includable line_items property containing the first handful of those items. There is also a URL where you can retrieve the full (paginated) list of line items.
+   */
+  listLineItems(id, params, options) {
+    return this._makeRequest("GET", `/v1/quotes/${encodeURIComponent(id)}/line_items`, params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price: {
+                  kind: "nullable",
+                  inner: {
+                    kind: "object",
+                    fields: {
+                      currency_options: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            tiers: {
+                              kind: "array",
+                              element: {
+                                kind: "object",
+                                fields: {
+                                  flat_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  },
+                                  unit_amount_decimal: {
+                                    kind: "nullable",
+                                    inner: { kind: "decimal_string" }
+                                  }
+                                }
+                              }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      tiers: {
+                        kind: "array",
+                        element: {
+                          kind: "object",
+                          fields: {
+                            flat_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            },
+                            unit_amount_decimal: {
+                              kind: "nullable",
+                              inner: { kind: "decimal_string" }
+                            }
+                          }
+                        }
+                      },
+                      unit_amount_decimal: {
+                        kind: "nullable",
+                        inner: { kind: "decimal_string" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Refunds.js
+var RefundResource2 = class extends StripeResource {
+  /**
+   * Returns a list of all refunds you created. We return the refunds in sorted order, with the most recent refunds appearing first. The 10 most recent refunds are always available by default on the Charge object.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/refunds", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * When you create a new refund, you must specify a Charge or a PaymentIntent object on which to create it.
+   *
+   * Creating a new refund will refund a charge that has previously been created but not yet refunded.
+   * Funds will be refunded to the credit or debit card that was originally charged.
+   *
+   * You can optionally refund only part of a charge.
+   * You can do so multiple times, until the entire charge has been refunded.
+   *
+   * Once entirely refunded, a charge can't be refunded again.
+   * This method will raise an error when called on an already-refunded charge,
+   * or when trying to refund more money than is left on a charge.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/refunds", params, options);
+  }
+  /**
+   * Retrieves the details of an existing refund.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/refunds/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the refund that you specify by setting the values of the passed parameters. Any parameters that you don't provide remain unchanged.
+   *
+   * This request only accepts metadata as an argument.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/refunds/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancels a refund with a status of requires_action.
+   *
+   * You can't cancel refunds in other states. Only refunds for payment methods that require customer action can enter the requires_action state.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/refunds/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Reviews.js
+var ReviewResource = class extends StripeResource {
+  /**
+   * Returns a list of Review objects that have open set to true. The objects are sorted in descending order by creation date, with the most recently created object appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/reviews", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves a Review object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/reviews/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Approves a Review object, closing it and removing it from the list of reviews.
+   */
+  approve(id, params, options) {
+    return this._makeRequest("POST", `/v1/reviews/${encodeURIComponent(id)}/approve`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/SetupAttempts.js
+var SetupAttemptResource = class extends StripeResource {
+  /**
+   * Returns a list of SetupAttempts that associate with a provided SetupIntent.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/setup_attempts", params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/SetupIntents.js
+var SetupIntentResource = class extends StripeResource {
+  /**
+   * Returns a list of SetupIntents.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/setup_intents", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a SetupIntent object.
+   *
+   * After you create the SetupIntent, attach a payment method and [confirm](https://docs.stripe.com/docs/api/setup_intents/confirm)
+   * it to collect any required permissions to charge the payment method later.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/setup_intents", params, options);
+  }
+  /**
+   * Retrieves the details of a SetupIntent that has previously been created.
+   *
+   * Client-side retrieval using a publishable key is allowed when the client_secret is provided in the query string.
+   *
+   * When retrieved with a publishable key, only a subset of properties will be returned. Please refer to the [SetupIntent](https://docs.stripe.com/api#setup_intent_object) object reference for more details.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/setup_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates a SetupIntent object.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/setup_intents/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * You can cancel a SetupIntent object when it's in one of these statuses: requires_payment_method, requires_confirmation, or requires_action.
+   *
+   * After you cancel it, setup is abandoned and any operations on the SetupIntent fail with an error. You can't cancel the SetupIntent for a Checkout Session. [Expire the Checkout Session](https://docs.stripe.com/docs/api/checkout/sessions/expire) instead.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/setup_intents/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Confirm that your customer intends to set up the current or
+   * provided payment method. For example, you would confirm a SetupIntent
+   * when a customer hits the “Save” button on a payment method management
+   * page on your website.
+   *
+   * If the selected payment method does not require any additional
+   * steps from the customer, the SetupIntent will transition to the
+   * succeeded status.
+   *
+   * Otherwise, it will transition to the requires_action status and
+   * suggest additional actions via next_action. If setup fails,
+   * the SetupIntent will transition to the
+   * requires_payment_method status or the canceled status if the
+   * confirmation limit is reached.
+   */
+  confirm(id, params, options) {
+    return this._makeRequest("POST", `/v1/setup_intents/${encodeURIComponent(id)}/confirm`, params, options);
+  }
+  /**
+   * Verifies microdeposits on a SetupIntent object.
+   */
+  verifyMicrodeposits(id, params, options) {
+    return this._makeRequest("POST", `/v1/setup_intents/${encodeURIComponent(id)}/verify_microdeposits`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/ShippingRates.js
+var ShippingRateResource = class extends StripeResource {
+  /**
+   * Returns a list of your shipping rates.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/shipping_rates", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new shipping rate object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/shipping_rates", params, options);
+  }
+  /**
+   * Returns the shipping rate object with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/shipping_rates/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing shipping rate object.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/shipping_rates/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Sources.js
+var SourceResource = class extends StripeResource {
+  /**
+   * Retrieves an existing source object. Supply the unique source ID from a source creation request and Stripe will return the corresponding up-to-date source object information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/sources/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified source by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   *
+   * This request accepts the metadata and owner as arguments. It is also possible to update type specific information for selected payment methods. Please refer to our [payment method guides](https://docs.stripe.com/docs/sources) for more detail.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/sources/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Creates a new source object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/sources", params, options);
+  }
+  /**
+   * Verify a given source.
+   */
+  verify(id, params, options) {
+    return this._makeRequest("POST", `/v1/sources/${encodeURIComponent(id)}/verify`, params, options);
+  }
+  /**
+   * List source transactions for a given source.
+   */
+  listSourceTransactions(id, params, options) {
+    return this._makeRequest("GET", `/v1/sources/${encodeURIComponent(id)}/source_transactions`, params, options, {
+      methodType: "list"
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/Subscriptions.js
+var SubscriptionResource = class extends StripeResource {
+  /**
+   * Cancels a customer's subscription immediately. The customer won't be charged again for the subscription. After it's canceled, the subscription is largely immutable. You can still update its [metadata](https://docs.stripe.com/metadata) and cancellation_details.
+   *
+   * Pending invoice items are included on a final invoice if you generate one. Otherwise, they remain pending and can be billed on another invoice for the customer. To prevent billing, manually [delete](https://docs.stripe.com/api/invoiceitems/delete) them. If you've set the subscription to cancel at the end of the period, any pending prorations are also left in place and collected at the end of the period. But if the subscription is set to cancel immediately, pending prorations are removed if invoice_now and prorate are both set to false.
+   *
+   * By default, upon subscription cancellation, Stripe stops automatic collection of all finalized invoices for the customer. This is intended to prevent unexpected payment attempts after the customer has canceled a subscription. However, you can resume automatic collection of the invoices manually after subscription cancellation to have us proceed. Or, you could check for unpaid invoices before allowing the customer to cancel the subscription at all.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/subscriptions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the subscription with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/subscriptions/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates an existing subscription to match the specified parameters.
+   * When changing prices or quantities, we optionally prorate the price we charge next month to make up for any price changes.
+   * To preview how the proration is calculated, use the [create preview](https://docs.stripe.com/docs/api/invoices/create_preview) endpoint.
+   *
+   * By default, we prorate subscription changes. For example, if a customer signs up on May 1 for a 100 price, they'll be billed 100 immediately. If on May 15 they switch to a 200 price, then on June 1 they'll be billed 250 (200 for a renewal of her subscription, plus a 50 prorating adjustment for half of the previous month's 100 difference). Similarly, a downgrade generates a credit that is applied to the next invoice. We also prorate when you make quantity changes. You can also [use scripts to prorate your billing. To learn more, see <a href="/billing/subscriptions/prorations">Prorations](https://docs.stripe.com/billing/scripts/stripe-authored/proration).
+   *
+   * Switching prices does not normally change the billing date or generate an immediate charge unless:
+   *
+   *
+   * The billing interval is changed (for example, from monthly to yearly).
+   * The subscription moves from free to paid.
+   * A trial starts or ends.
+   *
+   *
+   * In these cases, we apply a credit for the unused time on the previous price, immediately charge the customer using the new price, and reset the billing date. Learn about how [Stripe immediately attempts payment for subscription changes](https://docs.stripe.com/docs/billing/subscriptions/upgrade-downgrade#immediate-payment).
+   *
+   * If you want to charge for an upgrade immediately, pass proration_behavior as always_invoice to create prorations, automatically invoice the customer for those proration adjustments, and attempt to collect payment. If you pass create_prorations, the prorations are created but not automatically invoiced. If you want to bill the customer for the prorations before the subscription's renewal date, you need to manually [invoice the customer](https://docs.stripe.com/docs/api/invoices/create).
+   *
+   * If you don't want to prorate, set the proration_behavior option to none. With this option, the customer is billed 100 on May 1 and 200 on June 1. Similarly, if you set proration_behavior to none when switching between different billing intervals (for example, from monthly to yearly), we don't generate any credits for the old subscription's unused time. We still reset the billing date and bill immediately for the new subscription.
+   *
+   * Updating the quantity on a subscription many times in an hour may result in [rate limiting. If you need to bill for a frequently changing quantity, consider integrating <a href="/docs/billing/subscriptions/usage-based">usage-based billing](https://docs.stripe.com/docs/rate-limits) instead.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscriptions/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          add_invoice_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          },
+          items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Removes the currently applied discount on a subscription.
+   */
+  deleteDiscount(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/subscriptions/${encodeURIComponent(id)}/discount`, params, options);
+  }
+  /**
+   * By default, returns a list of subscriptions that have not been canceled. In order to list canceled subscriptions, specify status=canceled.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/subscriptions", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                items: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          plan: {
+                            kind: "object",
+                            fields: {
+                              amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          price: {
+                            kind: "object",
+                            fields: {
+                              currency_options: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    tiers: {
+                                      kind: "array",
+                                      element: {
+                                        kind: "object",
+                                        fields: {
+                                          flat_amount_decimal: {
+                                            kind: "nullable",
+                                            inner: { kind: "decimal_string" }
+                                          },
+                                          unit_amount_decimal: {
+                                            kind: "nullable",
+                                            inner: { kind: "decimal_string" }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Creates a new subscription on an existing customer. Each customer can have up to 500 active or scheduled subscriptions.
+   *
+   * When you create a subscription with collection_method=charge_automatically, the first invoice is finalized as part of the request.
+   * The payment_behavior parameter determines the exact behavior of the initial payment.
+   *
+   * To start subscriptions where the first invoice always begins in a draft status, use [subscription schedules](https://docs.stripe.com/docs/billing/subscriptions/subscription-schedules#managing) instead.
+   * Schedules provide the flexibility to model more complex billing configurations that change over time.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/subscriptions", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          add_invoice_items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          },
+          items: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                price_data: {
+                  kind: "object",
+                  fields: { unit_amount_decimal: { kind: "decimal_string" } }
+                }
+              }
+            }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Search for subscriptions you've previously created using Stripe's [Search Query Language](https://docs.stripe.com/docs/search#search-query-language).
+   * Don't use search in read-after-write flows where strict consistency is necessary. Under normal operating
+   * conditions, data is searchable in less than a minute. Occasionally, propagation of new or updated data can be up
+   * to an hour behind during outages. Search functionality is not available to merchants in India.
+   */
+  search(params, options) {
+    return this._makeRequest("GET", "/v1/subscriptions/search", params, options, {
+      methodType: "search",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                items: {
+                  kind: "object",
+                  fields: {
+                    data: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          plan: {
+                            kind: "object",
+                            fields: {
+                              amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          price: {
+                            kind: "object",
+                            fields: {
+                              currency_options: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    tiers: {
+                                      kind: "array",
+                                      element: {
+                                        kind: "object",
+                                        fields: {
+                                          flat_amount_decimal: {
+                                            kind: "nullable",
+                                            inner: { kind: "decimal_string" }
+                                          },
+                                          unit_amount_decimal: {
+                                            kind: "nullable",
+                                            inner: { kind: "decimal_string" }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Upgrade the billing_mode of an existing subscription.
+   */
+  migrate(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscriptions/${encodeURIComponent(id)}/migrate`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Pauses a subscription by transitioning it to the paused status. A paused subscription does not generate invoices and will not advance to new billing periods. The subscription can be resumed later using the resume endpoint. Cannot pause subscriptions with attached schedules.
+   */
+  pause(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscriptions/${encodeURIComponent(id)}/pause`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Initiates resumption of a paused subscription, optionally resetting the billing cycle anchor and creating prorations. Resume is only available for subscriptions that use charge_automatically collection. If Stripe doesn't generate a resumption invoice, the subscription becomes active immediately. When a resumption invoice is generated, Stripe finalizes it immediately. If the invoice is paid or marked uncollectible, the subscription becomes active. If the invoice is manually voided, the subscription stays paused. If there is no payment attempt within 23 hours, Stripe voids the invoice and the subscription stays paused. Learn more about [resuming subscriptions](https://docs.stripe.com/docs/billing/subscriptions/pause#resume-subscriptions).
+   */
+  resume(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscriptions/${encodeURIComponent(id)}/resume`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          items: {
+            kind: "object",
+            fields: {
+              data: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    plan: {
+                      kind: "object",
+                      fields: {
+                        amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    price: {
+                      kind: "object",
+                      fields: {
+                        currency_options: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              tiers: {
+                                kind: "array",
+                                element: {
+                                  kind: "object",
+                                  fields: {
+                                    flat_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    },
+                                    unit_amount_decimal: {
+                                      kind: "nullable",
+                                      inner: { kind: "decimal_string" }
+                                    }
+                                  }
+                                }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        tiers: {
+                          kind: "array",
+                          element: {
+                            kind: "object",
+                            fields: {
+                              flat_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              },
+                              unit_amount_decimal: {
+                                kind: "nullable",
+                                inner: { kind: "decimal_string" }
+                              }
+                            }
+                          }
+                        },
+                        unit_amount_decimal: {
+                          kind: "nullable",
+                          inner: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/SubscriptionItems.js
+var SubscriptionItemResource = class extends StripeResource {
+  /**
+   * Deletes an item from the subscription. Removing a subscription item from a subscription will not cancel the subscription.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/subscription_items/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the subscription item with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/subscription_items/${encodeURIComponent(id)}`, params, options, {
+      responseSchema: {
+        kind: "object",
+        fields: {
+          plan: {
+            kind: "object",
+            fields: {
+              amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          price: {
+            kind: "object",
+            fields: {
+              currency_options: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              unit_amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Updates the plan or quantity of an item on a current subscription.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscription_items/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          price_data: {
+            kind: "object",
+            fields: { unit_amount_decimal: { kind: "decimal_string" } }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          plan: {
+            kind: "object",
+            fields: {
+              amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          price: {
+            kind: "object",
+            fields: {
+              currency_options: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              unit_amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Returns a list of your subscription items for a given subscription.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/subscription_items", params, options, {
+      methodType: "list",
+      responseSchema: {
+        kind: "object",
+        fields: {
+          data: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                plan: {
+                  kind: "object",
+                  fields: {
+                    amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                price: {
+                  kind: "object",
+                  fields: {
+                    currency_options: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          tiers: {
+                            kind: "array",
+                            element: {
+                              kind: "object",
+                              fields: {
+                                flat_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                },
+                                unit_amount_decimal: {
+                                  kind: "nullable",
+                                  inner: { kind: "decimal_string" }
+                                }
+                              }
+                            }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Adds a new item to an existing subscription. No existing items will be changed or replaced.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/subscription_items", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          price_data: {
+            kind: "object",
+            fields: { unit_amount_decimal: { kind: "decimal_string" } }
+          }
+        }
+      },
+      responseSchema: {
+        kind: "object",
+        fields: {
+          plan: {
+            kind: "object",
+            fields: {
+              amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          price: {
+            kind: "object",
+            fields: {
+              currency_options: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    tiers: {
+                      kind: "array",
+                      element: {
+                        kind: "object",
+                        fields: {
+                          flat_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          },
+                          unit_amount_decimal: {
+                            kind: "nullable",
+                            inner: { kind: "decimal_string" }
+                          }
+                        }
+                      }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              tiers: {
+                kind: "array",
+                element: {
+                  kind: "object",
+                  fields: {
+                    flat_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    },
+                    unit_amount_decimal: {
+                      kind: "nullable",
+                      inner: { kind: "decimal_string" }
+                    }
+                  }
+                }
+              },
+              unit_amount_decimal: {
+                kind: "nullable",
+                inner: { kind: "decimal_string" }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+};
+
+// node_modules/stripe/esm/resources/SubscriptionSchedules.js
+var SubscriptionScheduleResource = class extends StripeResource {
+  /**
+   * Retrieves the list of your subscription schedules.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/subscription_schedules", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new subscription schedule object. Each customer can have up to 500 active or scheduled subscriptions.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/subscription_schedules", params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          phases: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                add_invoice_items: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      price_data: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                },
+                items: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      price_data: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Retrieves the details of an existing subscription schedule. You only need to supply the unique subscription schedule identifier that was returned upon subscription schedule creation.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/subscription_schedules/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing subscription schedule.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscription_schedules/${encodeURIComponent(id)}`, params, options, {
+      requestSchema: {
+        kind: "object",
+        fields: {
+          phases: {
+            kind: "array",
+            element: {
+              kind: "object",
+              fields: {
+                add_invoice_items: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      price_data: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                },
+                items: {
+                  kind: "array",
+                  element: {
+                    kind: "object",
+                    fields: {
+                      price_data: {
+                        kind: "object",
+                        fields: {
+                          unit_amount_decimal: { kind: "decimal_string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  }
+  /**
+   * Cancels a subscription schedule and its associated subscription immediately (if the subscription schedule has an active subscription). A subscription schedule can only be canceled if its status is not_started or active.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscription_schedules/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+  /**
+   * Releases the subscription schedule immediately, which will stop scheduling of its phases, but leave any existing subscription in place. A schedule can only be released if its status is not_started or active. If the subscription schedule is currently associated with a subscription, releasing it will remove its subscription property and set the subscription's ID to the released_subscription property.
+   */
+  release(id, params, options) {
+    return this._makeRequest("POST", `/v1/subscription_schedules/${encodeURIComponent(id)}/release`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TaxCodes.js
+var TaxCodeResource = class extends StripeResource {
+  /**
+   * A list of [all tax codes available](https://stripe.com/docs/tax/tax-categories) to add to Products in order to allow specific tax calculations.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/tax_codes", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Retrieves the details of an existing tax code. Supply the unique tax code ID and Stripe will return the corresponding tax code information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax_codes/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TaxIds.js
+var TaxIdResource = class extends StripeResource {
+  /**
+   * Deletes an existing account or customer tax_id object.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/tax_ids/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves an account or customer tax_id object.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax_ids/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of tax IDs.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/tax_ids", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new account or customer tax_id object.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tax_ids", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/TaxRates.js
+var TaxRateResource = class extends StripeResource {
+  /**
+   * Returns a list of your tax rates. Tax rates are returned sorted by creation date, with the most recently created tax rates appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/tax_rates", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Creates a new tax rate.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tax_rates", params, options);
+  }
+  /**
+   * Retrieves a tax rate with the given ID
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tax_rates/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates an existing tax rate.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/tax_rates/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tokens.js
+var TokenResource2 = class extends StripeResource {
+  /**
+   * Retrieves the token with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/tokens/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Creates a single-use token that represents a bank account's details.
+   * You can use this token with any v1 API method in place of a bank account dictionary. You can only use this token once. To do so, attach it to a [connected account](https://docs.stripe.com/api#accounts) where [controller.requirement_collection](https://docs.stripe.com/api/accounts/object#account_object-controller-requirement_collection) is application, which includes Custom accounts.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/tokens", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Topups.js
+var TopupResource = class extends StripeResource {
+  /**
+   * Returns a list of top-ups.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/topups", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * Top up the balance of an account
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/topups", params, options);
+  }
+  /**
+   * Retrieves the details of a top-up that has previously been created. Supply the unique top-up ID that was returned from your previous request, and Stripe will return the corresponding top-up information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/topups/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the metadata of a top-up. Other top-up details are not editable by design.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/topups/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Cancels a top-up. Only pending top-ups can be canceled.
+   */
+  cancel(id, params, options) {
+    return this._makeRequest("POST", `/v1/topups/${encodeURIComponent(id)}/cancel`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/Transfers.js
+var TransferResource = class extends StripeResource {
+  /**
+   * Returns a list of existing transfers sent to connected accounts. The transfers are returned in sorted order, with the most recently created transfers appearing first.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/transfers", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * To send funds from your Stripe account to a connected account, you create a new transfer object. Your [Stripe balance](https://docs.stripe.com/api#balance) must be able to cover the transfer amount, or you'll receive an “Insufficient Funds” error.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/transfers", params, options);
+  }
+  /**
+   * Retrieves the details of an existing transfer. Supply the unique transfer ID from either a transfer creation request or the transfer list, and Stripe will return the corresponding transfer information.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/transfers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified transfer by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   *
+   * This request accepts only metadata as an argument.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/transfers/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * You can see a list of the reversals belonging to a specific transfer. Note that the 10 most recent reversals are always available by default on the transfer object. If you need more than those 10, you can use this API method and the limit and starting_after parameters to page through additional reversals.
+   */
+  listReversals(id, params, options) {
+    return this._makeRequest("GET", `/v1/transfers/${encodeURIComponent(id)}/reversals`, params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * When you create a new reversal, you must specify a transfer to create it on.
+   *
+   * When reversing transfers, you can optionally reverse part of the transfer. You can do so as many times as you wish until the entire transfer has been reversed.
+   *
+   * Once entirely reversed, a transfer can't be reversed again. This method will return an error when called on an already-reversed transfer, or when trying to reverse more money than is left on a transfer.
+   */
+  createReversal(id, params, options) {
+    return this._makeRequest("POST", `/v1/transfers/${encodeURIComponent(id)}/reversals`, params, options);
+  }
+  /**
+   * By default, you can see the 10 most recent reversals stored directly on the transfer object, but you can also retrieve details about a specific reversal stored on the transfer.
+   */
+  retrieveReversal(transferId, id, params, options) {
+    return this._makeRequest("GET", `/v1/transfers/${encodeURIComponent(transferId)}/reversals/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the specified reversal by setting the values of the parameters passed. Any parameters not provided will be left unchanged.
+   *
+   * This request only accepts metadata and description as arguments.
+   */
+  updateReversal(transferId, id, params, options) {
+    return this._makeRequest("POST", `/v1/transfers/${encodeURIComponent(transferId)}/reversals/${encodeURIComponent(id)}`, params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources/WebhookEndpoints.js
+var WebhookEndpointResource = class extends StripeResource {
+  /**
+   * You can also delete webhook endpoints via the [webhook endpoint management](https://dashboard.stripe.com/account/webhooks) page of the Stripe dashboard.
+   */
+  del(id, params, options) {
+    return this._makeRequest("DELETE", `/v1/webhook_endpoints/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Retrieves the webhook endpoint with the given ID.
+   */
+  retrieve(id, params, options) {
+    return this._makeRequest("GET", `/v1/webhook_endpoints/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Updates the webhook endpoint. You may edit the url, the list of enabled_events, and the status of your endpoint.
+   */
+  update(id, params, options) {
+    return this._makeRequest("POST", `/v1/webhook_endpoints/${encodeURIComponent(id)}`, params, options);
+  }
+  /**
+   * Returns a list of your webhook endpoints.
+   */
+  list(params, options) {
+    return this._makeRequest("GET", "/v1/webhook_endpoints", params, options, {
+      methodType: "list"
+    });
+  }
+  /**
+   * A webhook endpoint must have a url and a list of enabled_events. You may optionally specify the Boolean connect parameter. If set to true, then a Connect webhook endpoint that notifies the specified url about events from all connected accounts is created; otherwise an account webhook endpoint that notifies the specified url only about events from your account is created. You can also create webhook endpoints in the [webhooks settings](https://dashboard.stripe.com/account/webhooks) section of the Dashboard.
+   */
+  create(params, options) {
+    return this._makeRequest("POST", "/v1/webhook_endpoints", params, options);
+  }
+};
+
+// node_modules/stripe/esm/resources.js
+var Apps = resourceNamespace("apps", {
+  Installs: InstallResource,
+  Secrets: SecretResource
+});
+var Billing = resourceNamespace("billing", {
+  Alerts: AlertResource,
+  CreditBalanceSummary: CreditBalanceSummaryResource,
+  CreditBalanceTransactions: CreditBalanceTransactionResource,
+  CreditGrants: CreditGrantResource,
+  FeedbackOptions: FeedbackOptionResource,
+  MeterEventAdjustments: MeterEventAdjustmentResource,
+  MeterEvents: MeterEventResource,
+  Meters: MeterResource
+});
+var BillingPortal = resourceNamespace("billingPortal", {
+  Configurations: ConfigurationResource,
+  Sessions: SessionResource
+});
+var Checkout = resourceNamespace("checkout", {
+  Sessions: SessionResource2
+});
+var Climate = resourceNamespace("climate", {
+  Orders: OrderResource,
+  Products: ProductResource,
+  Suppliers: SupplierResource
+});
+var Entitlements = resourceNamespace("entitlements", {
+  ActiveEntitlements: ActiveEntitlementResource,
+  Features: FeatureResource
+});
+var FinancialConnections = resourceNamespace("financialConnections", {
+  Accounts: AccountResource,
+  Sessions: SessionResource3,
+  Transactions: TransactionResource
+});
+var Forwarding = resourceNamespace("forwarding", {
+  Requests: RequestResource
+});
+var Identity = resourceNamespace("identity", {
+  VerificationReports: VerificationReportResource,
+  VerificationSessions: VerificationSessionResource
+});
+var Issuing = resourceNamespace("issuing", {
+  Authorizations: AuthorizationResource,
+  Cardholders: CardholderResource,
+  Cards: CardResource,
+  Disputes: DisputeResource,
+  PersonalizationDesigns: PersonalizationDesignResource,
+  PhysicalBundles: PhysicalBundleResource,
+  Tokens: TokenResource,
+  Transactions: TransactionResource2
+});
+var ProductCatalog = resourceNamespace("productCatalog", {
+  TrialOffers: TrialOfferResource
+});
+var Radar = resourceNamespace("radar", {
+  EarlyFraudWarnings: EarlyFraudWarningResource,
+  PaymentEvaluations: PaymentEvaluationResource,
+  ValueListItems: ValueListItemResource,
+  ValueLists: ValueListResource
+});
+var Reporting = resourceNamespace("reporting", {
+  ReportRuns: ReportRunResource,
+  ReportTypes: ReportTypeResource
+});
+var Sigma = resourceNamespace("sigma", {
+  ScheduledQueryRuns: ScheduledQueryRunResource
+});
+var Tax = resourceNamespace("tax", {
+  Associations: AssociationResource,
+  Calculations: CalculationResource,
+  Locations: LocationResource,
+  Registrations: RegistrationResource,
+  Settings: SettingResource,
+  Transactions: TransactionResource3
+});
+var Terminal = resourceNamespace("terminal", {
+  Configurations: ConfigurationResource2,
+  ConnectionTokens: ConnectionTokenResource,
+  Locations: LocationResource2,
+  OnboardingLinks: OnboardingLinkResource,
+  Readers: ReaderResource
+});
+var TestHelpers = resourceNamespace("testHelpers", {
+  ConfirmationTokens: ConfirmationTokenResource,
+  Customers: CustomerResource,
+  Refunds: RefundResource,
+  TestClocks: TestClockResource,
+  Issuing: resourceNamespace("issuing", {
+    Authorizations: AuthorizationResource2,
+    Cards: CardResource2,
+    PersonalizationDesigns: PersonalizationDesignResource2,
+    Transactions: TransactionResource4
+  }),
+  Terminal: resourceNamespace("terminal", {
+    Readers: ReaderResource2
+  }),
+  Treasury: resourceNamespace("treasury", {
+    InboundTransfers: InboundTransferResource,
+    OutboundPayments: OutboundPaymentResource,
+    OutboundTransfers: OutboundTransferResource,
+    ReceivedCredits: ReceivedCreditResource,
+    ReceivedDebits: ReceivedDebitResource
+  })
+});
+var ThreeDSecure = resourceNamespace("threeDSecure", {
+  Authentications: AuthenticationResource
+});
+var Treasury = resourceNamespace("treasury", {
+  CreditReversals: CreditReversalResource,
+  DebitReversals: DebitReversalResource,
+  FinancialAccounts: FinancialAccountResource,
+  InboundTransfers: InboundTransferResource2,
+  OutboundPayments: OutboundPaymentResource2,
+  OutboundTransfers: OutboundTransferResource2,
+  ReceivedCredits: ReceivedCreditResource2,
+  ReceivedDebits: ReceivedDebitResource2,
+  TransactionEntries: TransactionEntryResource,
+  Transactions: TransactionResource5
+});
+var V2 = resourceNamespace("v2", {
+  Billing: resourceNamespace("billing", {
+    MeterEventAdjustments: MeterEventAdjustmentResource2,
+    MeterEventSession: MeterEventSessionResource,
+    MeterEventStream: MeterEventStreamResource,
+    MeterEvents: MeterEventResource2
+  }),
+  Commerce: resourceNamespace("commerce", {
+    ProductCatalog: resourceNamespace("productCatalog", {
+      Imports: ImportResource
+    })
+  }),
+  Core: resourceNamespace("core", {
+    AccountLinks: AccountLinkResource,
+    AccountTokens: AccountTokenResource,
+    Accounts: AccountResource2,
+    ClaimableSandboxes: ClaimableSandboxResource,
+    EventDestinations: EventDestinationResource,
+    Events: EventResource,
+    Vault: resourceNamespace("vault", {
+      GbBankAccounts: GbBankAccountResource,
+      UsBankAccounts: UsBankAccountResource
+    })
+  }),
+  MoneyManagement: resourceNamespace("moneyManagement", {
+    Adjustments: AdjustmentResource,
+    FinancialAccounts: FinancialAccountResource2,
+    FinancialAddresses: FinancialAddressResource,
+    InboundTransfers: InboundTransferResource3,
+    OutboundPayments: OutboundPaymentResource3,
+    OutboundSetupIntents: OutboundSetupIntentResource,
+    PayoutIntents: PayoutIntentResource,
+    PayoutMethods: PayoutMethodResource,
+    PayoutMethodsBankAccountSpec: PayoutMethodsBankAccountSpecResource,
+    ReceivedCredits: ReceivedCreditResource3,
+    RecipientVerifications: RecipientVerificationResource,
+    TransactionEntries: TransactionEntryResource2,
+    Transactions: TransactionResource6,
+    TestHelpers: resourceNamespace("testHelpers", {
+      FinancialAddresses: FinancialAddressResource2
+    })
+  }),
+  TestHelpers: resourceNamespace("testHelpers", {
+    MoneyManagement: MoneyManagementResource
+  })
+});
+
+// node_modules/stripe/esm/StripeEventNotificationHandler.js
+var KNOWN_EVENT_TYPES = /* @__PURE__ */ new Set([
+  // event-types: The beginning of the section generated from our OpenAPI spec
+  "v1.account.application.authorized",
+  "v1.account.application.deauthorized",
+  "v1.account.external_account.created",
+  "v1.account.external_account.deleted",
+  "v1.account.external_account.updated",
+  "v1.account.updated",
+  "v1.application_fee.created",
+  "v1.application_fee.refund.updated",
+  "v1.application_fee.refunded",
+  "v1.balance.available",
+  "v1.balance_settings.updated",
+  "v1.billing.alert.triggered",
+  "v1.billing.credit_balance_transaction.created",
+  "v1.billing.credit_grant.created",
+  "v1.billing.credit_grant.updated",
+  "v1.billing.meter.created",
+  "v1.billing.meter.deactivated",
+  "v1.billing.meter.error_report_triggered",
+  "v1.billing.meter.no_meter_found",
+  "v1.billing.meter.reactivated",
+  "v1.billing.meter.updated",
+  "v1.billing_portal.configuration.created",
+  "v1.billing_portal.configuration.updated",
+  "v1.billing_portal.session.created",
+  "v1.capability.updated",
+  "v1.cash_balance.funds_available",
+  "v1.charge.captured",
+  "v1.charge.dispute.closed",
+  "v1.charge.dispute.created",
+  "v1.charge.dispute.funds_reinstated",
+  "v1.charge.dispute.funds_withdrawn",
+  "v1.charge.dispute.updated",
+  "v1.charge.expired",
+  "v1.charge.failed",
+  "v1.charge.pending",
+  "v1.charge.refund.updated",
+  "v1.charge.refunded",
+  "v1.charge.succeeded",
+  "v1.charge.updated",
+  "v1.checkout.session.async_payment_failed",
+  "v1.checkout.session.async_payment_succeeded",
+  "v1.checkout.session.completed",
+  "v1.checkout.session.expired",
+  "v1.climate.order.canceled",
+  "v1.climate.order.created",
+  "v1.climate.order.delayed",
+  "v1.climate.order.delivered",
+  "v1.climate.order.product_substituted",
+  "v1.climate.product.created",
+  "v1.climate.product.pricing_updated",
+  "v1.coupon.created",
+  "v1.coupon.deleted",
+  "v1.coupon.updated",
+  "v1.credit_note.created",
+  "v1.credit_note.updated",
+  "v1.credit_note.voided",
+  "v1.customer.created",
+  "v1.customer.deleted",
+  "v1.customer.discount.created",
+  "v1.customer.discount.deleted",
+  "v1.customer.discount.source_changed",
+  "v1.customer.discount.updated",
+  "v1.customer.subscription.active",
+  "v1.customer.subscription.cancel_at_changed",
+  "v1.customer.subscription.created",
+  "v1.customer.subscription.default_payment_method_changed",
+  "v1.customer.subscription.deleted",
+  "v1.customer.subscription.incomplete",
+  "v1.customer.subscription.incomplete_expired",
+  "v1.customer.subscription.item_added",
+  "v1.customer.subscription.item_price_changed",
+  "v1.customer.subscription.item_quantity_changed",
+  "v1.customer.subscription.item_removed",
+  "v1.customer.subscription.item_tax_rates_changed",
+  "v1.customer.subscription.past_due",
+  "v1.customer.subscription.paused",
+  "v1.customer.subscription.pending_update_applied",
+  "v1.customer.subscription.pending_update_expired",
+  "v1.customer.subscription.resumed",
+  "v1.customer.subscription.trial_will_end",
+  "v1.customer.subscription.trialing",
+  "v1.customer.subscription.unpaid",
+  "v1.customer.subscription.updated",
+  "v1.customer.tax_id.created",
+  "v1.customer.tax_id.deleted",
+  "v1.customer.tax_id.updated",
+  "v1.customer.updated",
+  "v1.customer_cash_balance_transaction.created",
+  "v1.entitlements.active_entitlement_summary.entitlement_added",
+  "v1.entitlements.active_entitlement_summary.entitlement_removed",
+  "v1.entitlements.active_entitlement_summary.updated",
+  "v1.file.created",
+  "v1.financial_connections.account.account_numbers_updated",
+  "v1.financial_connections.account.balance_refresh_failed",
+  "v1.financial_connections.account.balance_refresh_succeeded",
+  "v1.financial_connections.account.created",
+  "v1.financial_connections.account.deactivated",
+  "v1.financial_connections.account.disconnected",
+  "v1.financial_connections.account.expected_deactivation_date_updated",
+  "v1.financial_connections.account.inferred_balances_refresh_failed",
+  "v1.financial_connections.account.inferred_balances_refresh_succeeded",
+  "v1.financial_connections.account.ownership_refresh_failed",
+  "v1.financial_connections.account.ownership_refresh_succeeded",
+  "v1.financial_connections.account.reactivated",
+  "v1.financial_connections.account.refreshed_balance",
+  "v1.financial_connections.account.refreshed_ownership",
+  "v1.financial_connections.account.refreshed_transactions",
+  "v1.financial_connections.account.risk_intelligence_refresh_failed",
+  "v1.financial_connections.account.risk_intelligence_refresh_succeeded",
+  "v1.financial_connections.account.supported_payment_method_types_updated",
+  "v1.financial_connections.account.transactions_refresh_failed",
+  "v1.financial_connections.account.transactions_refresh_succeeded",
+  "v1.financial_connections.account.upcoming_account_number_expiry",
+  "v1.financial_connections.account.upcoming_deactivation",
+  "v1.identity.verification_session.canceled",
+  "v1.identity.verification_session.created",
+  "v1.identity.verification_session.processing",
+  "v1.identity.verification_session.redacted",
+  "v1.identity.verification_session.requires_input",
+  "v1.identity.verification_session.verified",
+  "v1.invoice.created",
+  "v1.invoice.deleted",
+  "v1.invoice.discount_added",
+  "v1.invoice.discount_removed",
+  "v1.invoice.finalization_failed",
+  "v1.invoice.finalized",
+  "v1.invoice.line_item_added",
+  "v1.invoice.line_item_pricing_changed",
+  "v1.invoice.line_item_quantity_changed",
+  "v1.invoice.line_item_removed",
+  "v1.invoice.marked_uncollectible",
+  "v1.invoice.overdue",
+  "v1.invoice.overpaid",
+  "v1.invoice.paid",
+  "v1.invoice.payment_action_required",
+  "v1.invoice.payment_attempt_required",
+  "v1.invoice.payment_failed",
+  "v1.invoice.payment_succeeded",
+  "v1.invoice.sent",
+  "v1.invoice.upcoming",
+  "v1.invoice.updated",
+  "v1.invoice.voided",
+  "v1.invoice.will_be_due",
+  "v1.invoice_payment.canceled",
+  "v1.invoice_payment.open",
+  "v1.invoice_payment.paid",
+  "v1.invoiceitem.amount_changed",
+  "v1.invoiceitem.created",
+  "v1.invoiceitem.deleted",
+  "v1.invoiceitem.discount_added",
+  "v1.invoiceitem.discount_removed",
+  "v1.issuing_authorization.created",
+  "v1.issuing_authorization.request",
+  "v1.issuing_authorization.updated",
+  "v1.issuing_card.created",
+  "v1.issuing_card.updated",
+  "v1.issuing_cardholder.created",
+  "v1.issuing_cardholder.updated",
+  "v1.issuing_dispute.closed",
+  "v1.issuing_dispute.created",
+  "v1.issuing_dispute.funds_reinstated",
+  "v1.issuing_dispute.funds_rescinded",
+  "v1.issuing_dispute.submitted",
+  "v1.issuing_dispute.updated",
+  "v1.issuing_personalization_design.activated",
+  "v1.issuing_personalization_design.deactivated",
+  "v1.issuing_personalization_design.rejected",
+  "v1.issuing_personalization_design.updated",
+  "v1.issuing_token.created",
+  "v1.issuing_token.updated",
+  "v1.issuing_transaction.created",
+  "v1.issuing_transaction.purchase_details_receipt_updated",
+  "v1.issuing_transaction.updated",
+  "v1.mandate.updated",
+  "v1.payment_intent.amount_capturable_updated",
+  "v1.payment_intent.canceled",
+  "v1.payment_intent.created",
+  "v1.payment_intent.partially_funded",
+  "v1.payment_intent.payment_failed",
+  "v1.payment_intent.processing",
+  "v1.payment_intent.requires_action",
+  "v1.payment_intent.succeeded",
+  "v1.payment_link.created",
+  "v1.payment_link.updated",
+  "v1.payment_method.attached",
+  "v1.payment_method.automatically_updated",
+  "v1.payment_method.detached",
+  "v1.payment_method.updated",
+  "v1.payout.canceled",
+  "v1.payout.created",
+  "v1.payout.failed",
+  "v1.payout.paid",
+  "v1.payout.reconciliation_completed",
+  "v1.payout.updated",
+  "v1.person.created",
+  "v1.person.deleted",
+  "v1.person.updated",
+  "v1.plan.created",
+  "v1.plan.deleted",
+  "v1.plan.updated",
+  "v1.price.activated",
+  "v1.price.created",
+  "v1.price.deactivated",
+  "v1.price.deleted",
+  "v1.price.lookup_key_changed",
+  "v1.price.tax_behavior_changed",
+  "v1.price.updated",
+  "v1.product.activated",
+  "v1.product.created",
+  "v1.product.deactivated",
+  "v1.product.default_price_changed",
+  "v1.product.deleted",
+  "v1.product.tax_code_changed",
+  "v1.product.updated",
+  "v1.promotion_code.created",
+  "v1.promotion_code.fully_redeemed",
+  "v1.promotion_code.updated",
+  "v1.quote.accepted",
+  "v1.quote.canceled",
+  "v1.quote.created",
+  "v1.quote.finalized",
+  "v1.radar.early_fraud_warning.created",
+  "v1.radar.early_fraud_warning.updated",
+  "v1.refund.created",
+  "v1.refund.failed",
+  "v1.refund.updated",
+  "v1.review.closed",
+  "v1.review.opened",
+  "v1.setup_intent.canceled",
+  "v1.setup_intent.created",
+  "v1.setup_intent.requires_action",
+  "v1.setup_intent.setup_failed",
+  "v1.setup_intent.succeeded",
+  "v1.sigma.scheduled_query_run.created",
+  "v1.source.canceled",
+  "v1.source.chargeable",
+  "v1.source.failed",
+  "v1.source.refund_attributes_required",
+  "v1.subscription_schedule.aborted",
+  "v1.subscription_schedule.canceled",
+  "v1.subscription_schedule.completed",
+  "v1.subscription_schedule.created",
+  "v1.subscription_schedule.expiring",
+  "v1.subscription_schedule.phase_added",
+  "v1.subscription_schedule.phase_default_tax_rates_changed",
+  "v1.subscription_schedule.phase_end_date_changed",
+  "v1.subscription_schedule.phase_removed",
+  "v1.subscription_schedule.phase_trial_end_changed",
+  "v1.subscription_schedule.released",
+  "v1.subscription_schedule.updated",
+  "v1.tax.settings.updated",
+  "v1.tax_rate.created",
+  "v1.tax_rate.updated",
+  "v1.terminal.reader.action_failed",
+  "v1.terminal.reader.action_succeeded",
+  "v1.terminal.reader.action_updated",
+  "v1.test_helpers.test_clock.advancing",
+  "v1.test_helpers.test_clock.created",
+  "v1.test_helpers.test_clock.deleted",
+  "v1.test_helpers.test_clock.internal_failure",
+  "v1.test_helpers.test_clock.ready",
+  "v1.topup.canceled",
+  "v1.topup.created",
+  "v1.topup.failed",
+  "v1.topup.reversed",
+  "v1.topup.succeeded",
+  "v1.transfer.created",
+  "v1.transfer.reversed",
+  "v1.transfer.updated",
+  "v2.commerce.product_catalog.imports.failed",
+  "v2.commerce.product_catalog.imports.processing",
+  "v2.commerce.product_catalog.imports.succeeded",
+  "v2.commerce.product_catalog.imports.succeeded_with_errors",
+  "v2.core.account.closed",
+  "v2.core.account.created",
+  "v2.core.account.updated",
+  "v2.core.account[configuration.customer].capability_status_updated",
+  "v2.core.account[configuration.customer].updated",
+  "v2.core.account[configuration.merchant].capability_status_updated",
+  "v2.core.account[configuration.merchant].updated",
+  "v2.core.account[configuration.recipient].capability_status_updated",
+  "v2.core.account[configuration.recipient].updated",
+  "v2.core.account[defaults].updated",
+  "v2.core.account[future_requirements].updated",
+  "v2.core.account[identity].updated",
+  "v2.core.account[requirements].updated",
+  "v2.core.account_link.returned",
+  "v2.core.account_person.created",
+  "v2.core.account_person.deleted",
+  "v2.core.account_person.updated",
+  "v2.core.claimable_sandbox.claimed",
+  "v2.core.claimable_sandbox.created",
+  "v2.core.claimable_sandbox.expired",
+  "v2.core.claimable_sandbox.expiring",
+  "v2.core.claimable_sandbox.updated",
+  "v2.core.event_destination.ping",
+  "v2.money_management.adjustment.created",
+  "v2.money_management.financial_account.created",
+  "v2.money_management.financial_account.updated",
+  "v2.money_management.financial_address.activated",
+  "v2.money_management.financial_address.failed",
+  "v2.money_management.inbound_transfer.available",
+  "v2.money_management.inbound_transfer.bank_debit_failed",
+  "v2.money_management.inbound_transfer.bank_debit_processing",
+  "v2.money_management.inbound_transfer.bank_debit_queued",
+  "v2.money_management.inbound_transfer.bank_debit_returned",
+  "v2.money_management.inbound_transfer.bank_debit_succeeded",
+  "v2.money_management.outbound_payment.canceled",
+  "v2.money_management.outbound_payment.created",
+  "v2.money_management.outbound_payment.failed",
+  "v2.money_management.outbound_payment.posted",
+  "v2.money_management.outbound_payment.returned",
+  "v2.money_management.outbound_payment.under_review",
+  "v2.money_management.outbound_payment.updated",
+  "v2.money_management.payout_intent.canceled",
+  "v2.money_management.payout_intent.created",
+  "v2.money_management.payout_intent.pending",
+  "v2.money_management.payout_intent.posted",
+  "v2.money_management.payout_intent.processing",
+  "v2.money_management.payout_intent.requires_action",
+  "v2.money_management.payout_intent.updated",
+  "v2.money_management.payout_method.created",
+  "v2.money_management.payout_method.updated",
+  "v2.money_management.received_credit.available",
+  "v2.money_management.received_credit.failed",
+  "v2.money_management.received_credit.returned",
+  "v2.money_management.received_credit.succeeded",
+  "v2.money_management.recipient_verification.created",
+  "v2.money_management.recipient_verification.updated",
+  "v2.money_management.transaction.created",
+  "v2.money_management.transaction.updated"
+  // event-types: The end of the section generated from our OpenAPI spec
+]);
+var BaseEventNotificationHandler = class {
+  // the body is empty but the parameter properties are not, so the lint is ignorable
+  // eslint-disable-next-line no-useless-constructor
+  constructor(client2, fallbackCallback) {
+    this.client = client2;
+    this.fallbackCallback = fallbackCallback;
+    this.registeredHandlers = {};
+    this.preHandleCallback = null;
+    this.hasHandledEvent = false;
+  }
+  on(type, callback) {
+    this.assertCanRegister();
+    if (this.registeredHandlers[type]) {
+      throw new Error(`Callback for event type "${type}" is already registered.`);
+    }
+    this.registeredHandlers[type] = callback;
+    return this;
+  }
+  /**
+   * Callbacks are expected to be registered once on startup, so registering
+   * anything after handling has begun indicates a bug.
+   */
+  assertCanRegister() {
+    if (this.hasHandledEvent) {
+      throw new Error("Cannot register new callbacks after an event has been handled. This is indicative of a bug.");
+    }
+  }
+  /**
+   * Registers a function that will be run before any event-specific callbacks. A useful place to store event-agnostic logic, such as logging or checking for [duplicate event deliveries](https://docs.stripe.com/webhooks#handle-duplicate-events).
+   *
+   * Returning `true` causes handling to continue as normal; returning `false` returns from `.handle()` immediately, so neither the registered callback nor the fallback callback are called.
+   */
+  preHandle(callback) {
+    this.assertCanRegister();
+    if (this.preHandleCallback) {
+      throw new Error("A preHandle callback is already registered");
+    }
+    this.preHandleCallback = callback;
+    return this;
+  }
+  registeredEventTypes() {
+    const keys2 = Object.keys(this.registeredHandlers);
+    keys2.sort();
+    return keys2;
+  }
+  async dispatchEvent(event) {
+    const eventClient = this.client.withStripeContext(event.context);
+    if (this.preHandleCallback && !await this.preHandleCallback(event, eventClient)) {
+      return;
+    }
+    const handler = this.registeredHandlers[event.type];
+    if (handler) {
+      return await handler(event, eventClient);
+    } else {
+      return await this.fallbackCallback(event, eventClient, {
+        isKnownEventType: KNOWN_EVENT_TYPES.has(event.type)
+      });
+    }
+  }
+};
+var webhookSecrets = /* @__PURE__ */ new WeakMap();
+var StripeEventNotificationHandler = class extends BaseEventNotificationHandler {
+  constructor(client2, webhookSecret, fallbackCallback) {
+    super(client2, fallbackCallback);
+    if (isBlankWebhookSecret(webhookSecret)) {
+      throw new Error("webhookSecret must be a non-empty string");
+    }
+    webhookSecrets.set(this, webhookSecret);
+  }
+  static withoutVerification(client2, fallbackCallback) {
+    return new StripeEventNotificationHandlerWithoutVerification(client2, fallbackCallback);
+  }
+  async handle(rawBody, signature) {
+    this.hasHandledEvent = true;
+    const webhookSecret = webhookSecrets.get(this);
+    if (webhookSecret === void 0) {
+      throw new TypeError("Webhook secret is missing for this handler");
+    }
+    return await this.dispatchEvent(await this.client.parseEventNotificationAsync(rawBody, signature, webhookSecret));
+  }
+};
+var StripeEventNotificationHandlerWithoutVerification = class extends BaseEventNotificationHandler {
+  async handle(rawBody) {
+    this.hasHandledEvent = true;
+    return await this.dispatchEvent(this.client.parseEventNotificationWithoutVerification(rawBody));
+  }
+};
+
+// node_modules/stripe/esm/resources/Apps/index.js
+var Apps2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.installs = new InstallResource(stripe2);
+    this.secrets = new SecretResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Billing/index.js
+var Billing2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.alerts = new AlertResource(stripe2);
+    this.creditBalanceSummaries = new CreditBalanceSummaryResource(stripe2);
+    this.creditBalanceTransactions = new CreditBalanceTransactionResource(stripe2);
+    this.creditGrants = new CreditGrantResource(stripe2);
+    this.feedbackOptions = new FeedbackOptionResource(stripe2);
+    this.meters = new MeterResource(stripe2);
+    this.meterEvents = new MeterEventResource(stripe2);
+    this.meterEventAdjustments = new MeterEventAdjustmentResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/BillingPortal/index.js
+var BillingPortal2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.configurations = new ConfigurationResource(stripe2);
+    this.sessions = new SessionResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Checkout/index.js
+var Checkout2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.sessions = new SessionResource2(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Climate/index.js
+var Climate2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.orders = new OrderResource(stripe2);
+    this.products = new ProductResource(stripe2);
+    this.suppliers = new SupplierResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Entitlements/index.js
+var Entitlements2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.activeEntitlements = new ActiveEntitlementResource(stripe2);
+    this.features = new FeatureResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/FinancialConnections/index.js
+var FinancialConnections2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.accounts = new AccountResource(stripe2);
+    this.sessions = new SessionResource3(stripe2);
+    this.transactions = new TransactionResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Forwarding/index.js
+var Forwarding2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.requests = new RequestResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Identity/index.js
+var Identity2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.verificationReports = new VerificationReportResource(stripe2);
+    this.verificationSessions = new VerificationSessionResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Issuing/index.js
+var Issuing2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.authorizations = new AuthorizationResource(stripe2);
+    this.cards = new CardResource(stripe2);
+    this.cardholders = new CardholderResource(stripe2);
+    this.disputes = new DisputeResource(stripe2);
+    this.personalizationDesigns = new PersonalizationDesignResource(stripe2);
+    this.physicalBundles = new PhysicalBundleResource(stripe2);
+    this.tokens = new TokenResource(stripe2);
+    this.transactions = new TransactionResource2(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/ProductCatalog/index.js
+var ProductCatalog2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.trialOffers = new TrialOfferResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Radar/index.js
+var Radar2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.earlyFraudWarnings = new EarlyFraudWarningResource(stripe2);
+    this.paymentEvaluations = new PaymentEvaluationResource(stripe2);
+    this.valueLists = new ValueListResource(stripe2);
+    this.valueListItems = new ValueListItemResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Reporting/index.js
+var Reporting2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.reportRuns = new ReportRunResource(stripe2);
+    this.reportTypes = new ReportTypeResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Sigma/index.js
+var Sigma2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.scheduledQueryRuns = new ScheduledQueryRunResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Tax/index.js
+var Tax2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.associations = new AssociationResource(stripe2);
+    this.calculations = new CalculationResource(stripe2);
+    this.locations = new LocationResource(stripe2);
+    this.registrations = new RegistrationResource(stripe2);
+    this.settings = new SettingResource(stripe2);
+    this.transactions = new TransactionResource3(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Terminal/index.js
+var Terminal2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.configurations = new ConfigurationResource2(stripe2);
+    this.connectionTokens = new ConnectionTokenResource(stripe2);
+    this.locations = new LocationResource2(stripe2);
+    this.onboardingLinks = new OnboardingLinkResource(stripe2);
+    this.readers = new ReaderResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Issuing/index.js
+var Issuing3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.authorizations = new AuthorizationResource2(stripe2);
+    this.cards = new CardResource2(stripe2);
+    this.personalizationDesigns = new PersonalizationDesignResource2(stripe2);
+    this.transactions = new TransactionResource4(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Terminal/index.js
+var Terminal3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.readers = new ReaderResource2(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/Treasury/index.js
+var Treasury2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.inboundTransfers = new InboundTransferResource(stripe2);
+    this.outboundPayments = new OutboundPaymentResource(stripe2);
+    this.outboundTransfers = new OutboundTransferResource(stripe2);
+    this.receivedCredits = new ReceivedCreditResource(stripe2);
+    this.receivedDebits = new ReceivedDebitResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/TestHelpers/index.js
+var TestHelpers2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.confirmationTokens = new ConfirmationTokenResource(stripe2);
+    this.customers = new CustomerResource(stripe2);
+    this.refunds = new RefundResource(stripe2);
+    this.testClocks = new TestClockResource(stripe2);
+    this.issuing = new Issuing3(stripe2);
+    this.terminal = new Terminal3(stripe2);
+    this.treasury = new Treasury2(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/ThreeDSecure/index.js
+var ThreeDSecure2 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.authentications = new AuthenticationResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/Treasury/index.js
+var Treasury3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.creditReversals = new CreditReversalResource(stripe2);
+    this.debitReversals = new DebitReversalResource(stripe2);
+    this.financialAccounts = new FinancialAccountResource(stripe2);
+    this.inboundTransfers = new InboundTransferResource2(stripe2);
+    this.outboundPayments = new OutboundPaymentResource2(stripe2);
+    this.outboundTransfers = new OutboundTransferResource2(stripe2);
+    this.receivedCredits = new ReceivedCreditResource2(stripe2);
+    this.receivedDebits = new ReceivedDebitResource2(stripe2);
+    this.transactions = new TransactionResource5(stripe2);
+    this.transactionEntries = new TransactionEntryResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Billing/index.js
+var Billing3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.meterEvents = new MeterEventResource2(stripe2);
+    this.meterEventAdjustments = new MeterEventAdjustmentResource2(stripe2);
+    this.meterEventSession = new MeterEventSessionResource(stripe2);
+    this.meterEventStream = new MeterEventStreamResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Commerce/ProductCatalog/index.js
+var ProductCatalog3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.imports = new ImportResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Commerce/index.js
+var Commerce = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.productCatalog = new ProductCatalog3(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/Vault/index.js
+var Vault = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.gbBankAccounts = new GbBankAccountResource(stripe2);
+    this.usBankAccounts = new UsBankAccountResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/Core/index.js
+var Core = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.accounts = new AccountResource2(stripe2);
+    this.accountLinks = new AccountLinkResource(stripe2);
+    this.accountTokens = new AccountTokenResource(stripe2);
+    this.claimableSandboxes = new ClaimableSandboxResource(stripe2);
+    this.events = new EventResource(stripe2);
+    this.eventDestinations = new EventDestinationResource(stripe2);
+    this.vault = new Vault(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/TestHelpers/index.js
+var TestHelpers3 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.financialAddresses = new FinancialAddressResource2(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/MoneyManagement/index.js
+var MoneyManagement = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.adjustments = new AdjustmentResource(stripe2);
+    this.financialAccounts = new FinancialAccountResource2(stripe2);
+    this.financialAddresses = new FinancialAddressResource(stripe2);
+    this.inboundTransfers = new InboundTransferResource3(stripe2);
+    this.outboundPayments = new OutboundPaymentResource3(stripe2);
+    this.outboundSetupIntents = new OutboundSetupIntentResource(stripe2);
+    this.payoutIntents = new PayoutIntentResource(stripe2);
+    this.payoutMethods = new PayoutMethodResource(stripe2);
+    this.payoutMethodsBankAccountSpecs = new PayoutMethodsBankAccountSpecResource(stripe2);
+    this.receivedCredits = new ReceivedCreditResource3(stripe2);
+    this.recipientVerifications = new RecipientVerificationResource(stripe2);
+    this.transactions = new TransactionResource6(stripe2);
+    this.transactionEntries = new TransactionEntryResource2(stripe2);
+    this.testHelpers = new TestHelpers3(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/TestHelpers/index.js
+var TestHelpers4 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.moneyManagements = new MoneyManagementResource(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V2/index.js
+var V22 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.billing = new Billing3(stripe2);
+    this.commerce = new Commerce(stripe2);
+    this.core = new Core(stripe2);
+    this.moneyManagement = new MoneyManagement(stripe2);
+    this.testHelpers = new TestHelpers4(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/resources/V1/index.js
+var V1 = class {
+  constructor(stripe2) {
+    this.stripe = stripe2;
+    this.accountLinks = new AccountLinkResource2(stripe2);
+    this.accountSessions = new AccountSessionResource(stripe2);
+    this.accounts = new AccountResource3(stripe2);
+    this.applePayDomains = new ApplePayDomainResource(stripe2);
+    this.applicationFees = new ApplicationFeeResource(stripe2);
+    this.balance = new BalanceResource(stripe2);
+    this.balanceSettings = new BalanceSettingResource(stripe2);
+    this.balanceTransactions = new BalanceTransactionResource(stripe2);
+    this.charges = new ChargeResource(stripe2);
+    this.confirmationTokens = new ConfirmationTokenResource2(stripe2);
+    this.countrySpecs = new CountrySpecResource(stripe2);
+    this.coupons = new CouponResource(stripe2);
+    this.creditNotes = new CreditNoteResource(stripe2);
+    this.customerSessions = new CustomerSessionResource(stripe2);
+    this.customers = new CustomerResource2(stripe2);
+    this.disputes = new DisputeResource2(stripe2);
+    this.ephemeralKeys = new EphemeralKeyResource(stripe2);
+    this.events = new EventResource2(stripe2);
+    this.exchangeRates = new ExchangeRateResource(stripe2);
+    this.fileLinks = new FileLinkResource(stripe2);
+    this.files = new FileResource(stripe2);
+    this.invoiceItems = new InvoiceItemResource(stripe2);
+    this.invoicePayments = new InvoicePaymentResource(stripe2);
+    this.invoiceRenderingTemplates = new InvoiceRenderingTemplateResource(stripe2);
+    this.invoices = new InvoiceResource(stripe2);
+    this.mandates = new MandateResource(stripe2);
+    this.paymentAttemptRecords = new PaymentAttemptRecordResource(stripe2);
+    this.paymentIntents = new PaymentIntentResource(stripe2);
+    this.paymentLinks = new PaymentLinkResource(stripe2);
+    this.paymentMethodConfigurations = new PaymentMethodConfigurationResource(stripe2);
+    this.paymentMethodDomains = new PaymentMethodDomainResource(stripe2);
+    this.paymentMethods = new PaymentMethodResource(stripe2);
+    this.paymentRecords = new PaymentRecordResource(stripe2);
+    this.payouts = new PayoutResource(stripe2);
+    this.plans = new PlanResource(stripe2);
+    this.prices = new PriceResource(stripe2);
+    this.products = new ProductResource2(stripe2);
+    this.promotionCodes = new PromotionCodeResource(stripe2);
+    this.quotes = new QuoteResource(stripe2);
+    this.refunds = new RefundResource2(stripe2);
+    this.reviews = new ReviewResource(stripe2);
+    this.setupAttempts = new SetupAttemptResource(stripe2);
+    this.setupIntents = new SetupIntentResource(stripe2);
+    this.shippingRates = new ShippingRateResource(stripe2);
+    this.sources = new SourceResource(stripe2);
+    this.subscriptionItems = new SubscriptionItemResource(stripe2);
+    this.subscriptionSchedules = new SubscriptionScheduleResource(stripe2);
+    this.subscriptions = new SubscriptionResource(stripe2);
+    this.taxCodes = new TaxCodeResource(stripe2);
+    this.taxIds = new TaxIdResource(stripe2);
+    this.taxRates = new TaxRateResource(stripe2);
+    this.tokens = new TokenResource2(stripe2);
+    this.topups = new TopupResource(stripe2);
+    this.transfers = new TransferResource(stripe2);
+    this.webhookEndpoints = new WebhookEndpointResource(stripe2);
+    this.apps = new Apps2(stripe2);
+    this.billing = new Billing2(stripe2);
+    this.billingPortal = new BillingPortal2(stripe2);
+    this.checkout = new Checkout2(stripe2);
+    this.climate = new Climate2(stripe2);
+    this.entitlements = new Entitlements2(stripe2);
+    this.financialConnections = new FinancialConnections2(stripe2);
+    this.forwarding = new Forwarding2(stripe2);
+    this.identity = new Identity2(stripe2);
+    this.issuing = new Issuing2(stripe2);
+    this.productCatalog = new ProductCatalog2(stripe2);
+    this.radar = new Radar2(stripe2);
+    this.reporting = new Reporting2(stripe2);
+    this.sigma = new Sigma2(stripe2);
+    this.tax = new Tax2(stripe2);
+    this.terminal = new Terminal2(stripe2);
+    this.testHelpers = new TestHelpers2(stripe2);
+    this.threeDSecure = new ThreeDSecure2(stripe2);
+    this.treasury = new Treasury3(stripe2);
+  }
+};
+
+// node_modules/stripe/esm/stripe.esm.node.js
+var DEFAULT_HOST = "api.stripe.com";
+var DEFAULT_PORT = "443";
+var DEFAULT_BASE_PATH = "/v1/";
+var DEFAULT_API_VERSION = ApiVersion;
+var DEFAULT_TIMEOUT = 8e4;
+var MAX_NETWORK_RETRY_DELAY_SEC = 5;
+var INITIAL_NETWORK_RETRY_DELAY_SEC = 0.5;
+var APP_INFO_PROPERTIES = [
+  "name",
+  "version",
+  "url",
+  "partner_id"
+];
+var ALLOWED_CONFIG_PROPERTIES = [
+  "authenticator",
+  "apiVersion",
+  "typescript",
+  "maxNetworkRetries",
+  "httpAgent",
+  "httpClient",
+  "timeout",
+  "host",
+  "port",
+  "protocol",
+  "telemetry",
+  "emitEventBodies",
+  "appInfo",
+  "stripeAccount",
+  "stripeContext"
+];
+var defaultRequestSenderFactory = (stripe2) => new RequestSender(stripe2, StripeResource.MAX_BUFFERED_REQUEST_METRICS);
+var Stripe = class _Stripe {
+  static initialize(platformFunctions, requestSenderFactory = defaultRequestSenderFactory) {
+    _Stripe._platformFunctions = platformFunctions;
+    _Stripe._requestSenderFactory = requestSenderFactory;
+    _Stripe.webhooks = createWebhooks(platformFunctions);
+    _Stripe.createNodeHttpClient = platformFunctions.createNodeHttpClient;
+    _Stripe.createFetchHttpClient = platformFunctions.createFetchHttpClient;
+    _Stripe.createNodeCryptoProvider = platformFunctions.createNodeCryptoProvider;
+    _Stripe.createSubtleCryptoProvider = platformFunctions.createSubtleCryptoProvider;
+    const env = platformFunctions.getEnv();
+    const langVersion = platformFunctions.getRuntimeVersion();
+    const runtime = platformFunctions.getRuntime();
+    if (env?.CLAUDECODE || env?.CLAUDE_CODE_CHILD_SESSION) {
+      try {
+        platformFunctions.writeStderr('<claude-code-hint v="1" type="plugin" value="stripe@claude-plugins-official" />\n');
+      } catch {
+      }
+    }
+    _Stripe.aiAgent = env ? detectAIAgent(env) : "";
+    _Stripe.AI_AGENT = _Stripe.aiAgent;
+    _Stripe.USER_AGENT = {
+      bindings_version: _Stripe.PACKAGE_VERSION,
+      lang: "node",
+      typescript: false,
+      ...langVersion ? { lang_version: langVersion } : {},
+      ...runtime ? { runtime: runtime.name } : {},
+      ...runtime?.version ? { runtime_version: runtime.version } : {},
+      ..._Stripe.aiAgent ? { ai_agent: _Stripe.aiAgent } : {}
+    };
+  }
+  constructor(key, config3 = {}, constructorOptions) {
+    this._authenticator = null;
+    const props = this._getPropsFromConfig(config3);
+    this._platformFunctions = _Stripe._platformFunctions;
+    Object.defineProperty(this, "_emitter", {
+      value: constructorOptions?.emitter ?? this._platformFunctions.createEmitter(),
+      enumerable: false,
+      configurable: false,
+      writable: false
+    });
+    this.VERSION = _Stripe.PACKAGE_VERSION;
+    this.on = this._emitter.on.bind(this._emitter);
+    this.once = this._emitter.once.bind(this._emitter);
+    this.off = this._emitter.removeListener.bind(this._emitter);
+    const agent = props.httpAgent || null;
+    this._api = {
+      host: props.host || DEFAULT_HOST,
+      port: props.port || DEFAULT_PORT,
+      protocol: props.protocol || "https",
+      basePath: DEFAULT_BASE_PATH,
+      version: props.apiVersion || DEFAULT_API_VERSION,
+      timeout: validateInteger("timeout", props.timeout, DEFAULT_TIMEOUT),
+      maxNetworkRetries: validateInteger("maxNetworkRetries", props.maxNetworkRetries, 2),
+      agent,
+      httpClient: props.httpClient || (agent ? this._platformFunctions.createNodeHttpClient(agent) : this._platformFunctions.createDefaultHttpClient()),
+      dev: false,
+      stripeAccount: props.stripeAccount || null,
+      stripeContext: props.stripeContext || null
+    };
+    const typescript = props.typescript || false;
+    if (typescript !== _Stripe.USER_AGENT.typescript) {
+      _Stripe.USER_AGENT.typescript = typescript;
+    }
+    if (props.appInfo) {
+      this._setAppInfo(props.appInfo);
+    }
+    this._setAuthenticator(key, props.authenticator || null);
+    this.errors = Error_exports;
+    this.Decimal = Decimal;
+    this.webhooks = _Stripe.webhooks;
+    this._prevRequestMetrics = constructorOptions?.prevRequestMetrics ?? [];
+    this._enableTelemetry = props.telemetry !== false;
+    this._emitEventBodies = props.emitEventBodies === true;
+    this._requestSender = _Stripe._requestSenderFactory(this);
+    this.v2 = new V22(this);
+    this.v1 = new V1(this);
+    this.accountLinks = this.v1.accountLinks;
+    this.accountSessions = this.v1.accountSessions;
+    this.accounts = this.v1.accounts;
+    this.applePayDomains = this.v1.applePayDomains;
+    this.applicationFees = this.v1.applicationFees;
+    this.balance = this.v1.balance;
+    this.balanceSettings = this.v1.balanceSettings;
+    this.balanceTransactions = this.v1.balanceTransactions;
+    this.charges = this.v1.charges;
+    this.confirmationTokens = this.v1.confirmationTokens;
+    this.countrySpecs = this.v1.countrySpecs;
+    this.coupons = this.v1.coupons;
+    this.creditNotes = this.v1.creditNotes;
+    this.customerSessions = this.v1.customerSessions;
+    this.customers = this.v1.customers;
+    this.disputes = this.v1.disputes;
+    this.ephemeralKeys = this.v1.ephemeralKeys;
+    this.events = this.v1.events;
+    this.exchangeRates = this.v1.exchangeRates;
+    this.fileLinks = this.v1.fileLinks;
+    this.files = this.v1.files;
+    this.invoiceItems = this.v1.invoiceItems;
+    this.invoicePayments = this.v1.invoicePayments;
+    this.invoiceRenderingTemplates = this.v1.invoiceRenderingTemplates;
+    this.invoices = this.v1.invoices;
+    this.mandates = this.v1.mandates;
+    this.paymentAttemptRecords = this.v1.paymentAttemptRecords;
+    this.paymentIntents = this.v1.paymentIntents;
+    this.paymentLinks = this.v1.paymentLinks;
+    this.paymentMethodConfigurations = this.v1.paymentMethodConfigurations;
+    this.paymentMethodDomains = this.v1.paymentMethodDomains;
+    this.paymentMethods = this.v1.paymentMethods;
+    this.paymentRecords = this.v1.paymentRecords;
+    this.payouts = this.v1.payouts;
+    this.plans = this.v1.plans;
+    this.prices = this.v1.prices;
+    this.products = this.v1.products;
+    this.promotionCodes = this.v1.promotionCodes;
+    this.quotes = this.v1.quotes;
+    this.refunds = this.v1.refunds;
+    this.reviews = this.v1.reviews;
+    this.setupAttempts = this.v1.setupAttempts;
+    this.setupIntents = this.v1.setupIntents;
+    this.shippingRates = this.v1.shippingRates;
+    this.sources = this.v1.sources;
+    this.subscriptionItems = this.v1.subscriptionItems;
+    this.subscriptionSchedules = this.v1.subscriptionSchedules;
+    this.subscriptions = this.v1.subscriptions;
+    this.taxCodes = this.v1.taxCodes;
+    this.taxIds = this.v1.taxIds;
+    this.taxRates = this.v1.taxRates;
+    this.tokens = this.v1.tokens;
+    this.topups = this.v1.topups;
+    this.transfers = this.v1.transfers;
+    this.webhookEndpoints = this.v1.webhookEndpoints;
+    this.apps = this.v1.apps;
+    this.billing = this.v1.billing;
+    this.billingPortal = this.v1.billingPortal;
+    this.checkout = this.v1.checkout;
+    this.climate = this.v1.climate;
+    this.entitlements = this.v1.entitlements;
+    this.financialConnections = this.v1.financialConnections;
+    this.forwarding = this.v1.forwarding;
+    this.identity = this.v1.identity;
+    this.issuing = this.v1.issuing;
+    this.productCatalog = this.v1.productCatalog;
+    this.radar = this.v1.radar;
+    this.reporting = this.v1.reporting;
+    this.sigma = this.v1.sigma;
+    this.tax = this.v1.tax;
+    this.terminal = this.v1.terminal;
+    this.testHelpers = this.v1.testHelpers;
+    this.threeDSecure = this.v1.threeDSecure;
+    this.treasury = this.v1.treasury;
+    this.account = this.accounts;
+    this.oauth = new OAuthResource(this);
+  }
+  /**
+   * Allows for sending "raw" requests to the Stripe API, which can be used for
+   * testing new API endpoints or performing requests that the library does
+   * not support yet.
+   *
+   * @param method - HTTP request method, 'GET', 'POST', or 'DELETE'
+   * @param path - The path of the request, e.g. '/v1/beta_endpoint'
+   * @param params - The parameters to include in the request body.
+   * @param options - Additional request options.
+   */
+  rawRequest(method, path4, params, options) {
+    return this._requestSender._rawRequest(method, path4, params, options);
+  }
+  /**
+   * @private
+   */
+  _setAuthenticator(key, authenticator) {
+    if (key && authenticator) {
+      throw new Error("Can't specify both apiKey and authenticator");
+    }
+    if (!key && !authenticator) {
+      throw new Error("Neither apiKey nor config.authenticator provided");
+    }
+    this._authenticator = key ? createApiKeyAuthenticator(key) : authenticator;
+  }
+  /**
+   * @private
+   * This may be removed in the future.
+   */
+  _setAppInfo(info) {
+    if (info && typeof info !== "object") {
+      throw new Error("AppInfo must be an object.");
+    }
+    if (info && !info.name) {
+      throw new Error("AppInfo.name is required");
+    }
+    info = info || {};
+    this._appInfo = APP_INFO_PROPERTIES.reduce((accum, prop) => {
+      if (typeof info[prop] == "string") {
+        accum = accum || {};
+        accum[prop] = info[prop];
+      }
+      return accum;
+    }, {});
+  }
+  setClientId(clientId2) {
+    this._clientId = clientId2;
+  }
+  getClientId() {
+    return this._clientId;
+  }
+  /**
+   * @private
+   * Please open or upvote an issue at github.com/stripe/stripe-node
+   * if you use this, detailing your use-case.
+   *
+   * It may be deprecated and removed in the future.
+   */
+  getConstant(c) {
+    switch (c) {
+      case "DEFAULT_HOST":
+        return DEFAULT_HOST;
+      case "DEFAULT_PORT":
+        return DEFAULT_PORT;
+      case "DEFAULT_BASE_PATH":
+        return DEFAULT_BASE_PATH;
+      case "DEFAULT_API_VERSION":
+        return DEFAULT_API_VERSION;
+      case "DEFAULT_TIMEOUT":
+        return DEFAULT_TIMEOUT;
+      case "MAX_NETWORK_RETRY_DELAY_SEC":
+        return MAX_NETWORK_RETRY_DELAY_SEC;
+      case "INITIAL_NETWORK_RETRY_DELAY_SEC":
+        return INITIAL_NETWORK_RETRY_DELAY_SEC;
+    }
+    return _Stripe[c];
+  }
+  resolveBaseAddress(apiBase) {
+    const instanceHost = this.getApiField("host");
+    if (instanceHost !== DEFAULT_HOST) {
+      return instanceHost;
+    }
+    return DEFAULT_BASE_ADDRESSES[apiBase];
+  }
+  getMaxNetworkRetries() {
+    return this.getApiField("maxNetworkRetries");
+  }
+  /**
+   * @private
+   * This may be removed in the future.
+   */
+  _setApiNumberField(prop, n, defaultVal) {
+    const val = validateInteger(prop, n, defaultVal);
+    this._setApiField(prop, val);
+  }
+  getMaxNetworkRetryDelay() {
+    return MAX_NETWORK_RETRY_DELAY_SEC;
+  }
+  getInitialNetworkRetryDelay() {
+    return INITIAL_NETWORK_RETRY_DELAY_SEC;
+  }
+  /**
+   * @private
+   * Please open or upvote an issue at github.com/stripe/stripe-node
+   * if you use this, detailing your use-case.
+   *
+   * It may be deprecated and removed in the future.
+   *
+   * Gets a JSON version of a User-Agent and uses a cached version for a slight
+   * speed advantage.
+   */
+  getClientUserAgent(cb) {
+    return this.getClientUserAgentSeeded(_Stripe.USER_AGENT, cb);
+  }
+  /**
+   * @private
+   * Please open or upvote an issue at github.com/stripe/stripe-node
+   * if you use this, detailing your use-case.
+   *
+   * It may be deprecated and removed in the future.
+   *
+   * Gets a JSON version of a User-Agent by encoding a seeded object and
+   * fetching a uname from the system.
+   */
+  getClientUserAgentSeeded(seed2, cb) {
+    const userAgent = {};
+    for (const field in seed2) {
+      if (!Object.prototype.hasOwnProperty.call(seed2, field)) {
+        continue;
+      }
+      userAgent[field] = encodeURIComponent(seed2[field] ?? "null");
+    }
+    const platformInfo = this._platformFunctions.getPlatformInfo();
+    if (platformInfo && this.getTelemetryEnabled()) {
+      userAgent.platform = encodeURIComponent(platformInfo);
+    } else {
+      delete userAgent.platform;
+    }
+    const client2 = this.getApiField("httpClient");
+    if (client2) {
+      userAgent.httplib = encodeURIComponent(client2.getClientName());
+    }
+    if (this._appInfo) {
+      userAgent.application = this._appInfo;
+    }
+    cb(JSON.stringify(userAgent));
+  }
+  /**
+   * @private
+   * Please open or upvote an issue at github.com/stripe/stripe-node
+   * if you use this, detailing your use-case.
+   *
+   * It may be deprecated and removed in the future.
+   */
+  getAppInfoAsString() {
+    if (!this._appInfo) {
+      return "";
+    }
+    let formatted = this._appInfo.name;
+    if (this._appInfo.version) {
+      formatted += `/${this._appInfo.version}`;
+    }
+    if (this._appInfo.url) {
+      formatted += ` (${this._appInfo.url})`;
+    }
+    return formatted;
+  }
+  getTelemetryEnabled() {
+    return this._enableTelemetry;
+  }
+  getEmitEventBodiesEnabled() {
+    return this._emitEventBodies;
+  }
+  /**
+   * @private
+   * This may be removed in the future.
+   */
+  _prepResources() {
+    for (const name2 in resources_exports) {
+      if (!Object.prototype.hasOwnProperty.call(resources_exports, name2)) {
+        continue;
+      }
+      this[pascalToCamelCase(name2.replace("Resource", ""))] = new resources_exports[name2](this);
+    }
+  }
+  /**
+   * @private
+   * This may be removed in the future.
+   */
+  _getPropsFromConfig(config3) {
+    if (!config3) {
+      return {};
+    }
+    const isString = typeof config3 === "string";
+    const isObject3 = config3 === Object(config3) && !Array.isArray(config3);
+    if (!isObject3 && !isString) {
+      throw new Error("Config must either be an object or a string");
+    }
+    if (isString) {
+      return {
+        apiVersion: config3
+      };
+    }
+    const values = Object.keys(config3).filter((value) => !ALLOWED_CONFIG_PROPERTIES.includes(value));
+    if (values.length > 0) {
+      throw new Error(`Config object may only contain the following: ${ALLOWED_CONFIG_PROPERTIES.join(", ")}`);
+    }
+    return config3;
+  }
+  /**
+   * @private
+   * This may be removed in the future.
+   */
+  _setApiField(key, value) {
+    this._api[key] = value;
+  }
+  /**
+   * @private
+   * Please open or upvote an issue at github.com/stripe/stripe-node
+   * if you use this, detailing your use-case.
+   *
+   * It may be deprecated and removed in the future.
+   */
+  getApiField(key) {
+    return this._api[key];
+  }
+  _buildEventNotification(parsed) {
+    if (parsed.context) {
+      parsed.context = StripeContext.parse(parsed.context);
+    }
+    parsed.fetchEvent = () => {
+      const eventClient = this.withStripeContext(parsed.context);
+      return eventClient._requestSender._rawRequest(
+        "GET",
+        // `id` comes from the notification body, so encode it the way the
+        // generated resources do -- otherwise it can inject path or query segments.
+        `/v2/core/events/${encodeURIComponent(parsed.id)}`,
+        void 0,
+        {
+          stripeContext: parsed.context,
+          headers: {
+            "Stripe-Request-Trigger": `event=${parsed.id}`
+          }
+        },
+        ["fetch_event"]
+      );
+    };
+    parsed.fetchRelatedObject = () => {
+      if (!parsed.related_object) {
+        return Promise.resolve(null);
+      }
+      const eventClient = this.withStripeContext(parsed.context);
+      return eventClient._requestSender._rawRequest("GET", parsed.related_object.url, void 0, {
+        stripeContext: parsed.context,
+        headers: {
+          "Stripe-Request-Trigger": `event=${parsed.id}`
+        }
+      }, ["fetch_related_object"]);
+    };
+    return parsed;
+  }
+  parseEventNotification(payload, header, secret, tolerance, cryptoProvider, receivedAt) {
+    if (!this.webhooks.signature) {
+      throw new Error("ERR: missing signature helper, unable to verify");
+    }
+    const decodedPayload = decodePayload(payload);
+    this.webhooks.signature.verifyHeader(decodedPayload, header, secret, tolerance, cryptoProvider || this._platformFunctions.createDefaultCryptoProvider(), receivedAt);
+    const eventNotification = JSON.parse(decodedPayload);
+    if (eventNotification.object === "event") {
+      throw new Error("You passed a webhook payload to stripe.parseEventNotification, which expects an event notification. Use stripe.webhooks.constructEvent instead.");
+    }
+    if (eventNotification.object !== "v2.core.event") {
+      throw new Error(`Unexpected object type '${eventNotification.object}'. Expected 'v2.core.event' for an event notification.`);
+    }
+    return this._buildEventNotification(eventNotification);
+  }
+  async parseEventNotificationAsync(payload, header, secret, tolerance, cryptoProvider, receivedAt) {
+    if (!this.webhooks.signature) {
+      throw new Error("ERR: missing signature helper, unable to verify");
+    }
+    const decodedPayload = decodePayload(payload);
+    await this.webhooks.signature.verifyHeaderAsync(decodedPayload, header, secret, tolerance, cryptoProvider || this._platformFunctions.createDefaultCryptoProvider(), receivedAt);
+    const eventNotification = JSON.parse(decodedPayload);
+    if (eventNotification && eventNotification.object === "event") {
+      throw new Error("You passed a webhook payload to stripe.parseEventNotificationAsync, which expects an event notification. Use stripe.webhooks.constructEventAsync instead.");
+    }
+    if (eventNotification.object !== "v2.core.event") {
+      throw new Error(`Unexpected object type '${eventNotification.object}'. Expected 'v2.core.event' for an event notification.`);
+    }
+    return this._buildEventNotification(eventNotification);
+  }
+  /**
+   * Parses an EventNotification from a payload string, with no signature verification.
+   * Accepts raw Stripe Event Notification JSON as well as payloads wrapped in an
+   * [AWS EventBridge](https://docs.stripe.com/event-destinations/eventbridge)
+   * or [Azure Event Grid](https://docs.stripe.com/event-destinations/eventgrid) envelope.
+   */
+  parseEventNotificationWithoutVerification(payload) {
+    const inner = maybeExtractFromCloudProviderEnvelope(payload);
+    if (inner.object === "event") {
+      throw new Error("It looks like this cloud event contains a webhook body instead of a thin event notification. Use webhooks.constructEventWithoutVerification instead.");
+    }
+    if (inner.object !== "v2.core.event") {
+      throw new Error(`Unexpected object type '${inner.object}'. Expected 'v2.core.event' for an event notification.`);
+    }
+    return this._buildEventNotification(inner);
+  }
+  /**
+   * Creates a new Stripe client with the same configuration and a different
+   * Stripe context. The new client does not inherit this client's Stripe account.
+   */
+  withStripeContext(stripeContext) {
+    const StripeClient = this.constructor;
+    const client2 = new StripeClient("", {
+      apiVersion: this.getApiField("version"),
+      authenticator: this._authenticator ?? void 0,
+      typescript: StripeClient.USER_AGENT.typescript === true ? true : void 0,
+      maxNetworkRetries: this.getApiField("maxNetworkRetries"),
+      httpClient: this.getApiField("httpClient"),
+      timeout: this.getApiField("timeout"),
+      host: this.getApiField("host"),
+      port: this.getApiField("port"),
+      protocol: this.getApiField("protocol"),
+      telemetry: this.getTelemetryEnabled(),
+      emitEventBodies: this.getEmitEventBodiesEnabled(),
+      appInfo: this._appInfo,
+      stripeContext: stripeContext ?? void 0
+    }, {
+      emitter: this._emitter,
+      prevRequestMetrics: this._prevRequestMetrics
+    });
+    const clientId2 = this.getClientId();
+    if (clientId2) {
+      client2.setClientId(clientId2);
+    }
+    return client2;
+  }
+  notificationHandler(webhookSecret, fallbackCallback) {
+    return new StripeEventNotificationHandler(this, webhookSecret, fallbackCallback);
+  }
+  notificationHandlerWithoutVerification(fallbackCallback) {
+    return StripeEventNotificationHandler.withoutVerification(this, fallbackCallback);
+  }
+};
+Stripe.PACKAGE_VERSION = "23.3.0";
+Stripe.API_VERSION = ApiVersion;
+Stripe.MAJOR_API_VERSION = ApiMajorVersion;
+Stripe.aiAgent = "";
+Stripe.AI_AGENT = "";
+Stripe.USER_AGENT = {
+  bindings_version: Stripe.PACKAGE_VERSION,
+  lang: "node",
+  typescript: false
+};
+Stripe.StripeResource = StripeResource;
+Stripe.resources = resources_exports;
+Stripe.HttpClient = HttpClient;
+Stripe.HttpClientResponse = HttpClientResponse;
+Stripe.CryptoProvider = CryptoProvider;
+Stripe.StripeContext = StripeContext;
+Stripe.errors = Error_exports;
+Stripe.Decimal = Decimal;
+Stripe._requestSenderFactory = defaultRequestSenderFactory;
+Stripe.initialize(new NodePlatformFunctions());
+var stripe_esm_node_default = Stripe;
+
+// server/api/billing.ts
+var PRICE_KEYS = {
+  month: "doinmore_month",
+  year: (amount) => `doinmore_year_${amount}`,
+  life: "doinmore_lifetime",
+  lifeFounding: "doinmore_lifetime_founding"
+};
+var YEAR_AMOUNTS = [24, 30, 36, 42, 48, 54, 60, 66, 72];
+var FOUNDING = true;
+var getBilling = () => getSetting("billing", {});
+var saveBilling = (b) => setSetting("billing", b);
+var client;
+function stripe() {
+  if (client === void 0) client = process.env.STRIPE_SECRET_KEY ? new stripe_esm_node_default(process.env.STRIPE_SECRET_KEY) : null;
+  return client;
+}
+var appOrigin = (url2) => new URL(url2).origin;
+async function customerId(s) {
+  const b = await getBilling();
+  if (b.customerId) return b.customerId;
+  const key = await getSetting("billing:customerKey", null) ?? randomUUID2();
+  await setSetting("billing:customerKey", key);
+  const c = await s.customers.create({ metadata: { app: "doinmybest" } }, { idempotencyKey: `customer-${key}` });
+  await saveBilling({ ...await getBilling(), customerId: c.id });
+  return c.id;
+}
+async function priceId(s, lookup2) {
+  const r = await s.prices.list({ lookup_keys: [lookup2], active: true, limit: 1 });
+  if (!r.data[0]) throw new Error(`No Stripe price with lookup key ${lookup2}`);
+  return r.data[0].id;
+}
+async function applySubscription(sub) {
+  const b = await getBilling();
+  if (b.subscriptionId && b.subscriptionId !== sub.id && sub.status !== "active" && sub.status !== "trialing") return;
+  const item = sub.items.data[0];
+  const end = item?.current_period_end ?? sub.current_period_end;
+  const interval2 = item?.price.recurring?.interval === "year" ? "year" : "month";
+  const amount = (item?.price.unit_amount ?? 0) / 100;
+  const now = await currentPlan();
+  if (now.tier === "lifetime") return;
+  const live = sub.status === "active" || sub.status === "past_due";
+  const next = live ? { tier: "plus", until: end ? new Date(end * 1e3).toISOString() : void 0, trialUsed: true, billing: interval2, amount, renews: !sub.cancel_at_period_end, pastDue: sub.status === "past_due" } : { tier: "free", trialUsed: true };
+  await setSetting("plan", next);
+  await saveBilling({ ...b, subscriptionId: sub.id });
+}
+async function applyLifetime(session) {
+  if (session.payment_status !== "paid") return;
+  await setSetting("plan", { tier: "lifetime", trialUsed: true });
+}
+async function handleEvent(s, event) {
+  const seen = await getSetting("billing:events", {});
+  if (seen[event.id]) return "duplicate";
+  const b = await getBilling();
+  const obj = event.data.object;
+  if (obj.customer && b.customerId && obj.customer !== b.customerId) return "not ours";
+  switch (event.type) {
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
+      const session = await s.checkout.sessions.retrieve(obj.id);
+      if (session.mode === "payment") await applyLifetime(session);
+      else if (session.subscription) await applySubscription(await s.subscriptions.retrieve(String(session.subscription)));
+      break;
+    }
+    case "invoice.paid":
+    case "invoice.payment_failed": {
+      const subId = obj.parent?.subscription_details?.subscription ?? obj.subscription;
+      if (subId) await applySubscription(await s.subscriptions.retrieve(String(subId)));
+      break;
+    }
+    case "customer.subscription.created":
+    case "customer.subscription.updated":
+    case "customer.subscription.deleted":
+      await applySubscription(await s.subscriptions.retrieve(obj.id));
+      break;
+    default:
+      return "ignored";
+  }
+  seen[event.id] = (/* @__PURE__ */ new Date()).toISOString();
+  const cutoff = Date.now() - 30 * 864e5;
+  for (const [k, v] of Object.entries(seen)) if (new Date(v).getTime() < cutoff) delete seen[k];
+  await setSetting("billing:events", seen);
+  return "applied";
+}
+var stripeWebhook = new Hono3();
+stripeWebhook.post("/stripe/webhook", async (c) => {
+  const s = stripe();
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!s || !secret) return c.json({ error: "Billing isn\u2019t set up" }, 503);
+  const raw2 = await c.req.text();
+  let event;
+  try {
+    event = await s.webhooks.constructEventAsync(raw2, c.req.header("stripe-signature") ?? "", secret);
+  } catch {
+    return c.json({ error: "Bad signature" }, 400);
+  }
+  try {
+    return c.json({ ok: true, result: await handleEvent(s, event) });
+  } catch (e) {
+    console.error("stripe webhook failed:", e.message);
+    return c.json({ error: "Try again" }, 500);
+  }
+});
+var billingApi = new Hono3();
+billingApi.get("/billing", async (c) => {
+  const b = await getBilling();
+  return c.json({ ready: !!stripe(), founding: FOUNDING, yearAmounts: YEAR_AMOUNTS, hasCustomer: !!b.customerId });
+});
+var checkoutForm = external_exports.object({
+  plan: external_exports.enum(["month", "year", "life"]),
+  amount: external_exports.coerce.number().int().optional(),
+  key: external_exports.string().uuid()
+});
+billingApi.post("/billing/checkout", async (c) => {
+  const s = stripe();
+  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  if (!s) return c.redirect(`${back}?checkout=unavailable`, 303);
+  const form = checkoutForm.safeParse(await c.req.parseBody());
+  if (!form.success) return c.redirect(`${back}?checkout=error`, 303);
+  const { plan, key } = form.data;
+  const amount = plan === "year" ? YEAR_AMOUNTS.includes(form.data.amount ?? 0) ? form.data.amount : 36 : void 0;
+  const b = await getBilling();
+  const prior = b.ops?.[key];
+  if (prior?.url) return c.redirect(prior.url, 303);
+  await saveBilling({ ...b, ops: { ...b.ops ?? {}, [key]: { created: (/* @__PURE__ */ new Date()).toISOString() } } });
+  try {
+    const customer = await customerId(s);
+    const lookup2 = plan === "month" ? PRICE_KEYS.month : plan === "year" ? PRICE_KEYS.year(amount) : FOUNDING ? PRICE_KEYS.lifeFounding : PRICE_KEYS.life;
+    const price = await priceId(s, lookup2);
+    const session = await s.checkout.sessions.create(
+      {
+        mode: plan === "life" ? "payment" : "subscription",
+        customer,
+        line_items: [{ price, quantity: 1 }],
+        success_url: `${back}?checkout=done`,
+        cancel_url: `${back}?checkout=canceled`,
+        client_reference_id: "doinmybest",
+        ...plan === "life" ? { invoice_creation: { enabled: true } } : {}
+      },
+      { idempotencyKey: `checkout-${key}` }
+    );
+    const now = await getBilling();
+    await saveBilling({ ...now, ops: { ...now.ops ?? {}, [key]: { sessionId: session.id, url: session.url ?? void 0, created: (/* @__PURE__ */ new Date()).toISOString() } } });
+    return c.redirect(session.url, 303);
+  } catch (e) {
+    console.error("checkout failed:", e.message);
+    return c.redirect(`${back}?checkout=error`, 303);
+  }
+});
+billingApi.get("/billing/portal", async (c) => {
+  const s = stripe();
+  const back = `${appOrigin(c.req.url)}/os/settings/more`;
+  const b = await getBilling();
+  if (!s || !b.customerId) return c.redirect(`${back}?portal=unavailable`, 303);
+  try {
+    const portal = await s.billingPortal.sessions.create({ customer: b.customerId, return_url: back });
+    return c.redirect(portal.url, 303);
+  } catch (e) {
+    console.error("portal failed:", e.message);
+    return c.redirect(`${back}?portal=error`, 303);
+  }
+});
+billingApi.post("/billing/refresh", async (c) => {
+  const s = stripe();
+  const b = await getBilling();
+  if (s && b.customerId) {
+    const subs2 = await s.subscriptions.list({ customer: b.customerId, status: "all", limit: 3 });
+    const best = subs2.data.find((x) => x.status === "active" || x.status === "past_due") ?? subs2.data[0];
+    if (best) await applySubscription(best);
+    const recent = Object.values(b.ops ?? {}).filter((o) => o.sessionId);
+    for (const o of recent.slice(-3)) {
+      const session = await s.checkout.sessions.retrieve(o.sessionId);
+      if (session.mode === "payment") await applyLifetime(session);
+    }
+  }
+  return c.json(await currentPlan());
+});
+
 // server/api/push.ts
-import { randomBytes as randomBytes3 } from "node:crypto";
+import { randomBytes as randomBytes4 } from "node:crypto";
 
 // node_modules/web-push/src/web-push-lib.js
-import https from "node:https";
+import https2 from "node:https";
 
 // node_modules/https-proxy-agent/dist/index.js
 var import_debug2 = __toESM(require_src(), 1);
@@ -79378,10 +99099,10 @@ import assert2 from "assert";
 
 // node_modules/agent-base/dist/index.js
 import * as net from "net";
-import * as http from "http";
+import * as http2 from "http";
 import { Agent as HttpsAgent } from "https";
 var INTERNAL = /* @__PURE__ */ Symbol("AgentBaseInternalState");
-var Agent2 = class extends http.Agent {
+var Agent2 = class extends http2.Agent {
   constructor(opts) {
     super(opts);
     this[INTERNAL] = {};
@@ -79596,10 +99317,10 @@ function createNegotiateAuth() {
     const proxyAuthenticate = response.headers["proxy-authenticate"] || "";
     const challengeHeader = Array.isArray(proxyAuthenticate) ? proxyAuthenticate[0] : proxyAuthenticate;
     const serverToken = typeof challengeHeader === "string" && challengeHeader.includes(" ") ? challengeHeader.split(" ").slice(1).join(" ") : void 0;
-    const client = await kerberos.initializeClient("HTTP@proxy", {
+    const client2 = await kerberos.initializeClient("HTTP@proxy", {
       mechOID: kerberos.GSS_MECH_OID_SPNEGO
     });
-    const token = await client.step(serverToken || "");
+    const token = await client2.step(serverToken || "");
     if (!token) {
       throw new Error("Kerberos client.step() returned no token");
     }
@@ -79798,7 +99519,7 @@ var WebPushError = class extends Error {
 // node_modules/web-push/src/vapid-helper.js
 var import_asn1 = __toESM(require_asn1(), 1);
 var import_jws = __toESM(require_jws(), 1);
-import crypto3 from "node:crypto";
+import crypto5 from "node:crypto";
 import { URL as URL3 } from "node:url";
 
 // node_modules/web-push/src/web-push-constants.js
@@ -79840,7 +99561,7 @@ function toPEM(key) {
   });
 }
 function generateVAPIDKeys() {
-  const curve = crypto3.createECDH("prime256v1");
+  const curve = crypto5.createECDH("prime256v1");
   curve.generateKeys();
   let publicKeyBuffer = curve.getPublicKey();
   let privateKeyBuffer = curve.getPrivateKey();
@@ -79987,7 +99708,7 @@ function getVapidHeaders(audience, subject, publicKey, privateKey, contentEncodi
 
 // node_modules/web-push/src/encryption-helper.js
 var import_http_ece = __toESM(require_ece(), 1);
-import crypto4 from "node:crypto";
+import crypto6 from "node:crypto";
 function encrypt(userPublicKey, userAuth, payload, contentEncoding) {
   if (!userPublicKey) {
     throw new Error("No user public key provided for encryption.");
@@ -80013,9 +99734,9 @@ function encrypt(userPublicKey, userAuth, payload, contentEncoding) {
   if (typeof payload === "string" || payload instanceof String) {
     payload = Buffer.from(payload);
   }
-  const localCurve = crypto4.createECDH("prime256v1");
+  const localCurve = crypto6.createECDH("prime256v1");
   const localPublicKey = localCurve.generateKeys();
-  const salt = crypto4.randomBytes(16).toString("base64url");
+  const salt = crypto6.randomBytes(16).toString("base64url");
   const cipherText = import_http_ece.default.encrypt(payload, {
     version: contentEncoding,
     dh: userPublicKey,
@@ -80184,7 +99905,7 @@ var WebPushLib = class {
         }
       }
       if (options.agent) {
-        if (options.agent instanceof https.Agent) {
+        if (options.agent instanceof https2.Agent) {
           if (proxy) {
             console.warn("Agent option will be ignored because proxy option is defined.");
           }
@@ -80309,7 +100030,7 @@ var WebPushLib = class {
       if (requestDetails.proxy) {
         httpsOptions.agent = new HttpsProxyAgent(requestDetails.proxy);
       }
-      const pushRequest = https.request(httpsOptions, function(pushResponse) {
+      const pushRequest = https2.request(httpsOptions, function(pushResponse) {
         let responseText = "";
         pushResponse.on("data", function(chunk) {
           responseText += chunk;
@@ -80371,7 +100092,7 @@ var pushPrefs = async () => ({ ...DEFAULT_PREFS, ...await getSetting("push:prefs
 async function tickToken() {
   let t = await getSetting("push:tick", null);
   if (!t) {
-    t = randomBytes3(18).toString("base64url");
+    t = randomBytes4(18).toString("base64url");
     await setSetting("push:tick", t);
   }
   return t;
@@ -80438,6 +100159,12 @@ async function checkDue(now = /* @__PURE__ */ new Date()) {
   if (plan.tier === "trial" && plan.until) {
     const warn = new Date(new Date(plan.until).getTime() - 3 * 864e5);
     if (warn <= now) due.push({ id: `trial-ends:${plan.until}`, title: "Your free trial ends in 3 days", body: "Nothing you made goes anywhere. Pick a plan if you\u2019d like to keep Doin\u2019 More.", url: "/settings/more" });
+  }
+  if (plan.tier === "plus" && plan.renews !== false && plan.until) {
+    const warn = new Date(new Date(plan.until).getTime() - 3 * 864e5);
+    const price = plan.amount ? `$${plan.amount}` : "Your plan";
+    if (warn <= now && new Date(plan.until) > now)
+      due.push({ id: `renews:${plan.until}`, title: "Doin\u2019 More renews in 3 days", body: `${price} renews soon. You can change or cancel in one tap.`, url: "/settings/more" });
   }
   const quiet = inQuiet(p, now);
   let n = 0;
@@ -80533,12 +100260,13 @@ app.use("/api/*", async (c, next) => {
   await next();
   const m = c.req.method;
   const p = c.req.path.replace(/^\/os(?=\/)/, "");
-  if (m !== "GET" && c.res.status < 300 && !p.startsWith("/api/auth") && !p.startsWith("/api/vault") && !p.startsWith("/api/folds") && !p.startsWith("/api/push")) {
+  if (m !== "GET" && c.res.status < 300 && !p.startsWith("/api/auth") && !p.startsWith("/api/vault") && !p.startsWith("/api/folds") && !p.startsWith("/api/push") && !p.startsWith("/api/stripe")) {
     void markDirty();
   }
 });
 app.route("/api", misc);
 app.route("/api", pushTick);
+app.route("/api", stripeWebhook);
 app.use("/api/*", requireAuth);
 app.route("/api", items);
 app.route("/api", notesApi);
@@ -80553,15 +100281,16 @@ app.route("/api", dataApi);
 app.route("/api", graphApi);
 app.route("/api", pushApi);
 app.route("/api", planApi);
+app.route("/api", billingApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
-var dist = path2.resolve(process.cwd(), "dist");
+var dist = path3.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
   app.use("/*", serveStatic({ root: "./dist", rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, "") }));
-  const indexFile = path2.join(dist, "index.html");
-  let cached2 = process.env.NODE_ENV === "production" ? readFileSync(indexFile, "utf8") : null;
+  const indexFile = path3.join(dist, "index.html");
+  let cached2 = process.env.NODE_ENV === "production" ? readFileSync2(indexFile, "utf8") : null;
   app.get("*", (c) => {
     c.header("Cache-Control", "no-cache");
-    return c.html(cached2 ?? readFileSync(indexFile, "utf8"));
+    return c.html(cached2 ?? readFileSync2(indexFile, "utf8"));
   });
 }
 var server = new Hono3();

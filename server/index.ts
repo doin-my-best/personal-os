@@ -22,6 +22,7 @@ import { backfillPeople, mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
 import { graphApi } from './api/graph.js';
 import { planApi } from './api/plan.js';
+import { billingApi, stripeWebhook } from './api/billing.js';
 import { pushApi, pushTick, startPushClock } from './api/push.js';
 
 export const app = new Hono();
@@ -41,13 +42,14 @@ app.use('/api/*', async (c, next) => {
   await next();
   const m = c.req.method;
   const p = c.req.path.replace(/^\/os(?=\/)/, '');
-  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds') && !p.startsWith('/api/push')) {
+  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds') && !p.startsWith('/api/push') && !p.startsWith('/api/stripe')) {
     void markDirty();
   }
 });
 
 app.route('/api', misc);
 app.route('/api', pushTick);
+app.route('/api', stripeWebhook);
 app.use('/api/*', requireAuth);
 app.route('/api', items);
 app.route('/api', notesApi);
@@ -62,6 +64,7 @@ app.route('/api', dataApi);
 app.route('/api', graphApi);
 app.route('/api', pushApi);
 app.route('/api', planApi);
+app.route('/api', billingApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');
