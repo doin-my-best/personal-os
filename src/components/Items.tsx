@@ -188,7 +188,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
           ) : (showDate && item.dueDate) || item.dueTime ? (
             <span className={`when${late ? ' late' : ''}`}>
               {[
-                showDate && item.dueDate ? (item.startDate ? `${friendlyDate(item.startDate)} to ${friendlyDate(item.dueDate)}` : friendlyDate(item.dueDate)) : '',
+                showDate && item.dueDate ? (item.startDate && item.startDate !== item.dueDate ? `${friendlyDate(item.startDate)} to ${friendlyDate(item.dueDate)}` : friendlyDate(item.dueDate)) : '',
                 clockLabel(item.dueTime),
               ]
                 .filter(Boolean)

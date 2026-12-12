@@ -346,7 +346,8 @@ async function checkParent(parentId: string, selfId?: string) {
 }
 
 /** A start date only makes sense before a due date: without one, or on or after it, there's no start. */
-const keepStart = (start: string | null | undefined, due: string | null | undefined) => (start && due && start < due ? start : null);
+// A start can be any day up to and including the due date, past days too (for work already underway).
+const keepStart = (start: string | null | undefined, due: string | null | undefined) => (start && due && start <= due ? start : null);
 
 export async function createTask(input: z.infer<typeof TaskInput>, today?: string, id?: string) {
   const values: typeof tasks.$inferInsert = { ...input, ...(id ? { id } : {}), completedAt: input.status === 'done' ? new Date() : null };

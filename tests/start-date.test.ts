@@ -27,12 +27,18 @@ test('a task with a head start shows on Today from its start until it is due', a
   assert.ok((await ids('2026-12-18')).includes(id), 'on the due day');
 });
 
-test('a start on or after the due date is dropped, and clearing the due date clears the start', async () => {
+test('a start after the due date is dropped; the same day or a past day is kept; clearing the due date clears the start', async () => {
   const id = crypto.randomUUID();
   const made = await call('POST', '/api/tasks', { id, title: 'Odd one', area: 'work', dueDate: '2026-12-18', startDate: '2026-12-20' });
   assert.equal(made.data.startDate, null);
   const ok = await call('PATCH', `/api/tasks/${id}`, { startDate: '2026-12-16' });
   assert.equal(ok.data.startDate, '2026-12-16');
+  const same = await call('PATCH', `/api/tasks/${id}`, { startDate: '2026-12-18' });
+  assert.equal(same.data.startDate, '2026-12-18');
+  const past = await call('PATCH', `/api/tasks/${id}`, { startDate: '2025-11-02' });
+  assert.equal(past.data.startDate, '2025-11-02');
+  const late = await call('PATCH', `/api/tasks/${id}`, { startDate: '2026-12-19' });
+  assert.equal(late.data.startDate, null);
   const cleared = await call('PATCH', `/api/tasks/${id}`, { dueDate: null });
   assert.equal(cleared.data.startDate, null);
 });

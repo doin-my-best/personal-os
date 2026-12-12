@@ -69028,7 +69028,7 @@ async function checkParent(parentId, selfId) {
     if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
   }
 }
-var keepStart = (start, due) => start && due && start < due ? start : null;
+var keepStart = (start, due) => start && due && start <= due ? start : null;
 async function createTask(input2, today, id) {
   const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
