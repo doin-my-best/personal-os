@@ -64,7 +64,7 @@ function preview(body: string) {
     .map((l) =>
       l
         .replace(/^[\t ]*(?:[-*+]|\d+\.)?\s*(?:\[[ xX]\]\s*)?/, '')
-        .replace(/\[\[(?:\w+:)?[^|\]]*\|?([^\]]*)\]\]/g, '$1')
+        .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.replace(/^[a-z]+:/, ''))
         .replace(/[*_`#>]/g, '')
         .trim(),
     )

@@ -69873,7 +69873,7 @@ var notesApi = new Hono3();
 var dateStr2 = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
 var time4 = external_exports.string().regex(/^\d{2}:\d{2}$/);
 function snippet(body) {
-  return body.replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, "$1").replace(/[#*_>`-]/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
+  return body.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target, label) => label ?? target.replace(/^[a-z]+:/, "")).replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/gm, "").replace(/^[ \t]*\[[ xX]\][ \t]*/gm, "").replace(/^#{1,6}[ \t]+/gm, "").replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
 }
 async function setPeople(noteId, personIds) {
   if (!personIds) return;

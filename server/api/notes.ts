@@ -16,10 +16,14 @@ export const notesApi = new Hono();
 const dateStr = z.string().refine(isDate, 'Use YYYY-MM-DD');
 const time = z.string().regex(/^\d{2}:\d{2}$/);
 
-function snippet(body: string) {
+/** A one-line preview in plain text: a mention or link shows its name (not the id behind it), and markdown marks drop away. */
+export function snippet(body: string) {
   return body
-    .replace(/\[\[([^\]|]+)(\|[^\]]+)?\]\]/g, '$1')
-    .replace(/[#*_>`-]/g, '')
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target: string, label?: string) => label ?? target.replace(/^[a-z]+:/, ''))
+    .replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/gm, '')
+    .replace(/^[ \t]*\[[ xX]\][ \t]*/gm, '')
+    .replace(/^#{1,6}[ \t]+/gm, '')
+    .replace(/[*_`>]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 140);
