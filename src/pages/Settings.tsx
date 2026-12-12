@@ -92,7 +92,7 @@ const HASH_TO_LOOK: Record<string, string> = {
 
 /**
  * Settings is three steps deep, all tiles until the last:
- *   1. the groups (Your day, Appearance, and so on),
+ *   1. the groups (Day, Appearance, and so on),
  *   2. a group's items,
  *   3. the settings page itself.
  * Each group has its own color and icon, which carry down through its items and pages, so you always know
@@ -111,7 +111,7 @@ type Group = { id: string; label: string; icon: IconName; color: string; blurb: 
 const GROUPS: Group[] = [
   {
     id: 'day',
-    label: 'Your day',
+    label: 'Day',
     icon: 'today',
     color: '#C08A1E',
     blurb: 'Today, habits, and your week',
@@ -125,10 +125,10 @@ const GROUPS: Group[] = [
   },
   {
     id: 'stuff',
-    label: 'Your stuff',
+    label: 'Organize',
     icon: 'folder',
     color: '#1F6F68',
-    blurb: 'Areas, hobbies, people, and features',
+    blurb: 'Areas, hobbies, people, features, and defaults',
     items: [
       { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
       { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
@@ -142,7 +142,7 @@ const GROUPS: Group[] = [
     label: 'Appearance',
     icon: 'palette',
     color: '#7A4FB5',
-    blurb: 'Theme, fonts, the day line, and dates',
+    blurb: 'Theme, fonts, the day line, and finishing touches',
     items: [
       { id: 'theme', label: 'Theme and colors', icon: 'palette', to: '/settings/appearance/theme' },
       { id: 'fonts', label: 'Fonts', icon: 'pen', to: '/settings/appearance/fonts' },
@@ -151,9 +151,18 @@ const GROUPS: Group[] = [
       { id: 'recaplook', label: 'Recap look', icon: 'star', to: '/settings/appearance/recap' },
       { id: 'intro', label: 'Opening animation', icon: 'rocket', to: '/settings/appearance/intro' },
       { id: 'icon', label: 'App icon', icon: 'phone', to: '/settings/appearance/icon' },
-      { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
+    ],
+  },
+  {
+    id: 'access',
+    label: 'Access',
+    icon: 'user',
+    color: '#B0457A',
+    blurb: 'Accessibility, language, dates, and sound',
+    items: [
       { id: 'accessibility', label: 'Accessibility', icon: 'user', to: '/settings/accessibility' },
       { id: 'language', label: 'Language and region', icon: 'globe', to: '/settings/language' },
+      { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
       { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
     ],
   },
@@ -172,10 +181,10 @@ const GROUPS: Group[] = [
   },
   {
     id: 'data',
-    label: 'Your data',
+    label: 'Data',
     icon: 'lock',
     color: '#B4532A',
-    blurb: 'Export, sign-in, and starting fresh',
+    blurb: 'Export, sign-in, privacy, and devices',
     items: [
       { id: 'export', label: 'Export', icon: 'download', to: '/export' },
       { id: 'signin', label: 'Sign-in', icon: 'lock', to: '/settings/signin' },
