@@ -1,0 +1,310 @@
+import { useState } from 'react';
+import { api, useApi } from '../api';
+import { Icon, type IconName } from '../components/Icon';
+import { PageHeader } from '../components/PageHeader';
+import { useUI } from '../ui';
+
+/**
+ * Doin' More: the supporter plan. Says plainly what's included now, what's coming, what stays free, where the
+ * money goes, and what we promise. A free trial starts with one tap and no card; paying comes once checkout is
+ * connected.
+ */
+type Plan = { tier: 'free' | 'trial' | 'plus' | 'lifetime'; until?: string; trialUsed?: boolean; active: boolean; daysLeft: number | null };
+
+type Feature = [IconName, string, string];
+const NOW: { title: string; color: string; icon: IconName; items: Feature[] }[] = [
+  {
+    title: 'Reminders that show up on time',
+    color: '#2F7D32',
+    icon: 'bell',
+    items: [
+      ['bell', 'Event and task reminders', 'Right on time, or 5, 10, or 30 minutes before'],
+      ['sun', 'Daybreak nudge', 'A morning tap on the shoulder to plan your day'],
+      ['sparkle', 'Weekly recap nudge', 'Sunday evening, when your week is ready to look back on'],
+      ['clock', 'Quiet hours', 'Nothing comes through while you rest'],
+    ],
+  },
+  {
+    title: 'Your other tools, connected',
+    color: '#3E5FCB',
+    icon: 'calendar',
+    items: [
+      ['calendar', 'Connected calendars', 'Google, Outlook, and iCloud, alongside your own events'],
+      ['cloudSun', 'Weather on Today', 'Your town’s forecast, right where you plan'],
+      ['backup', 'Automatic backups', 'A copy of everything in your own GitHub, every day'],
+    ],
+  },
+];
+const NEXT: Feature[] = [
+  ['palette', 'Theme maker and any accent color', 'Build your own look, down to the exact color'],
+  ['star', 'Supporter theme pack', 'A few looks just for supporters, apart from the Collection'],
+  ['phone', 'More app icons and sound packs', 'Choose your Home Screen icon and your check-off sound'],
+  ['pen', 'Type it how you’d say it', '“Dentist Tuesday 3pm” becomes an event at the right time'],
+  ['sync', 'Note history', 'Go back to any earlier version of a note'],
+  ['download', 'Photos and files in notes', 'Snap a whiteboard or attach a PDF'],
+  ['calendar', 'Two-way calendar sync', 'Add or move events here and they update there'],
+  ['inbox', 'Email to inbox', 'Forward an email and it becomes a task'],
+  ['people', 'Shared lists', 'Grocery and hobby lists you edit together, live'],
+];
+const FREE = [
+  'Today and your day line',
+  'Tasks, start and due dates',
+  'Catch up',
+  'Notes and daily notes',
+  'Your own calendar events',
+  'Habits, hobbies, and people',
+  'Every Collection unlock',
+  'All Experience settings',
+  'Export everything, anytime',
+  'Every device, synced',
+];
+const COSTS: [string, string, string, number][] = [
+  ['#2F7D32', 'Always-on server', 'Reminders on time, around the clock', 34],
+  ['#3E5FCB', 'Connections', 'Calendar, weather, and backup services', 18],
+  ['#C08A1E', 'Storage', 'Your notes, and soon photos and history', 12],
+  ['#7A4FB5', 'Payment fees', 'The card processor’s cut', 6],
+  ['#1F6F68', 'Building it', 'Time to make new things and fix old ones', 30],
+];
+const PROMISES: Feature[] = [
+  ['lock', 'No card to try', '14 days, then it simply turns off if you don’t choose a plan.'],
+  ['bell', 'A reminder before you’re charged', '3 days before every renewal, so it’s never a surprise.'],
+  ['check', 'Cancel in one tap', 'Right here in Settings. No emails, no hoops.'],
+  ['heart', 'Nothing taken away', 'Stop paying and your tasks, notes, and earned themes all stay. Only the extras pause.'],
+  ['x', 'No ads, no selling data', 'Not now, not ever. You’re the customer, not the product.'],
+];
+const FAQ: [string, string][] = [
+  ['Why not make everything free?', 'Some things cost money every hour they run, like the server that sends reminders at 6 AM, and calendar and weather services. Doin’ More pays for those, so the free app can stay free.'],
+  ['Why not make everything paid?', 'Planning your day shouldn’t depend on your budget. The core of the app is yours, free, for good.'],
+  ['Can I buy the Collection themes?', 'No. Those are earned by doing your best, and that’s what makes them feel good. Supporters get a separate pack of their own.'],
+  ['What does “pay what feels right” mean?', 'Pick any yearly amount from $24 to $72. You get exactly the same features at any amount.'],
+  ['What happens to lifetime if the app ends?', 'You’d get plenty of notice and a full export, and you could keep running your own copy for as long as you like.'],
+];
+
+export function DoinMorePage() {
+  const ui = useUI();
+  const { data: plan, refetch } = useApi<Plan>('/api/plan', ['plan']);
+  const [billing, setBilling] = useState<'year' | 'month' | 'life'>('year');
+  const [amount, setAmount] = useState(36);
+  const [open, setOpen] = useState(0);
+
+  const startTrial = async () => {
+    try {
+      await api('/api/plan/trial', { method: 'POST' });
+      await refetch();
+      ui.toast('Enjoy Doin’ More. We’ll let you know before it ends.');
+    } catch (e) {
+      ui.toast((e as Error).message);
+    }
+  };
+  const checkout = () => ui.toast('Checkout is on its way. For now, the free trial has everything.');
+  const until = plan?.until ? new Date(plan.until).toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) : '';
+
+  return (
+    <div className="page narrow settings-tier more-page" style={{ '--group': '#2F7D32' } as React.CSSProperties}>
+      <PageHeader
+        back={{ to: '/settings', label: 'Settings' }}
+        title={
+          <h1 className="title tier-title">
+            <span className="tier-badge" aria-hidden="true">
+              <Icon name="heart" size={20} />
+            </span>
+            Doin’ More
+          </h1>
+        }
+      />
+      <p className="more-lead">
+        Doin’ My Best is free, and the heart of it always will be. <b>Doin’ More</b> is for the parts that cost real money to run, plus extras for people who want them. It’s also how you keep a
+        small, independent app going.
+      </p>
+
+      <div className="more-hero">
+        {plan?.active ? (
+          <>
+            <div className="more-k">{plan.tier === 'trial' ? `Free trial · ${plan.daysLeft} ${plan.daysLeft === 1 ? 'day' : 'days'} left` : plan.tier === 'lifetime' ? 'Founding supporter' : 'Supporter'}</div>
+            <h3>{plan.tier === 'trial' ? 'You’re trying Doin’ More' : 'Thank you'}</h3>
+            <p>{plan.tier === 'trial' ? `Everything below is on until ${until}. After that it simply turns off unless you pick a plan.` : 'You’re keeping Doin’ My Best going for everyone.'}</p>
+          </>
+        ) : (
+          <>
+            <div className="more-k">Try it free for 14 days</div>
+            <h3>No card needed</h3>
+            <p>Everything below, switched on. If you don’t pick a plan, it just turns off. Nothing you made goes anywhere.</p>
+          </>
+        )}
+        <svg viewBox="0 0 120 80" aria-hidden="true">
+          <circle cx="92" cy="22" r="12" fill="rgba(240,190,90,.35)" />
+          <path d="M0 76 L34 40 L52 58 L70 34 L120 76Z" fill="color-mix(in srgb, var(--accent) 10%, transparent)" stroke="var(--accent)" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M28 76 Q50 60 70 34" fill="none" stroke="var(--accent)" strokeWidth="1.5" strokeDasharray="1 4" strokeLinecap="round" />
+          <path d="M70 34 V18 L80 21 L70 24" fill="var(--accent)" />
+        </svg>
+      </div>
+
+      <h2 className="h2">Included</h2>
+      {NOW.map((g, i) => (
+        <div key={g.title} className={`more-group${open === i ? ' open' : ''}`} style={{ '--c': g.color } as React.CSSProperties}>
+          <button type="button" aria-expanded={open === i} onClick={() => setOpen(open === i ? -1 : i)}>
+            <span className="more-gi">
+              <Icon name={g.icon} size={19} />
+            </span>
+            <span className="more-gt">
+              <b>{g.title}</b>
+              <span>{g.items.length} things</span>
+            </span>
+            <Icon name="chevron" size={16} className="more-chev" />
+          </button>
+          <ul>
+            {g.items.map(([ic, t, s]) => (
+              <li key={t}>
+                <Icon name={ic} size={17} />
+                <span>
+                  <b>{t}</b>
+                  <small>{s}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      <h2 className="h2">What’s next</h2>
+      <div className="more-card">
+        <p className="more-note top">Supporters get each of these the day it lands, and help choose the order.</p>
+        <ul className="more-next">
+          {NEXT.map(([ic, t, s]) => (
+            <li key={t}>
+              <Icon name={ic} size={17} />
+              <span>
+                <b>{t}</b>
+                <small>{s}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <h2 className="h2">Free, always</h2>
+      <div className="more-card">
+        <div className="more-free">
+          {FREE.map((f) => (
+            <div key={f}>
+              <Icon name="check" size={15} />
+              {f}
+            </div>
+          ))}
+        </div>
+        <p className="more-note">Everything in the Collection stays earned, never bought. Experience settings, export, and your data are never behind a price.</p>
+      </div>
+
+      <h2 className="h2">Where the money goes</h2>
+      <div className="more-card">
+        <div className="more-bar">
+          {COSTS.map(([c, t, , v]) => (
+            <span key={t} style={{ width: `${v}%`, background: c }} />
+          ))}
+        </div>
+        {COSTS.map(([c, t, s, v]) => (
+          <div key={t} className="more-cost">
+            <i style={{ background: c }} />
+            <span>
+              <b>{t}</b> · {s}
+            </span>
+            <em>{v}%</em>
+          </div>
+        ))}
+        <p className="more-note">Rough share of each dollar. Once costs are covered, the rest goes to building new things.</p>
+      </div>
+
+      <h2 className="h2">Pick what works</h2>
+      <div className="more-plans" role="radiogroup" aria-label="Plan">
+        {(
+          [
+            ['year', 'Yearly', `$${amount}`, '/yr', amount === 36 ? '$3 a month' : 'Your price', 'Best value'],
+            ['month', 'Monthly', '$4', '/mo', 'Cancel anytime', ''],
+            ['life', 'Lifetime', '$99', '', 'Founding: $79', 'Once'],
+          ] as const
+        ).map(([id, n, p, u, s, tag]) => (
+          <button key={id} type="button" role="radio" aria-checked={billing === id} className={`more-plan${billing === id ? ' on' : ''}`} onClick={() => setBilling(id)}>
+            {tag && <span className="more-tag">{tag}</span>}
+            <span className="n">{n}</span>
+            <span className="p">
+              {p}
+              <small>{u}</small>
+            </span>
+            <span className="s">{s}</span>
+          </button>
+        ))}
+      </div>
+      {billing === 'year' && (
+        <div className="more-slider">
+          <div>
+            <span>Pay what feels right, each year</span>
+            <b>${amount}</b>
+          </div>
+          <input type="range" min={24} max={72} step={6} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Yearly amount" />
+          <small>
+            {amount < 36
+              ? 'Thank you. Same features, at a price that works for you.'
+              : amount === 36
+                ? 'The usual yearly price. Same features at any amount.'
+                : 'Thank you for helping keep it going for everyone.'}
+          </small>
+        </div>
+      )}
+      {!plan?.active && !plan?.trialUsed ? (
+        <button type="button" className="more-cta" onClick={startTrial}>
+          <Icon name="sparkle" size={17} /> Start 14 free days
+        </button>
+      ) : (
+        <button type="button" className="more-cta" onClick={checkout}>
+          <Icon name="heart" size={17} /> {billing === 'life' ? 'Become a founding supporter' : 'Become a supporter'}
+        </button>
+      )}
+      <p className="more-fine">
+        {!plan?.active && !plan?.trialUsed
+          ? 'No card. It turns off on its own after 14 days.'
+          : billing === 'life'
+            ? 'One payment, yours for good. Founding price for early supporters.'
+            : billing === 'month'
+              ? '$4 a month. We’ll remind you 3 days before each renewal.'
+              : `$${amount} a year. We’ll remind you 3 days before each renewal.`}
+      </p>
+      {plan?.tier === 'trial' && (
+        <button
+          type="button"
+          className="more-end"
+          onClick={async () => {
+            await api('/api/plan/end-trial', { method: 'POST' });
+            await refetch();
+          }}
+        >
+          End my trial now
+        </button>
+      )}
+
+      <h2 className="h2">Our promises</h2>
+      <div className="more-card more-promises">
+        {PROMISES.map(([ic, t, s]) => (
+          <div key={t}>
+            <span className="more-pi">
+              <Icon name={ic} size={16} />
+            </span>
+            <span>
+              <b>{t}</b>
+              {s}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <h2 className="h2">Questions</h2>
+      <div className="more-card more-faq">
+        {FAQ.map(([q, a]) => (
+          <details key={q}>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}

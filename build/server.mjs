@@ -79337,6 +79337,33 @@ async function buildGraph(opts = {}) {
 }
 graphApi.get("/graph", async (c) => c.json(await buildGraph({ unlinked: c.req.query("unlinked") === "1" })));
 
+// server/api/plan.ts
+var TRIAL_DAYS = 14;
+async function currentPlan(now = /* @__PURE__ */ new Date()) {
+  const p = await getSetting("plan", { tier: "free" });
+  const ends = p.until ? new Date(p.until) : null;
+  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends <= now;
+  const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
+  if (lapsed) await setSetting("plan", plan);
+  const active = plan.tier !== "free";
+  const daysLeft = plan.until && active ? Math.max(0, Math.ceil((new Date(plan.until).getTime() - now.getTime()) / 864e5)) : null;
+  return { ...plan, active, daysLeft };
+}
+var planApi = new Hono3();
+planApi.get("/plan", async (c) => c.json(await currentPlan()));
+planApi.post("/plan/trial", async (c) => {
+  const p = await currentPlan();
+  if (p.active) return c.json(p);
+  if (p.trialUsed) return c.json({ error: "Your free trial has already been used. Thanks for trying it!" }, 400);
+  await setSetting("plan", { tier: "trial", until: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), trialUsed: true });
+  return c.json(await currentPlan());
+});
+planApi.post("/plan/end-trial", async (c) => {
+  const p = await currentPlan();
+  if (p.tier === "trial") await setSetting("plan", { tier: "free", trialUsed: true });
+  return c.json(await currentPlan());
+});
+
 // server/api/push.ts
 import { randomBytes as randomBytes3 } from "node:crypto";
 
@@ -80407,6 +80434,11 @@ async function checkDue(now = /* @__PURE__ */ new Date()) {
     const weekday4 = new Intl.DateTimeFormat("en-US", { timeZone: APP_TZ, weekday: "short" }).format(now);
     if (weekday4 === "Sun" && within(instant(today, "18:00"))) due.push({ id: `recap:${today}`, title: "Your week, in review", body: "Your weekly recap is ready.", url: "/recap" });
   }
+  const plan = await currentPlan(now);
+  if (plan.tier === "trial" && plan.until) {
+    const warn = new Date(new Date(plan.until).getTime() - 3 * 864e5);
+    if (warn <= now) due.push({ id: `trial-ends:${plan.until}`, title: "Your free trial ends in 3 days", body: "Nothing you made goes anywhere. Pick a plan if you\u2019d like to keep Doin\u2019 More.", url: "/settings/more" });
+  }
   const quiet = inQuiet(p, now);
   let n = 0;
   let fresh = 0;
@@ -80520,6 +80552,7 @@ app.route("/api", collectionApi);
 app.route("/api", dataApi);
 app.route("/api", graphApi);
 app.route("/api", pushApi);
+app.route("/api", planApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path2.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {

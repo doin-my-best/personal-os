@@ -1,6 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { type Prefs, setPref, usePrefs } from '../lib/prefs';
+import { DoinMorePage } from './DoinMore';
 import { chime, tick } from '../lib/sound';
 import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
@@ -231,6 +232,7 @@ export function SettingsPage() {
   if (current === 'appearance' && !sub) return <Navigate to="/settings/looks" replace />;
 
   if (!section) return <SettingsHome />;
+  if (section === 'more') return <DoinMorePage />;
   if (group) return <GroupPage group={group} />;
 
   // Step 3: a settings page, wearing its group's color, with the way back to that group.
@@ -297,6 +299,8 @@ function SettingsHome() {
           );
         })}
       </ul>
+      {/* Doin' More: a quiet, full-width tile at the end, easy to find but never the first thing you see. */}
+      <MoreTile />
       {/* Temporary, for testing: everything unlocked on this device. */}
       <label className="dev-toggle">
         <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
@@ -305,6 +309,31 @@ function SettingsHome() {
         </span>
       </label>
     </div>
+  );
+}
+
+function MoreTile() {
+  const { data } = useApi<{ tier: string; active: boolean; daysLeft: number | null }>('/api/plan', ['plan']);
+  const line = !data
+    ? ''
+    : data.tier === 'trial'
+      ? data.daysLeft !== null && data.daysLeft <= 3
+        ? `Your free trial ends in ${data.daysLeft} ${data.daysLeft === 1 ? 'day' : 'days'}. Nothing you made goes anywhere.`
+        : `Your free trial · ${data.daysLeft} ${data.daysLeft === 1 ? 'day' : 'days'} left`
+      : data.active
+        ? 'Thank you for keeping it going'
+        : 'Reminders, connections, and extras · 14 days free';
+  return (
+    <Link to="/settings/more" className="set-tile more-tile" data-grow style={{ '--group': '#2F7D32' } as CSSProperties}>
+      <span className="set-ic">
+        <Icon name="heart" size={22} />
+      </span>
+      <span className="more-tile-text">
+        <span className="set-name">Doin’ More</span>
+        <span className="set-hint">{line}</span>
+      </span>
+      <Icon name="chevron" size={16} className="faint" />
+    </Link>
   );
 }
 

@@ -8,6 +8,7 @@ import { tasks } from '../db/schema.js';
 import { APP_TZ, todayIn } from '../lib/dates.js';
 import { instant, ownOccurrences } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
+import { currentPlan } from './plan.js';
 
 /**
  * Notifications, sent as web push to the devices you've turned them on for (on iPhone, the app has to be on your
@@ -122,6 +123,13 @@ export async function checkDue(now = new Date()): Promise<{ due: number; sent: n
   if (p.recap) {
     const weekday = new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, weekday: 'short' }).format(now);
     if (weekday === 'Sun' && within(instant(today, '18:00'))) due.push({ id: `recap:${today}`, title: 'Your week, in review', body: 'Your weekly recap is ready.', url: '/recap' });
+  }
+
+  // The promise on the Doin' More page: a heads-up 3 days before a free trial ends.
+  const plan = await currentPlan(now);
+  if (plan.tier === 'trial' && plan.until) {
+    const warn = new Date(new Date(plan.until).getTime() - 3 * 86_400_000);
+    if (warn <= now) due.push({ id: `trial-ends:${plan.until}`, title: 'Your free trial ends in 3 days', body: 'Nothing you made goes anywhere. Pick a plan if you’d like to keep Doin’ More.', url: '/settings/more' });
   }
 
   const quiet = inQuiet(p, now);
