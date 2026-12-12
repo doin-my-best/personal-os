@@ -303,17 +303,18 @@ export const PRESETS: Preset[] = [
     dark: t('#1b1b1b', '#262626', '#2d2d2d', '#333333', '#444444', '#555555', '#f2f2f2', '#bdbdbd', '#9a9a9a', '#303030', '#dddddd', '#666666'),
   },
   {
-    // A colonial marine's dropship: olive drab and khaki in the light, stencil-heavy capitals, monospace readouts,
-    // and in the dark a near-black hull with a motion tracker's amber glow.
+    // The colonial marines, deep in a terraforming colony: blue-steel bulkheads, hazard stripes on every panel,
+    // stenciled capitals, and tracker readouts. Light is the ship's cold gray corridors; dark is the colony after
+    // the lights went out, where the day line's dot pings like a motion tracker.
     id: 'hudson',
     name: 'Talk to Me, Hudson!',
-    blurb: 'Olive drab, stenciled capitals, and a motion tracker’s amber glow.',
-    accent: '#8A5A00',
-    headerFont: 'archivoblack',
+    blurb: 'Blue-steel bulkheads, hazard stripes, stenciled capitals, and a motion tracker ping.',
+    accent: '#9A7400',
+    headerFont: 'stencil',
     bodyFont: 'techmono',
     more: true,
-    light: t('#e4e2d4', '#f0eee3', '#dddace', '#d6d3c4', '#cbc7b3', '#b3ad93', '#1b1d14', '#4a4c3a', '#5f614c', '#d9d6c4', '#3b3d2c', '#9d977c'),
-    dark: t('#0b0c08', '#12140d', '#181b12', '#1d2116', '#2b3020', '#3d4530', '#e8e2c8', '#b9b296', '#9a937a', '#1b1f14', '#f0c060', '#5a5a3c'),
+    light: t('#d5dadc', '#e7ebec', '#ccd2d5', '#c4cbce', '#b5bdc1', '#959fa5', '#0e1418', '#3a464d', '#4e5a61', '#c9d0d3', '#27323a', '#87929a'),
+    dark: t('#070a0d', '#0e1418', '#131b20', '#172128', '#22303a', '#334552', '#d7e2e8', '#9fb0ba', '#82939e', '#121a20', '#f2c94c', '#3c4d59'),
   },
   {
     // A hobbit hole on a lazy morning: meadow cream, a round green door, a glint of gold, and carved capitals.

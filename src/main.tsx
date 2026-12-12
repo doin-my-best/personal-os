@@ -57,6 +57,8 @@ import '@fontsource/pixelify-sans/latin-600.css';
 import '@fontsource/metamorphous/latin-400.css';
 import '@fontsource/dotgothic16/latin-400.css';
 import '@fontsource/archivo-black/latin-400.css';
+import '@fontsource/big-shoulders-stencil-display/latin-700';
+import '@fontsource/big-shoulders-stencil-display/latin-800';
 import '@fontsource/zilla-slab/latin-300.css';
 import '@fontsource/zilla-slab/latin-400.css';
 import '@fontsource/zilla-slab/latin-500.css';

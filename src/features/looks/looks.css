@@ -631,20 +631,67 @@
   letter-spacing: 0.04em;
 }
 
-/* Talk to Me, Hudson!: square-cut armor plates with a hazard stripe along the top, stenciled spacing. In the dark,
-   headings get the motion tracker's faint amber glow. */
+/* Talk to Me, Hudson!: square bulkhead panels with a clipped corner and a yellow-and-black hazard band along the
+   top, stenciled capitals, a little block before each heading, and in the dark, cold scanlines and a motion
+   tracker ping on the day line. */
 [data-preset='hudson'] :is(.card, .today-tile:not(.bare), .panel, .area-card, .more-card, .more-mini, .list-card, .up-next-card) {
-  border-radius: 3px;
-  border-top: 3px solid color-mix(in srgb, var(--accent) 55%, var(--line-2));
+  position: relative;
+  border-radius: 0;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+  background-image: repeating-linear-gradient(135deg, #d9a600 0 7px, #14181b 7px 14px);
+  background-size: 100% 5px;
+  background-repeat: no-repeat;
+  background-position: 0 0;
+  padding-top: 20px;
 }
 [data-preset='hudson'] .title {
-  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 [data-preset='hudson'] :is(.h2, .eyebrow) {
-  letter-spacing: 0.24em;
+  font-family: 'Share Tech Mono', ui-monospace, monospace;
+  letter-spacing: 0.2em;
 }
-[data-preset='hudson'][data-theme='dark'] :is(.title, .h2) {
-  text-shadow: 0 0 10px color-mix(in srgb, #f0c060 35%, transparent);
+[data-preset='hudson'] .h2::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 8px;
+  vertical-align: 1px;
+  background: var(--accent);
+}
+[data-preset='hudson'][data-theme='dark'] :is(body, .dv) {
+  background-image:
+    radial-gradient(120% 70% at 50% 0%, rgba(70, 110, 140, 0.16), transparent 70%),
+    repeating-linear-gradient(0deg, transparent 0 2px, rgba(120, 170, 200, 0.035) 2px 3px);
+}
+[data-preset='hudson'][data-theme='dark'] .title {
+  text-shadow: 0 0 14px rgba(120, 180, 220, 0.25);
+}
+[data-preset='hudson'] .day-dot::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  animation: hudson-ping 2.4s ease-out infinite;
+}
+@keyframes hudson-ping {
+  from {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(4.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-preset='hudson'] .day-dot::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 /* Second Breakfast: soft round-door corners and a thin gold rule along the top of each card. */

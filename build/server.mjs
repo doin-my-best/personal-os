@@ -64105,7 +64105,8 @@ var HEADER_FONTS = [
   "pixelify",
   "metamorphous",
   "dotgothic",
-  "archivoblack"
+  "archivoblack",
+  "stencil"
 ];
 var PRESET_IDS = [
   "paper",

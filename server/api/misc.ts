@@ -405,6 +405,7 @@ export const HEADER_FONTS = [
   'metamorphous',
   'dotgothic',
   'archivoblack',
+  'stencil',
 ] as const;
 /** Theme presets (see src/features/looks/themes.ts). */
 export const PRESET_IDS = [

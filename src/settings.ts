@@ -24,7 +24,8 @@ export type HeaderFont =
   | 'pixelify'
   | 'metamorphous'
   | 'dotgothic'
-  | 'archivoblack';
+  | 'archivoblack'
+  | 'stencil';
 
 export type IntroMode = 'daily' | 'always' | 'off';
 
@@ -116,6 +117,7 @@ export const FONTS: Record<HeaderFont, { label: string; family: string; title: n
   metamorphous: { label: 'Metamorphous', family: "'Metamorphous', Georgia", title: 400, small: 400, scale: 0.86, fit: 0.87 },
   dotgothic: { label: 'DotGothic16', family: "'DotGothic16', ui-monospace", title: 400, small: 400, scale: 0.9 },
   archivoblack: { label: 'Archivo Black', family: "'Archivo Black', 'Helvetica Neue', Arial", title: 400, small: 400, scale: 0.8, fit: 0.87 },
+  stencil: { label: 'Big Shoulders Stencil', family: "'Big Shoulders Stencil Display', 'Arial Narrow', Impact", title: 800, small: 700, scale: 1.12 },
 };
 
 export function applyFont(font: HeaderFont) {
