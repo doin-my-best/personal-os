@@ -116,6 +116,8 @@ export const CATALOG: Item[] = [
   { id: 'theme:lilac', section: 'theme', name: 'Lilac Hour', ...streak_(10) },
   { id: 'theme:rosegold', section: 'theme', name: 'Rose Gold', ...days_(10) },
   { id: 'theme:shire', section: 'theme', name: 'Second Breakfast', ...days_(30) },
+  { id: 'theme:spiral', section: 'theme', name: 'Downward Spiral', ...tasks_(200) },
+  { id: 'theme:kida', section: 'theme', name: 'Kid A', hint: 'Write 15 notes', rule: count('notesWritten', 15) },
   { id: 'theme:hudson', section: 'theme', name: 'Talk to Me, Hudson!', ...tasks_(150) },
 
   // Colors

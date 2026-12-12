@@ -432,6 +432,8 @@ export const PRESET_IDS = [
   'peony',
   'lilac',
   'rosegold',
+  'spiral',
+  'kida',
 ] as const;
 export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif', 'rajdhani', 'techmono', 'jost', 'dotgothic', 'zillaslab'] as const;
 /** Sections of the Today screen, in their default order. */

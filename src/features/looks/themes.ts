@@ -30,7 +30,9 @@ export type PresetId =
   | 'shire'
   | 'peony'
   | 'lilac'
-  | 'rosegold';
+  | 'rosegold'
+  | 'spiral'
+  | 'kida';
 
 type Tones = {
   bg: string;
@@ -361,6 +363,31 @@ export const PRESETS: Preset[] = [
     more: true,
     light: t('#f8f1ea', '#fffbf7', '#f1e6dc', '#eee1d5', '#e8d8ca', '#d9c2ae', '#33231b', '#6a5346', '#826a5d', '#f0e2d6', '#6b4636', '#cfb39d'),
     dark: t('#1a1411', '#231b17', '#2a211c', '#2f2520', '#3b2f28', '#4c3d34', '#f7ebe2', '#d0bcaf', '#b39f92', '#30251f', '#f0c9b5', '#6a5548'),
+  },
+  {
+    // Industrial grit: bone-white paper, rust, and black, typewriter type, hard edges, and a little static. In the
+    // dark it's a concrete basement lit by one red bulb.
+    id: 'spiral',
+    name: 'Downward Spiral',
+    blurb: 'Rust, bone, and black. Typewriter type, hard edges, a little static.',
+    accent: '#8E2F1C',
+    headerFont: 'techmono',
+    bodyFont: 'techmono',
+    more: true,
+    light: t('#e6e1d6', '#efebe2', '#dcd6c8', '#d6cfbf', '#c8bfac', '#a99f89', '#141210', '#45403a', '#5b554d', '#d9d2c2', '#3a332c', '#958a74'),
+    dark: t('#0a0a0a', '#121111', '#181716', '#1d1b1a', '#2a2624', '#3d3633', '#e8e2d6', '#b8afa2', '#9a9184', '#1a1716', '#e7836c', '#55443d'),
+  },
+  {
+    // A glacier at dawn: icy white, cold blue, clean quiet type, with one red mark. By night, deep polar blue.
+    id: 'kida',
+    name: 'Kid A',
+    blurb: 'Icy white, glacier blue, and one red mark.',
+    accent: '#2E5F8A',
+    headerFont: 'manrope',
+    bodyFont: 'inter',
+    more: true,
+    light: t('#eef3f7', '#fbfdff', '#e3ebf1', '#dde6ee', '#d5e0e9', '#bccbd8', '#14202b', '#465867', '#5c6f7e', '#e1eaf2', '#2f4658', '#a9bccb'),
+    dark: t('#0a1018', '#101824', '#15202e', '#192535', '#223146', '#2f425c', '#e6f0f8', '#aec2d3', '#8fa6ba', '#162233', '#b9d6f0', '#3d5470'),
   },
 ];
 
