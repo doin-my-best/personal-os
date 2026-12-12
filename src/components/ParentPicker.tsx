@@ -6,30 +6,26 @@ import { Icon } from './Icon';
 type Candidate = { id: string; title: string; area: string | null };
 
 /**
- * "Part of": pick the task this one belongs to. Only open and waiting top-level tasks from the same
- * area are offered, so the list stays short, and a search box narrows it further.
+ * Parent task: pick the task this one belongs to, from any area. Open and waiting top-level tasks are
+ * offered, each with its area, and a search box narrows the list.
  */
 export function ParentPicker({
   taskId,
-  area,
   value,
   onChange,
 }: {
   taskId: string;
-  area: string | null;
   value: string | null;
   onChange: (id: string | null) => void;
 }) {
   const areas = useAreas();
-  const key = area ?? 'none';
-  const qs = new URLSearchParams({ area: key, exclude: taskId, ...(value ? { include: value } : {}) });
-  const { data } = useApi<Candidate[]>(`/api/tasks/parents?${qs}`, ['task-parents', key, taskId, value ?? '']);
+  const qs = new URLSearchParams({ area: 'all', exclude: taskId, ...(value ? { include: value } : {}) });
+  const { data } = useApi<Candidate[]>(`/api/tasks/parents?${qs}`, ['task-parents', 'all', taskId, value ?? '']);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
   const listId = useId();
   const current = data?.find((x) => x.id === value);
-  const where = area ? areas.name(area) : 'No area';
 
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -77,11 +73,11 @@ export function ParentPicker({
             if (shown[0]) pick(shown[0].id);
           }
         }}
-        placeholder={`Search tasks in ${where}`}
-        aria-label={`Search tasks in ${where}`}
+        placeholder="Search open tasks"
+        aria-label="Search open tasks"
         aria-controls={listId}
       />
-      <ul className="parent-list" id={listId} role="listbox" aria-label="Part of">
+      <ul className="parent-list" id={listId} role="listbox" aria-label="Parent task">
         <li>
           <button type="button" role="option" aria-selected={!value} className={!value ? 'on' : ''} onClick={() => pick(null)}>
             Nothing (stands on its own)
@@ -90,11 +86,12 @@ export function ParentPicker({
         {shown.map((x) => (
           <li key={x.id}>
             <button type="button" role="option" aria-selected={x.id === value} className={x.id === value ? 'on' : ''} onClick={() => pick(x.id)}>
-              {x.title}
+              <span>{x.title}</span>
+              {x.area && <span className="parent-area">{areas.name(x.area)}</span>}
             </button>
           </li>
         ))}
-        {data && !shown.length && <li className="parent-empty">{q ? 'No open tasks match that.' : `No other open tasks in ${where}.`}</li>}
+        {data && !shown.length && <li className="parent-empty">{q ? 'No open tasks match that.' : 'No other open tasks yet.'}</li>}
       </ul>
     </div>
   );

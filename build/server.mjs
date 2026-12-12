@@ -69058,7 +69058,7 @@ items.get("/tasks/parents", async (c) => {
   const q = c.req.query("area") || "none";
   const exclude = c.req.query("exclude");
   const include = c.req.query("include");
-  const inArea = q === "none" ? isNull(tasks.area) : eq(tasks.area, q);
+  const inArea = q === "all" ? void 0 : q === "none" ? isNull(tasks.area) : eq(tasks.area, q);
   const open2 = and(topLevel, inArea, inArray(tasks.status, ["open", "waiting"]), exclude ? ne(tasks.id, exclude) : void 0);
   const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(include ? or(open2, eq(tasks.id, include)) : open2).orderBy(asc(tasks.title));
   return c.json(rows);

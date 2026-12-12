@@ -390,7 +390,8 @@ items.get('/tasks/parents', async (c) => {
   const q = c.req.query('area') || 'none';
   const exclude = c.req.query('exclude');
   const include = c.req.query('include');
-  const inArea = q === 'none' ? isNull(tasks.area) : eq(tasks.area, q);
+  // "all" (what the picker asks for now) offers every area; a single area still works for older clients.
+  const inArea = q === 'all' ? undefined : q === 'none' ? isNull(tasks.area) : eq(tasks.area, q);
   const open = and(topLevel, inArea, inArray(tasks.status, ['open', 'waiting']), exclude ? ne(tasks.id, exclude) : undefined);
   const rows = await db
     .select({ id: tasks.id, title: tasks.title, area: tasks.area })

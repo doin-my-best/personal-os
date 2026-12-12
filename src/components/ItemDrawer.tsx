@@ -191,10 +191,11 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                       if (t.startDate) save({ startDate: null });
                       return;
                     }
-                    // Switching it on never moves the due date. With a later due date, start today; otherwise
-                    // the box opens empty for you to pick.
+                    // Switching it on never moves the due date. It starts today: saved now with a later due date,
+                    // or held until you pick one. A task due today or earlier is on Today already.
                     setStartOn(true);
                     if (t.dueDate && t.dueDate > today()) save({ startDate: today() });
+                    else if (!t.dueDate) setPendingStart(today());
                   }}
                 >
                   <span />
@@ -208,8 +209,14 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                 onChange={(e) => {
                   const v = e.target.value;
                   if (!v) return;
-                  // Saved once it falls before the due date; until then it waits here.
-                  if (t.dueDate && v < t.dueDate) {
+                  // A start on or after the due date isn't kept: it has to come first.
+                  if (t.dueDate && v >= t.dueDate) {
+                    ui.toast(`Pick a start before the due date, ${friendlyDate(t.dueDate).toLowerCase()}.`);
+                    e.target.value = t.startDate ?? '';
+                    return;
+                  }
+                  // With a due date it saves now; without one it waits here until you pick one.
+                  if (t.dueDate) {
                     setPendingStart(null);
                     save({ startDate: v });
                   } else setPendingStart(v);
@@ -233,6 +240,10 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         <QuickDue value={t.dueDate} onChange={setDue} />
         {t.startDate ? (
           <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>
+        ) : startOn && t.dueDate && t.dueDate <= today() ? (
+          <span className="small muted">It’s already on Today, since it’s {t.dueDate === today() ? 'due today' : 'past due'}.</span>
+        ) : startOn && pendingStart && !t.dueDate ? (
+          <span className="small muted">Starts {pendingStart === today() ? 'today' : friendlyDate(pendingStart)} once you pick a due date after it.</span>
         ) : startOn ? (
           <span className="small muted">Pick a start that comes before the due date, and it’ll show on Today from then until it’s due.</span>
         ) : null}
@@ -262,8 +273,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
 
       {(canNest || isSub) && (
         <div className="field">
-          <span className="label">Part of</span>
-          <ParentPicker taskId={t.id} area={t.area} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
+          <span className="label">Parent task</span>
+          <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
         </div>
       )}
 
