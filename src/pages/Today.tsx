@@ -119,6 +119,8 @@ export function TodayPage() {
   const [rows, setRows] = useState<Partial<Record<TodayModule, number>>>({});
   const report = useCallback((id: TodayModule, n: number) => setRows((p) => (p[id] === n ? p : { ...p, [id]: n })), []);
   const slotOf = (id: TodayModule) => layout.find((m) => m.id === id) ?? { id, on: true };
+  // On a phone every tile spans the full width; half tiles pair up side by side on bigger screens.
+  const widthHere = (id: TodayModule): 'half' | 'full' => (mobile ? 'full' : widthOf(slotOf(id)));
   // Tiles are as tall as what's in them. No holes: half tiles pair up side by side (the row takes the taller one's
   // height), and a half tile with no partner next to it spreads across the row.
   const fit: Partial<Record<TodayModule, { w: 'half' | 'full' }>> = {};
@@ -129,7 +131,7 @@ export function TodayPage() {
     for (let i = 0; i < seen.length; i++) {
       const id = seen[i];
       const next = seen[i + 1];
-      if (widthOf(slotOf(id)) === 'half' && next && widthOf(slotOf(next)) === 'half') {
+      if (widthHere(id) === 'half' && next && widthHere(next) === 'half') {
         fit[id] = { w: 'half' };
         fit[next] = { w: 'half' };
         i++;
@@ -182,7 +184,7 @@ export function TodayPage() {
       case 'habits':
         return <HabitOrbs habits={data.habits} date={d} />;
       default:
-        return <TodayWidget id={id} data={data} wide={(fit[id]?.w ?? widthOf(slotOf(id))) === 'full'} />;
+        return <TodayWidget id={id} data={data} wide={(fit[id]?.w ?? widthHere(id)) === 'full'} />;
     }
   };
 
@@ -208,7 +210,7 @@ export function TodayPage() {
       <div className={`today-grid${side ? '' : ' solo'}`}>
         <div className={`today-main today-tiles${editing ? ' editing' : ''}`} {...drag}>
           {ordered.map((id) => {
-            const w = widthOf(slotOf(id));
+            const w = widthHere(id);
             return (
               <Tile
                 key={id}
@@ -220,7 +222,7 @@ export function TodayPage() {
                 onRows={report}
                 editing={editing}
                 label={TODAY_MODULES[id]}
-                onWidth={TILE_WIDTH[id].fixed ? undefined : (nw) => update(id, { w: nw })}
+                onWidth={TILE_WIDTH[id].fixed || mobile ? undefined : (nw) => update(id, { w: nw })}
                 size={SIZED_MODULES[id] ? sizeOf(layout, id) : undefined}
                 onShape={(nw, ns) => update(id, { ...(nw ? { w: nw } : {}), ...(ns ? { size: ns } : {}) })}
                 fresh={glow.includes(id)}
@@ -262,9 +264,9 @@ export function TodayPage() {
       {tapped && editing && (
         <TileSheet
           id={tapped}
-          w={widthOf(slotOf(tapped))}
+          w={widthHere(tapped)}
           size={SIZED_MODULES[tapped] ? sizeOf(layout, tapped) : undefined}
-          canWidth={!TILE_WIDTH[tapped].fixed}
+          canWidth={!TILE_WIDTH[tapped].fixed && !mobile}
           onShape={(nw, ns) => update(tapped, { ...(nw ? { w: nw } : {}), ...(ns ? { size: ns } : {}) })}
           onChoose={
             tapped === 'shortcuts'
