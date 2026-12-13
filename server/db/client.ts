@@ -14,7 +14,7 @@ export const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
  * `base` is for the shared sign-in tables only. Everything else goes through `db` below, which follows
  * whoever the current request or job is for (see tenant.ts).
  */
-async function connect(): Promise<{ base: DB; exec: Exec }> {
+async function connect(): Promise<{ base: DB; exec: Exec; onOne: <T>(fn: (exec: Exec) => Promise<T>) => Promise<T> }> {
   const url = process.env.DATABASE_URL;
   if (url) {
     const { Pool } = (await import('pg')).default;
@@ -66,14 +66,29 @@ async function connect(): Promise<{ base: DB; exec: Exec }> {
         },
       };
     });
-    return { base, exec: (text) => pool.query(text) };
+    return {
+      base,
+      exec: (text) => pool.query(text),
+      // Several statements that must share one connection (a transaction): borrow one for the whole job.
+      onOne: async (fn) => {
+        const client = await pool.connect();
+        try {
+          return await fn((text) => client.query(text));
+        } finally {
+          client.release();
+        }
+      },
+    };
   }
   const localModule = './local.js';
   const { connectLocal } = (await import(localModule)) as typeof import('./local.js');
-  return (await connectLocal(migrationsFolder)) as unknown as { base: DB; exec: Exec };
+  const local = await connectLocal(migrationsFolder);
+  return { base: local.base as unknown as DB, exec: local.exec, onOne: local.onOne };
 }
 
-const { base, exec } = await connect();
+const { base, exec, onOne } = await connect();
+/** Runs `fn` with a query runner on a single connection, for work that needs a transaction across statements. */
+export const onOneConnection = onOne;
 
 /** The shared sign-in tables (users, credentials, sessions, challenges), outside any one person's data. */
 export const shared: DB = base;

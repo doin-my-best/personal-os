@@ -20,14 +20,15 @@ export async function connectLocal(migrationsFolder: string) {
   }
   const client = new PGlite(dataDir);
   const exec = (text: string) => client.query(text) as Promise<{ rows: Record<string, unknown>[] }>;
-  await migrateAll(async (text) => {
+  const run = async (text: string) => {
     // PGlite's query() runs one statement; exec() runs a script.
     if (/^\s*(begin|commit|rollback)\s*$/i.test(text) || /;\s*\S/.test(text)) {
       await client.exec(text);
-      return { rows: [] };
+      return { rows: [] as Record<string, unknown>[] };
     }
     return exec(text);
-  }, migrationsFolder);
+  };
+  await migrateAll(run, migrationsFolder);
   const db = drizzle({ client, schema });
   // Locally there's no request around a script or a test calling the app's code directly, so outside a
   // person's turn the connection points at the owner's data. (Production points at nobody's.)
@@ -50,5 +51,17 @@ export async function connectLocal(migrationsFolder: string) {
       },
     };
   });
-  return { base: db, exec };
+  // One connection anyway; a job waits its turn in the same line as everyone else.
+  const onOne = async <T>(fn: (e: typeof run) => Promise<T>) => {
+    let release!: () => void;
+    const prev = line;
+    line = new Promise((r) => (release = r));
+    await prev;
+    try {
+      return await fn(run);
+    } finally {
+      release();
+    }
+  };
+  return { base: db, exec: run, onOne };
 }

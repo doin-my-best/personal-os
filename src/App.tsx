@@ -49,7 +49,8 @@ export function App() {
     staleTime: Infinity,
   });
   if (!auth.data) return null;
-  if (!auth.data.authed) return <LoginPage registered={auth.data.registered} onDone={() => location.reload()} />;
+  if (!auth.data.authed)
+    return <LoginPage registered={auth.data.registered} onDone={() => (location.pathname.endsWith('/signup') ? location.replace(`${import.meta.env.BASE_URL}`) : location.reload())} />;
   return <Shell />;
 }
 

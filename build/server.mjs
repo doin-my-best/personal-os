@@ -63576,7 +63576,7 @@ function date4(params) {
 }
 
 // server/auth.ts
-import { createHash as createHash2, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
+import { createHash as createHash2, randomBytes as randomBytes2, randomInt, timingSafeEqual } from "node:crypto";
 
 // node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
 var isoBase64URL_exports = {};
@@ -67913,6 +67913,7 @@ __export(schema_exports, {
   counters: () => counters,
   credentials: () => credentials,
   days: () => days,
+  emailCodes: () => emailCodes,
   eventPeople: () => eventPeople,
   events: () => events,
   habitLogs: () => habitLogs,
@@ -68119,6 +68120,14 @@ var sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 });
+var emailCodes = pgTable("email_codes", {
+  id: uuid3("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer2("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+});
 var challenges = pgTable("challenges", {
   id: text("id").primaryKey(),
   challenge: text("challenge").notNull(),
@@ -68151,7 +68160,7 @@ var messages = pgTable("messages", {
 import { AsyncLocalStorage } from "node:async_hooks";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-var SHARED_TABLES = ["users", "credentials", "sessions", "challenges"];
+var SHARED_TABLES = ["users", "credentials", "sessions", "challenges", "email_codes"];
 var SHARED = new RegExp(`"(?:${SHARED_TABLES.join("|")})"`);
 var als = new AsyncLocalStorage();
 var currentTenant = () => {
@@ -68286,6 +68295,11 @@ async function adoptOwner(exec2, doneTags) {
     throw e;
   }
 }
+async function dropSchema(exec2, schema) {
+  safeSchema(schema);
+  await exec2(`drop schema "${schema}" cascade`);
+  await exec2(`delete from public.__dmb_migrations where scope = ${quote(schema)}`);
+}
 
 // server/db/client.ts
 var migrationsFolder = path2.resolve(process.cwd(), "drizzle");
@@ -68335,13 +68349,27 @@ async function connect() {
         }
       };
     });
-    return { base: base2, exec: (text2) => pool.query(text2) };
+    return {
+      base: base2,
+      exec: (text2) => pool.query(text2),
+      // Several statements that must share one connection (a transaction): borrow one for the whole job.
+      onOne: async (fn) => {
+        const client2 = await pool.connect();
+        try {
+          return await fn((text2) => client2.query(text2));
+        } finally {
+          client2.release();
+        }
+      }
+    };
   }
   const localModule = "./local.js";
   const { connectLocal } = await import(localModule);
-  return await connectLocal(migrationsFolder);
+  const local2 = await connectLocal(migrationsFolder);
+  return { base: local2.base, exec: local2.exec, onOne: local2.onOne };
 }
-var { base, exec } = await connect();
+var { base, exec, onOne } = await connect();
+var onOneConnection = onOne;
 var shared = base;
 var db = new Proxy(base, {
   get(target, prop) {
@@ -68351,51 +68379,44 @@ var db = new Proxy(base, {
   }
 });
 
-// server/lib/settings.ts
-import { randomBytes } from "node:crypto";
-async function getSetting(key, fallback) {
-  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
-  return row ? row.value : fallback;
-}
-async function setSetting(key, value) {
-  if (value === null || value === void 0) {
-    await db.delete(settings).where(eq(settings.key, key));
+// server/lib/mail.ts
+var FROM = process.env.MAIL_FROM || "Doin\u2019 My Best <hello@doinmybest.com>";
+var outbox = [];
+async function sendMail(m) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key || process.env.NODE_ENV === "test") {
+    outbox.push(m);
+    if (process.env.NODE_ENV !== "test") console.log(`(email not sent, no RESEND_API_KEY) to ${m.to}: ${m.subject}`);
     return;
   }
-  await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html }),
+    signal: AbortSignal.timeout(15e3)
+  });
+  if (!res.ok) throw new Error(`Email didn\u2019t send (${res.status})`);
 }
-async function getCaptureToken() {
-  let token = await getSetting("captureToken", null);
-  if (!token) {
-    token = randomBytes(24).toString("base64url");
-    await setSetting("captureToken", token);
-  }
-  return token;
-}
+var esc2 = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function codeEmail(to, code, isNew) {
+  const subject = `${code} is your Doin\u2019 My Best code`;
+  const lead = isNew ? "Welcome! Here\u2019s your code to finish setting up." : "Here\u2019s your code to sign in.";
+  const text2 = `${lead}
 
-// server/lib/accounts.ts
-async function allTenants() {
-  const rows = await shared.select().from(users).orderBy(asc(users.createdAt));
-  return rows.map((u) => ({ userId: u.id, schema: u.schema }));
-}
-async function owner() {
-  const [first] = await allTenants();
-  if (!first) throw new Error("No owner account yet");
-  return first;
-}
-var asOwner = async (fn) => withTenant(await owner(), fn);
-async function forEachTenant(label, fn) {
-  for (const t of await allTenants()) {
-    try {
-      await withTenant(t, () => fn(t));
-    } catch (e) {
-      console.error(`${label} failed for ${t.schema}:`, e?.message ?? e);
-    }
-  }
-}
+${code}
 
-// server/export/vault.ts
-import { createHash } from "node:crypto";
+It works for 10 minutes. If you didn\u2019t ask for this, you can ignore it.
+
+Doin\u2019 My Best`;
+  const html = `<!doctype html><html><body style="margin:0;background:#fbfaf8;font-family:-apple-system,Segoe UI,Inter,sans-serif;color:#1c1c1e">
+<div style="max-width:440px;margin:0 auto;padding:40px 24px">
+<p style="font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#1f6f68;margin:0 0 24px">Doin\u2019 My Best</p>
+<p style="font-size:17px;line-height:1.5;margin:0 0 20px">${esc2(lead)}</p>
+<p style="font-size:40px;font-weight:600;letter-spacing:.18em;margin:0 0 20px;font-family:ui-monospace,Menlo,monospace">${esc2(code)}</p>
+<p style="font-size:14px;line-height:1.5;color:#64646a;margin:0">It works for 10 minutes. If you didn\u2019t ask for this, you can ignore it.</p>
+</div></body></html>`;
+  return { to, subject, text: text2, html };
+}
 
 // server/lib/dates.ts
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -68437,6 +68458,201 @@ function dayOf(at, tz = APP_TZ) {
 function clientDate(q) {
   return isDate(q) ? q : todayIn();
 }
+
+// server/lib/people.ts
+var PERSON_FIELDS = [
+  "email",
+  "phone",
+  "title",
+  "organization",
+  "address",
+  "nickname",
+  "pronouns",
+  "howMet",
+  "website",
+  "partner",
+  "kids",
+  "dates"
+];
+var displayName = (first, last) => [first.trim(), (last ?? "").trim()].filter(Boolean).join(" ");
+function splitName(name2) {
+  const n = name2.trim().replace(/\s+/g, " ");
+  const at = n.lastIndexOf(" ");
+  return at < 0 ? { firstName: n, lastName: null } : { firstName: n.slice(0, at), lastName: n.slice(at + 1) };
+}
+var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
+function dueToCatchUp(people2, today) {
+  const out = [];
+  for (const p of people2) {
+    if (!p.keepInTouchWeeks) continue;
+    const pastEvent = p.lastEvent && p.lastEvent <= today ? p.lastEvent : null;
+    const lastContact = [p.lastCaughtUp, pastEvent].filter((d) => !!d).sort().pop() ?? p.addedOn;
+    const daysSince = daysBetween(lastContact, today);
+    if (lastContact <= addDays(today, -p.keepInTouchWeeks * 7)) out.push({ ...p, lastContact, daysSince });
+  }
+  return out.sort((a, b) => b.daysSince - a.daysSince);
+}
+
+// server/lib/settings.ts
+import { randomBytes } from "node:crypto";
+async function getSetting(key, fallback) {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return row ? row.value : fallback;
+}
+async function setSetting(key, value) {
+  if (value === null || value === void 0) {
+    await db.delete(settings).where(eq(settings.key, key));
+    return;
+  }
+  await db.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
+}
+async function getCaptureToken() {
+  let token = await getSetting("captureToken", null);
+  if (!token) {
+    token = randomBytes(24).toString("base64url");
+    await setSetting("captureToken", token);
+  }
+  return token;
+}
+
+// server/lib/seed.ts
+var DEFAULT_AREAS = [
+  {
+    id: "work",
+    name: "Work",
+    icon: "briefcase",
+    color: "#3E5FCB",
+    sort: 0,
+    numbered: true
+  },
+  {
+    id: "home",
+    name: "Home",
+    icon: "house",
+    color: "#7A4FB5",
+    sort: 1,
+    numbered: false
+  },
+  {
+    id: "family",
+    name: "Family",
+    icon: "smile",
+    color: "#D9822B",
+    sort: 2,
+    numbered: false
+  },
+  {
+    id: "health",
+    name: "Health",
+    icon: "pulse",
+    color: "#C2417A",
+    sort: 3,
+    numbered: false
+  },
+  {
+    id: "personal",
+    name: "Personal",
+    icon: "user",
+    color: "#1F8A70",
+    sort: 4,
+    numbered: false
+  }
+];
+async function seed() {
+  if (await getSetting("seeded", false)) return;
+  const [h] = await db.select({ n: sql`count(*)::int` }).from(habits);
+  if (h.n === 0)
+    await db.insert(habits).values([
+      { name: "Water", kind: "count", target: 8, sort: 0 },
+      { name: "Meditate", kind: "check", target: 1, sort: 1 },
+      { name: "Walk", kind: "check", target: 1, sort: 2 }
+    ]);
+  const [l] = await db.select({ n: sql`count(*)::int` }).from(lists);
+  if (l.n === 0)
+    await db.insert(lists).values([
+      { name: "Watch", section: "hobbies", sort: 0 },
+      { name: "Read", section: "hobbies", sort: 1 },
+      { name: "Listen", section: "hobbies", sort: 2 },
+      { name: "Play", section: "hobbies", sort: 3 },
+      { name: "Groceries", section: "home", sort: 0 }
+    ]);
+  await setSetting("seeded", true);
+  await setSetting("listsMerged", true);
+}
+async function mergePlayLists() {
+  if (await getSetting("listsMerged", false)) return;
+  const rows = await db.select().from(lists).where(and(eq(lists.section, "hobbies"), isNull(lists.personId), inArray(lists.name, ["Play", "Games"])));
+  const play = rows.find((l) => l.name === "Play");
+  const games = rows.find((l) => l.name === "Games");
+  if (play && games && rows.length === 2) {
+    await db.transaction(async (tx) => {
+      const have = await tx.select({ title: listItems.title }).from(listItems).where(eq(listItems.listId, play.id));
+      const titles = new Set(have.map((i) => i.title.trim().toLowerCase()));
+      const moving = await tx.select().from(listItems).where(eq(listItems.listId, games.id));
+      for (const item of moving) {
+        const key = item.title.trim().toLowerCase();
+        if (titles.has(key)) continue;
+        titles.add(key);
+        await tx.update(listItems).set({ listId: play.id }).where(eq(listItems.id, item.id));
+      }
+      await tx.delete(lists).where(eq(lists.id, games.id));
+    });
+    const icons = await getSetting("listIcons", {});
+    if (icons[play.id] && icons[play.id] !== "gamepad") {
+      const { [play.id]: _, ...rest } = icons;
+      await setSetting("listIcons", rest);
+    }
+  }
+  await setSetting("listsMerged", true);
+}
+async function seedAreas() {
+  const [a] = await db.select({ n: sql`count(*)::int` }).from(areas);
+  if (a.n === 0) await db.insert(areas).values(DEFAULT_AREAS);
+}
+async function backfillPeople() {
+  const rows = await db.select({ id: people.id, name: people.name, kind: people.kind, firstName: people.firstName, area: people.area }).from(people);
+  const todo = rows.filter((r) => !r.firstName || !r.area);
+  if (!todo.length) return;
+  const all = await db.select({ id: areas.id }).from(areas).orderBy(asc(areas.sort), asc(areas.name));
+  const ids = new Set(all.map((a) => a.id));
+  for (const r of todo) {
+    const set2 = {};
+    if (!r.firstName) {
+      const parts2 = splitName(r.name);
+      Object.assign(set2, parts2, { name: displayName(parts2.firstName, parts2.lastName) });
+    }
+    if (!r.area) {
+      const want = r.kind === "personal" ? "personal" : "work";
+      const area2 = ids.has(want) ? want : all[0]?.id;
+      if (area2) set2.area = area2;
+    }
+    if (Object.keys(set2).length) await db.update(people).set(set2).where(eq(people.id, r.id));
+  }
+}
+
+// server/lib/accounts.ts
+async function allTenants() {
+  const rows = await shared.select().from(users).orderBy(asc(users.createdAt));
+  return rows.map((u) => ({ userId: u.id, schema: u.schema }));
+}
+async function owner() {
+  const [first] = await allTenants();
+  if (!first) throw new Error("No owner account yet");
+  return first;
+}
+var asOwner = async (fn) => withTenant(await owner(), fn);
+async function forEachTenant(label, fn) {
+  for (const t of await allTenants()) {
+    try {
+      await withTenant(t, () => fn(t));
+    } catch (e) {
+      console.error(`${label} failed for ${t.schema}:`, e?.message ?? e);
+    }
+  }
+}
+
+// server/export/vault.ts
+import { createHash } from "node:crypto";
 
 // server/lib/recurrence.ts
 function isValidRule(rule2) {
@@ -69315,6 +69531,109 @@ auth.get("/passkeys", requireAuth, async (c) => {
   const rows = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
   return c.json(rows);
 });
+var emailSchema = external_exports.string().trim().toLowerCase().email().max(200);
+var CODE_MINUTES = 10;
+var MAX_TRIES = 5;
+var recentByIp = /* @__PURE__ */ new Map();
+function ipAllowed(c) {
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const now = Date.now();
+  const list = (recentByIp.get(ip) ?? []).filter((t) => now - t < 60 * 6e4);
+  if (list.length >= 20) return false;
+  list.push(now);
+  recentByIp.set(ip, list);
+  return true;
+}
+async function sendCode(email3) {
+  const since = new Date(Date.now() - 60 * 6e4);
+  const [{ n }] = await shared.select({ n: sql`count(*)::int` }).from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.createdAt, since)));
+  if (n >= 5) throw new HTTPException(429, { message: "That\u2019s a lot of codes. Try again in a little while." });
+  const code = String(randomInt(0, 1e6)).padStart(6, "0");
+  await shared.delete(emailCodes).where(and(eq(emailCodes.email, email3), lt(emailCodes.expiresAt, /* @__PURE__ */ new Date())));
+  await shared.insert(emailCodes).values({ email: email3, codeHash: hash2(`${email3}:${code}`), expiresAt: new Date(Date.now() + CODE_MINUTES * 6e4) });
+  const [existing] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3));
+  await sendMail(codeEmail(email3, code, !existing));
+}
+async function checkCode(email3, code) {
+  const [row] = await shared.select().from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.expiresAt, /* @__PURE__ */ new Date()))).orderBy(desc(emailCodes.createdAt)).limit(1);
+  if (!row || row.attempts >= MAX_TRIES) throw new HTTPException(400, { message: "That code has expired. Ask for a new one." });
+  if (!safeEqual(row.codeHash, hash2(`${email3}:${code.replace(/\s/g, "")}`))) {
+    await shared.update(emailCodes).set({ attempts: row.attempts + 1 }).where(eq(emailCodes.id, row.id));
+    throw new HTTPException(400, { message: "That code doesn\u2019t match. Check the email and try again." });
+  }
+  await shared.delete(emailCodes).where(eq(emailCodes.email, email3));
+}
+auth.post("/email/start", async (c) => {
+  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
+  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
+  await sendCode(email3.data);
+  return c.json({ ok: true });
+});
+auth.post("/email/verify", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const email3 = emailSchema.safeParse(body.email);
+  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
+  await checkCode(email3.data, String(body.code));
+  let [u] = await shared.select().from(users).where(eq(users.email, email3.data));
+  let isNew = false;
+  if (!u) {
+    const t = await onOneConnection((exec2) => createUser(exec2, migrationsFolder, email3.data));
+    await withTenant(t, () => seed());
+    [u] = await shared.select().from(users).where(eq(users.id, t.userId));
+    isNew = true;
+  }
+  await startSession(c, u.id);
+  return c.json({ ok: true, isNew });
+});
+auth.get("/account", requireAuth, async (c) => {
+  const me = currentTenant();
+  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
+  const keys2 = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
+  return c.json({ email: u?.email ?? null, isOwner: (await owner()).userId === me.userId, passkeys: keys2, since: u?.createdAt });
+});
+auth.post("/account/email/start", requireAuth, async (c) => {
+  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
+  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
+  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
+  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
+  await sendCode(email3.data);
+  return c.json({ ok: true });
+});
+auth.post("/account/email/verify", requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const email3 = emailSchema.safeParse(body.email);
+  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
+  await checkCode(email3.data, String(body.code));
+  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
+  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
+  await shared.update(users).set({ email: email3.data }).where(eq(users.id, currentTenant().userId));
+  return c.json({ ok: true, email: email3.data });
+});
+auth.delete("/passkeys/:id", requireAuth, async (c) => {
+  await shared.delete(credentials).where(and(eq(credentials.id, c.req.param("id")), eq(credentials.userId, currentTenant().userId)));
+  return c.json({ ok: true });
+});
+auth.post("/sign-out-others", requireAuth, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  const me = currentTenant();
+  await shared.delete(sessions).where(and(eq(sessions.userId, me.userId), token ? ne(sessions.tokenHash, hash2(token)) : void 0));
+  return c.json({ ok: true });
+});
+auth.post("/account/delete", requireAuth, async (c) => {
+  const me = currentTenant();
+  if ((await owner()).userId === me.userId) return c.json({ error: "The owner\u2019s account can\u2019t be deleted here." }, 400);
+  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
+  const typed = String((await c.req.json().catch(() => ({}))).confirm ?? "").trim().toLowerCase();
+  if (!u?.email || typed !== u.email) return c.json({ error: "Type your email exactly to confirm." }, 400);
+  await shared.delete(sessions).where(eq(sessions.userId, me.userId));
+  await shared.delete(credentials).where(eq(credentials.userId, me.userId));
+  await shared.delete(users).where(eq(users.id, me.userId));
+  setTimeout(() => void onOneConnection((exec2) => dropSchema(exec2, me.schema)).catch((e) => console.error("drop schema failed", e)), 50);
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return c.json({ ok: true });
+});
 
 // server/api/items.ts
 init_pg_core();
@@ -69854,40 +70173,6 @@ items.delete("/tasks/:id", async (c) => {
   await db.delete(tasks).where(eq(tasks.id, c.req.param("id")));
   return c.json({ ok: true });
 });
-
-// server/lib/people.ts
-var PERSON_FIELDS = [
-  "email",
-  "phone",
-  "title",
-  "organization",
-  "address",
-  "nickname",
-  "pronouns",
-  "howMet",
-  "website",
-  "partner",
-  "kids",
-  "dates"
-];
-var displayName = (first, last) => [first.trim(), (last ?? "").trim()].filter(Boolean).join(" ");
-function splitName(name2) {
-  const n = name2.trim().replace(/\s+/g, " ");
-  const at = n.lastIndexOf(" ");
-  return at < 0 ? { firstName: n, lastName: null } : { firstName: n.slice(0, at), lastName: n.slice(at + 1) };
-}
-var daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 864e5);
-function dueToCatchUp(people2, today) {
-  const out = [];
-  for (const p of people2) {
-    if (!p.keepInTouchWeeks) continue;
-    const pastEvent = p.lastEvent && p.lastEvent <= today ? p.lastEvent : null;
-    const lastContact = [p.lastCaughtUp, pastEvent].filter((d) => !!d).sort().pop() ?? p.addedOn;
-    const daysSince = daysBetween(lastContact, today);
-    if (lastContact <= addDays(today, -p.keepInTouchWeeks * 7)) out.push({ ...p, lastContact, daysSince });
-  }
-  return out.sort((a, b) => b.daysSince - a.daysSince);
-}
 
 // server/lib/quickadd.ts
 var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -79161,121 +79446,6 @@ collectionApi.post("/collection/flag", async (c) => {
   await setFlag(name2);
   return c.json({ ok: true });
 });
-
-// server/lib/seed.ts
-var DEFAULT_AREAS = [
-  {
-    id: "work",
-    name: "Work",
-    icon: "briefcase",
-    color: "#3E5FCB",
-    sort: 0,
-    numbered: true
-  },
-  {
-    id: "home",
-    name: "Home",
-    icon: "house",
-    color: "#7A4FB5",
-    sort: 1,
-    numbered: false
-  },
-  {
-    id: "family",
-    name: "Family",
-    icon: "smile",
-    color: "#D9822B",
-    sort: 2,
-    numbered: false
-  },
-  {
-    id: "health",
-    name: "Health",
-    icon: "pulse",
-    color: "#C2417A",
-    sort: 3,
-    numbered: false
-  },
-  {
-    id: "personal",
-    name: "Personal",
-    icon: "user",
-    color: "#1F8A70",
-    sort: 4,
-    numbered: false
-  }
-];
-async function seed() {
-  if (await getSetting("seeded", false)) return;
-  const [h] = await db.select({ n: sql`count(*)::int` }).from(habits);
-  if (h.n === 0)
-    await db.insert(habits).values([
-      { name: "Water", kind: "count", target: 8, sort: 0 },
-      { name: "Meditate", kind: "check", target: 1, sort: 1 },
-      { name: "Walk", kind: "check", target: 1, sort: 2 }
-    ]);
-  const [l] = await db.select({ n: sql`count(*)::int` }).from(lists);
-  if (l.n === 0)
-    await db.insert(lists).values([
-      { name: "Watch", section: "hobbies", sort: 0 },
-      { name: "Read", section: "hobbies", sort: 1 },
-      { name: "Listen", section: "hobbies", sort: 2 },
-      { name: "Play", section: "hobbies", sort: 3 },
-      { name: "Groceries", section: "home", sort: 0 }
-    ]);
-  await setSetting("seeded", true);
-  await setSetting("listsMerged", true);
-}
-async function mergePlayLists() {
-  if (await getSetting("listsMerged", false)) return;
-  const rows = await db.select().from(lists).where(and(eq(lists.section, "hobbies"), isNull(lists.personId), inArray(lists.name, ["Play", "Games"])));
-  const play = rows.find((l) => l.name === "Play");
-  const games = rows.find((l) => l.name === "Games");
-  if (play && games && rows.length === 2) {
-    await db.transaction(async (tx) => {
-      const have = await tx.select({ title: listItems.title }).from(listItems).where(eq(listItems.listId, play.id));
-      const titles = new Set(have.map((i) => i.title.trim().toLowerCase()));
-      const moving = await tx.select().from(listItems).where(eq(listItems.listId, games.id));
-      for (const item of moving) {
-        const key = item.title.trim().toLowerCase();
-        if (titles.has(key)) continue;
-        titles.add(key);
-        await tx.update(listItems).set({ listId: play.id }).where(eq(listItems.id, item.id));
-      }
-      await tx.delete(lists).where(eq(lists.id, games.id));
-    });
-    const icons = await getSetting("listIcons", {});
-    if (icons[play.id] && icons[play.id] !== "gamepad") {
-      const { [play.id]: _, ...rest } = icons;
-      await setSetting("listIcons", rest);
-    }
-  }
-  await setSetting("listsMerged", true);
-}
-async function seedAreas() {
-  const [a] = await db.select({ n: sql`count(*)::int` }).from(areas);
-  if (a.n === 0) await db.insert(areas).values(DEFAULT_AREAS);
-}
-async function backfillPeople() {
-  const rows = await db.select({ id: people.id, name: people.name, kind: people.kind, firstName: people.firstName, area: people.area }).from(people);
-  const todo = rows.filter((r) => !r.firstName || !r.area);
-  if (!todo.length) return;
-  const all = await db.select({ id: areas.id }).from(areas).orderBy(asc(areas.sort), asc(areas.name));
-  const ids = new Set(all.map((a) => a.id));
-  for (const r of todo) {
-    const set2 = {};
-    if (!r.firstName) {
-      const parts2 = splitName(r.name);
-      Object.assign(set2, parts2, { name: displayName(parts2.firstName, parts2.lastName) });
-    }
-    if (!r.area) {
-      const want = r.kind === "personal" ? "personal" : "work";
-      const area2 = ids.has(want) ? want : all[0]?.id;
-      if (area2) set2.area = area2;
-    }
-    if (Object.keys(set2).length) await db.update(people).set(set2).where(eq(people.id, r.id));
-  }
-}
 
 // server/export/zip.ts
 import { deflateRawSync } from "node:zlib";

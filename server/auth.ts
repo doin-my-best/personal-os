@@ -1,16 +1,20 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import {
   generateAuthenticationOptions,
   generateRegistrationOptions,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
-import { and, eq, gt, lt } from 'drizzle-orm';
+import { and, desc, eq, gt, lt, ne, sql } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
+import { z } from 'zod';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { shared as db } from './db/client.js';
-import { challenges, credentials, sessions, users } from './db/schema.js';
-import { type Tenant, currentTenant, withTenant } from './db/tenant.js';
+import { migrationsFolder, onOneConnection, shared as db } from './db/client.js';
+import { challenges, credentials, emailCodes, sessions, users } from './db/schema.js';
+import { type Tenant, createUser, currentTenant, dropSchema, withTenant } from './db/tenant.js';
+import { codeEmail, sendMail } from './lib/mail.js';
+import { seed } from './lib/seed.js';
 import { getCaptureToken } from './lib/settings.js';
 import { allTenants, owner } from './lib/accounts.js';
 import { markDirty } from './export/vault.js';
@@ -264,4 +268,147 @@ auth.get('/passkeys', requireAuth, async (c) => {
     .from(credentials)
     .where(eq(credentials.userId, me.userId));
   return c.json(rows);
+});
+
+/* ---------- Email codes: sign up or sign in with a 6-digit code ---------- */
+
+const emailSchema = z.string().trim().toLowerCase().email().max(200);
+const CODE_MINUTES = 10;
+const MAX_TRIES = 5;
+
+/** A light brake on code requests: per address in the database, per connection in memory. */
+const recentByIp = new Map<string, number[]>();
+function ipAllowed(c: Context) {
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  const now = Date.now();
+  const list = (recentByIp.get(ip) ?? []).filter((t) => now - t < 60 * 60_000);
+  if (list.length >= 20) return false;
+  list.push(now);
+  recentByIp.set(ip, list);
+  return true;
+}
+
+async function sendCode(email: string) {
+  const since = new Date(Date.now() - 60 * 60_000);
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(emailCodes)
+    .where(and(eq(emailCodes.email, email), gt(emailCodes.createdAt, since)));
+  if (n >= 5) throw new HTTPException(429, { message: 'That’s a lot of codes. Try again in a little while.' });
+  const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+  await db.delete(emailCodes).where(and(eq(emailCodes.email, email), lt(emailCodes.expiresAt, new Date())));
+  await db.insert(emailCodes).values({ email, codeHash: hash(`${email}:${code}`), expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000) });
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+  await sendMail(codeEmail(email, code, !existing));
+}
+
+/** True when the code is right. Wrong guesses count against the newest code; after five, it's spent. */
+async function checkCode(email: string, code: string) {
+  const [row] = await db
+    .select()
+    .from(emailCodes)
+    .where(and(eq(emailCodes.email, email), gt(emailCodes.expiresAt, new Date())))
+    .orderBy(desc(emailCodes.createdAt))
+    .limit(1);
+  if (!row || row.attempts >= MAX_TRIES) throw new HTTPException(400, { message: 'That code has expired. Ask for a new one.' });
+  if (!safeEqual(row.codeHash, hash(`${email}:${code.replace(/\s/g, '')}`))) {
+    await db.update(emailCodes).set({ attempts: row.attempts + 1 }).where(eq(emailCodes.id, row.id));
+    throw new HTTPException(400, { message: 'That code doesn’t match. Check the email and try again.' });
+  }
+  await db.delete(emailCodes).where(eq(emailCodes.email, email));
+}
+
+/** One way in for everyone: enter your email, get a code. New addresses become new accounts. */
+auth.post('/email/start', async (c) => {
+  const email = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email.success) return c.json({ error: 'That email doesn’t look quite right.' }, 400);
+  if (!ipAllowed(c)) return c.json({ error: 'That’s a lot of codes. Try again in a little while.' }, 429);
+  await sendCode(email.data);
+  return c.json({ ok: true });
+});
+
+auth.post('/email/verify', async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { email?: string; code?: string };
+  const email = emailSchema.safeParse(body.email);
+  if (!email.success || !body.code) return c.json({ error: 'Enter the 6-digit code from the email.' }, 400);
+  await checkCode(email.data, String(body.code));
+  let [u] = await db.select().from(users).where(eq(users.email, email.data));
+  let isNew = false;
+  if (!u) {
+    const t = await onOneConnection((exec) => createUser(exec, migrationsFolder, email.data));
+    // A fresh account gets the same starters everyone does (a Play list, and so on).
+    await withTenant(t, () => seed());
+    [u] = await db.select().from(users).where(eq(users.id, t.userId));
+    isNew = true;
+  }
+  await startSession(c, u.id);
+  return c.json({ ok: true, isNew });
+});
+
+/* ---------- Your account ---------- */
+
+auth.get('/account', requireAuth, async (c) => {
+  const me = currentTenant()!;
+  const [u] = await db.select().from(users).where(eq(users.id, me.userId));
+  const keys = await db
+    .select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt })
+    .from(credentials)
+    .where(eq(credentials.userId, me.userId));
+  return c.json({ email: u?.email ?? null, isOwner: (await owner()).userId === me.userId, passkeys: keys, since: u?.createdAt });
+});
+
+/** Add or change your email: a code goes to the new address first, so it's really yours. */
+auth.post('/account/email/start', requireAuth, async (c) => {
+  const email = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email.success) return c.json({ error: 'That email doesn’t look quite right.' }, 400);
+  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, email.data));
+  if (taken && taken.id !== currentTenant()!.userId) return c.json({ error: 'That email is already used by another account.' }, 409);
+  if (!ipAllowed(c)) return c.json({ error: 'That’s a lot of codes. Try again in a little while.' }, 429);
+  await sendCode(email.data);
+  return c.json({ ok: true });
+});
+
+auth.post('/account/email/verify', requireAuth, async (c) => {
+  const body = (await c.req.json().catch(() => ({}))) as { email?: string; code?: string };
+  const email = emailSchema.safeParse(body.email);
+  if (!email.success || !body.code) return c.json({ error: 'Enter the 6-digit code from the email.' }, 400);
+  await checkCode(email.data, String(body.code));
+  const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, email.data));
+  if (taken && taken.id !== currentTenant()!.userId) return c.json({ error: 'That email is already used by another account.' }, 409);
+  await db.update(users).set({ email: email.data }).where(eq(users.id, currentTenant()!.userId));
+  return c.json({ ok: true, email: email.data });
+});
+
+auth.delete('/passkeys/:id', requireAuth, async (c) => {
+  await db.delete(credentials).where(and(eq(credentials.id, c.req.param('id')), eq(credentials.userId, currentTenant()!.userId)));
+  return c.json({ ok: true });
+});
+
+/** Signs out every device but this one. */
+auth.post('/sign-out-others', requireAuth, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  const me = currentTenant()!;
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, me.userId), token ? ne(sessions.tokenHash, hash(token)) : undefined));
+  return c.json({ ok: true });
+});
+
+/**
+ * Deletes the account and everything in it, for good. Typing your email confirms it. The owner's account
+ * can't be deleted from here, since the whole app depends on it.
+ */
+auth.post('/account/delete', requireAuth, async (c) => {
+  const me = currentTenant()!;
+  if ((await owner()).userId === me.userId) return c.json({ error: 'The owner’s account can’t be deleted here.' }, 400);
+  const [u] = await db.select().from(users).where(eq(users.id, me.userId));
+  const typed = String((await c.req.json().catch(() => ({}))).confirm ?? '').trim().toLowerCase();
+  if (!u?.email || typed !== u.email) return c.json({ error: 'Type your email exactly to confirm.' }, 400);
+  await db.delete(sessions).where(eq(sessions.userId, me.userId));
+  await db.delete(credentials).where(eq(credentials.userId, me.userId));
+  await db.delete(users).where(eq(users.id, me.userId));
+  // Their schema goes last, after this request's own connection is done with it.
+  setTimeout(() => void onOneConnection((exec) => dropSchema(exec, me.schema)).catch((e) => console.error('drop schema failed', e)), 50);
+  deleteCookie(c, SESSION_COOKIE, { path: '/' });
+  return c.json({ ok: true });
 });

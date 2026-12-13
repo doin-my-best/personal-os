@@ -16,7 +16,7 @@ import path from 'node:path';
  * tables run once in `public`; everything else runs in every person's schema.
  */
 
-export const SHARED_TABLES = ['users', 'credentials', 'sessions', 'challenges'] as const;
+export const SHARED_TABLES = ['users', 'credentials', 'sessions', 'challenges', 'email_codes'] as const;
 const SHARED = new RegExp(`"(?:${SHARED_TABLES.join('|')})"`);
 
 /** One SQL connection: a query runner the migration code can use on Postgres and PGlite alike. */
@@ -205,4 +205,11 @@ async function adoptOwner(exec: Exec, doneTags: string[]) {
     await exec('rollback');
     throw e;
   }
+}
+
+/** Removes a person's schema and everything in it. Used only when they delete their account. */
+export async function dropSchema(exec: Exec, schema: string) {
+  safeSchema(schema);
+  await exec(`drop schema "${schema}" cascade`);
+  await exec(`delete from public.__dmb_migrations where scope = ${quote(schema)}`);
 }

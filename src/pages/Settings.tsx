@@ -31,6 +31,7 @@ import { StartFresh } from './StartFresh';
 import { LockBadge } from '../features/collection/LockBadge';
 import { useLockHint } from '../features/collection/useUnlocked';
 import { clearCache } from '../lib/cache';
+import { AccountSection } from './Account';
 import { FEATURES, type FeatureId, featureById, useFeatures } from '../features/registry';
 import { FeaturePage, FeaturesIndex } from './Features';
 import { useUnread } from '../features/messages';
@@ -57,7 +58,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'lists', label: 'Hobbies', icon: 'hobbies', hint: 'Your hobby lists' },
   { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
-  { id: 'signin', label: 'Sign-in', icon: 'lock', hint: 'Passkeys' },
+  { id: 'signin', label: 'Account', icon: 'lock', hint: 'Email and passkeys' },
   { id: 'fresh', label: 'Start fresh', icon: 'sync', hint: 'Clear everything and begin again' },
   { id: 'accessibility', label: 'Accessibility', icon: 'user', hint: 'Motion, text size, and contrast' },
   { id: 'language', label: 'Language and region', icon: 'globe', hint: 'Language, week start, and formats' },
@@ -198,10 +199,10 @@ const GROUPS: Group[] = [
     label: 'Data',
     icon: 'lock',
     color: '#B4532A',
-    blurb: 'Export, sign-in, privacy, and devices',
+    blurb: 'Export, account, privacy, and devices',
     items: [
       { id: 'export', label: 'Export', icon: 'download', to: '/export' },
-      { id: 'signin', label: 'Sign-in', icon: 'lock', to: '/settings/signin' },
+      { id: 'signin', label: 'Account', icon: 'lock', to: '/settings/signin' },
       { id: 'privacy', label: 'Privacy', icon: 'shield', to: '/settings/privacy' },
       { id: 'devices', label: 'Devices', icon: 'laptop', to: '/settings/devices' },
       { id: 'fresh', label: 'Start fresh', icon: 'sync', to: '/settings/fresh' },
@@ -645,39 +646,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       )}
 
-      {show('signin') && (
-      <section className="section" style={{ gap: 10 }}>
-        <h2 className="h2">Sign-in</h2>
-        <div className="field-row">
-          <button
-            className="btn"
-            onClick={async () => {
-              try {
-                const opts = await api('/api/auth/register/options', { method: 'POST', body: {} });
-                const response = await startRegistration({ optionsJSON: opts });
-                await api('/api/auth/register/verify', { method: 'POST', body: { response, label: navigator.platform } });
-                ui.toast('Passkey added');
-              } catch (e) {
-                ui.toast((e as Error).message);
-              }
-            }}
-          >
-            <Icon name="key" size={16} /> Add a passkey for another device
-          </button>
-          <button
-            className="btn ghost"
-            onClick={async () => {
-              await api('/api/auth/logout', { method: 'POST' });
-              clearOutbox();
-              clearCache();
-              location.href = `${BASE}/`;
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </section>
-      )}
+      {show('signin') && <AccountSection />}
     </div>
   );
 }

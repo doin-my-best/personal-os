@@ -1978,8 +1978,50 @@ button.chip.num {
 .login {
   min-height: 100dvh;
   display: grid;
+  grid-template-rows: 1fr auto;
   place-items: center;
   padding: 24px;
+}
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.login-form .btn {
+  width: 100%;
+  justify-content: center;
+}
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  color: var(--text-3);
+  font-size: 13px;
+}
+.login-or::before,
+.login-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.login-links {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.login-foot {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.code-input {
+  text-align: center;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 26px;
+  letter-spacing: 0.4em;
+  padding-left: 0.4em;
 }
 .login-card {
   width: min(380px, 100%);
