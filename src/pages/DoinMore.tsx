@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, BASE, useApi } from '../api';
 import { Icon, type IconName } from '../components/Icon';
@@ -159,6 +159,16 @@ export function DoinMorePage() {
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A subscriber opening this page gets a quiet check with Stripe, so a change made there (like canceling)
+  // always shows here, even if Stripe's own note to us went astray.
+  const checked = useRef(false);
+  useEffect(() => {
+    if (checked.current || plan?.tier !== 'plus' || params.has('portal') || params.has('checkout')) return;
+    checked.current = true;
+    void api('/api/billing/refresh', { method: 'POST' })
+      .then(() => refetch())
+      .catch(() => {});
+  }, [plan?.tier, params, refetch]);
   const paid = plan?.tier === 'plus' || plan?.tier === 'lifetime';
   const until = plan?.until
     ? new Date(plan.until).toLocaleDateString(undefined, {
@@ -191,18 +201,23 @@ export function DoinMorePage() {
             <div className="more-k">
               {plan.tier === 'trial' ? `Free trial · ${plan.daysLeft} ${plan.daysLeft === 1 ? 'day' : 'days'} left` : plan.tier === 'lifetime' ? 'Founding supporter' : 'Supporter'}
             </div>
-            <h3>{plan.tier === 'trial' ? 'You’re trying Doin’ More' : 'Thank you'}</h3>
+            <h3>{plan.tier === 'trial' ? 'You’re trying Doin’ More' : plan.tier === 'plus' && plan.renews === false ? 'Thanks for supporting us' : 'Thank you'}</h3>
             <p>
               {plan.tier === 'trial'
                 ? `Everything below is yours until ${until}. After that you’re back on the free plan, unless you pick one.`
                 : plan.tier === 'plus' && plan.pastDue
                   ? 'Your last payment didn’t go through. Stripe will try again, or you can update your card below.'
                   : plan.tier === 'plus' && plan.renews === false
-                    ? `Your plan stays on until ${until} and won’t renew. You can turn renewal back on anytime.`
+                    ? `You’ve canceled, so your plan won’t renew. Everything below stays on until ${until}, then you’re back on the free plan with everything you made.`
                     : plan.tier === 'plus'
                       ? `$${plan.amount} a ${plan.billing === 'year' ? 'year' : 'month'}, renewing ${until}. You’re keeping Doin’ My Best going for everyone.`
                       : 'You’re keeping Doin’ My Best going for everyone.'}
             </p>
+            {plan.tier === 'plus' && plan.renews === false && !plan.pastDue && (
+              <a className="more-hero-link" href={`${BASE}/api/billing/portal`}>
+                Changed your mind? Keep my plan going
+              </a>
+            )}
           </>
         ) : (
           <>

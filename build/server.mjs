@@ -99623,7 +99623,10 @@ async function applySubscription(sub) {
   const now = await currentPlan();
   if (now.tier === "lifetime") return;
   const live = sub.status === "active" || sub.status === "past_due";
-  const next = live ? { tier: "plus", until: end ? new Date(end * 1e3).toISOString() : void 0, trialUsed: true, billing: interval2, amount, renews: !sub.cancel_at_period_end, pastDue: sub.status === "past_due" } : { tier: "free", trialUsed: true };
+  const cancelAt = sub.cancel_at ?? null;
+  const ending = !!sub.cancel_at_period_end || !!cancelAt;
+  const stop = cancelAt && end ? Math.min(cancelAt, end) : cancelAt ?? end;
+  const next = live ? { tier: "plus", until: stop ? new Date(stop * 1e3).toISOString() : void 0, trialUsed: true, billing: interval2, amount, renews: !ending, pastDue: sub.status === "past_due" } : { tier: "free", trialUsed: true };
   await setSetting("plan", next);
   await saveBilling({ ...b, subscriptionId: sub.id });
 }

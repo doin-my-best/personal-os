@@ -80,6 +80,16 @@ test('an old event after a newer one still lands on what Stripe says now', async
   assert.equal(plan.renews, false);
 });
 
+test('canceling with an end date (newer Stripe portals) shows as ending, on that date', async () => {
+  sub('sub_1', 'active', later, 4800, 'year');
+  (subs.get('sub_1') as any).cancel_at = later - 86_400;
+  await billing.handleEvent(fake as any, ev('evt_cancel_at', 'customer.subscription.updated', { id: 'sub_1', customer: 'cus_1' }));
+  const plan = await getSetting<any>('plan', {});
+  assert.equal(plan.tier, 'plus');
+  assert.equal(plan.renews, false);
+  assert.equal(plan.until, new Date((later - 86_400) * 1000).toISOString());
+});
+
 test('a failed payment shows as past due; deletion turns it off; others’ customers are ignored', async () => {
   sub('sub_1', 'past_due', later, 4800);
   await billing.handleEvent(fake as any, ev('evt_f', 'invoice.payment_failed', { id: 'in_2', customer: 'cus_1', subscription: 'sub_1' }));

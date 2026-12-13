@@ -79,8 +79,13 @@ export async function applySubscription(sub: Stripe.Subscription) {
   const now = await currentPlan();
   if (now.tier === 'lifetime') return; // Lifetime outranks a subscription.
   const live = sub.status === 'active' || sub.status === 'past_due';
+  // Canceling in Stripe's portal sets an end date (cancel_at) on newer accounts, or the older
+  // "cancel at period end" flag. Either way it won't renew, and it ends on that date.
+  const cancelAt = (sub as unknown as { cancel_at?: number | null }).cancel_at ?? null;
+  const ending = !!sub.cancel_at_period_end || !!cancelAt;
+  const stop = cancelAt && end ? Math.min(cancelAt, end) : (cancelAt ?? end);
   const next: Plan = live
-    ? { tier: 'plus', until: end ? new Date(end * 1000).toISOString() : undefined, trialUsed: true, billing: interval, amount, renews: !sub.cancel_at_period_end, pastDue: sub.status === 'past_due' }
+    ? { tier: 'plus', until: stop ? new Date(stop * 1000).toISOString() : undefined, trialUsed: true, billing: interval, amount, renews: !ending, pastDue: sub.status === 'past_due' }
     : { tier: 'free', trialUsed: true };
   await setSetting('plan', next);
   await saveBilling({ ...b, subscriptionId: sub.id });

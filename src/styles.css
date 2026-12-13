@@ -4595,6 +4595,19 @@ body {
   font-size: 14px;
   max-width: 78%;
 }
+.more-hero-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
 .more-hero svg {
   position: absolute;
   right: -6px;
