@@ -4,9 +4,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
-import { App } from './App';
+import { App, warmPages } from './App';
+import { preloadEditor } from './components/NoteEditor';
 import { AuthError, queryClient } from './api';
-import { clearCache, persistCache, prefetchTabs, restoreCache } from './lib/cache';
+import { forgetDevice, persistCache, prefetchTabs, restoreCache } from './lib/cache';
 import { type BodyFont, type HeaderFont, applyBodyFont, applyFont } from './settings';
 import { applyPreset } from './features/looks/themes';
 import '@fontsource/inter/latin-400.css';
@@ -121,10 +122,19 @@ try {
 restoreCache(queryClient);
 persistCache(queryClient);
 prefetchTabs(queryClient);
+// The editor and the other pages load once the first screen is up, so they're ready before anyone taps.
+{
+  const idle = (window as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+  const warm = () => {
+    preloadEditor();
+    warmPages();
+  };
+  window.setTimeout(() => (idle ? idle(warm, { timeout: 3000 }) : warm()), 1500);
+}
 
 queryClient.getQueryCache().subscribe((e) => {
   if (e.type === 'updated' && e.query.state.error instanceof AuthError && e.query.queryKey[0] !== 'auth') {
-    clearCache();
+    forgetDevice();
     queryClient.invalidateQueries({ queryKey: ['auth'] });
   }
 });

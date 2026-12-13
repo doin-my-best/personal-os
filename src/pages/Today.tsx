@@ -7,7 +7,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
-import { NoteEditor } from '../components/OutlineEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { Schedule, UpNext } from '../components/Schedule';
 import { type ModuleSize, TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, type Settings, SIZED_MODULES, sizeOf, todayLayout, useSettings, widthOf } from '../settings';
 import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
@@ -714,7 +714,7 @@ function DailyNote({ body, date }: { body: string; date: string }) {
       <NoteTips body={body} />
       <NoteEditor
         value={body}
-        onSave={(b) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b } })}
+        onSave={(b, base) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b, base } })}
         foldKey={`daily:${date}`}
         placeholder="Write about the day"
         minHeight={110}

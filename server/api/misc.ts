@@ -15,7 +15,7 @@ import { dailyTemplate } from '../lib/daily.js';
 import { MAX_HISTORY, habitViews } from '../lib/habits.js';
 import { appTz, clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
-import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
+import { getCaptureToken, getSetting, setSetting, withSettings } from '../lib/settings.js';
 import { syncVault, vaultStatus } from '../export/vault.js';
 import { createTask } from './items.js';
 import { appendJot } from './notes.js';
@@ -456,88 +456,127 @@ const DAY_END = '24:00';
 const halfHour = z.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, 'Use a time on the hour or half hour');
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
-misc.get('/settings', requireAuth, async (c) => {
-  // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak, dateFormat, noteTipsDismissed] =
-    await Promise.all([
-      getSetting('accent', '#1F6F68'),
-      getSetting('theme', 'system'),
-      getSetting('headerFont', 'quicksand'),
-      getSetting('bodyFont', 'inter'),
-      getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
-      getSetting('timelineStyle', 'comet'),
-      getSetting<'on' | 'off'>('timelineMotion', 'on'),
-      getSetting('dayStart', DAY_START),
-      getSetting('dayEnd', DAY_END),
-      getSetting<Record<string, string>>('listIcons', {}),
-      dailyTemplate(),
-      getSetting<'F' | 'C'>('weatherUnit', 'F'),
-      getSetting<'mph' | 'kmh'>('windUnit', 'mph'),
-      getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
-      getSetting<{ id: string; on: boolean; size?: string }[]>(
-        'todayModules',
-        TODAY_CORE.map((id) => (id === 'weather' ? { id, on: true, size: '1x' } : { id, on: true })),
-      ),
-      getCaptureToken(),
-      vaultStatus(),
-      getSetting('onboardingSeen', false),
-      getSetting('themePreset', 'paper'),
-      getSetting('dotStyle', 'classic'),
-      getSetting('finishStyle', 'pop'),
-      getSetting('recapLook', 'classic'),
-      // Which optional details show for people in each area; an area not listed uses the defaults.
-      getSetting<Record<string, string[]>>('peopleFields', {}),
-      getSetting<'12' | '24'>('clock', '12'),
-      getSetting<Record<string, { label: string; date: string }>>('counters', {}),
-      getSetting<{ date: string; state: string; picks: string[] } | null>('daybreak', null),
-      getSetting<string>('dateFormat', 'short'),
-      getSetting('noteTipsDismissed', false),
+/** Every setting the settings answer reads, fetched in a single query rather than one after another. */
+const SETTINGS_READ = [
+  'accent',
+  'bodyFont',
+  'captureToken',
+  'clock',
+  'counters',
+  'dailyTemplate',
+  'dateFormat',
+  'dayEnd',
+  'dayStart',
+  'daybreak',
+  'dotStyle',
+  'features',
+  'finishStyle',
+  'headerFont',
+  'introMode',
+  'listIcons',
+  'name',
+  'noteTipsDismissed',
+  'onboardingSeen',
+  'peopleFields',
+  'recapLook',
+  'shortcuts',
+  'theme',
+  'themePreset',
+  'timelineMotion',
+  'timelineStyle',
+  'todayModules',
+  'vaultDirty',
+  'vaultLastError',
+  'vaultLastSync',
+  'weatherLocation',
+  'weatherUnit',
+  'windUnit',
+];
+
+misc.get('/settings', requireAuth, (c) =>
+  withSettings(SETTINGS_READ, async () => {
+    // One round trip's worth of waiting instead of a dozen in a row.
+    const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak, dateFormat, noteTipsDismissed] =
+      await Promise.all([
+        getSetting('accent', '#1F6F68'),
+        getSetting('theme', 'system'),
+        getSetting('headerFont', 'quicksand'),
+        getSetting('bodyFont', 'inter'),
+        getSetting<'daily' | 'always' | 'off'>('introMode', 'daily'),
+        getSetting('timelineStyle', 'comet'),
+        getSetting<'on' | 'off'>('timelineMotion', 'on'),
+        getSetting('dayStart', DAY_START),
+        getSetting('dayEnd', DAY_END),
+        getSetting<Record<string, string>>('listIcons', {}),
+        dailyTemplate(),
+        getSetting<'F' | 'C'>('weatherUnit', 'F'),
+        getSetting<'mph' | 'kmh'>('windUnit', 'mph'),
+        getSetting<{ name: string; lat: number; lon: number } | null>('weatherLocation', null),
+        getSetting<{ id: string; on: boolean; size?: string }[]>(
+          'todayModules',
+          TODAY_CORE.map((id) => (id === 'weather' ? { id, on: true, size: '1x' } : { id, on: true })),
+        ),
+        getCaptureToken(),
+        vaultStatus(),
+        getSetting('onboardingSeen', false),
+        getSetting('themePreset', 'paper'),
+        getSetting('dotStyle', 'classic'),
+        getSetting('finishStyle', 'pop'),
+        getSetting('recapLook', 'classic'),
+        // Which optional details show for people in each area; an area not listed uses the defaults.
+        getSetting<Record<string, string[]>>('peopleFields', {}),
+        getSetting<'12' | '24'>('clock', '12'),
+        getSetting<Record<string, { label: string; date: string }>>('counters', {}),
+        getSetting<{ date: string; state: string; picks: string[] } | null>('daybreak', null),
+        getSetting<string>('dateFormat', 'short'),
+        getSetting('noteTipsDismissed', false),
+      ]);
+    const [features, shortcuts] = await Promise.all([
+      getSetting<Record<string, boolean>>('features', {}),
+      getSetting<string[]>('shortcuts', ['search', 'newnote', 'groceries', 'breather']),
     ]);
-  const [features, shortcuts] = await Promise.all([
-    getSetting<Record<string, boolean>>('features', {}),
-    getSetting<string[]>('shortcuts', ['search', 'newnote', 'groceries', 'breather']),
-  ]);
-  return c.json({
-    accent,
-    theme,
-    headerFont,
-    bodyFont,
-    introMode,
-    timelineStyle,
-    timelineMotion,
-    dayStart,
-    dayEnd,
-    listIcons,
-    dailyTemplate: daily,
-    weatherUnit,
-    windUnit,
-    weatherLocation,
-    todayModules,
-    captureToken,
-    vault,
-    onboardingSeen,
-    themePreset,
-    dotStyle,
-    finishStyle,
-    recapLook,
-    peopleFields,
-    features,
-    shortcuts,
-    // Stored values can come back as numbers; the app expects '12' or '24'.
-    clock: String(clock) === '24' ? '24' : '12',
-    dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
-    noteTipsDismissed: !!noteTipsDismissed,
-    counters,
-    daybreak,
-    // Your time zone: the one you picked, or the app's default.
-    tz: appTz(),
-    // Your first name, if you've shared it, and whether this is the app owner's account.
-    name: await getSetting<string | null>('name', null),
-    isOwner: currentTenant()?.userId === (await owner()).userId,
-    // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
-    since: await accountSince(),
-  });
-});
+    return c.json({
+      accent,
+      theme,
+      headerFont,
+      bodyFont,
+      introMode,
+      timelineStyle,
+      timelineMotion,
+      dayStart,
+      dayEnd,
+      listIcons,
+      dailyTemplate: daily,
+      weatherUnit,
+      windUnit,
+      weatherLocation,
+      todayModules,
+      captureToken,
+      vault,
+      onboardingSeen,
+      themePreset,
+      dotStyle,
+      finishStyle,
+      recapLook,
+      peopleFields,
+      features,
+      shortcuts,
+      // Stored values can come back as numbers; the app expects '12' or '24'.
+      clock: String(clock) === '24' ? '24' : '12',
+      dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
+      noteTipsDismissed: !!noteTipsDismissed,
+      counters,
+      daybreak,
+      // Your time zone: the one you picked, or the app's default.
+      tz: appTz(),
+      // Your first name, if you've shared it, and whether this is the app owner's account.
+      name: await getSetting<string | null>('name', null),
+      isOwner: currentTenant()?.userId === (await owner()).userId,
+      // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
+      since: await accountSince(),
+    });
+  }),
+);
 
 misc.patch('/settings', requireAuth, async (c) => {
   const input = z

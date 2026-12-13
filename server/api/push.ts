@@ -177,13 +177,21 @@ pushTick.all('/push/tick', async (c) => {
   if (c.req.query('key') !== (await tickToken())) return c.json({ error: 'Not allowed' }, 403);
     // For testing outside production, ?at= checks as if it were that moment.
   const at = process.env.NODE_ENV !== 'production' && c.req.query('at') ? new Date(c.req.query('at')!) : new Date();
+  // One check at a time: the outside clock and the server's own minute timer never run side by side, so the
+  // same reminder can't go out twice.
+  if (checking) return c.json({ ok: true, busy: true, due: 0, sent: 0 });
   let due = 0;
   let sent = 0;
-  await forEachTenant('notifications tick', async () => {
-    const r = await checkDue(at);
-    due += r.due;
-    sent += r.sent;
-  });
+  checking = true;
+  try {
+    await forEachTenant('notifications tick', async () => {
+      const r = await checkDue(at);
+      due += r.due;
+      sent += r.sent;
+    });
+  } finally {
+    checking = false;
+  }
   return c.json({ ok: true, due, sent });
 });
 
@@ -250,8 +258,16 @@ pushApi.post('/push/test', async (c) => {
 });
 
 /** While the server is awake, check every minute. */
+let checking = false;
+
 export function startPushClock() {
-  const run = () => void forEachTenant('notifications check', () => checkDue());
+  const run = () => {
+    if (checking) return;
+    checking = true;
+    forEachTenant('notifications check', () => checkDue())
+      .catch((e) => console.error('notifications check failed:', (e as Error)?.message ?? e))
+      .finally(() => (checking = false));
+  };
   setTimeout(run, 5_000);
   setInterval(run, 60_000).unref?.();
 }

@@ -5353,7 +5353,7 @@ var require_hex = __commonJS({
     exports.is = is2;
     exports.encode = encode4;
     exports.decode = decode3;
-    exports.parse = parse5;
+    exports.parse = parse6;
     exports.format = format;
     var index_js_1 = require_bytes();
     var HEX_CHARACTER_REGEX = /^[0-9a-f]$/i;
@@ -5553,7 +5553,7 @@ var require_hex = __commonJS({
       }
       return result;
     }
-    function parse5(text2, options = {}) {
+    function parse6(text2, options = {}) {
       const normalized = normalize(text2, options);
       return {
         bytes: decode3(normalized),
@@ -5572,7 +5572,7 @@ var require_hex = __commonJS({
       groupsOf4: Object.freeze({ group: { size: 4, separator: " " } }),
       prefixed: Object.freeze({ prefix: "0x" })
     };
-    exports.hex = { encode: encode4, decode: decode3, format, formats: exports.formats, is: is2, normalize, parse: parse5 };
+    exports.hex = { encode: encode4, decode: decode3, format, formats: exports.formats, is: is2, normalize, parse: parse6 };
   }
 });
 
@@ -5739,7 +5739,7 @@ var require_pem = __commonJS({
     exports.find = find;
     exports.findAll = findAll;
     exports.decodeFirst = decodeFirst2;
-    exports.parse = parse5;
+    exports.parse = parse6;
     exports.format = format;
     var base64_js_1 = require_base64();
     var LABEL_REGEX = /^[A-Z0-9][A-Z0-9 ._-]*[A-Z0-9]$/i;
@@ -5789,12 +5789,12 @@ var require_pem = __commonJS({
           continue;
         }
         assertLabel(label);
-        const parsed = parseBody2(match2[2]);
+        const parsed2 = parseBody2(match2[2]);
         blocks.push({
           label,
-          data: base64_js_1.base64.decode(parsed.base64Text),
-          headers: parsed.headers,
-          lineLength: parsed.base64Lines[0]?.length ?? 64,
+          data: base64_js_1.base64.decode(parsed2.base64Text),
+          headers: parsed2.headers,
+          lineLength: parsed2.base64Lines[0]?.length ?? 64,
           newline: detectNewline(match2[0])
         });
       }
@@ -5837,7 +5837,7 @@ var require_pem = __commonJS({
       const [block] = decode3(text2, { label, strict: true });
       return block.data;
     }
-    function parse5(text2, options = {}) {
+    function parse6(text2, options = {}) {
       const [block] = collectBlocks(text2, { ...options, strict: true });
       const format2 = {
         label: block.label,
@@ -5854,7 +5854,7 @@ var require_pem = __commonJS({
     function format(data, value) {
       return encode4(value.label, data, value);
     }
-    exports.pem = { decode: decode3, decodeFirst: decodeFirst2, encode: encode4, encodeMany, find, findAll, format, parse: parse5 };
+    exports.pem = { decode: decode3, decodeFirst: decodeFirst2, encode: encode4, encodeMany, find, findAll, format, parse: parse6 };
     exports.pemConverter = {
       name: "pem",
       encode: (data, options) => {
@@ -5866,7 +5866,7 @@ var require_pem = __commonJS({
       decode: (text2, options) => decodeFirst2(text2, options?.label),
       format,
       is: (text2) => typeof text2 === "string" && /-----BEGIN [^-]+-----/.test(text2),
-      parse: parse5
+      parse: parse6
     };
   }
 });
@@ -6200,7 +6200,7 @@ var require_convert = __commonJS({
     function normalize(name2, text2, ...args) {
       return defaults_js_1.defaultConverterRegistry.normalize(name2, text2, ...args);
     }
-    function parse5(name2, text2, ...args) {
+    function parse6(name2, text2, ...args) {
       return defaults_js_1.defaultConverterRegistry.parse(name2, text2, ...args);
     }
     function format(name2, data, value) {
@@ -6220,7 +6220,7 @@ var require_convert = __commonJS({
       decode: decode3,
       tryDecode: tryDecode3,
       normalize,
-      parse: parse5,
+      parse: parse6,
       format,
       transcode,
       detect,
@@ -22967,8 +22967,8 @@ var init_geometry = __esm({
         return "geometry(point)";
       }
       mapFromDriverValue(value) {
-        const parsed = parseEWKB(value);
-        return { x: parsed[0], y: parsed[1] };
+        const parsed2 = parseEWKB(value);
+        return { x: parsed2[0], y: parsed2[1] };
       }
       mapToDriverValue(value) {
         return `point(${value.x} ${value.y})`;
@@ -28563,7 +28563,7 @@ var require_postgres_interval = __commonJS({
       if (!(this instanceof PostgresInterval)) {
         return new PostgresInterval(raw2);
       }
-      extend3(this, parse5(raw2));
+      extend3(this, parse6(raw2));
     }
     var properties = ["seconds", "minutes", "hours", "days", "months", "years"];
     PostgresInterval.prototype.toPostgres = function() {
@@ -28624,21 +28624,21 @@ var require_postgres_interval = __commonJS({
       var microseconds = fraction + "000000".slice(fraction.length);
       return parseInt(microseconds, 10) / 1e3;
     }
-    function parse5(interval2) {
+    function parse6(interval2) {
       if (!interval2) return {};
       var matches = INTERVAL.exec(interval2);
       var isNegative = matches[8] === "-";
-      return Object.keys(positions).reduce(function(parsed, property) {
+      return Object.keys(positions).reduce(function(parsed2, property) {
         var position = positions[property];
         var value = matches[position];
-        if (!value) return parsed;
+        if (!value) return parsed2;
         value = property === "milliseconds" ? parseMilliseconds(value) : parseInt(value, 10);
-        if (!value) return parsed;
+        if (!value) return parsed2;
         if (isNegative && ~negatives.indexOf(property)) {
           value *= -1;
         }
-        parsed[property] = value;
-        return parsed;
+        parsed2[property] = value;
+        return parsed2;
       }, {});
     }
   }
@@ -29111,13 +29111,13 @@ var require_binaryParsers = __commonJS({
           console.log("ERROR: ElementType not implemented: " + elementType2);
         }
       };
-      var parse5 = function(dimension, elementType2) {
+      var parse6 = function(dimension, elementType2) {
         var array2 = [];
         var i2;
         if (dimension.length > 1) {
           var count3 = dimension.shift();
           for (i2 = 0; i2 < count3; i2++) {
-            array2[i2] = parse5(dimension, elementType2);
+            array2[i2] = parse6(dimension, elementType2);
           }
           dimension.unshift(count3);
         } else {
@@ -29127,7 +29127,7 @@ var require_binaryParsers = __commonJS({
         }
         return array2;
       };
-      return parse5(dims, elementType);
+      return parse6(dims, elementType);
     };
     var parseText = function(value) {
       return value.toString("utf8");
@@ -29890,7 +29890,7 @@ var require_type_overrides = __commonJS({
 var require_pg_connection_string = __commonJS({
   "node_modules/pg-connection-string/index.js"(exports, module) {
     "use strict";
-    function parse5(str, options = {}) {
+    function parse6(str, options = {}) {
       if (str.charAt(0) === "/") {
         const config4 = str.split(" ");
         return { host: config4[0], database: config4[1] };
@@ -30052,7 +30052,7 @@ var require_pg_connection_string = __commonJS({
       return poolConfig;
     }
     function parseIntoClientConfig(str) {
-      return toClientConfig(parse5(str));
+      return toClientConfig(parse6(str));
     }
     function deprecatedSslModeWarning(sslmode) {
       if (!deprecatedSslModeWarning.warned && typeof process !== "undefined" && process.emitWarning) {
@@ -30067,10 +30067,10 @@ To prepare for this change:
 See https://www.postgresql.org/docs/current/libpq-ssl.html for libpq SSL mode definitions.`);
       }
     }
-    module.exports = parse5;
-    parse5.parse = parse5;
-    parse5.toClientConfig = toClientConfig;
-    parse5.parseIntoClientConfig = parseIntoClientConfig;
+    module.exports = parse6;
+    parse6.parse = parse6;
+    parse6.toClientConfig = toClientConfig;
+    parse6.parseIntoClientConfig = parseIntoClientConfig;
   }
 });
 
@@ -30080,7 +30080,7 @@ var require_connection_parameters = __commonJS({
     "use strict";
     var dns = __require("dns");
     var defaults2 = require_defaults2();
-    var parse5 = require_pg_connection_string().parse;
+    var parse6 = require_pg_connection_string().parse;
     var val = function(key, config3, envVar) {
       if (config3[key]) {
         return config3[key];
@@ -30118,9 +30118,9 @@ var require_connection_parameters = __commonJS({
     };
     var ConnectionParameters = class {
       constructor(config3) {
-        config3 = typeof config3 === "string" ? parse5(config3) : config3 || {};
+        config3 = typeof config3 === "string" ? parse6(config3) : config3 || {};
         if (config3.connectionString) {
-          config3 = Object.assign({}, config3, parse5(config3.connectionString));
+          config3 = Object.assign({}, config3, parse6(config3.connectionString));
         }
         this.user = val("user", config3);
         this.database = val("database", config3);
@@ -30846,7 +30846,7 @@ var require_serializer2 = __commonJS({
       );
     };
     var emptyArray = [];
-    var parse5 = (query2) => {
+    var parse6 = (query2) => {
       const name2 = query2.name || "";
       if (name2.length > 63) {
         console.error("Warning! Postgres only supports 63 characters for query names.");
@@ -30993,7 +30993,7 @@ var require_serializer2 = __commonJS({
       sendSASLInitialResponseMessage,
       sendSCRAMClientFinalMessage,
       query,
-      parse: parse5,
+      parse: parse6,
       bind,
       execute,
       describe: describe3,
@@ -31382,7 +31382,7 @@ var require_dist = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DatabaseError = exports.serialize = void 0;
-    exports.parse = parse5;
+    exports.parse = parse6;
     var messages_1 = require_messages();
     Object.defineProperty(exports, "DatabaseError", { enumerable: true, get: function() {
       return messages_1.DatabaseError;
@@ -31392,7 +31392,7 @@ var require_dist = __commonJS({
       return serializer_1.serialize;
     } });
     var parser_1 = require_parser2();
-    function parse5(stream, callback) {
+    function parse6(stream, callback) {
       const parser = new parser_1.Parser();
       stream.on("data", (buffer) => parser.parse(buffer, callback));
       return new Promise((resolve) => stream.on("end", () => resolve()));
@@ -31480,7 +31480,7 @@ var require_connection = __commonJS({
   "node_modules/pg/lib/connection.js"(exports, module) {
     "use strict";
     var EventEmitter2 = __require("events").EventEmitter;
-    var { parse: parse5, serialize: serialize2 } = require_dist();
+    var { parse: parse6, serialize: serialize2 } = require_dist();
     var stream = require_stream();
     var { getStream } = stream;
     var flushBuffer = serialize2.flush();
@@ -31586,7 +31586,7 @@ var require_connection = __commonJS({
         self2.emit("sslconnect");
       }
       attachListeners(stream2) {
-        parse5(stream2, (msg) => {
+        parse6(stream2, (msg) => {
           const eventName = msg.name === "error" ? "errorMessage" : msg.name;
           if (this._emitMessage) {
             this.emit("message", msg);
@@ -34035,7 +34035,7 @@ var require_ms = __commonJS({
       options = options || {};
       var type = typeof val;
       if (type === "string" && val.length > 0) {
-        return parse5(val);
+        return parse6(val);
       } else if (type === "number" && isFinite(val)) {
         return options.long ? fmtLong(val) : fmtShort(val);
       }
@@ -34043,7 +34043,7 @@ var require_ms = __commonJS({
         "val is not a non-empty string or a valid number. val=" + JSON.stringify(val)
       );
     };
-    function parse5(str) {
+    function parse6(str) {
       str = String(str);
       if (str.length > 100) {
         return;
@@ -45720,18 +45720,18 @@ var validateAsync = async (schema, value, _ctx) => {
   return result.issues.length === 0;
 };
 var _encode = (_Err) => {
-  const parse5 = _parse(_Err);
+  const parse6 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
     const ctx = _ctx ? { ..._ctx, direction: "backward" } : { direction: "backward" };
-    return parse5(schema, value, ctx, finalizeParams(fn, _params));
+    return parse6(schema, value, ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
 var encode = /* @__PURE__ */ _encode($ZodRealError);
 var _decode = (_Err) => {
-  const parse5 = _parse(_Err);
+  const parse6 = _parse(_Err);
   const fn = (schema, value, _ctx, _params) => {
-    return parse5(schema, value, _ctx, finalizeParams(fn, _params));
+    return parse6(schema, value, _ctx, finalizeParams(fn, _params));
   };
   return fn;
 };
@@ -47226,7 +47226,7 @@ function capSize(inst, size) {
   if (!caps.length)
     return;
   const cap = Math.min(...caps.map((c) => c[0]));
-  const parse5 = inst._zod.parse;
+  const parse6 = inst._zod.parse;
   inst._zod.parse = (payload, ctx) => {
     const n = size(payload.value);
     if (n > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
@@ -47240,7 +47240,7 @@ function capSize(inst, size) {
         }
       }
     }
-    return parse5(payload, ctx);
+    return parse6(payload, ctx);
   };
 }
 var arraySize = (input2) => Array.isArray(input2) ? input2.length : -1;
@@ -66256,7 +66256,7 @@ var BaseMDSService = class {
       return inFlight;
     }
     this.state.set(SERVICE_STATE.REFRESHING);
-    const refresh = (async () => {
+    const refresh2 = (async () => {
       try {
         const mdsNo = this.metadataCache.getMDSServerDataVersion(url2);
         await this.downloadAndCache(url2, mdsNo);
@@ -66270,8 +66270,8 @@ var BaseMDSService = class {
         }
       }
     })();
-    this.serverRefreshes[url2] = refresh;
-    return refresh;
+    this.serverRefreshes[url2] = refresh2;
+    return refresh2;
   }
   /**
    * Delay the next refresh attempt of this server by the specified number of hours
@@ -68363,7 +68363,7 @@ async function connect() {
   if (url2) {
     const { Pool: Pool3 } = (await Promise.resolve().then(() => (init_esm(), esm_exports2))).default;
     const { drizzle: drizzle2 } = await Promise.resolve().then(() => (init_node_postgres(), node_postgres_exports));
-    const pool = new Pool3({ connectionString: url2, max: 12 });
+    const pool = new Pool3({ connectionString: url2, max: 12, connectionTimeoutMillis: 1e4, statement_timeout: 2e4, idleTimeoutMillis: 3e4 });
     pool.on("error", (err) => console.warn("Database connection dropped; it will reconnect:", err.message));
     const base2 = drizzle2({ client: pool, schema: schema_exports });
     for (let attempt = 1; ; attempt++) {
@@ -68373,7 +68373,13 @@ async function connect() {
       });
       if (client2) {
         try {
-          await migrateAll((text2) => client2.query(text2), migrationsFolder);
+          await client2.query("select pg_advisory_lock(424242)");
+          try {
+            await migrateAll((text2) => client2.query(text2), migrationsFolder);
+          } finally {
+            await client2.query("select pg_advisory_unlock(424242)").catch(() => {
+            });
+          }
           break;
         } catch (err) {
           if (attempt >= 5) throw err;
@@ -68550,12 +68556,26 @@ function dueToCatchUp(people2, today) {
 }
 
 // server/lib/settings.ts
+import { AsyncLocalStorage as AsyncLocalStorage2 } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
+var snapshot = new AsyncLocalStorage2();
+async function withSettings(keys2, fn) {
+  const rows = await db.select().from(settings).where(inArray(settings.key, keys2));
+  const map2 = new Map(keys2.map((k) => [k, void 0]));
+  for (const r of rows) map2.set(r.key, r.value);
+  return snapshot.run(map2, fn);
+}
 async function getSetting(key, fallback) {
+  const snap = snapshot.getStore();
+  if (snap?.has(key)) {
+    const v = snap.get(key);
+    return v === void 0 ? fallback : v;
+  }
   const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
   return row ? row.value : fallback;
 }
 async function setSetting(key, value) {
+  snapshot.getStore()?.delete(key);
   if (value === null || value === void 0) {
     await db.delete(settings).where(eq(settings.key, key));
     return;
@@ -68741,10 +68761,13 @@ async function allTenants() {
   return rows.map((u) => ({ userId: u.id, schema: u.schema }));
 }
 async function owner() {
-  const [first] = await allTenants();
+  if (ownerCached) return ownerCached;
+  const [first] = await shared.select().from(users).orderBy(asc(users.createdAt)).limit(1);
   if (!first) throw new Error("No owner account yet");
-  return first;
+  ownerCached = { userId: first.id, schema: first.schema };
+  return ownerCached;
 }
+var ownerCached = null;
 var asOwner = async (fn) => withTenant(await owner(), fn);
 async function forEachTenant(label, fn) {
   for (const t of await allTenants()) {
@@ -69344,8 +69367,10 @@ var configured = () => {
   return !!(token && repo) && process.env.NODE_ENV !== "test";
 };
 async function markDirty() {
+  const me = currentTenant();
+  if (me && me.schema !== "public") return;
   await setSetting("vaultDirty", true);
-  if (!configured() || currentTenant()?.userId !== (await owner()).userId) return;
+  if (!configured() || me?.userId !== (await owner()).userId) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void asOwner(() => syncVault()).catch(() => {
   }), 6e4);
@@ -69544,7 +69569,7 @@ auth.get("/state", async (c) => {
   const [anyCred] = await shared.select({ id: credentials.id }).from(credentials).limit(1);
   const me = await sessionTenant(c);
   const tour = me ? await withTenant(me, async () => !await getSetting("onboardingSeen", false)) : false;
-  return c.json({ registered: !!anyCred, authed: !!me, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
+  return c.json({ registered: !!anyCred, authed: !!me, account: me?.userId ?? null, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
 });
 auth.post("/register/options", async (c) => {
   const body = await c.req.json().catch(() => ({}));
@@ -69649,6 +69674,18 @@ var emailSchema = external_exports.string().trim().toLowerCase().email().max(200
 var CODE_MINUTES = 10;
 var MAX_TRIES = 5;
 var recentByIp = /* @__PURE__ */ new Map();
+async function tidyAuth() {
+  const now = /* @__PURE__ */ new Date();
+  const hourAgo = new Date(now.getTime() - 60 * 6e4);
+  await shared.delete(sessions).where(lt(sessions.expiresAt, now));
+  await shared.delete(challenges).where(lt(challenges.expiresAt, now));
+  await shared.delete(emailCodes).where(and(lt(emailCodes.expiresAt, now), lt(emailCodes.createdAt, hourAgo)));
+  for (const [ip, list] of recentByIp) {
+    const keep = list.filter((t) => now.getTime() - t < 60 * 6e4);
+    if (keep.length) recentByIp.set(ip, keep);
+    else recentByIp.delete(ip);
+  }
+}
 function ipAllowed(c) {
   const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   const now = Date.now();
@@ -70584,12 +70621,43 @@ notesApi.get("/daily/:date", async (c) => {
 });
 notesApi.put("/daily/:date", async (c) => {
   const date6 = dateStr2.parse(c.req.param("date"));
-  const { body } = external_exports.object({ body: external_exports.string().max(5e5) }).parse(await c.req.json());
+  const input2 = external_exports.object({ body: external_exports.string().max(5e5), base: external_exports.string().max(5e5).optional() }).parse(await c.req.json());
   const existing = await dailyFor(date6);
+  const body = existing && input2.base !== void 0 && existing.body !== input2.base ? mergeLines(input2.base, existing.body, input2.body) : input2.body;
   const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
   await saveLinks(db, row.id, body);
   return c.json(row);
 });
+function mergeLines(base2, theirs, mine) {
+  const count3 = (lines) => {
+    const m = /* @__PURE__ */ new Map();
+    for (const l of lines) m.set(l, (m.get(l) ?? 0) + 1);
+    return m;
+  };
+  const baseCount = count3(base2.split("\n"));
+  const mineLines = mine.split("\n");
+  const mineCount = count3(mineLines);
+  const out = [...mineLines];
+  let after = -1;
+  let first = true;
+  for (const line2 of theirs.split("\n")) {
+    const leading = first;
+    first = false;
+    const inBase = baseCount.get(line2) ?? 0;
+    const inMine = mineCount.get(line2) ?? 0;
+    if (inBase > 0) baseCount.set(line2, inBase - 1);
+    if (inBase === 0 && inMine === 0 && line2.trim()) {
+      const at = after >= 0 ? after + 1 : leading ? 0 : out.length;
+      out.splice(at, 0, line2);
+      after = at;
+      continue;
+    }
+    if (inMine > 0) mineCount.set(line2, inMine - 1);
+    const i = out.indexOf(line2, after + 1);
+    if (i >= 0) after = i;
+  }
+  return out.join("\n");
+}
 async function appendJot(date6, text2, heading) {
   const existing = await dailyFor(date6);
   const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, text2);
@@ -70960,25 +71028,25 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     return c.json({ kind, note: row }, 201);
   }
   if (body.area) await requireArea(body.area);
-  const parsed = parseCapture(body.text, today, await listAreas());
-  if (parsed.kind === "list") {
-    let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed.list), inArray(lists.section, ["hobbies", "home"])));
-    if (!l) [l] = await db.insert(lists).values({ name: parsed.list, section: parsed.list === "Groceries" ? "home" : "hobbies" }).returning();
-    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed.title, ...withId }).returning();
+  const parsed2 = parseCapture(body.text, today, await listAreas());
+  if (parsed2.kind === "list") {
+    let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed2.list), inArray(lists.section, ["hobbies", "home"])));
+    if (!l) [l] = await db.insert(lists).values({ name: parsed2.list, section: parsed2.list === "Groceries" ? "home" : "hobbies" }).returning();
+    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed2.title, ...withId }).returning();
     return c.json({ kind: "list", list: l.name, listId: l.id, item: row }, 201);
   }
-  if (parsed.kind === "note") {
-    const [row] = await db.insert(notes).values({ kind: "note", title: parsed.title, body: "", ...withId }).returning();
+  if (parsed2.kind === "note") {
+    const [row] = await db.insert(notes).values({ kind: "note", title: parsed2.title, body: "", ...withId }).returning();
     return c.json({ kind: "note", note: row }, 201);
   }
   const task = await createTask(
     {
-      title: parsed.title,
+      title: parsed2.title,
       parentId: body.parentId ?? null,
-      area: body.area !== void 0 ? body.area : parsed.area,
-      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed.dueDate,
-      dueTime: parsed.dueTime,
-      flagged: parsed.flagged
+      area: body.area !== void 0 ? body.area : parsed2.area,
+      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate,
+      dueTime: parsed2.dueTime,
+      flagged: parsed2.flagged
     },
     today,
     id
@@ -71046,86 +71114,125 @@ var DAY_START = "06:00";
 var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat, noteTipsDismissed] = await Promise.all([
-    getSetting("accent", "#1F6F68"),
-    getSetting("theme", "system"),
-    getSetting("headerFont", "quicksand"),
-    getSetting("bodyFont", "inter"),
-    getSetting("introMode", "daily"),
-    getSetting("timelineStyle", "comet"),
-    getSetting("timelineMotion", "on"),
-    getSetting("dayStart", DAY_START),
-    getSetting("dayEnd", DAY_END),
-    getSetting("listIcons", {}),
-    dailyTemplate(),
-    getSetting("weatherUnit", "F"),
-    getSetting("windUnit", "mph"),
-    getSetting("weatherLocation", null),
-    getSetting(
-      "todayModules",
-      TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
-    ),
-    getCaptureToken(),
-    vaultStatus(),
-    getSetting("onboardingSeen", false),
-    getSetting("themePreset", "paper"),
-    getSetting("dotStyle", "classic"),
-    getSetting("finishStyle", "pop"),
-    getSetting("recapLook", "classic"),
-    // Which optional details show for people in each area; an area not listed uses the defaults.
-    getSetting("peopleFields", {}),
-    getSetting("clock", "12"),
-    getSetting("counters", {}),
-    getSetting("daybreak", null),
-    getSetting("dateFormat", "short"),
-    getSetting("noteTipsDismissed", false)
-  ]);
-  const [features, shortcuts] = await Promise.all([
-    getSetting("features", {}),
-    getSetting("shortcuts", ["search", "newnote", "groceries", "breather"])
-  ]);
-  return c.json({
-    accent,
-    theme,
-    headerFont,
-    bodyFont,
-    introMode,
-    timelineStyle,
-    timelineMotion,
-    dayStart,
-    dayEnd,
-    listIcons,
-    dailyTemplate: daily,
-    weatherUnit,
-    windUnit,
-    weatherLocation,
-    todayModules,
-    captureToken,
-    vault,
-    onboardingSeen,
-    themePreset,
-    dotStyle,
-    finishStyle,
-    recapLook,
-    peopleFields,
-    features,
-    shortcuts,
-    // Stored values can come back as numbers; the app expects '12' or '24'.
-    clock: String(clock4) === "24" ? "24" : "12",
-    dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
-    noteTipsDismissed: !!noteTipsDismissed,
-    counters: counters2,
-    daybreak,
-    // Your time zone: the one you picked, or the app's default.
-    tz: appTz(),
-    // Your first name, if you've shared it, and whether this is the app owner's account.
-    name: await getSetting("name", null),
-    isOwner: currentTenant()?.userId === (await owner()).userId,
-    // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
-    since: await accountSince()
-  });
-});
+var SETTINGS_READ = [
+  "accent",
+  "bodyFont",
+  "captureToken",
+  "clock",
+  "counters",
+  "dailyTemplate",
+  "dateFormat",
+  "dayEnd",
+  "dayStart",
+  "daybreak",
+  "dotStyle",
+  "features",
+  "finishStyle",
+  "headerFont",
+  "introMode",
+  "listIcons",
+  "name",
+  "noteTipsDismissed",
+  "onboardingSeen",
+  "peopleFields",
+  "recapLook",
+  "shortcuts",
+  "theme",
+  "themePreset",
+  "timelineMotion",
+  "timelineStyle",
+  "todayModules",
+  "vaultDirty",
+  "vaultLastError",
+  "vaultLastSync",
+  "weatherLocation",
+  "weatherUnit",
+  "windUnit"
+];
+misc.get(
+  "/settings",
+  requireAuth,
+  (c) => withSettings(SETTINGS_READ, async () => {
+    const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat, noteTipsDismissed] = await Promise.all([
+      getSetting("accent", "#1F6F68"),
+      getSetting("theme", "system"),
+      getSetting("headerFont", "quicksand"),
+      getSetting("bodyFont", "inter"),
+      getSetting("introMode", "daily"),
+      getSetting("timelineStyle", "comet"),
+      getSetting("timelineMotion", "on"),
+      getSetting("dayStart", DAY_START),
+      getSetting("dayEnd", DAY_END),
+      getSetting("listIcons", {}),
+      dailyTemplate(),
+      getSetting("weatherUnit", "F"),
+      getSetting("windUnit", "mph"),
+      getSetting("weatherLocation", null),
+      getSetting(
+        "todayModules",
+        TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
+      ),
+      getCaptureToken(),
+      vaultStatus(),
+      getSetting("onboardingSeen", false),
+      getSetting("themePreset", "paper"),
+      getSetting("dotStyle", "classic"),
+      getSetting("finishStyle", "pop"),
+      getSetting("recapLook", "classic"),
+      // Which optional details show for people in each area; an area not listed uses the defaults.
+      getSetting("peopleFields", {}),
+      getSetting("clock", "12"),
+      getSetting("counters", {}),
+      getSetting("daybreak", null),
+      getSetting("dateFormat", "short"),
+      getSetting("noteTipsDismissed", false)
+    ]);
+    const [features, shortcuts] = await Promise.all([
+      getSetting("features", {}),
+      getSetting("shortcuts", ["search", "newnote", "groceries", "breather"])
+    ]);
+    return c.json({
+      accent,
+      theme,
+      headerFont,
+      bodyFont,
+      introMode,
+      timelineStyle,
+      timelineMotion,
+      dayStart,
+      dayEnd,
+      listIcons,
+      dailyTemplate: daily,
+      weatherUnit,
+      windUnit,
+      weatherLocation,
+      todayModules,
+      captureToken,
+      vault,
+      onboardingSeen,
+      themePreset,
+      dotStyle,
+      finishStyle,
+      recapLook,
+      peopleFields,
+      features,
+      shortcuts,
+      // Stored values can come back as numbers; the app expects '12' or '24'.
+      clock: String(clock4) === "24" ? "24" : "12",
+      dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
+      noteTipsDismissed: !!noteTipsDismissed,
+      counters: counters2,
+      daybreak,
+      // Your time zone: the one you picked, or the app's default.
+      tz: appTz(),
+      // Your first name, if you've shared it, and whether this is the app owner's account.
+      name: await getSetting("name", null),
+      isOwner: currentTenant()?.userId === (await owner()).userId,
+      // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
+      since: await accountSince()
+    });
+  })
+);
 misc.patch("/settings", requireAuth, async (c) => {
   const input2 = external_exports.object({
     accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
@@ -71212,6 +71319,10 @@ misc.post("/vault/sync", requireAuth, async (c) => {
 
 // server/api/calendar.ts
 import { randomUUID } from "node:crypto";
+
+// server/lib/calendar.ts
+import { lookup as lookup2 } from "node:dns/promises";
+import { isIP } from "node:net";
 
 // node_modules/ical.js/dist/ical.js
 var Binary = class _Binary {
@@ -75902,11 +76013,11 @@ var commonValues = {
   float: {
     matches: /^[+-]?\d+\.\d+$/,
     fromICAL: function(aValue) {
-      let parsed = parseFloat(aValue);
-      if (isStrictlyNaN(parsed)) {
+      let parsed2 = parseFloat(aValue);
+      if (isStrictlyNaN(parsed2)) {
         return 0;
       }
-      return parsed;
+      return parsed2;
     },
     toICAL: function(aValue) {
       return String(aValue);
@@ -75914,11 +76025,11 @@ var commonValues = {
   },
   integer: {
     fromICAL: function(aValue) {
-      let parsed = parseInt(aValue);
-      if (isStrictlyNaN(parsed)) {
+      let parsed2 = parseInt(aValue);
+      if (isStrictlyNaN(parsed2)) {
         return 0;
       }
-      return parsed;
+      return parsed2;
     },
     toICAL: function(aValue) {
       return String(aValue);
@@ -78601,10 +78712,23 @@ function clockIn(at, tz = appTz()) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
 }
 function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
-  const from = startOfDay(date6, tz);
-  const to = startOfDay(addDays(date6, 1), tz);
+  return eventsInRange(ics, calendarId, date6, date6, tz);
+}
+var parsed = /* @__PURE__ */ new Map();
+function parse5(ics) {
+  for (const [, p] of parsed) if (p.text === ics) return p.root;
   const root = new ICALmodule.Component(ICALmodule.parse(ics));
   for (const z2 of root.getAllSubcomponents("vtimezone")) ICALmodule.TimezoneService.register(z2);
+  if (parsed.size >= 24) parsed.delete(parsed.keys().next().value);
+  parsed.set(`${Date.now()}:${Math.random()}`, { text: ics, root });
+  return root;
+}
+function eventsInRange(ics, calendarId, first, last, tz = appTz()) {
+  const from = startOfDay(first, tz);
+  const to = startOfDay(addDays(last, 1), tz);
+  const date6 = first;
+  const until = addDays(last, 1);
+  const root = parse5(ics);
   const series = /* @__PURE__ */ new Map();
   const changed = [];
   for (const v of root.getAllSubcomponents("vevent")) {
@@ -78626,7 +78750,7 @@ function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
     if (start.isDate) {
       const s2 = start.toString().slice(0, 10);
       const e2 = end ? end.toString().slice(0, 10) : addDays(s2, 1);
-      if (s2 <= date6 && date6 < (e2 > s2 ? e2 : addDays(s2, 1))) out.push({ id, calendarId, title, start: s2, end: e2 > s2 ? e2 : addDays(s2, 1), allDay: true, location });
+      if (s2 < until && date6 < (e2 > s2 ? e2 : addDays(s2, 1))) out.push({ id, calendarId, title, start: s2, end: e2 > s2 ? e2 : addDays(s2, 1), allDay: true, location });
       return;
     }
     const s = start.toJSDate();
@@ -78641,7 +78765,7 @@ function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
     const it = ev.iterator();
     for (let n = 0, next = it.next(); next && n < 4e4; n++, next = it.next()) {
       const occ = ev.getOccurrenceDetails(next);
-      if (occ.startDate.isDate ? occ.startDate.toString() > date6 : occ.startDate.toJSDate() >= to) break;
+      if (occ.startDate.isDate ? occ.startDate.toString().slice(0, 10) >= until : occ.startDate.toJSDate() >= to) break;
       add(`${key}@${next.toString()}`, occ.startDate, occ.endDate, occ.item);
     }
   }
@@ -78654,14 +78778,51 @@ var resting = /* @__PURE__ */ new Map();
 var RateLimited = class extends Error {
 };
 var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function privateAddress(ip) {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 198 && (b === 18 || b === 19) || a >= 224;
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase();
+    if (x === "::" || x === "::1") return true;
+    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return privateAddress(mapped[1]);
+    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
+  }
+  return true;
+}
+async function checkPublicUrl(raw2) {
+  const url2 = new URL(raw2);
+  if (url2.protocol !== "https:") throw new Error("Use the https calendar link");
+  const host = url2.hostname.replace(/^\[|\]$/g, "");
+  if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw new Error("That link points somewhere private");
+  if (!isIP(host) && process.env.NODE_ENV === "test") return url2;
+  const addrs = isIP(host) ? [{ address: host }] : await lookup2(host, { all: true }).catch(() => []);
+  if (!addrs.length) throw new Error("We couldn\u2019t find that calendar\u2019s website");
+  if (addrs.some((a) => privateAddress(a.address))) throw new Error("That link points somewhere private");
+  return url2;
+}
+async function publicFetch(raw2, init) {
+  let url2 = raw2;
+  for (let hop = 0; hop < 4; hop++) {
+    await checkPublicUrl(url2);
+    const res = await fetch(url2, { ...init, redirect: "manual" });
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!next) return res;
+    url2 = new URL(next, url2).toString();
+  }
+  throw new Error("That calendar link redirects too many times");
+}
 async function download(url2) {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url2, {
-      signal: AbortSignal.timeout(15e3),
+    const res = await publicFetch(url2, {
+      signal: AbortSignal.timeout(1e4),
       headers: { Accept: "text/calendar, */*", "User-Agent": "Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)" }
     });
-    if ((res.status === 429 || res.status === 503) && attempt < 2) {
-      const wait = Math.min(5, Number(res.headers.get("retry-after")) || 0) * 1e3 || 1500 * (attempt + 1);
+    if ((res.status === 429 || res.status === 503) && attempt < 1) {
+      const wait = Math.min(2, Number(res.headers.get("retry-after")) || 0) * 1e3 || 1500;
       await sleep(wait);
       continue;
     }
@@ -78673,6 +78834,29 @@ async function download(url2) {
     return text2;
   }
 }
+var MAX_FEEDS = 200;
+var refreshing = /* @__PURE__ */ new Map();
+function refresh(url2) {
+  const running2 = refreshing.get(url2);
+  if (running2) return running2;
+  const job = (async () => {
+    try {
+      const text2 = await download(url2);
+      cache.delete(url2);
+      cache.set(url2, { at: Date.now(), text: text2 });
+      if (cache.size > MAX_FEEDS) cache.delete(cache.keys().next().value);
+      resting.delete(url2);
+      return text2;
+    } catch (e) {
+      if (e instanceof RateLimited) resting.set(url2, Date.now() + BACKOFF_MS);
+      throw e;
+    } finally {
+      refreshing.delete(url2);
+    }
+  })();
+  refreshing.set(url2, job);
+  return job;
+}
 async function fetchIcs(url2, force = false) {
   const hit = cache.get(url2);
   if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
@@ -78681,18 +78865,12 @@ async function fetchIcs(url2, force = false) {
     if (hit) return hit.text;
     throw new RateLimited("Google is limiting requests right now; it will retry shortly");
   }
-  try {
-    const text2 = await download(url2);
-    cache.set(url2, { at: Date.now(), text: text2 });
-    resting.delete(url2);
-    return text2;
-  } catch (e) {
-    if (e instanceof RateLimited) {
-      resting.set(url2, Date.now() + BACKOFF_MS);
-      if (hit) return hit.text;
-    }
-    throw e;
+  if (!force && hit) {
+    refresh(url2).catch(() => {
+    });
+    return hit.text;
   }
+  return refresh(url2);
 }
 function forget(url2) {
   cache.delete(url2);
@@ -78716,6 +78894,11 @@ calendarApi.get("/calendars", async (c) => {
 calendarApi.post("/calendars", async (c) => {
   const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
   let pending = false;
+  try {
+    await checkPublicUrl(body.url);
+  } catch (e) {
+    return c.json({ error: `Couldn\u2019t use that link: ${e.message}` }, 400);
+  }
   try {
     eventsOnDay(await fetchIcs(body.url, true), "check", clientDate(void 0));
   } catch (e) {
@@ -78797,12 +78980,10 @@ calendarApi.get("/events", async (c) => {
     list.map(async (cal) => {
       try {
         const ics = await fetchIcs(cal.url);
-        for (const d of days2) {
-          for (const e of eventsOnDay(ics, cal.id, d)) {
-            if (seen.has(`${cal.id}:${e.id}`)) continue;
-            seen.add(`${cal.id}:${e.id}`);
-            out.push({ ...e, source: "calendar", eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
-          }
+        for (const e of eventsInRange(ics, cal.id, from, to)) {
+          if (seen.has(`${cal.id}:${e.id}`)) continue;
+          seen.add(`${cal.id}:${e.id}`);
+          out.push({ ...e, source: "calendar", eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
         }
       } catch (e) {
         errors.push({ calendar: cal.name, error: e.message });
@@ -80587,15 +80768,15 @@ function isBlankWebhookSecret(secret) {
   return !secret || /^[ \t\r\n\f\v]*$/.test(secret);
 }
 function maybeExtractFromCloudProviderEnvelope(payload) {
-  const parsed = parsePayload(payload);
-  if ("detail" in parsed) {
-    return parsed.detail;
+  const parsed2 = parsePayload(payload);
+  if ("detail" in parsed2) {
+    return parsed2.detail;
   }
-  if ("specversion" in parsed && "data" in parsed) {
-    return parsed.data;
+  if ("specversion" in parsed2 && "data" in parsed2) {
+    return parsed2.data;
   }
-  if (parsed.object === "event" || parsed.object === "v2.core.event") {
-    return parsed;
+  if (parsed2.object === "event" || parsed2.object === "v2.core.event") {
+    return parsed2;
   }
   throw new Error("Unrecognized event format. The payload must be an AWS EventBridge/Azure Event Grid event envelope or a Stripe webhook (thin event notification or snapshot).");
 }
@@ -99262,40 +99443,40 @@ var Stripe = class _Stripe {
   getApiField(key) {
     return this._api[key];
   }
-  _buildEventNotification(parsed) {
-    if (parsed.context) {
-      parsed.context = StripeContext.parse(parsed.context);
+  _buildEventNotification(parsed2) {
+    if (parsed2.context) {
+      parsed2.context = StripeContext.parse(parsed2.context);
     }
-    parsed.fetchEvent = () => {
-      const eventClient = this.withStripeContext(parsed.context);
+    parsed2.fetchEvent = () => {
+      const eventClient = this.withStripeContext(parsed2.context);
       return eventClient._requestSender._rawRequest(
         "GET",
         // `id` comes from the notification body, so encode it the way the
         // generated resources do -- otherwise it can inject path or query segments.
-        `/v2/core/events/${encodeURIComponent(parsed.id)}`,
+        `/v2/core/events/${encodeURIComponent(parsed2.id)}`,
         void 0,
         {
-          stripeContext: parsed.context,
+          stripeContext: parsed2.context,
           headers: {
-            "Stripe-Request-Trigger": `event=${parsed.id}`
+            "Stripe-Request-Trigger": `event=${parsed2.id}`
           }
         },
         ["fetch_event"]
       );
     };
-    parsed.fetchRelatedObject = () => {
-      if (!parsed.related_object) {
+    parsed2.fetchRelatedObject = () => {
+      if (!parsed2.related_object) {
         return Promise.resolve(null);
       }
-      const eventClient = this.withStripeContext(parsed.context);
-      return eventClient._requestSender._rawRequest("GET", parsed.related_object.url, void 0, {
-        stripeContext: parsed.context,
+      const eventClient = this.withStripeContext(parsed2.context);
+      return eventClient._requestSender._rawRequest("GET", parsed2.related_object.url, void 0, {
+        stripeContext: parsed2.context,
         headers: {
-          "Stripe-Request-Trigger": `event=${parsed.id}`
+          "Stripe-Request-Trigger": `event=${parsed2.id}`
         }
       }, ["fetch_related_object"]);
     };
-    return parsed;
+    return parsed2;
   }
   parseEventNotification(payload, header, secret, tolerance, cryptoProvider, receivedAt) {
     if (!this.webhooks.signature) {
@@ -99427,9 +99608,9 @@ async function customerId(s) {
   await saveBilling({ ...await getBilling(), customerId: c.id });
   return c.id;
 }
-async function priceId(s, lookup2) {
-  const r = await s.prices.list({ lookup_keys: [lookup2], active: true, limit: 1 });
-  if (!r.data[0]) throw new Error(`No Stripe price with lookup key ${lookup2}`);
+async function priceId(s, lookup3) {
+  const r = await s.prices.list({ lookup_keys: [lookup3], active: true, limit: 1 });
+  if (!r.data[0]) throw new Error(`No Stripe price with lookup key ${lookup3}`);
   return r.data[0].id;
 }
 async function applySubscription(sub) {
@@ -99500,7 +99681,11 @@ stripeWebhook.post("/stripe/webhook", async (c) => {
     const customer = event.data.object.customer ?? null;
     let result = "not ours";
     if (customer) {
-      for (const t of await allTenants()) {
+      const tenants = await allTenants();
+      const tagged = await Promise.resolve().then(() => s.customers.retrieve(customer)).then((cu) => "deleted" in cu && cu.deleted ? null : cu.metadata?.account || null).catch(() => null);
+      const first = tenants.find((t) => t.userId === tagged);
+      const order2 = first ? [first, ...tenants.filter((t) => t !== first)] : tenants;
+      for (const t of order2) {
         const mine = await withTenant(t, async () => (await getBilling()).customerId === customer);
         if (mine) {
           result = await withTenant(t, () => handleEvent(s, event));
@@ -99538,8 +99723,8 @@ billingApi.post("/billing/checkout", async (c) => {
   await saveBilling({ ...b, ops: { ...b.ops ?? {}, [key]: { created: (/* @__PURE__ */ new Date()).toISOString() } } });
   try {
     const customer = await customerId(s);
-    const lookup2 = plan === "month" ? PRICE_KEYS.month : plan === "year" ? PRICE_KEYS.year(amount) : FOUNDING ? PRICE_KEYS.lifeFounding : PRICE_KEYS.life;
-    const price = await priceId(s, lookup2);
+    const lookup3 = plan === "month" ? PRICE_KEYS.month : plan === "year" ? PRICE_KEYS.year(amount) : FOUNDING ? PRICE_KEYS.lifeFounding : PRICE_KEYS.life;
+    const price = await priceId(s, lookup3);
     const session = await s.checkout.sessions.create(
       {
         mode: plan === "life" ? "payment" : "subscription",
@@ -100701,13 +100886,19 @@ var pushTick = new Hono3();
 pushTick.all("/push/tick", async (c) => {
   if (c.req.query("key") !== await tickToken()) return c.json({ error: "Not allowed" }, 403);
   const at = process.env.NODE_ENV !== "production" && c.req.query("at") ? new Date(c.req.query("at")) : /* @__PURE__ */ new Date();
+  if (checking) return c.json({ ok: true, busy: true, due: 0, sent: 0 });
   let due = 0;
   let sent = 0;
-  await forEachTenant("notifications tick", async () => {
-    const r = await checkDue(at);
-    due += r.due;
-    sent += r.sent;
-  });
+  checking = true;
+  try {
+    await forEachTenant("notifications tick", async () => {
+      const r = await checkDue(at);
+      due += r.due;
+      sent += r.sent;
+    });
+  } finally {
+    checking = false;
+  }
   return c.json({ ok: true, due, sent });
 });
 var pushApi = new Hono3();
@@ -100763,13 +100954,19 @@ pushApi.post("/push/test", async (c) => {
   const n = await sendAll({ title: "Doin\u2019 My Best", body: "Notifications are on. This is what they\u2019ll look like.", url: "/", tag: "test" });
   return c.json({ sent: n });
 });
+var checking = false;
 function startPushClock() {
-  const run = () => void forEachTenant("notifications check", () => checkDue());
+  const run = () => {
+    if (checking) return;
+    checking = true;
+    forEachTenant("notifications check", () => checkDue()).catch((e) => console.error("notifications check failed:", e?.message ?? e)).finally(() => checking = false);
+  };
   setTimeout(run, 5e3);
   setInterval(run, 6e4).unref?.();
 }
 
 // server/index.ts
+process.on("unhandledRejection", (e) => console.error("unhandled rejection:", e?.stack ?? e));
 var app = new Hono3();
 app.onError((err, c) => {
   if (err instanceof ZodError) return c.json({ error: err.issues.map((i) => i.message).join("; ") }, 400);
@@ -100841,11 +101038,14 @@ for (const page2 of ["privacy", "terms"]) {
 }
 server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
+var TIDY = 1;
 await forEachTenant("startup", async () => {
+  if (await getSetting("startupTidy", 0) >= TIDY) return;
   await seed();
   await mergePlayLists();
   await backfillPeople();
   await adoptOldAreaIcons();
+  await setSetting("startupTidy", TIDY);
 });
 await loadPushKeys();
 await asOwner(async () => {
@@ -100856,6 +101056,7 @@ if (process.env.NO_LISTEN !== "1") {
   serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));
   startVaultSchedule();
   startPushClock();
+  setInterval(() => void tidyAuth().catch((e) => console.warn("auth tidy-up failed:", e?.message ?? e)), 60 * 6e4).unref?.();
 }
 export {
   app,

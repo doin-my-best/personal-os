@@ -21,7 +21,9 @@ async function connect(): Promise<{ base: DB; exec: Exec; onOne: <T>(fn: (exec: 
   if (url) {
     const { Pool } = (await import('pg')).default;
     const { drizzle } = await import('drizzle-orm/node-postgres');
-    const pool = new Pool({ connectionString: url, max: 12 });
+    // If every connection is busy, wait at most 10 seconds for one (an error beats hanging forever), and no
+    // single query may run longer than 20 seconds.
+    const pool = new Pool({ connectionString: url, max: 12, connectionTimeoutMillis: 10_000, statement_timeout: 20_000, idleTimeoutMillis: 30_000 });
     // A connection the database drops (a restart, maintenance) is logged and replaced on the next query,
     // rather than taking the whole app down with it.
     pool.on('error', (err) => console.warn('Database connection dropped; it will reconnect:', err.message));
@@ -35,7 +37,14 @@ async function connect(): Promise<{ base: DB; exec: Exec; onOne: <T>(fn: (exec: 
       });
       if (client) {
         try {
-          await migrateAll((text) => client.query(text), migrationsFolder);
+          // During a publish the old and new copies of the server can start at once; only one updates the
+          // database at a time, and the other then finds nothing left to do.
+          await client.query('select pg_advisory_lock(424242)');
+          try {
+            await migrateAll((text) => client.query(text), migrationsFolder);
+          } finally {
+            await client.query('select pg_advisory_unlock(424242)').catch(() => {});
+          }
           break;
         } catch (err) {
           if (attempt >= 5) throw err;

@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { notes, people } from '../db/schema.js';
-import { RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
+import { RateLimited, checkPublicUrl, clockIn, eventsInRange, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
 import { appTz, addDays, clientDate, isDate } from '../lib/dates.js';
 import { type Occurrence, byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
@@ -39,6 +39,11 @@ calendarApi.post('/calendars', async (c) => {
   const body = z.object({ name: z.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
   // Read it once now so a bad link fails here, not silently on Today.
   let pending = false;
+  try {
+    await checkPublicUrl(body.url);
+  } catch (e) {
+    return c.json({ error: `Couldn’t use that link: ${(e as Error).message}` }, 400);
+  }
   try {
     eventsOnDay(await fetchIcs(body.url, true), 'check', clientDate(undefined));
   } catch (e) {
@@ -139,12 +144,10 @@ calendarApi.get('/events', async (c) => {
     list.map(async (cal) => {
       try {
         const ics = await fetchIcs(cal.url);
-        for (const d of days) {
-          for (const e of eventsOnDay(ics, cal.id, d)) {
-            if (seen.has(`${cal.id}:${e.id}`)) continue;
-            seen.add(`${cal.id}:${e.id}`);
-            out.push({ ...e, source: 'calendar', eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
-          }
+        for (const e of eventsInRange(ics, cal.id, from, to)) {
+          if (seen.has(`${cal.id}:${e.id}`)) continue;
+          seen.add(`${cal.id}:${e.id}`);
+          out.push({ ...e, source: 'calendar', eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
         }
       } catch (e) {
         errors.push({ calendar: cal.name, error: (e as Error).message });

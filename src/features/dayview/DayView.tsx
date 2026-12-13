@@ -8,7 +8,7 @@ import { useNow } from '../../components/DayLine';
 import { Icon } from '../../components/Icon';
 import { AddTask, Check, TitleText } from '../../components/Items';
 import { MonthCalendar, monthOf } from '../../components/MonthCalendar';
-import { NoteEditor } from '../../components/OutlineEditor';
+import { NoteEditor } from '../../components/NoteEditor';
 import { type DayEvents, type Slot, clock, slotsFor } from '../../components/Schedule';
 import { dayFraction, useDaySpan } from '../../settings';
 import { useIsMobile, useUI } from '../../ui';

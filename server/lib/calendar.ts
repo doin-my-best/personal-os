@@ -1,3 +1,5 @@
+import { lookup } from 'node:dns/promises';
+import { isIP } from 'node:net';
 import ICAL from 'ical.js';
 import { appTz, addDays } from './dates.js';
 
@@ -43,10 +45,31 @@ export function clockIn(at: Date, tz = appTz()) {
 
 /** Every occurrence (repeats expanded, moved and cancelled ones handled) that overlaps one day. */
 export function eventsOnDay(ics: string, calendarId: string, date: string, tz = appTz()): CalEvent[] {
-  const from = startOfDay(date, tz);
-  const to = startOfDay(addDays(date, 1), tz);
+  return eventsInRange(ics, calendarId, date, date, tz);
+}
+
+/** The last parsed calendar, by its text, so the same feed isn't parsed again for every request. */
+const parsed = new Map<string, { text: string; root: ICAL.Component }>();
+function parse(ics: string): ICAL.Component {
+  for (const [, p] of parsed) if (p.text === ics) return p.root;
   const root = new ICAL.Component(ICAL.parse(ics));
   for (const z of root.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(z);
+  // A handful is plenty: they're for the few feeds being looked at right now.
+  if (parsed.size >= 24) parsed.delete(parsed.keys().next().value!);
+  parsed.set(`${Date.now()}:${Math.random()}`, { text: ics, root });
+  return root;
+}
+
+/**
+ * Every occurrence that overlaps the days from `first` to `last` (inclusive), reading the feed once for the
+ * whole range rather than once a day.
+ */
+export function eventsInRange(ics: string, calendarId: string, first: string, last: string, tz = appTz()): CalEvent[] {
+  const from = startOfDay(first, tz);
+  const to = startOfDay(addDays(last, 1), tz);
+  const date = first;
+  const until = addDays(last, 1);
+  const root = parse(ics);
 
   // Repeating events and the single occurrences that were moved or changed.
   const series = new Map<string, ICAL.Event>();
@@ -71,7 +94,7 @@ export function eventsOnDay(ics: string, calendarId: string, date: string, tz = 
     if (start.isDate) {
       const s = start.toString().slice(0, 10);
       const e = end ? end.toString().slice(0, 10) : addDays(s, 1);
-      if (s <= date && date < (e > s ? e : addDays(s, 1))) out.push({ id, calendarId, title, start: s, end: e > s ? e : addDays(s, 1), allDay: true, location });
+      if (s < until && date < (e > s ? e : addDays(s, 1))) out.push({ id, calendarId, title, start: s, end: e > s ? e : addDays(s, 1), allDay: true, location });
       return;
     }
     const s = start.toJSDate();
@@ -88,7 +111,7 @@ export function eventsOnDay(ics: string, calendarId: string, date: string, tz = 
     // Daily repeats for decades fit well inside this; it's only a guard against endless rules.
     for (let n = 0, next = it.next(); next && n < 40_000; n++, next = it.next()) {
       const occ = ev.getOccurrenceDetails(next);
-      if (occ.startDate.isDate ? occ.startDate.toString() > date : occ.startDate.toJSDate() >= to) break;
+      if (occ.startDate.isDate ? occ.startDate.toString().slice(0, 10) >= until : occ.startDate.toJSDate() >= to) break;
       add(`${key}@${next.toString()}`, occ.startDate, occ.endDate, occ.item);
     }
   }
@@ -108,14 +131,63 @@ export class RateLimited extends Error {}
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/* ---------- Only public addresses ---------- */
+
+/** Addresses that belong to the server's own network, which a calendar link must never reach. */
+export function privateAddress(ip: string): boolean {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split('.').map(Number);
+    return (
+      a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 198 && (b === 18 || b === 19)) || a >= 224
+    );
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase();
+    if (x === '::' || x === '::1') return true;
+    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return privateAddress(mapped[1]);
+    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
+  }
+  return true;
+}
+
+/** A calendar link may only point at a public https host. */
+export async function checkPublicUrl(raw: string): Promise<URL> {
+  const url = new URL(raw);
+  if (url.protocol !== 'https:') throw new Error('Use the https calendar link');
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw new Error('That link points somewhere private');
+  // Tests run without a network; they still check the literal addresses and names above.
+  if (!isIP(host) && process.env.NODE_ENV === 'test') return url;
+  const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => []);
+  if (!addrs.length) throw new Error('We couldn’t find that calendar’s website');
+  if (addrs.some((a) => privateAddress(a.address))) throw new Error('That link points somewhere private');
+  return url;
+}
+
+/** Fetch a public https address, checking each redirect along the way too. */
+async function publicFetch(raw: string, init: RequestInit): Promise<Response> {
+  let url = raw;
+  for (let hop = 0; hop < 4; hop++) {
+    await checkPublicUrl(url);
+    const res = await fetch(url, { ...init, redirect: 'manual' });
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get('location') : null;
+    if (!next) return res;
+    url = new URL(next, url).toString();
+  }
+  throw new Error('That calendar link redirects too many times');
+}
+
 async function download(url: string): Promise<string> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url, {
-      signal: AbortSignal.timeout(15_000),
+    const res = await publicFetch(url, {
+      signal: AbortSignal.timeout(10_000),
       headers: { Accept: 'text/calendar, */*', 'User-Agent': 'Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)' },
     });
-    if ((res.status === 429 || res.status === 503) && attempt < 2) {
-      const wait = Math.min(5, Number(res.headers.get('retry-after')) || 0) * 1000 || 1500 * (attempt + 1);
+    if ((res.status === 429 || res.status === 503) && attempt < 1) {
+      const wait = Math.min(2, Number(res.headers.get('retry-after')) || 0) * 1000 || 1500;
       await sleep(wait);
       continue;
     }
@@ -128,7 +200,37 @@ async function download(url: string): Promise<string> {
   }
 }
 
-/** The calendar's text: fresh if possible, otherwise the last good copy while Google is rate-limiting. */
+/** Keep the cache from growing forever: drop the stalest copies past this many feeds. */
+const MAX_FEEDS = 200;
+const refreshing = new Map<string, Promise<string>>();
+
+/** One download per feed at a time, however many people or tabs ask at once. */
+function refresh(url: string): Promise<string> {
+  const running = refreshing.get(url);
+  if (running) return running;
+  const job = (async () => {
+    try {
+      const text = await download(url);
+      cache.delete(url);
+      cache.set(url, { at: Date.now(), text });
+      if (cache.size > MAX_FEEDS) cache.delete(cache.keys().next().value!);
+      resting.delete(url);
+      return text;
+    } catch (e) {
+      if (e instanceof RateLimited) resting.set(url, Date.now() + BACKOFF_MS);
+      throw e;
+    } finally {
+      refreshing.delete(url);
+    }
+  })();
+  refreshing.set(url, job);
+  return job;
+}
+
+/**
+ * The calendar's text. A fresh copy comes straight from the cache. An older copy also comes straight back,
+ * while a new one downloads in the background, so nobody waits on Google once a feed has loaded once.
+ */
 export async function fetchIcs(url: string, force = false): Promise<string> {
   const hit = cache.get(url);
   if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
@@ -137,18 +239,11 @@ export async function fetchIcs(url: string, force = false): Promise<string> {
     if (hit) return hit.text;
     throw new RateLimited('Google is limiting requests right now; it will retry shortly');
   }
-  try {
-    const text = await download(url);
-    cache.set(url, { at: Date.now(), text });
-    resting.delete(url);
-    return text;
-  } catch (e) {
-    if (e instanceof RateLimited) {
-      resting.set(url, Date.now() + BACKOFF_MS);
-      if (hit) return hit.text;
-    }
-    throw e;
+  if (!force && hit) {
+    refresh(url).catch(() => {});
+    return hit.text;
   }
+  return refresh(url);
 }
 
 export function forget(url: string) {

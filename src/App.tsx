@@ -1,51 +1,97 @@
 import { is24, setClock24 } from './lib/clock';
-import { FeaturesHub } from './pages/FeaturesHub';
-import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api, dateFormat, setDateFormat } from './api';
+import { type Item, type TaskItem, api, dateFormat, setDateFormat, settleAccount } from './api';
+import { forgetDevice } from './lib/cache';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
 import { BrandMark } from './components/BrandMark';
 import { TaskDrawer } from './components/ItemDrawer';
-import { HobbiesPage } from './pages/Hobbies';
 import { LoginPage } from './pages/Login';
-import { DailyPage, GoPage, NewNotePage, NotePage, NotesPage } from './pages/Notes';
-import { PeoplePage, PersonPage } from './pages/People';
-import { SettingsPage } from './pages/Settings';
-import { AreaTasksPage, TaskPage, TasksPage } from './pages/Tasks';
-import { GroceriesPage, ListRedirect } from './pages/Groceries';
 import { CatchUpPage } from './features/catchup';
 import { NewMenu, PlusButton, useChoose } from './features/plus';
 import { TodayPage } from './pages/Today';
-import { DayViewPage } from './features/dayview/DayView';
 import { DaybreakPage } from './features/daybreak/Daybreak';
-import { CalendarPage, EventPage } from './pages/Calendar';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 import { applyPreset, presetBg } from './features/looks/themes';
 import './features/looks/looks.css';
 import { MessagesPage, useUnread } from './features/messages';
 import { FEATURES, useFeatures } from './features/registry';
-import { BreatherPage } from './features/play/Breather';
 import { RainWatch } from './features/weather/Weather';
-import { ExportPage } from './pages/Export';
-import { AboutPage } from './pages/About';
-import { AllTasksPage, NoDatePage, RepeatingPage } from './pages/TaskViews';
-import { WeatherPage } from './features/weather/WeatherPage';
 import { RecapPage } from './features/recap';
-import { HabitsPage } from './features/habits/HabitsPage';
-import { CollectionPage } from './features/collection/Collection';
 import { UnlockMoment } from './features/collection/UnlockMoment';
 import { heroActive, landOn, listenForGrowLinks, useHeroTarget } from './lib/grow';
 import { getPrefs } from './lib/prefs';
 
-type AuthState = { registered: boolean; authed: boolean };
+/*
+ * Pages load as they're needed, so the first screen (Today) isn't held up by everything else. Once the app
+ * has settled, the main tabs load in the background, so switching to them is still instant.
+ */
+const loadFeaturesHub = () => import('./pages/FeaturesHub');
+const FeaturesHub = lazy(() => loadFeaturesHub().then((m) => ({ default: m.FeaturesHub })));
+const loadHobbies = () => import('./pages/Hobbies');
+const HobbiesPage = lazy(() => loadHobbies().then((m) => ({ default: m.HobbiesPage })));
+const loadNotes = () => import('./pages/Notes');
+const DailyPage = lazy(() => loadNotes().then((m) => ({ default: m.DailyPage })));
+const GoPage = lazy(() => loadNotes().then((m) => ({ default: m.GoPage })));
+const NewNotePage = lazy(() => loadNotes().then((m) => ({ default: m.NewNotePage })));
+const NotePage = lazy(() => loadNotes().then((m) => ({ default: m.NotePage })));
+const NotesPage = lazy(() => loadNotes().then((m) => ({ default: m.NotesPage })));
+const loadPeople = () => import('./pages/People');
+const PeoplePage = lazy(() => loadPeople().then((m) => ({ default: m.PeoplePage })));
+const PersonPage = lazy(() => loadPeople().then((m) => ({ default: m.PersonPage })));
+const loadSettings = () => import('./pages/Settings');
+const SettingsPage = lazy(() => loadSettings().then((m) => ({ default: m.SettingsPage })));
+const loadTasks = () => import('./pages/Tasks');
+const AreaTasksPage = lazy(() => loadTasks().then((m) => ({ default: m.AreaTasksPage })));
+const TaskPage = lazy(() => loadTasks().then((m) => ({ default: m.TaskPage })));
+const TasksPage = lazy(() => loadTasks().then((m) => ({ default: m.TasksPage })));
+const loadGroceries = () => import('./pages/Groceries');
+const GroceriesPage = lazy(() => loadGroceries().then((m) => ({ default: m.GroceriesPage })));
+const ListRedirect = lazy(() => loadGroceries().then((m) => ({ default: m.ListRedirect })));
+const loadDayView = () => import('./features/dayview/DayView');
+const DayViewPage = lazy(() => loadDayView().then((m) => ({ default: m.DayViewPage })));
+const loadCalendar = () => import('./pages/Calendar');
+const CalendarPage = lazy(() => loadCalendar().then((m) => ({ default: m.CalendarPage })));
+const EventPage = lazy(() => loadCalendar().then((m) => ({ default: m.EventPage })));
+const loadBreather = () => import('./features/play/Breather');
+const BreatherPage = lazy(() => loadBreather().then((m) => ({ default: m.BreatherPage })));
+const loadExport = () => import('./pages/Export');
+const ExportPage = lazy(() => loadExport().then((m) => ({ default: m.ExportPage })));
+const loadAbout = () => import('./pages/About');
+const AboutPage = lazy(() => loadAbout().then((m) => ({ default: m.AboutPage })));
+const loadTaskViews = () => import('./pages/TaskViews');
+const AllTasksPage = lazy(() => loadTaskViews().then((m) => ({ default: m.AllTasksPage })));
+const NoDatePage = lazy(() => loadTaskViews().then((m) => ({ default: m.NoDatePage })));
+const RepeatingPage = lazy(() => loadTaskViews().then((m) => ({ default: m.RepeatingPage })));
+const loadWeatherPage = () => import('./features/weather/WeatherPage');
+const WeatherPage = lazy(() => loadWeatherPage().then((m) => ({ default: m.WeatherPage })));
+const loadHabitsPage = () => import('./features/habits/HabitsPage');
+const HabitsPage = lazy(() => loadHabitsPage().then((m) => ({ default: m.HabitsPage })));
+const loadCollection = () => import('./features/collection/Collection');
+const CollectionPage = lazy(() => loadCollection().then((m) => ({ default: m.CollectionPage })));
+export function warmPages() {
+  for (const load of [loadFeaturesHub, loadHobbies, loadNotes, loadPeople, loadSettings, loadTasks, loadGroceries, loadDayView, loadCalendar, loadBreather, loadExport, loadAbout, loadTaskViews, loadWeatherPage, loadHabitsPage, loadCollection]) void load().catch(() => {});
+}
+
+type AuthState = { registered: boolean; authed: boolean; account?: string | null };
 
 export function App() {
+  const qc = useQueryClient();
   const auth = useQuery<AuthState>({
     queryKey: ['auth'],
-    queryFn: () => api('/api/auth/state'),
+    queryFn: async () => {
+      const state = (await api('/api/auth/state')) as AuthState;
+      // A different account than last time on this device: start clean, not on someone else's screens.
+      if (settleAccount(state.account)) {
+        forgetDevice();
+        qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
+        location.reload();
+      }
+      return state;
+    },
     staleTime: Infinity,
   });
   if (!auth.data) return null;
@@ -280,6 +326,7 @@ function Shell() {
 
         <main className="main">
           <PageMotion>
+          <Suspense fallback={<div className="page-loading" />}>
           <Routes>
             <Route path="/" element={<TodayPage />} />
             <Route path="/tasks" element={<TasksPage />} />
@@ -325,6 +372,7 @@ function Shell() {
             <Route path="/daybreak" element={<DaybreakPage />} />
             <Route path="*" element={<TodayPage />} />
           </Routes>
+          </Suspense>
           </PageMotion>
         </main>
         <UnlockMoment />

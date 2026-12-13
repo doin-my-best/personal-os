@@ -5,7 +5,7 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
-import { auth, requireAuth } from './auth.js';
+import { auth, requireAuth, tidyAuth } from './auth.js';
 import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
@@ -27,6 +27,9 @@ import { loadPushKeys, pushApi, pushTick, startPushClock } from './api/push.js';
 import { asOwner, forEachTenant } from './lib/accounts.js';
 import { getSetting, setSetting } from './lib/settings.js';
 import { OWNER_DAILY_TEMPLATE } from './lib/daily.js';
+
+// A stray failed promise gets logged, not allowed to take the whole server down with it.
+process.on('unhandledRejection', (e) => console.error('unhandled rejection:', (e as Error)?.stack ?? e));
 import { gettingStartedApi } from './api/gettingStarted.js';
 
 export const app = new Hono();
@@ -114,11 +117,16 @@ server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 
 // Each person's one-time tidy-ups, and the app's push keys.
+// Each runs once per account and is then noted as done, so starting up stays quick however many people
+// there are. Bump TIDY when a new one is added.
+const TIDY = 1;
 await forEachTenant('startup', async () => {
+  if ((await getSetting<number>('startupTidy', 0)) >= TIDY) return;
   await seed();
   await mergePlayLists();
   await backfillPeople();
   await adoptOldAreaIcons();
+  await setSetting('startupTidy', TIDY);
 });
 await loadPushKeys();
 // The daily template used to default to the owner's own sections; keep them for the owner.
@@ -131,4 +139,5 @@ if (process.env.NO_LISTEN !== '1') {
   serve({ fetch: server.fetch, port, hostname: '0.0.0.0' }, () => console.log(`Doin’ My Best listening on :${port}/os`));
   startVaultSchedule();
   startPushClock();
+  setInterval(() => void tidyAuth().catch((e) => console.warn('auth tidy-up failed:', (e as Error)?.message ?? e)), 60 * 60_000).unref?.();
 }

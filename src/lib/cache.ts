@@ -41,6 +41,23 @@ export function restoreCache(qc: QueryClient) {
   }
 }
 
+/** Once the device is being handed back (signing out, or a different account), stop saving what's on screen. */
+let stopped = false;
+
+/**
+ * Signing out or leaving: forget this account's copy on the device, including the offline copies of past
+ * answers, and stop saving so nothing gets written back as the page goes away.
+ */
+export function forgetDevice() {
+  stopped = true;
+  clearCache();
+  try {
+    void caches?.delete('api');
+  } catch {
+    /* no Cache Storage here */
+  }
+}
+
 export function clearCache() {
   try {
     localStorage.removeItem(KEY);
@@ -55,6 +72,7 @@ export function persistCache(qc: QueryClient) {
   const save = () => {
     window.clearTimeout(timer);
     timer = undefined;
+    if (stopped) return;
     try {
       const state = dehydrate(qc, { shouldDehydrateQuery: keep });
       const text = JSON.stringify({ at: Date.now(), day: localDate(), state } satisfies Saved);

@@ -162,7 +162,7 @@ auth.get('/state', async (c) => {
   const me = await sessionTenant(c);
   // Whether the intro tour is still to come, so the app can open it before anything else paints.
   const tour = me ? await withTenant(me, async () => !(await getSetting('onboardingSeen', false))) : false;
-  return c.json({ registered: !!anyCred, authed: !!me, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
+  return c.json({ registered: !!anyCred, authed: !!me, account: me?.userId ?? null, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
 });
 
 auth.post('/register/options', async (c) => {
@@ -283,6 +283,24 @@ const MAX_TRIES = 5;
 
 /** A light brake on code requests: per address in the database, per connection in memory. */
 const recentByIp = new Map<string, number[]>();
+
+/**
+ * Hourly housekeeping: expired sign-ins, used-up codes and challenges, and the in-memory record of who asked
+ * for codes recently. Keeps the tables and the memory from slowly filling up.
+ */
+export async function tidyAuth() {
+  const now = new Date();
+  const hourAgo = new Date(now.getTime() - 60 * 60_000);
+  await db.delete(sessions).where(lt(sessions.expiresAt, now));
+  await db.delete(challenges).where(lt(challenges.expiresAt, now));
+  // Codes stay an hour past sending, since the hourly limit on codes counts them.
+  await db.delete(emailCodes).where(and(lt(emailCodes.expiresAt, now), lt(emailCodes.createdAt, hourAgo)));
+  for (const [ip, list] of recentByIp) {
+    const keep = list.filter((t) => now.getTime() - t < 60 * 60_000);
+    if (keep.length) recentByIp.set(ip, keep);
+    else recentByIp.delete(ip);
+  }
+}
 function ipAllowed(c: Context) {
   const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
   const now = Date.now();

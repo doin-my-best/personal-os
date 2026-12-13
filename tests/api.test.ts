@@ -357,10 +357,10 @@ test('calendars: a rate-limited Google link is kept and retried, and the last co
     const made = await call('POST', '/api/calendars', { name: 'Personal', url, color: '#1F6F68' });
     assert.equal(made.status, 201);
     assert.equal(made.data.pending, true);
-    assert.equal(calls, 3, 'tried three times before giving up for now');
+    assert.equal(calls, 2, 'tried twice before giving up for now');
     // While resting, Today reports it without asking Google again.
     const resting = (await call('GET', '/api/events?date=2026-12-08')).data;
-    assert.equal(calls, 3);
+    assert.equal(calls, 2);
     assert.equal(resting.errors[0].calendar, 'Personal');
     // Not a Google link: a 429 at connect time is still an error.
     assert.equal((await call('POST', '/api/calendars', { name: 'Other', url: 'https://example.com/cal.ics', color: '#1F6F68' })).status, 400);

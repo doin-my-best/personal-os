@@ -31,10 +31,16 @@ export default defineConfig({
       workbox: {
         // Notifications: show pushes and open the right screen when one is tapped (public/push-sw.js).
         importScripts: ['push-sw.js'],
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Theme fonts aren't fetched up front; each one is saved the first time a look uses it (below).
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: `${BASE}index.html`,
         navigateFallbackDenylist: [/^\/os\/api/],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\.woff2?$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 80, maxAgeSeconds: 365 * 86400 } },
+          },
           {
             // Every read, sign-in state included, so the app opens from its last copy without signal.
             urlPattern: ({ url }) => url.pathname.startsWith('/os/api/'),

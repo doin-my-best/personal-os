@@ -148,7 +148,16 @@ stripeWebhook.post('/stripe/webhook', async (c) => {
     const customer = (event.data.object as { customer?: string | null }).customer ?? null;
     let result = 'not ours';
     if (customer) {
-      for (const t of await allTenants()) {
+      // The customer carries its account's id, so go straight there; look through everyone only if that
+      // doesn't check out (an older customer, say).
+      const tenants = await allTenants();
+      const tagged = await Promise.resolve()
+        .then(() => s.customers.retrieve(customer))
+        .then((cu) => ('deleted' in cu && cu.deleted ? null : (cu as Stripe.Customer).metadata?.account || null))
+        .catch(() => null);
+      const first = tenants.find((t) => t.userId === tagged);
+      const order = first ? [first, ...tenants.filter((t) => t !== first)] : tenants;
+      for (const t of order) {
         const mine = await withTenant(t, async () => (await getBilling()).customerId === customer);
         if (mine) {
           result = await withTenant(t, () => handleEvent(s, event));

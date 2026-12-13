@@ -1,7 +1,7 @@
 import { startRegistration } from '@simplewebauthn/browser';
 import { useState } from 'react';
 import { api, BASE, clearOutbox, useApi } from '../api';
-import { clearCache } from '../lib/cache';
+import { forgetDevice } from '../lib/cache';
 import { Icon } from '../components/Icon';
 import { useUI } from '../ui';
 
@@ -157,7 +157,7 @@ export function AccountSection() {
             onClick={async () => {
               await api('/api/auth/logout', { method: 'POST' });
               clearOutbox();
-              clearCache();
+              forgetDevice();
               location.href = `${BASE}/`;
             }}
           >
@@ -210,7 +210,7 @@ function DeleteAccount({ email }: { email: string | null }) {
             try {
               await api('/api/auth/account/delete', { method: 'POST', body: { confirm: typed } });
               clearOutbox();
-              clearCache();
+              forgetDevice();
               location.href = '/';
             } catch (err) {
               ui.toast((err as Error).message);

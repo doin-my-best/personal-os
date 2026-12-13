@@ -283,9 +283,37 @@ function classify(e: unknown): Verdict {
   return 'retry';
 }
 
+/*
+ * Whose changes are these? Waiting changes only go out once we know who's signed in on this device. If it's a
+ * different account from last time, the old account's leftovers (its saved screens and unsent changes) are
+ * dropped instead of landing in the new one.
+ */
+const ACCOUNT_KEY = 'pos-account';
+let accountSettled: () => void = () => {};
+const accountReady = new Promise<void>((r) => (accountSettled = r));
+
+/** Called with each sign-in check. Returns true when this device just changed hands. */
+export function settleAccount(account: string | null | undefined): boolean {
+  if (!account) return false;
+  let changed = false;
+  try {
+    const before = localStorage.getItem(ACCOUNT_KEY);
+    changed = !!before && before !== account;
+    if (changed) clearOutbox();
+    localStorage.setItem(ACCOUNT_KEY, account);
+  } catch {
+    /* storage unavailable: nothing saved to mix up */
+  }
+  accountSettled();
+  return changed;
+}
+
 const savingListeners = new Set<() => void>();
 export const outbox = createOutbox({
-  send: (e: OutboxEntry) => api(e.path, { method: e.method, body: e.body }),
+  send: async (e: OutboxEntry) => {
+    await accountReady;
+    return api(e.path, { method: e.method, body: e.body });
+  },
   classify,
   load: () => {
     try {
@@ -380,9 +408,21 @@ export function scheduleRefresh(delay = 150) {
       return;
     }
     refreshWanted = false;
-    void queryClient.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
+    // Settings-like answers only change when a settings-like thing did; everything else refreshes.
+    const touchedSettings = [...changedPaths].some((p) => SETTINGS_CHANGE.test(p)) || changedPaths.size === 0;
+    changedPaths.clear();
+    void queryClient.invalidateQueries({
+      predicate: (q) => q.queryKey[0] !== 'auth' && (touchedSettings || !SETTINGS_KEYS.has(String(q.queryKey[0]))),
+    });
   }, wait);
 }
+
+/** What's changed since the last refresh, so it can skip the answers those changes can't affect. */
+const changedPaths = new Set<string>();
+/** Slow-moving answers: your settings, connected calendars, plan, and account. */
+const SETTINGS_KEYS = new Set(['/api/settings', '/api/calendars', '/api/plan', '/api/recap/settings', '/api/auth/account', '/api/push']);
+/** Changes that can touch those. Anything not obviously a task, note, or the like counts, to be safe. */
+const SETTINGS_CHANGE = /^\/api\/(settings|calendars|billing|plan|account|auth|areas|data|recap|push|getting-started|collection|onboarding|daybreak)/;
 
 /** Hold the background refresh for a moment, e.g. while a finished row plays its celebration before tucking away. */
 export function holdRefresh(ms: number) {
@@ -806,7 +846,10 @@ export function useAct() {
     // Changes queue in the outbox, which retries on its own, so the mutation itself never retries.
     networkMode: 'always',
     retry: false,
-    mutationFn: (v: Change) => outbox.push({ path: v.path, method: v.method ?? 'POST', body: v.body }) as Promise<any>,
+    mutationFn: (v: Change) => {
+      changedPaths.add(v.path);
+      return outbox.push({ path: v.path, method: v.method ?? 'POST', body: v.body }) as Promise<any>;
+    },
     onMutate: async (v) => {
       // A read already on its way could land after this and wipe it out; stop those first (the refresh redoes them).
       if (v.predict !== false) await qc.cancelQueries({ predicate: (q) => q.queryKey[0] !== 'auth' && q.state.fetchStatus === 'fetching' });

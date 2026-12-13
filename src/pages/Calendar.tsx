@@ -9,7 +9,7 @@ import { TimeInput } from '../components/TimeInput';
 import { eventStart, fmtMinutes, plus30, shiftEnd } from '../lib/clock';
 import { Icon } from '../components/Icon';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
-import { NoteEditor } from '../components/OutlineEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { PageHeader } from '../components/PageHeader';
 import { useNow } from '../components/Schedule';
 import { useDismiss, useIsMobile, useMedia, useUI } from '../ui';

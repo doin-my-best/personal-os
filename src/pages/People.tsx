@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { friendlyDate, today, useAct, useApi, useRemove, newId } from '../api';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { NoteEditor } from '../components/OutlineEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { useDismiss, useUI } from '../ui';
 import { useAreas } from '../areas';
 import { AreaChips, useAreaParam } from '../components/AreaFilter';

@@ -5097,3 +5097,11 @@ a.more-cta {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+
+/* While a page or the note editor is still loading: a quiet space so nothing jumps. */
+.page-loading {
+  min-height: 70vh;
+}
+.note-editor-loading {
+  border-radius: 10px;
+}

@@ -8,7 +8,7 @@ import { AreaTag } from '../components/AreaTag';
 import { AreaChips, useAreaParam } from '../components/AreaFilter';
 import { useAreas } from '../areas';
 import { PageHeader } from '../components/PageHeader';
-import { NoteEditor } from '../components/OutlineEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { resolveTarget } from '../components/Markdown';
 import { useUI } from '../ui';
 import { TimeInput } from '../components/TimeInput';
@@ -580,7 +580,7 @@ export function DailyPage() {
       <NoteEditor
         key={date}
         value={data.body}
-        onSave={(body) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body } })}
+        onSave={(body, base) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body, base } })}
         foldKey={`daily:${date}`}
         placeholder="Write about the day"
         minHeight={300}

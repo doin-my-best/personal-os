@@ -195,14 +195,54 @@ notesApi.get('/daily/:date', async (c) => {
 
 notesApi.put('/daily/:date', async (c) => {
   const date = dateStr.parse(c.req.param('date'));
-  const { body } = z.object({ body: z.string().max(500_000) }).parse(await c.req.json());
+  const input = z.object({ body: z.string().max(500_000), base: z.string().max(500_000).optional() }).parse(await c.req.json());
   const existing = await dailyFor(date);
+  // If the note changed somewhere else since this editor loaded it (a jot from Shortcuts, another device),
+  // keep those lines instead of writing over them.
+  const body = existing && input.base !== undefined && existing.body !== input.base ? mergeLines(input.base, existing.body, input.body) : input.body;
   const [row] = existing
     ? await db.update(notes).set({ body, updatedAt: new Date() }).where(eq(notes.id, existing.id)).returning()
     : await db.insert(notes).values({ kind: 'daily', date, title: date, body }).returning();
   await saveLinks(db, row.id, body);
   return c.json(row);
 });
+
+/**
+ * A gentle three-way merge by line. `mine` (what's being saved) wins, and any line that was added elsewhere
+ * (in `theirs` but not in `base`) and isn't already in `mine` is kept, placed right after the line it
+ * followed there. Lines removed elsewhere may come back; nothing written is ever lost.
+ */
+export function mergeLines(base: string, theirs: string, mine: string): string {
+  const count = (lines: string[]) => {
+    const m = new Map<string, number>();
+    for (const l of lines) m.set(l, (m.get(l) ?? 0) + 1);
+    return m;
+  };
+  const baseCount = count(base.split('\n'));
+  const mineLines = mine.split('\n');
+  const mineCount = count(mineLines);
+  const out = [...mineLines];
+  let after = -1;
+  let first = true;
+  for (const line of theirs.split('\n')) {
+    const leading = first;
+    first = false;
+    const inBase = baseCount.get(line) ?? 0;
+    const inMine = mineCount.get(line) ?? 0;
+    if (inBase > 0) baseCount.set(line, inBase - 1);
+    if (inBase === 0 && inMine === 0 && line.trim()) {
+      // New elsewhere: tuck it in after the line it came after (or at the end if that's gone).
+      const at = after >= 0 ? after + 1 : leading ? 0 : out.length;
+      out.splice(at, 0, line);
+      after = at;
+      continue;
+    }
+    if (inMine > 0) mineCount.set(line, inMine - 1);
+    const i = out.indexOf(line, after + 1);
+    if (i >= 0) after = i;
+  }
+  return out.join('\n');
+}
 
 /** Adds a bullet to a day's note, under the given section when there is one. */
 export async function appendJot(date: string, text: string, heading?: string | null) {

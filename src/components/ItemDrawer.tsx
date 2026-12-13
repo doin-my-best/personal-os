@@ -24,7 +24,7 @@ import { Icon } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
 import { ParentPicker } from './ParentPicker';
-import { NoteEditor } from './OutlineEditor';
+import { NoteEditor } from './NoteEditor';
 
 /**
  * A date box that reads in your date format (Settings › Dates and times). The phone's own date picker sits on

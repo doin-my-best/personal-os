@@ -9,7 +9,7 @@ import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
-import { NoteEditor } from '../components/OutlineEditor';
+import { NoteEditor } from '../components/NoteEditor';
 import { DEFAULT_DAY, DaySpanSection } from '../features/dayspan/DaySpan';
 import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout } from '../settings';
 import { useMedia, useUI } from '../ui';

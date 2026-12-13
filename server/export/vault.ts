@@ -46,9 +46,11 @@ const configured = () => {
 };
 
 export async function markDirty() {
+  // The GitHub backup is the owner's alone, so nobody else's changes need to note anything.
+  const me = currentTenant();
+  if (me && me.schema !== 'public') return;
   await setSetting('vaultDirty', true);
-  // The GitHub backup is set up on the server for the owner, so only the owner's changes arm it.
-  if (!configured() || currentTenant()?.userId !== (await owner()).userId) return;
+  if (!configured() || me?.userId !== (await owner()).userId) return;
   if (timer) clearTimeout(timer);
   // Unref'd: a pending backup never keeps the process alive on its own.
   timer = setTimeout(() => void asOwner(() => syncVault()).catch(() => {}), 60_000);

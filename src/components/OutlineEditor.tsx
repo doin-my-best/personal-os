@@ -971,7 +971,7 @@ export function NoteEditor({
   area = null,
 }: {
   value: string;
-  onSave: (body: string) => Promise<unknown> | void;
+  onSave: (body: string, base: string) => Promise<unknown> | void;
   foldKey?: string;
   placeholder?: string;
   startEditing?: boolean;
@@ -1068,8 +1068,10 @@ export function NoteEditor({
       const doc = v.state.doc.toString();
       if (doc === lastDoc.current) return;
       lastDoc.current = doc;
+      // What this editor last knew the note to be, so the server can keep anything added elsewhere since.
+      const base = lastValue.current;
       lastValue.current = toMarkdown(doc);
-      void saveRef.current(lastValue.current);
+      void saveRef.current(lastValue.current, base);
     };
     const saveFolds = () => {
       window.clearTimeout(foldTimer.current);

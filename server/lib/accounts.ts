@@ -12,10 +12,18 @@ export async function allTenants(): Promise<Tenant[]> {
 
 /** The first account: the app's owner, who signs in with the setup code and owns the server-wide backup. */
 export async function owner(): Promise<Tenant> {
-  const [first] = await allTenants();
+  // The owner never changes once there is one, so it's looked up once.
+  if (ownerCached) return ownerCached;
+  const [first] = await shared.select().from(users).orderBy(asc(users.createdAt)).limit(1);
   if (!first) throw new Error('No owner account yet');
-  return first;
+  ownerCached = { userId: first.id, schema: first.schema };
+  return ownerCached;
 }
+let ownerCached: Tenant | null = null;
+/** For tests that start over with a fresh database. */
+export const forgetOwner = () => {
+  ownerCached = null;
+};
 
 export const asOwner = async <T>(fn: () => Promise<T>) => withTenant(await owner(), fn);
 
