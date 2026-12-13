@@ -109,6 +109,67 @@ export function heroNavigate(from: HTMLElement, key: string, go: () => void, ret
   grow.finished.then(finish, finish);
 }
 
+/* ---------- a little map zooming into the screen it maps ---------- */
+
+let zoom: { key: string; rects: DOMRect[]; at: number } | null = null;
+
+/**
+ * Goes to a new screen whose tiles zoom out of a small map of them (a Settings group's little grid of
+ * rectangles). Remembers where each little rectangle sits, then `zoomInto` on the new screen grows each tile
+ * out of its own rectangle.
+ */
+export function zoomNavigate(key: string, minis: HTMLElement[], go: () => void, returnKey?: string) {
+  if (stillMotion() || !minis.length) return go();
+  zoom = { key, rects: minis.map((m) => m.getBoundingClientRect()), at: performance.now() };
+  heroKey = 'zoom';
+  landing = returnKey ?? null;
+  flushSync(go);
+  // Should the new screen never pick it up, the usual slides come back on their own.
+  window.setTimeout(() => {
+    if (heroKey === 'zoom') heroKey = null;
+  }, 1500);
+}
+
+/** Hides the tiles until they're measured, so nothing flashes in its final spot first. */
+export function zoomPending(key: string) {
+  return !!zoom && zoom.key === key && performance.now() - zoom.at < 1500;
+}
+
+/** On the new screen: each tile grows out of its little rectangle, one just after another. */
+export function zoomInto(key: string, tiles: HTMLElement[]) {
+  const z = zoom;
+  zoom = null;
+  const done = () => {
+    if (heroKey === 'zoom') heroKey = null;
+  };
+  for (const t of tiles) t.style.opacity = '';
+  if (!z || z.key !== key || performance.now() - z.at > 1500) return done();
+  let last: Animation | null = null;
+  tiles.forEach((t, i) => {
+    const from = z.rects[i];
+    if (!from) return;
+    const to = t.getBoundingClientRect();
+    if (!to.width || !to.height) return;
+    const timing = { duration: 480, delay: i * 28, easing: EASE_OUT, fill: 'backwards' as const };
+    last = t.animate(
+      [
+        {
+          transformOrigin: '0 0',
+          transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
+          opacity: 0.55,
+        },
+        { transformOrigin: '0 0', transform: 'none', opacity: 1 },
+      ],
+      timing,
+    );
+    // What's inside the tile comes in once it's big enough to read, so nothing looks squashed on the way.
+    for (const child of t.children)
+      (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], timing);
+  });
+  if (last) (last as Animation).finished.then(done, done);
+  else done();
+}
+
 /** Kept so screens can still mark what they are; the grow no longer needs it. */
 export function useHeroTarget<T extends HTMLElement>(_key: string) {
   return useRef<T>(null);

@@ -1,9 +1,10 @@
 import { startRegistration } from '@simplewebauthn/browser';
-import { type CSSProperties, useEffect, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type Prefs, setPref, usePrefs } from '../lib/prefs';
 import { DoinMorePage } from './DoinMore';
 import { chime, tick } from '../lib/sound';
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { zoomInto, zoomNavigate, zoomPending } from '../lib/grow';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
@@ -279,6 +280,7 @@ function TierTitle({ icon, label }: { icon: IconName; label: string }) {
 /** Step 1: the groups. */
 function SettingsHome() {
   const { on } = useFeatures();
+  const navigate = useNavigate();
   const dev = useDevMode();
   return (
     <div className="page narrow settings-tier">
@@ -290,13 +292,30 @@ function SettingsHome() {
           const items = g.items.filter((x) => !x.feature || on(x.feature));
           return (
             <li key={g.id}>
-              <Link to={`/settings/${g.id}`} className="set-tile group-tile" data-grow style={{ '--group': g.color } as CSSProperties}>
+              <Link
+                to={`/settings/${g.id}`}
+                className="set-tile group-tile"
+                data-grow
+                data-no-grow
+                style={{ '--group': g.color } as CSSProperties}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  const minis = [...e.currentTarget.querySelectorAll<HTMLElement>('.set-mini i')];
+                  zoomNavigate(g.id, minis, () => navigate(`/settings/${g.id}`), `/settings|${e.currentTarget.getAttribute('href')}`);
+                }}
+              >
                 <span className="set-ic">
                   <Icon name={g.icon} size={22} />
                 </span>
                 <span className="set-name">{g.label}</span>
                 <span className="set-hint">{g.blurb}</span>
-                <span className="set-count">{items.length}</span>
+                {/* A little map of what's inside: one rectangle per setting, laid out like the page it opens. */}
+                <span className="set-mini" aria-label={`${items.length} settings`}>
+                  {items.map((x) => (
+                    <i key={x.id} />
+                  ))}
+                </span>
               </Link>
             </li>
           );
@@ -344,6 +363,15 @@ function GroupPage({ group }: { group: Group }) {
   const { data } = useApi<Settings>('/api/settings');
   const unread = useUnread();
   const items = group.items.filter((x) => !x.feature || on(x.feature));
+  // Arriving from the group's little map: the tiles zoom out of it.
+  const grid = useRef<HTMLUListElement>(null);
+  useLayoutEffect(() => {
+    if (!zoomPending(group.id) || !grid.current) return;
+    const tiles = [...grid.current.querySelectorAll<HTMLElement>(':scope > li > .set-tile')];
+    for (const t of tiles) t.style.opacity = '0';
+    const frame = requestAnimationFrame(() => zoomInto(group.id, tiles));
+    return () => cancelAnimationFrame(frame);
+  }, [group.id]);
   const hints: Record<string, string | undefined> = {
     ...(data ? lookHints(data) : {}),
     features: `${FEATURES.filter((f) => on(f.id)).length} of ${FEATURES.length} on`,
@@ -353,7 +381,7 @@ function GroupPage({ group }: { group: Group }) {
   return (
     <div className="page narrow settings-tier" style={{ '--group': group.color } as CSSProperties}>
       <PageHeader back={{ to: '/settings', label: 'Settings' }} title={<TierTitle icon={group.icon} label={group.label} />} />
-      <ul className="set-grid">
+      <ul className="set-grid" ref={grid}>
         {items.map((x) => {
           const inner = (
             <>
