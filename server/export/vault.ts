@@ -25,13 +25,16 @@ const config = () => ({
 });
 
 export async function vaultStatus() {
+  // The GitHub backup is the server's, set up for the owner. Anyone else sees it as not available yet.
+  if (currentTenant() && currentTenant()!.userId !== (await owner()).userId)
+    return { configured: false, available: false, repo: null, lastSync: null, lastError: null, dirty: false };
   const { token, repo } = config();
   const [lastSync, lastError, dirty] = await Promise.all([
     getSetting<string | null>('vaultLastSync', null),
     getSetting<string | null>('vaultLastError', null),
     getSetting('vaultDirty', false),
   ]);
-  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
+  return { configured: !!(token && repo), available: true, repo: repo ?? null, lastSync, lastError, dirty };
 }
 
 let timer: NodeJS.Timeout | null = null;

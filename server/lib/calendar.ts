@@ -1,5 +1,5 @@
 import ICAL from 'ical.js';
-import { APP_TZ, addDays } from './dates.js';
+import { appTz, addDays } from './dates.js';
 
 /**
  * Calendars come in as their private iCal links (Google Calendar: Settings → the calendar →
@@ -29,7 +29,7 @@ function offsetMinutes(at: Date, tz: string) {
 }
 
 /** The instant a calendar day starts in a time zone. */
-export function startOfDay(date: string, tz = APP_TZ): Date {
+export function startOfDay(date: string, tz = appTz()): Date {
   const [y, m, d] = date.split('-').map(Number);
   let guess = Date.UTC(y, m - 1, d);
   for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes(new Date(guess), tz) * 60_000;
@@ -37,12 +37,12 @@ export function startOfDay(date: string, tz = APP_TZ): Date {
 }
 
 /** Hours and minutes ("13:30") of an instant in a time zone. */
-export function clockIn(at: Date, tz = APP_TZ) {
+export function clockIn(at: Date, tz = appTz()) {
   return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
 }
 
 /** Every occurrence (repeats expanded, moved and cancelled ones handled) that overlaps one day. */
-export function eventsOnDay(ics: string, calendarId: string, date: string, tz = APP_TZ): CalEvent[] {
+export function eventsOnDay(ics: string, calendarId: string, date: string, tz = appTz()): CalEvent[] {
   const from = startOfDay(date, tz);
   const to = startOfDay(addDays(date, 1), tz);
   const root = new ICAL.Component(ICAL.parse(ics));

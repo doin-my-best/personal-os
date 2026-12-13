@@ -1,3 +1,5 @@
+import { currentTz } from '../db/tenant.js';
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function isDate(s: unknown): s is string {
@@ -33,20 +35,24 @@ export function weekday(d: string): number {
   return toUTC(d).getUTCDay();
 }
 
-export const APP_TZ = process.env.APP_TZ || 'America/New_York';
+/** The zone for anyone who hasn't picked one: the server's setting, or Eastern. */
+export const DEFAULT_TZ = process.env.APP_TZ || 'America/New_York';
 
-export function todayIn(tz = APP_TZ): string {
+/** The time zone of whoever the app is working for right now (their own setting), or the default. */
+export const appTz = () => currentTz() ?? DEFAULT_TZ;
+
+export function todayIn(tz = appTz()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
     new Date(),
   );
 }
 
 /** The calendar date a moment falls on, in the app time zone. */
-export function dayOf(at: Date, tz = APP_TZ): string {
+export function dayOf(at: Date, tz = appTz()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 }
 
-/** The date the client says it is (so "today" follows the device), falling back to the app time zone. */
+/** The date the client says it is (so "today" follows the device), falling back to the person's time zone. */
 export function clientDate(q: string | undefined): string {
   return isDate(q) ? q : todayIn();
 }

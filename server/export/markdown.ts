@@ -15,7 +15,7 @@ import {
   people,
   tasks,
 } from '../db/schema.js';
-import { APP_TZ, addDays } from '../lib/dates.js';
+import { appTz, addDays } from '../lib/dates.js';
 import { startDates } from '../lib/events.js';
 
 /**
@@ -62,7 +62,7 @@ export function safeName(s: string) {
 }
 
 /** The calendar day a moment fell on, in the app's time zone. */
-const localDay = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '');
+const localDay = (d: Date | null) => (d ? new Intl.DateTimeFormat('en-CA', { timeZone: appTz(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(d)) : '');
 
 const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', ...opts });
 const LONG = fmt({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });

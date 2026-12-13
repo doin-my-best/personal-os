@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { db } from '../db/client.js';
 import { areas, tasks } from '../db/schema.js';
-import { APP_TZ, isDate } from '../lib/dates.js';
+import { appTz, isDate } from '../lib/dates.js';
 import { STEP_CAP, STEP_WEIGHT, UNPLANNED_WEIGHT, progressOf, sharesOf } from '../lib/progress.js';
 
 export const daysApi = new Hono();
@@ -26,7 +26,7 @@ async function doneOn(date: string) {
     })
     .from(tasks)
     .leftJoin(parent, eq(tasks.parentId, parent.id))
-    .where(and(eq(tasks.status, 'done'), sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date}::date`))
+    .where(and(eq(tasks.status, 'done'), sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date}::date`))
     .orderBy(tasks.completedAt);
 }
 
@@ -42,7 +42,7 @@ const NO_AREA = '#9C9A92';
  */
 export async function progressOn(date: string) {
   const parent = alias(tasks, 'parent');
-  const completedOn = sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date}::date`;
+  const completedOn = sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date}::date`;
   const [done, open, stepCounts, areaRows] = await Promise.all([
     // Finished today: done items, plus repeating ones that rolled forward today.
     db

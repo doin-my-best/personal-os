@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { db as Db } from '../db/client.js';
 import { areas, events, habitLogs, habits, notes, people, tasks } from '../db/schema.js';
-import { APP_TZ, todayIn } from './dates.js';
+import { appTz, todayIn } from './dates.js';
 import { streakOf } from './habits.js';
 import { notify } from './messages.js';
 import { getSetting, setSetting } from './settings.js';
@@ -226,8 +226,8 @@ export type FlagName = (typeof FLAGS)[number];
 
 /* ---------- Reading your data ---------- */
 
-const parts = new Intl.DateTimeFormat('en-CA', {
-  timeZone: APP_TZ,
+const parts = () => new Intl.DateTimeFormat('en-CA', {
+  timeZone: appTz(),
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
@@ -236,7 +236,7 @@ const parts = new Intl.DateTimeFormat('en-CA', {
 });
 /** The local date and hour of a moment, in the app's time zone. */
 export function localOf(at: Date) {
-  const p = Object.fromEntries(parts.formatToParts(at).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(parts().formatToParts(at).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
 

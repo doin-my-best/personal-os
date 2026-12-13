@@ -52,7 +52,7 @@ export function LoginPage({ onDone }: { registered: boolean; onDone: () => void 
 
   const verify = (value = code) =>
     run(async () => {
-      const r = (await api('/api/auth/email/verify', { method: 'POST', body: { email, code: value } })) as { isNew: boolean };
+      const r = (await api('/api/auth/email/verify', { method: 'POST', body: { email, code: value, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } })) as { isNew: boolean };
       if (r.isNew && 'PublicKeyCredential' in window) setStep('passkey');
       else onDone();
     });

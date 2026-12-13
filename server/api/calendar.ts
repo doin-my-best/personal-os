@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { db } from '../db/client.js';
 import { notes, people } from '../db/schema.js';
 import { RateLimited, clockIn, eventsOnDay, fetchIcs, forget } from '../lib/calendar.js';
-import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
+import { appTz, addDays, clientDate, isDate } from '../lib/dates.js';
 import { type Occurrence, byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 
@@ -160,7 +160,7 @@ calendarApi.get('/events', async (c) => {
 /** Open the meeting note for a calendar event, making one the first time. */
 calendarApi.post('/events/note', async (c) => {
   const body = z.object({ title: z.string().trim().min(1).max(300), start: z.string(), end: z.string(), allDay: z.boolean() }).parse(await c.req.json());
-  const date = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ }).format(new Date(body.start));
+  const date = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat('en-CA', { timeZone: appTz() }).format(new Date(body.start));
   if (!isDate(date)) return c.json({ error: 'That date doesn’t look right. Use one like 2026-12-05.' }, 400);
   const startTime = body.allDay ? null : clockIn(new Date(body.start));
   const endTime = body.allDay ? null : clockIn(new Date(body.end));

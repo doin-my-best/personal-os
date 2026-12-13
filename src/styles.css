@@ -4950,3 +4950,43 @@ a.more-cta {
     max-width: none;
   }
 }
+
+/* Time zone picker on Dates and times */
+.tz-now {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tz-device {
+  align-self: flex-start;
+  color: var(--accent);
+  text-align: left;
+}
+.tz-search {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.tz-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.tz-list button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+.tz-list button:hover,
+.tz-list button[aria-selected='true'] {
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}

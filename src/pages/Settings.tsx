@@ -48,7 +48,7 @@ const SECTION_FEATURE: Record<string, FeatureId> = { weather: 'weather', people:
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Themes, colors, fonts, the timeline, and more' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
-  { id: 'dates', label: 'Dates and times', icon: 'clock', hint: 'Date format, 12 or 24 hour, and start dates' },
+  { id: 'dates', label: 'Dates and times', icon: 'clock', hint: 'Time zone, date format, 12 or 24 hour, and start dates' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'people', label: 'People', icon: 'people', hint: 'Which details to keep for each area' },
@@ -612,6 +612,10 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
               </button>
             </div>
           </>
+        ) : data.vault.available === false ? (
+          <p className="muted">
+            An automatic copy of everything, as plain files in your own GitHub.<span className="rough-tag">Soon</span> Until then, Export makes the same copy any time.
+          </p>
         ) : (
           <p className="muted">Off. Add GITHUB_TOKEN and VAULT_REPO secrets on the server to turn it on.</p>
         )}
@@ -1462,6 +1466,7 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
           ))}
         </div>
       </div>
+      <TimeZonePick value={data.tz} onPick={(tz) => set({ tz })} />
       <ul className="rows" style={{ marginTop: 8 }}>
         <li className="row">
           <span className="person-main">
@@ -1481,6 +1486,102 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
         </li>
       </ul>
     </section>
+  );
+}
+
+/** Every zone this browser knows, for the picker. */
+const ALL_ZONES: string[] = (() => {
+  try {
+    return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone');
+  } catch {
+    return [];
+  }
+})();
+const zoneLabel = (tz: string) => tz.replaceAll('_', ' ').replace('/', ': ').replaceAll('/', ', ');
+const nowIn = (tz: string) => {
+  try {
+    return new Date().toLocaleTimeString(undefined, { timeZone: tz, hour: 'numeric', minute: '2-digit' });
+  } catch {
+    return '';
+  }
+};
+
+/** Time zone: when your day turns over, and when reminders and recaps arrive. Type to search, or use this device's. */
+function TimeZonePick({ value, onPick }: { value?: string; onPick: (tz: string) => void }) {
+  const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const current = value || device;
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState(false);
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = words.length ? ALL_ZONES.filter((z) => words.every((w) => z.toLowerCase().replaceAll('_', ' ').includes(w))).slice(0, 8) : [];
+  return (
+    <div className="dates-pick">
+      <h2 className="h2">Time zone</h2>
+      <div className="tz-now">
+        <span>
+          <b>{zoneLabel(current)}</b>
+          <span className="small faint"> · {nowIn(current)}</span>
+        </span>
+        {!open && (
+          <button className="btn sm ghost" onClick={() => setOpen(true)}>
+            Change
+          </button>
+        )}
+      </div>
+      {current !== device && !open && (
+        <button className="small tz-device" onClick={() => onPick(device)}>
+          This device is in {zoneLabel(device)}. Use that instead?
+        </button>
+      )}
+      {open && (
+        <div className="tz-search">
+          <input
+            className="input"
+            autoFocus
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search a city, like Chicago or London"
+            aria-label="Search time zones"
+          />
+          {matches.length > 0 && (
+            <ul className="tz-list" role="listbox" aria-label="Time zones">
+              {matches.map((z) => (
+                <li key={z}>
+                  <button
+                    role="option"
+                    aria-selected={z === current}
+                    onClick={() => {
+                      onPick(z);
+                      setOpen(false);
+                      setQ('');
+                    }}
+                  >
+                    <span>{zoneLabel(z)}</span>
+                    <span className="small faint">{nowIn(z)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="field-row">
+            <button
+              className="btn sm"
+              onClick={() => {
+                onPick(device);
+                setOpen(false);
+                setQ('');
+              }}
+            >
+              Use this device’s
+            </button>
+            <button className="btn sm ghost" onClick={() => (setOpen(false), setQ(''))}>
+              Nevermind
+            </button>
+          </div>
+        </div>
+      )}
+      <span className="small faint">Decides when your day turns over, and when reminders and your weekly recap arrive.</span>
+    </div>
   );
 }
 

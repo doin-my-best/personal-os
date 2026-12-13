@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { type EventRow, areas, eventPeople, events, people } from '../db/schema.js';
-import { APP_TZ, addDays, addMonths } from './dates.js';
+import { appTz, addDays, addMonths } from './dates.js';
 import { advance } from './recurrence.js';
 
 /**
@@ -43,7 +43,7 @@ function offsetMinutes(at: Date, tz: string) {
 }
 
 /** The instant a wall-clock time on a date happens in a time zone. */
-export function instant(date: string, time: string, tz = APP_TZ): Date {
+export function instant(date: string, time: string, tz = appTz()): Date {
   const [y, m, d] = date.split('-').map(Number);
   const [h, mi] = time.split(':').map(Number);
   const wall = Date.UTC(y, m - 1, d, h, mi);
@@ -140,7 +140,7 @@ export async function ownOccurrences(from: string, to: string): Promise<Occurren
 }
 
 /** Does an occurrence touch a given day (in the app's time zone)? */
-export function touchesDay(o: Pick<Occurrence, 'start' | 'end' | 'allDay'>, date: string, tz = APP_TZ) {
+export function touchesDay(o: Pick<Occurrence, 'start' | 'end' | 'allDay'>, date: string, tz = appTz()) {
   if (o.allDay) return o.start <= date && date < o.end;
   const from = instant(date, '00:00', tz).getTime();
   const to = instant(addDays(date, 1), '00:00', tz).getTime();

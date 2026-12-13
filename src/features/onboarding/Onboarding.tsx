@@ -1,6 +1,6 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useAct } from '../../api';
-import { AREA_COLORS } from '../../areas';
+import { AREA_COLORS, useAreas } from '../../areas';
 import { Brand } from '../../components/Brand';
 import { Icon, type IconName } from '../../components/Icon';
 import { useSettings } from '../../settings';
@@ -553,7 +553,51 @@ function MoreArt({ still }: { still: boolean }) {
   );
 }
 
-const slides = (still: boolean): Slide[] => [
+/**
+ * For a brand-new account: what to call you, and which starter areas to keep. Shown as one slide near the
+ * end of the tour, and saved when the tour closes.
+ */
+function SetupArt({
+  name,
+  setName,
+  keep,
+  toggle,
+}: {
+  name: string;
+  setName: (v: string) => void;
+  keep: Set<string>;
+  toggle: (id: string) => void;
+}) {
+  const { areas } = useAreas();
+  return (
+    <div className="ob-setup">
+      <label className="ob-setup-name">
+        <span className="small faint">Your first name</span>
+        <input className="input" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="given-name" placeholder="Alex" />
+      </label>
+      <div className="ob-setup-areas" role="group" aria-label="Areas to keep">
+        <span className="small faint">Areas to start with</span>
+        <div className="ob-chips">
+          {areas.map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              className={`ob-chip${keep.has(a.id) ? ' on' : ''}`}
+              style={{ '--c': a.color } as CSSProperties}
+              aria-pressed={keep.has(a.id)}
+              onClick={() => toggle(a.id)}
+            >
+              <Icon name={keep.has(a.id) ? 'check' : 'plus'} size={14} /> {a.name}
+            </button>
+          ))}
+        </div>
+        <span className="small faint">You can rename, add, or remove areas any time in Settings.</span>
+      </div>
+    </div>
+  );
+}
+
+const slides = (still: boolean, setup?: Slide): Slide[] => [
   {
     id: 'welcome',
     nudge: 'Let’s show you around · 30 seconds',
@@ -616,6 +660,7 @@ const slides = (still: boolean): Slide[] => [
     art: <ValuesArt still={still} />,
     artBelow: true,
   },
+  ...(setup ? [setup] : []),
   {
     id: 'go',
     title: 'Doin’ your best',
@@ -625,7 +670,6 @@ const slides = (still: boolean): Slide[] => [
   },
 ];
 
-const COUNT = 8;
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -639,6 +683,31 @@ export function Onboarding() {
   const width = useRef(1);
   const shell = useRef<HTMLDivElement>(null);
   const auto = useRef(false);
+  const { areas } = useAreas();
+  // A new account (not the owner's, no name yet) gets the "make it yours" slide.
+  const newcomer = !!settings && !settings.isOwner && !settings.name;
+  const [name, setName] = useState('');
+  const [drop, setDrop] = useState<Set<string>>(new Set());
+  const keep = new Set(areas.map((a) => a.id).filter((id) => !drop.has(id)));
+  const toggle = (id: string) =>
+    setDrop((d) => {
+      const n = new Set(d);
+      if (n.has(id)) n.delete(id);
+      else if (areas.length - n.size > 1) n.add(id); // At least one area stays.
+      return n;
+    });
+  const still = reduced();
+  const setupSlide: Slide | undefined = newcomer
+    ? {
+        id: 'you',
+        title: 'Make it yours',
+        text: <>What should we call you, and which areas of life do you want to start with?</>,
+        art: <SetupArt name={name} setName={setName} keep={keep} toggle={toggle} />,
+        artBelow: true,
+      }
+    : undefined;
+  const SLIDES = slides(still, setupSlide);
+  const COUNT = SLIDES.length;
 
   // Once per account: when the settings say it hasn't been seen, after the opening animation.
   useEffect(() => {
@@ -682,15 +751,22 @@ export function Onboarding() {
     try {
       localStorage.setItem(SEEN_KEY, '1');
     } catch {}
-    if (!settings?.onboardingSeen) void act({ path: '/api/settings', method: 'PATCH', body: { onboardingSeen: true } }).catch(() => {});
-  }, [act, settings?.onboardingSeen]);
+    const body: Record<string, unknown> = {};
+    if (!settings?.onboardingSeen) body.onboardingSeen = true;
+    if (newcomer && name.trim()) body.name = name.trim();
+    if (Object.keys(body).length) void act({ path: '/api/settings', method: 'PATCH', body }).catch(() => {});
+    // Areas they switched off go away (a new account has nothing in them yet).
+    if (newcomer) for (const id of drop) void act({ path: `/api/areas/${encodeURIComponent(id)}`, method: 'DELETE', predict: false }).catch(() => {});
+  }, [act, settings?.onboardingSeen, newcomer, name, drop]);
 
-  const go = useCallback((n: number) => setAt(Math.max(0, Math.min(COUNT - 1, n))), []);
+  const go = useCallback((n: number) => setAt(Math.max(0, Math.min(COUNT - 1, n))), [COUNT]);
 
   useEffect(() => {
     if (!open) return;
     shell.current?.focus();
     const onKey = (e: KeyboardEvent) => {
+      // Arrow keys move the cursor while you're typing your name.
+      if ((e.target as HTMLElement | null)?.closest?.('input, textarea') && e.key !== 'Escape') return;
       if (e.key === 'ArrowRight') go(at + 1);
       else if (e.key === 'ArrowLeft') go(at - 1);
       else if (e.key === 'Escape') close();
@@ -737,8 +813,6 @@ export function Onboarding() {
     setDx(0);
   };
 
-  const still = reduced();
-  const SLIDES = slides(still);
   const last = at === SLIDES.length - 1;
   return (
     <div className="ob" role="dialog" aria-modal="true" aria-label="Intro tour" ref={shell} tabIndex={-1}>

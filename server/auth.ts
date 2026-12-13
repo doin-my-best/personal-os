@@ -12,10 +12,10 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { migrationsFolder, onOneConnection, shared as db } from './db/client.js';
 import { challenges, credentials, emailCodes, sessions, users } from './db/schema.js';
-import { type Tenant, createUser, currentTenant, dropSchema, withTenant } from './db/tenant.js';
+import { type Tenant, createUser, currentTenant, dropSchema, isTimeZone, withTenant } from './db/tenant.js';
 import { codeEmail, sendMail } from './lib/mail.js';
 import { seed } from './lib/seed.js';
-import { getCaptureToken } from './lib/settings.js';
+import { getCaptureToken, setSetting } from './lib/settings.js';
 import { allTenants, owner } from './lib/accounts.js';
 import { markDirty } from './export/vault.js';
 
@@ -178,9 +178,10 @@ auth.post('/register/options', async (c) => {
   const existing = await db.select().from(credentials).where(eq(credentials.userId, who.userId));
   const { rpID } = rp(c);
   const options = await generateRegistrationOptions({
-    rpName: 'Personal OS',
+    rpName: 'Doin’ My Best',
     rpID,
-    userName: process.env.OWNER_NAME || 'Steven',
+    // What a password manager shows for this passkey: your email, or the owner's name.
+    userName: (await db.select({ email: users.email }).from(users).where(eq(users.id, who.userId)))[0]?.email || process.env.OWNER_NAME || 'Steven',
     userID: userHandle(who.userId),
     attestationType: 'none',
     excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(',') : undefined })),
@@ -328,7 +329,7 @@ auth.post('/email/start', async (c) => {
 });
 
 auth.post('/email/verify', async (c) => {
-  const body = (await c.req.json().catch(() => ({}))) as { email?: string; code?: string };
+  const body = (await c.req.json().catch(() => ({}))) as { email?: string; code?: string; tz?: string };
   const email = emailSchema.safeParse(body.email);
   if (!email.success || !body.code) return c.json({ error: 'Enter the 6-digit code from the email.' }, 400);
   await checkCode(email.data, String(body.code));
@@ -336,8 +337,12 @@ auth.post('/email/verify', async (c) => {
   let isNew = false;
   if (!u) {
     const t = await onOneConnection((exec) => createUser(exec, migrationsFolder, email.data));
-    // A fresh account gets the same starters everyone does (a Play list, and so on).
-    await withTenant(t, () => seed());
+    // A fresh account gets the same starters everyone does (a Play list, and so on), and the time zone
+    // of the device they signed up on.
+    await withTenant(t, async () => {
+      await seed();
+      if (isTimeZone(body.tz)) await setSetting('tz', body.tz);
+    });
     [u] = await db.select().from(users).where(eq(users.id, t.userId));
     isNew = true;
   }

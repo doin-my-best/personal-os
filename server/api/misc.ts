@@ -4,6 +4,8 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { PERSON_FIELDS } from '../lib/people.js';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
+import { currentTenant, isTimeZone } from '../db/tenant.js';
+import { owner } from '../lib/accounts.js';
 import { db } from '../db/client.js';
 import { already, clientId } from '../lib/clientId.js';
 import { events, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
@@ -11,7 +13,7 @@ import { parseCapture } from '../lib/capture.js';
 import { listAreas, requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { MAX_HISTORY, habitViews } from '../lib/habits.js';
-import { clientDate, isDate } from '../lib/dates.js';
+import { appTz, clientDate, isDate } from '../lib/dates.js';
 import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting } from '../lib/settings.js';
 import { syncVault, vaultStatus } from '../export/vault.js';
@@ -525,6 +527,11 @@ misc.get('/settings', requireAuth, async (c) => {
     dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
     counters,
     daybreak,
+    // Your time zone: the one you picked, or the app's default.
+    tz: appTz(),
+    // Your first name, if you've shared it, and whether this is the app owner's account.
+    name: await getSetting<string | null>('name', null),
+    isOwner: currentTenant()?.userId === (await owner()).userId,
   });
 });
 
@@ -548,6 +555,10 @@ misc.patch('/settings', requireAuth, async (c) => {
       windUnit: z.enum(['mph', 'kmh']).optional(),
       clock: z.enum(['12', '24']).optional(),
       dateFormat: z.enum(['short', 'us', 'eu', 'iso']).optional(),
+      // Your time zone, by name (America/Chicago). Decides when your day turns over, reminders, and recaps.
+      tz: z.string().refine(isTimeZone, 'That time zone isn’t one we know.').optional(),
+      // What to call you.
+      name: z.string().trim().max(40).optional(),
       // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
       daybreak: z
         .object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: z.enum(['done', 'skipped']), picks: z.array(z.string().uuid()).max(3) })
@@ -624,6 +635,7 @@ misc.post('/settings/capture-token/rotate', requireAuth, async (c) => {
 });
 
 misc.post('/vault/sync', requireAuth, async (c) => {
+  if (currentTenant()?.userId !== (await owner()).userId) return c.json({ error: 'The GitHub copy isn’t available on your account yet.' }, 403);
   const result = await syncVault({ force: true });
   return c.json(result, result.ok ? 200 : 500);
 });

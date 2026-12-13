@@ -5,7 +5,7 @@ import * as webpush from 'web-push';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { tasks } from '../db/schema.js';
-import { APP_TZ, todayIn } from '../lib/dates.js';
+import { appTz, todayIn } from '../lib/dates.js';
 import { instant, ownOccurrences } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 import { currentPlan } from './plan.js';
@@ -93,13 +93,13 @@ export async function sendAll(payload: { title: string; body: string; url?: stri
   return sent;
 }
 
-const hm = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
+const hm = (d: Date) => new Intl.DateTimeFormat('en-GB', { timeZone: appTz(), hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(d);
 const inQuiet = (p: PushPrefs, now: Date) => {
   if (!p.quiet) return false;
   const t = hm(now);
   return p.quietFrom <= p.quietTo ? t >= p.quietFrom && t < p.quietTo : t >= p.quietFrom || t < p.quietTo;
 };
-const clock = (d: Date) => new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, hour: 'numeric', minute: '2-digit' }).format(d);
+const clock = (d: Date) => new Intl.DateTimeFormat('en-US', { timeZone: appTz(), hour: 'numeric', minute: '2-digit' }).format(d);
 
 /** Sends whatever came due since the last check (at most the last 30 minutes), once each. */
 export async function checkDue(now = new Date()): Promise<{ due: number; sent: number }> {
@@ -135,7 +135,7 @@ export async function checkDue(now = new Date()): Promise<{ due: number; sent: n
     due.push({ id: `daybreak:${today}`, title: 'Good morning', body: 'Take a minute to plan your day.', url: '/daybreak' });
   }
   if (p.recap) {
-    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: APP_TZ, weekday: 'short' }).format(now);
+    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: appTz(), weekday: 'short' }).format(now);
     if (weekday === 'Sun' && within(instant(today, '18:00'))) due.push({ id: `recap:${today}`, title: 'Your week, in review', body: 'Your weekly recap is ready.', url: '/recap' });
   }
 

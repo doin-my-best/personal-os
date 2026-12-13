@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { sql } from 'drizzle-orm';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -25,7 +26,7 @@ export type Exec = (text: string) => Promise<{ rows: Record<string, unknown>[] }
 
 export type Tenant = { userId: string; schema: string };
 
-type Store = Tenant & { db: unknown };
+type Store = Tenant & { db: unknown; tz: string | null };
 const als = new AsyncLocalStorage<Store>();
 
 /** The person this request (or background job) is working for, if any. */
@@ -34,6 +35,34 @@ export const currentTenant = (): Tenant | null => {
   return s ? { userId: s.userId, schema: s.schema } : null;
 };
 export const tenantDb = () => als.getStore()?.db;
+
+/** The current person's time zone, if they've set one (loaded once when their turn starts). */
+export const currentTz = (): string | null => als.getStore()?.tz ?? null;
+
+/** True for a time zone name this server knows (like America/New_York). */
+export function isTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || !tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Reads the person's saved time zone with the connection just opened for them. */
+async function loadTz(db: unknown): Promise<string | null> {
+  try {
+    const res = (await (db as { execute: (q: unknown) => Promise<unknown> }).execute(
+      sql`select value from settings where key = 'tz' limit 1`,
+    )) as { rows?: { value: unknown }[] } | { value: unknown }[];
+    const rows = Array.isArray(res) ? res : (res.rows ?? []);
+    const v = rows[0]?.value;
+    return isTimeZone(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 
 /** A schema name is only ever one the app made, but it's still checked before it goes into SQL. */
 export const safeSchema = (s: string) => {
@@ -58,7 +87,8 @@ export async function withTenant<T>(t: Tenant, fn: () => Promise<T>): Promise<T>
   if (!opener) throw new Error('Database not ready');
   const { db, close } = await opener(safeSchema(t.schema));
   try {
-    return await als.run({ ...t, db }, fn);
+    const tz = await loadTz(db);
+    return await als.run({ ...t, db, tz }, fn);
   } finally {
     await close();
   }

@@ -68168,6 +68168,28 @@ var currentTenant = () => {
   return s ? { userId: s.userId, schema: s.schema } : null;
 };
 var tenantDb = () => als.getStore()?.db;
+var currentTz = () => als.getStore()?.tz ?? null;
+function isTimeZone(tz) {
+  if (typeof tz !== "string" || !tz || tz.length > 64) return false;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function loadTz(db2) {
+  try {
+    const res = await db2.execute(
+      sql`select value from settings where key = 'tz' limit 1`
+    );
+    const rows = Array.isArray(res) ? res : res.rows ?? [];
+    const v = rows[0]?.value;
+    return isTimeZone(v) ? v : null;
+  } catch {
+    return null;
+  }
+}
 var safeSchema = (s) => {
   if (s !== "public" && !/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error("Bad schema name");
   return s;
@@ -68182,7 +68204,8 @@ async function withTenant(t, fn) {
   if (!opener) throw new Error("Database not ready");
   const { db: db2, close } = await opener(safeSchema(t.schema));
   try {
-    return await als.run({ ...t, db: db2 }, fn);
+    const tz = await loadTz(db2);
+    return await als.run({ ...t, db: db2, tz }, fn);
   } finally {
     await close();
   }
@@ -68474,13 +68497,14 @@ function addMonths(d, n) {
 function weekday(d) {
   return toUTC(d).getUTCDay();
 }
-var APP_TZ = process.env.APP_TZ || "America/New_York";
-function todayIn(tz = APP_TZ) {
+var DEFAULT_TZ = process.env.APP_TZ || "America/New_York";
+var appTz = () => currentTz() ?? DEFAULT_TZ;
+function todayIn(tz = appTz()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(
     /* @__PURE__ */ new Date()
   );
 }
-function dayOf(at, tz = APP_TZ) {
+function dayOf(at, tz = appTz()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 }
 function clientDate(q) {
@@ -68736,7 +68760,7 @@ function offsetMinutes(at, tz) {
   const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
   return Math.round((asUtc - at.getTime()) / 6e4);
 }
-function instant(date6, time7, tz = APP_TZ) {
+function instant(date6, time7, tz = appTz()) {
   const [y, m, d] = date6.split("-").map(Number);
   const [h, mi] = time7.split(":").map(Number);
   const wall = Date.UTC(y, m - 1, d, h, mi);
@@ -68813,7 +68837,7 @@ async function ownOccurrences(from, to) {
   }
   return out;
 }
-function touchesDay(o, date6, tz = APP_TZ) {
+function touchesDay(o, date6, tz = appTz()) {
   if (o.allDay) return o.start <= date6 && date6 < o.end;
   const from = instant(date6, "00:00", tz).getTime();
   const to = instant(addDays(date6, 1), "00:00", tz).getTime();
@@ -68839,7 +68863,7 @@ function safeName(s) {
   if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(out)) out += "-";
   return out || "Untitled";
 }
-var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
+var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: appTz(), year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
 var fmt = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts });
 var LONG = fmt({ weekday: "long", year: "numeric", month: "long", day: "numeric" });
 var PLAIN = fmt({ year: "numeric", month: "long", day: "numeric" });
@@ -69244,13 +69268,15 @@ var config2 = () => ({
   branch: process.env.VAULT_BRANCH || "main"
 });
 async function vaultStatus() {
+  if (currentTenant() && currentTenant().userId !== (await owner()).userId)
+    return { configured: false, available: false, repo: null, lastSync: null, lastError: null, dirty: false };
   const { token, repo } = config2();
   const [lastSync, lastError, dirty] = await Promise.all([
     getSetting("vaultLastSync", null),
     getSetting("vaultLastError", null),
     getSetting("vaultDirty", false)
   ]);
-  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
+  return { configured: !!(token && repo), available: true, repo: repo ?? null, lastSync, lastError, dirty };
 }
 var timer = null;
 var configured = () => {
@@ -69476,9 +69502,10 @@ auth.post("/register/options", async (c) => {
   const existing = await shared.select().from(credentials).where(eq(credentials.userId, who.userId));
   const { rpID } = rp(c);
   const options = await generateRegistrationOptions({
-    rpName: "Personal OS",
+    rpName: "Doin\u2019 My Best",
     rpID,
-    userName: process.env.OWNER_NAME || "Steven",
+    // What a password manager shows for this passkey: your email, or the owner's name.
+    userName: (await shared.select({ email: users.email }).from(users).where(eq(users.id, who.userId)))[0]?.email || process.env.OWNER_NAME || "Steven",
     userID: userHandle(who.userId),
     attestationType: "none",
     excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(",") : void 0 })),
@@ -69607,7 +69634,10 @@ auth.post("/email/verify", async (c) => {
   let isNew = false;
   if (!u) {
     const t = await onOneConnection((exec2) => createUser(exec2, migrationsFolder, email3.data));
-    await withTenant(t, () => seed());
+    await withTenant(t, async () => {
+      await seed();
+      if (isTimeZone(body.tz)) await setSetting("tz", body.tz);
+    });
     [u] = await shared.select().from(users).where(eq(users.id, t.userId));
     isNew = true;
   }
@@ -69920,7 +69950,7 @@ var byManual = (a, b) => {
   const d = placed(a) - placed(b);
   return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
 };
-var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
+var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${d}::date`;
 var topLevel = isNull(tasks.parentId);
 var carriedOver = (d) => and(eq(tasks.status, "open"), lt(tasks.dueDate, d));
 async function counts(d) {
@@ -71023,7 +71053,12 @@ misc.get("/settings", requireAuth, async (c) => {
     clock: String(clock4) === "24" ? "24" : "12",
     dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
     counters: counters2,
-    daybreak
+    daybreak,
+    // Your time zone: the one you picked, or the app's default.
+    tz: appTz(),
+    // Your first name, if you've shared it, and whether this is the app owner's account.
+    name: await getSetting("name", null),
+    isOwner: currentTenant()?.userId === (await owner()).userId
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -71045,6 +71080,10 @@ misc.patch("/settings", requireAuth, async (c) => {
     windUnit: external_exports.enum(["mph", "kmh"]).optional(),
     clock: external_exports.enum(["12", "24"]).optional(),
     dateFormat: external_exports.enum(["short", "us", "eu", "iso"]).optional(),
+    // Your time zone, by name (America/Chicago). Decides when your day turns over, reminders, and recaps.
+    tz: external_exports.string().refine(isTimeZone, "That time zone isn\u2019t one we know.").optional(),
+    // What to call you.
+    name: external_exports.string().trim().max(40).optional(),
     // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
     daybreak: external_exports.object({ date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: external_exports.enum(["done", "skipped"]), picks: external_exports.array(external_exports.string().uuid()).max(3) }).optional(),
     // The countdown and count-up tiles: a short name and a date for each.
@@ -71099,6 +71138,7 @@ misc.post("/settings/capture-token/rotate", requireAuth, async (c) => {
   return c.json({ captureToken: await getCaptureToken() });
 });
 misc.post("/vault/sync", requireAuth, async (c) => {
+  if (currentTenant()?.userId !== (await owner()).userId) return c.json({ error: "The GitHub copy isn\u2019t available on your account yet." }, 403);
   const result = await syncVault({ force: true });
   return c.json(result, result.ok ? 200 : 500);
 });
@@ -78484,16 +78524,16 @@ function offsetMinutes2(at, tz) {
   const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
   return Math.round((asUtc - at.getTime()) / 6e4);
 }
-function startOfDay(date6, tz = APP_TZ) {
+function startOfDay(date6, tz = appTz()) {
   const [y, m, d] = date6.split("-").map(Number);
   let guess = Date.UTC(y, m - 1, d);
   for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes2(new Date(guess), tz) * 6e4;
   return new Date(guess);
 }
-function clockIn(at, tz = APP_TZ) {
+function clockIn(at, tz = appTz()) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
 }
-function eventsOnDay(ics, calendarId, date6, tz = APP_TZ) {
+function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
   const from = startOfDay(date6, tz);
   const to = startOfDay(addDays(date6, 1), tz);
   const root = new ICALmodule.Component(ICALmodule.parse(ics));
@@ -78708,7 +78748,7 @@ calendarApi.get("/events", async (c) => {
 });
 calendarApi.post("/events/note", async (c) => {
   const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
-  const date6 = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ }).format(new Date(body.start));
+  const date6 = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: appTz() }).format(new Date(body.start));
   if (!isDate(date6)) return c.json({ error: "That date doesn\u2019t look right. Use one like 2026-12-05." }, 400);
   const startTime = body.allDay ? null : clockIn(new Date(body.start));
   const endTime = body.allDay ? null : clockIn(new Date(body.end));
@@ -78895,13 +78935,13 @@ async function doneOn(date6) {
     title: tasks.title,
     area: sql`coalesce(${tasks.area}, ${parent3.area})`,
     completedAt: tasks.completedAt
-  }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`)).orderBy(tasks.completedAt);
+  }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`)).orderBy(tasks.completedAt);
 }
 daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
 var NO_AREA = "#9C9A92";
 async function progressOn(date6) {
   const parent3 = alias(tasks, "parent");
-  const completedOn2 = sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${date6}::date`;
+  const completedOn2 = sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`;
   const [done, open2, stepCounts, areaRows] = await Promise.all([
     // Finished today: done items, plus repeating ones that rolled forward today.
     db.select({
@@ -79001,7 +79041,7 @@ async function recapSchedule() {
 function weekEndFor(d, day2) {
   return addDays(d, (day2 - weekday(d) + 7) % 7);
 }
-function hourIn(tz = APP_TZ) {
+function hourIn(tz = appTz()) {
   return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(/* @__PURE__ */ new Date()));
 }
 function lastReady(today, hour, day2, at) {
@@ -79014,9 +79054,9 @@ function countWords(body) {
   return text2.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0;
 }
 var parent2 = alias(tasks, "parent");
-var local = sql`(${tasks.completedAt} at time zone ${APP_TZ})`;
-var localDate = sql`to_char(${local}::date, 'YYYY-MM-DD')`;
-var doneBetween = (from, to) => and(eq(tasks.status, "done"), sql`${local}::date between ${from}::date and ${to}::date`);
+var local = () => sql`(${tasks.completedAt} at time zone ${appTz()})`;
+var localDate = () => sql`to_char(${local()}::date, 'YYYY-MM-DD')`;
+var doneBetween = (from, to) => and(eq(tasks.status, "done"), sql`${local()}::date between ${from}::date and ${to}::date`);
 async function doneCount(from, to) {
   const [r] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(doneBetween(from, to));
   return Number(r?.n ?? 0);
@@ -79034,8 +79074,8 @@ async function recapFor(weekEnd, today = todayIn()) {
     doneCount(`${end.slice(0, 4)}-01-01`, end)
   ]);
   const rows = await db.select({
-    date: localDate,
-    hour: sql`extract(hour from ${local})::int`,
+    date: localDate(),
+    hour: sql`extract(hour from ${local()})::int`,
     area: sql`coalesce(${tasks.area}, ${parent2.area})`
   }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(doneBetween(start, end));
   const days2 = Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), done: 0 }));
@@ -79052,7 +79092,7 @@ async function recapFor(weekEnd, today = todayIn()) {
   const areaStats = areaRows.map((a) => ({ id: a.id, name: a.name, color: a.color, icon: a.icon, done: byArea.get(a.id) ?? 0 })).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
   const busiest = days2.reduce((best, d) => d.done && (!best || d.done > best.done) ? d : best, null);
   const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
-  const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+  const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: appTz(), year: "numeric", month: "2-digit", day: "2-digit" });
   const occ = (await ownOccurrences(start, end)).filter((o) => {
     const day2 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
     return day2 >= start && day2 <= end;
@@ -79060,7 +79100,7 @@ async function recapFor(weekEnd, today = todayIn()) {
   const seen = /* @__PURE__ */ new Map();
   for (const o of occ) for (const p of o.people) seen.set(p.id, { ...p, times: (seen.get(p.id)?.times ?? 0) + 1 });
   const people2 = [...seen.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name));
-  const created = sql`(${notes.createdAt} at time zone ${APP_TZ})::date between ${start}::date and ${end}::date`;
+  const created = sql`(${notes.createdAt} at time zone ${appTz()})::date between ${start}::date and ${end}::date`;
   const written = await db.select({ kind: notes.kind, body: notes.body, isNew: sql`${created}` }).from(notes).where(sql`(${notes.kind} = 'daily' and ${notes.date} between ${start} and ${end}) or (${notes.kind} <> 'daily' and ${created})`);
   const notesCreated = written.filter((n) => n.kind !== "daily" && n.isNew).length;
   const words = written.reduce((n, x) => n + countWords(x.body), 0);
@@ -79270,8 +79310,8 @@ var CATALOG = [
 var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
 var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
 var FLAGS = ["catchupCleared", "rainyDay"];
-var parts = new Intl.DateTimeFormat("en-CA", {
-  timeZone: APP_TZ,
+var parts = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: appTz(),
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
@@ -79279,7 +79319,7 @@ var parts = new Intl.DateTimeFormat("en-CA", {
   hourCycle: "h23"
 });
 function localOf(at) {
-  const p = Object.fromEntries(parts.formatToParts(at).map((x) => [x.type, x.value]));
+  const p = Object.fromEntries(parts().formatToParts(at).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
 }
 var dayNum = (d) => Math.round(Date.parse(`${d}T12:00:00Z`) / 864e5);
@@ -79657,7 +79697,7 @@ dataApi.get("/export", async (c) => {
 });
 dataApi.get("/export/markdown", async (c) => {
   const at = /* @__PURE__ */ new Date();
-  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: APP_TZ });
+  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: appTz() });
   c.header("Content-Type", "application/zip");
   c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.zip"`);
   c.header("Cache-Control", "no-store");
@@ -100522,13 +100562,13 @@ async function sendAll(payload) {
   if (keep.length !== list.length) await setSetting("push:subs", keep);
   return sent;
 }
-var hm = (d) => new Intl.DateTimeFormat("en-GB", { timeZone: APP_TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
+var hm = (d) => new Intl.DateTimeFormat("en-GB", { timeZone: appTz(), hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 var inQuiet = (p, now) => {
   if (!p.quiet) return false;
   const t = hm(now);
   return p.quietFrom <= p.quietTo ? t >= p.quietFrom && t < p.quietTo : t >= p.quietFrom || t < p.quietTo;
 };
-var clock3 = (d) => new Intl.DateTimeFormat("en-US", { timeZone: APP_TZ, hour: "numeric", minute: "2-digit" }).format(d);
+var clock3 = (d) => new Intl.DateTimeFormat("en-US", { timeZone: appTz(), hour: "numeric", minute: "2-digit" }).format(d);
 async function checkDue(now = /* @__PURE__ */ new Date()) {
   const p = await pushPrefs();
   if (!(await subs()).length) return { due: 0, sent: 0 };
@@ -100558,7 +100598,7 @@ async function checkDue(now = /* @__PURE__ */ new Date()) {
     due.push({ id: `daybreak:${today}`, title: "Good morning", body: "Take a minute to plan your day.", url: "/daybreak" });
   }
   if (p.recap) {
-    const weekday4 = new Intl.DateTimeFormat("en-US", { timeZone: APP_TZ, weekday: "short" }).format(now);
+    const weekday4 = new Intl.DateTimeFormat("en-US", { timeZone: appTz(), weekday: "short" }).format(now);
     if (weekday4 === "Sun" && within(instant(today, "18:00"))) due.push({ id: `recap:${today}`, title: "Your week, in review", body: "Your weekly recap is ready.", url: "/recap" });
   }
   const plan = await currentPlan(now);

@@ -64,6 +64,12 @@ export type Settings = {
   clock?: '12' | '24';
   /** How dates are written: Dec 18, 12/18, 18/12, or 2026-12-18. */
   dateFormat?: 'short' | 'us' | 'eu' | 'iso';
+  /** Your time zone, by name (America/Chicago): when your day turns over, reminders, and recaps. */
+  tz?: string;
+  /** What to call you, if you've shared it. */
+  name?: string | null;
+  /** The app owner's account (the first one). */
+  isOwner?: boolean;
   /** The countdown and count-up tiles: a name and a date each. */
   counters?: Partial<Record<'countdown' | 'countup', Counter>>;
   /** Daybreak, the morning plan: which day it last ran, how it ended, and the tasks you picked for that day. */
@@ -87,7 +93,7 @@ export type Settings = {
   recapLook?: RecapLook;
   /** Which optional details show for people in each area (by area id). An area not listed uses the defaults. */
   peopleFields?: Record<string, PersonFieldKey[]>;
-  vault: { configured: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
+  vault: { configured: boolean; available?: boolean; repo: string | null; lastSync: string | null; lastError: string | null; dirty: boolean };
 };
 
 /**

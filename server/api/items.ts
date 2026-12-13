@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { db } from '../db/client.js';
 import { already, clientId } from '../lib/clientId.js';
 import { STATUSES, habitLogs, habits, meetingPeople, notes, people, tasks } from '../db/schema.js';
-import { APP_TZ, addDays, clientDate, isDate } from '../lib/dates.js';
+import { appTz, addDays, clientDate, isDate } from '../lib/dates.js';
 import { relabelMentions } from '../lib/links.js';
 import { byStart, ownOccurrences, touchesDay } from '../lib/events.js';
 import { requireArea } from '../lib/areas.js';
@@ -68,7 +68,7 @@ const byManual = (a: Row, b: Row) => {
   return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
 };
 
-const completedOn = (d: string) => sql`(${tasks.completedAt} at time zone ${APP_TZ})::date = ${d}::date`;
+const completedOn = (d: string) => sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${d}::date`;
 const topLevel = isNull(tasks.parentId);
 /** Open actions whose day has passed. They leave Today and wait in Catch up. */
 const carriedOver = (d: string) => and(eq(tasks.status, 'open'), lt(tasks.dueDate, d));

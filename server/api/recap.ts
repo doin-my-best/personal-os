@@ -5,7 +5,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { areas, habitLogs, habits, notes, tasks } from '../db/schema.js';
-import { APP_TZ, addDays, isDate, todayIn, weekday } from '../lib/dates.js';
+import { appTz, addDays, isDate, todayIn, weekday } from '../lib/dates.js';
 import { ownOccurrences } from '../lib/events.js';
 import { markRecapRead } from '../lib/messages.js';
 import { getSetting, setSetting } from '../lib/settings.js';
@@ -27,7 +27,7 @@ export function weekEndFor(d: string, day: number) {
 }
 
 /** The hour now in the app's time zone. */
-export function hourIn(tz = APP_TZ) {
+export function hourIn(tz = appTz()) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: tz, hour: 'numeric', hourCycle: 'h23' }).format(new Date()));
 }
 
@@ -50,10 +50,11 @@ export function countWords(body: string) {
 }
 
 const parent = alias(tasks, 'parent');
-const local = sql`(${tasks.completedAt} at time zone ${APP_TZ})`;
-const localDate = sql<string>`to_char(${local}::date, 'YYYY-MM-DD')`;
+// Built per call: the zone belongs to whoever the recap is for.
+const local = () => sql`(${tasks.completedAt} at time zone ${appTz()})`;
+const localDate = () => sql<string>`to_char(${local()}::date, 'YYYY-MM-DD')`;
 const doneBetween = (from: string, to: string) =>
-  and(eq(tasks.status, 'done'), sql`${local}::date between ${from}::date and ${to}::date`);
+  and(eq(tasks.status, 'done'), sql`${local()}::date between ${from}::date and ${to}::date`);
 
 async function doneCount(from: string, to: string) {
   const [r] = await db.select({ n: sql<number>`count(*)::int` }).from(tasks).where(doneBetween(from, to));
@@ -78,8 +79,8 @@ export async function recapFor(weekEnd: string, today = todayIn()) {
   // Per day, per area, and per hour, from one pass over the week's finished actions.
   const rows = await db
     .select({
-      date: localDate,
-      hour: sql<number>`extract(hour from ${local})::int`,
+      date: localDate(),
+      hour: sql<number>`extract(hour from ${local()})::int`,
       area: sql<string | null>`coalesce(${tasks.area}, ${parent.area})`,
     })
     .from(tasks)
@@ -104,7 +105,7 @@ export async function recapFor(weekEnd: string, today = todayIn()) {
   const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
 
   // Your own events that happened this week, and who you saw.
-  const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: APP_TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+  const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: appTz(), year: 'numeric', month: '2-digit', day: '2-digit' });
   const occ = (await ownOccurrences(start, end)).filter((o) => {
     const day = o.allDay ? o.start.slice(0, 10) : dayOf.format(new Date(o.start));
     return day >= start && day <= end;
@@ -114,7 +115,7 @@ export async function recapFor(weekEnd: string, today = todayIn()) {
   const people = [...seen.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name));
 
   // Notes started this week, and words written in them plus the week's daily notes.
-  const created = sql`(${notes.createdAt} at time zone ${APP_TZ})::date between ${start}::date and ${end}::date`;
+  const created = sql`(${notes.createdAt} at time zone ${appTz()})::date between ${start}::date and ${end}::date`;
   const written = await db
     .select({ kind: notes.kind, body: notes.body, isNew: sql<boolean>`${created}` })
     .from(notes)
