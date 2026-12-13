@@ -99,6 +99,17 @@ server.get('/', (c) => {
   if (existsSync(homeFile)) return c.html(readFileSync(homeFile, 'utf8'));
   return c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>');
 });
+// The privacy policy and terms, plain pages beside the home page.
+for (const page of ['privacy', 'terms']) {
+  const file = path.resolve(process.cwd(), 'site', `${page}.html`);
+  const cached = process.env.NODE_ENV === 'production' && existsSync(file) ? readFileSync(file, 'utf8') : null;
+  server.get(`/${page}`, (c) => {
+    c.header('Cache-Control', 'no-cache');
+    if (cached) return c.html(cached);
+    if (existsSync(file)) return c.html(readFileSync(file, 'utf8'));
+    return c.notFound();
+  });
+}
 server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 

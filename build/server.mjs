@@ -100829,6 +100829,16 @@ server.get("/", (c) => {
   if (existsSync2(homeFile)) return c.html(readFileSync3(homeFile, "utf8"));
   return c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>');
 });
+for (const page2 of ["privacy", "terms"]) {
+  const file2 = path4.resolve(process.cwd(), "site", `${page2}.html`);
+  const cached2 = process.env.NODE_ENV === "production" && existsSync2(file2) ? readFileSync3(file2, "utf8") : null;
+  server.get(`/${page2}`, (c) => {
+    c.header("Cache-Control", "no-cache");
+    if (cached2) return c.html(cached2);
+    if (existsSync2(file2)) return c.html(readFileSync3(file2, "utf8"));
+    return c.notFound();
+  });
+}
 server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 await forEachTenant("startup", async () => {

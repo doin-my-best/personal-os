@@ -5087,3 +5087,13 @@ a.more-cta {
   font-weight: 600;
   color: var(--accent);
 }
+
+.login-legal {
+  margin-top: -4px;
+  text-align: center;
+}
+.login-legal a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

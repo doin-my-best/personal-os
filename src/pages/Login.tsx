@@ -4,7 +4,7 @@ import { api } from '../api';
 import { Icon } from '../components/Icon';
 import { BrandMark } from '../components/BrandMark';
 
-type Step = 'start' | 'code' | 'passkey' | 'setup';
+type Step = 'start' | 'code' | 'passkey' | 'setup' | 'back';
 
 /**
  * The way in. One path for everyone: a passkey if this device has one, otherwise your email and a
@@ -54,6 +54,8 @@ export function LoginPage({ onDone }: { registered: boolean; onDone: () => void 
     run(async () => {
       const r = (await api('/api/auth/email/verify', { method: 'POST', body: { email, code: value, tz: Intl.DateTimeFormat().resolvedOptions().timeZone } })) as { isNew: boolean };
       if (r.isNew && 'PublicKeyCredential' in window) setStep('passkey');
+      // Signed up with an email that already had an account: say so, rather than quietly landing them in it.
+      else if (!r.isNew && signup) setStep('back');
       else onDone();
     });
 
@@ -121,6 +123,10 @@ export function LoginPage({ onDone }: { registered: boolean; onDone: () => void 
               </button>
             </form>
             <p className="small muted">{signup ? 'We’ll send a 6-digit code to confirm it’s you.' : 'New here? Your email makes an account.'}</p>
+            <p className="small faint login-legal">
+              By continuing, you agree to the <a href="/terms" target="_blank" rel="noopener">Terms</a> and{' '}
+              <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.
+            </p>
           </>
         )}
 
@@ -187,6 +193,18 @@ export function LoginPage({ onDone }: { registered: boolean; onDone: () => void 
             </button>
             <button className="small faint" onClick={onDone}>
               Not now
+            </button>
+          </>
+        )}
+
+        {step === 'back' && (
+          <>
+            <p className="muted" style={{ marginTop: -6 }}>Welcome back!</p>
+            <p className="small" style={{ textAlign: 'center' }}>
+              You already had an account with <b>{email}</b>, so we signed you in to it. Everything’s right where you left it.
+            </p>
+            <button className="btn primary lg" style={{ width: '100%' }} onClick={onDone}>
+              Take me in
             </button>
           </>
         )}
