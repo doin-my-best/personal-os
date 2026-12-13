@@ -5032,7 +5032,7 @@ a.more-cta {
 
 /* Under an empty daily note. */
 .note-tips {
-  margin-top: 10px;
+  margin: 0 0 12px;
   padding: 12px 14px;
   border-radius: 14px;
   background: color-mix(in srgb, var(--accent) 6%, var(--surface));
@@ -5040,8 +5040,27 @@ a.more-cta {
   line-height: 1.5;
   color: var(--text-2);
 }
+.note-tips-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
 .note-tips p {
-  margin: 0 0 8px;
+  margin: 0;
+  flex: 1;
+}
+.note-tips-ok {
+  flex: none;
+  border: 0;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
 }
 .note-tips ul {
   list-style: none;

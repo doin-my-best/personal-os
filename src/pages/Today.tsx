@@ -2,7 +2,8 @@ import { NoteTips } from '../components/NoteTips';
 import { GettingStarted } from '../features/gettingstarted/GettingStarted';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { type TodayData, parseDate, today, useAct, useApi } from '../api';
+import { type TodayData, api, parseDate, today, useAct, useApi } from '../api';
+import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
@@ -43,6 +44,16 @@ export function TodayPage() {
   const act = useAct();
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const qc = useQueryClient();
+  // Just opening Add or Edit counts for "Make Today your own" in Getting started.
+  const tinker = (open: (v: boolean) => void) => {
+    open(true);
+    const gs = qc.getQueryData<{ show?: boolean; steps?: { today?: boolean } }>(['getting-started']);
+    if (gs?.show && !gs.steps?.today)
+      void api('/api/getting-started/seen/today', { method: 'POST' })
+        .then(() => qc.invalidateQueries({ queryKey: ['getting-started'] }))
+        .catch(() => {});
+  };
   const [choosing, setChoosing] = useState(false);
   const [counter, setCounter] = useState<'countdown' | 'countup' | null>(null);
   useEffect(() => {
@@ -190,11 +201,11 @@ export function TodayPage() {
           })}
           {/* Two equal buttons: add a tile, or arrange the ones you have. */}
           <div className="today-tile full bare tile-add-row">
-            <button type="button" className="tile-add" onClick={() => setAdding(true)}>
+            <button type="button" className="tile-add" onClick={() => tinker(setAdding)}>
               <Icon name="tilesPlus" size={17} /> Add to Today
             </button>
             {!editing && (
-              <button type="button" className="tile-add" onClick={() => setEditing(true)}>
+              <button type="button" className="tile-add" onClick={() => tinker(setEditing)}>
                 <Icon name="arrange" size={17} /> Edit
               </button>
             )}
@@ -700,6 +711,7 @@ function DailyNote({ body, date }: { body: string; date: string }) {
           <Icon name="expand" size={15} />
         </Link>
       </h2>
+      <NoteTips body={body} />
       <NoteEditor
         value={body}
         onSave={(b) => act({ path: `/api/daily/${date}`, method: 'PUT', body: { body: b } })}
@@ -707,7 +719,6 @@ function DailyNote({ body, date }: { body: string; date: string }) {
         placeholder="Write about the day"
         minHeight={110}
       />
-      {!body.trim() && <NoteTips />}
     </section>
   );
 }

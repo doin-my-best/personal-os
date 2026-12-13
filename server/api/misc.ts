@@ -458,7 +458,7 @@ const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
 
 misc.get('/settings', requireAuth, async (c) => {
   // One round trip's worth of waiting instead of a dozen in a row.
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak, dateFormat] =
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock, counters, daybreak, dateFormat, noteTipsDismissed] =
     await Promise.all([
       getSetting('accent', '#1F6F68'),
       getSetting('theme', 'system'),
@@ -491,6 +491,7 @@ misc.get('/settings', requireAuth, async (c) => {
       getSetting<Record<string, { label: string; date: string }>>('counters', {}),
       getSetting<{ date: string; state: string; picks: string[] } | null>('daybreak', null),
       getSetting<string>('dateFormat', 'short'),
+      getSetting('noteTipsDismissed', false),
     ]);
   const [features, shortcuts] = await Promise.all([
     getSetting<Record<string, boolean>>('features', {}),
@@ -525,6 +526,7 @@ misc.get('/settings', requireAuth, async (c) => {
     // Stored values can come back as numbers; the app expects '12' or '24'.
     clock: String(clock) === '24' ? '24' : '12',
     dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
+    noteTipsDismissed: !!noteTipsDismissed,
     counters,
     daybreak,
     // Your time zone: the one you picked, or the app's default.
@@ -591,6 +593,8 @@ misc.patch('/settings', requireAuth, async (c) => {
         .optional(),
       // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
       onboardingSeen: z.boolean().optional(),
+      // The tips under an empty daily note were put away with "Got it."
+      noteTipsDismissed: z.boolean().optional(),
       // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
       themePreset: z.enum(PRESET_IDS).optional(),
       dotStyle: z

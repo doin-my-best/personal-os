@@ -85,6 +85,7 @@ export type Settings = {
   captureToken: string;
   /** The intro tour has been seen or skipped, so it won't open on its own again. */
   onboardingSeen?: boolean;
+  noteTipsDismissed?: boolean;
   /** A whole look: page tones for light and dark, picked from the presets in features/looks/themes. */
   themePreset?: string;
   /** The shape of the now-dot on the day line. */

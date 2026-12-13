@@ -576,6 +576,7 @@ export function DailyPage() {
           </>
         }
       />
+      <NoteTips key={`tips:${date}`} body={data.body} />
       <NoteEditor
         key={date}
         value={data.body}
@@ -584,7 +585,6 @@ export function DailyPage() {
         placeholder="Write about the day"
         minHeight={300}
       />
-      {!data.body.trim() && <NoteTips />}
     </div>
   );
 }

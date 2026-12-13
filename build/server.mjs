@@ -68692,7 +68692,7 @@ async function beginGettingStarted() {
 }
 var STEPS = ["task", "done", "note", "event", "areas", "today", "look"];
 async function progress() {
-  const [[t], [d], [n], [e], calendars, preset, accent, areasSeen, todayModules] = await Promise.all([
+  const [[t], [d], [n], [e], calendars, preset, accent, areasSeen, todayModules, todaySeen] = await Promise.all([
     db.select({ n: count() }).from(tasks),
     db.select({ n: count() }).from(tasks).where(eq(tasks.status, "done")),
     db.select({ n: count() }).from(notes).where(and(ne(notes.body, ""))),
@@ -68701,7 +68701,8 @@ async function progress() {
     getSetting("themePreset", null),
     getSetting("accent", null),
     getSetting("gsAreasSeen", false),
-    getSetting("todayModules", null)
+    getSetting("todayModules", null),
+    getSetting("gsTodaySeen", false)
   ]);
   return {
     task: t.n > 0,
@@ -68709,7 +68710,7 @@ async function progress() {
     note: n.n > 0,
     event: e.n > 0 || Array.isArray(calendars) && calendars.length > 0,
     areas: !!areasSeen,
-    today: todayModules !== null,
+    today: todayModules !== null || !!todaySeen,
     look: preset !== null || accent !== null
   };
 }
@@ -68722,6 +68723,10 @@ gettingStartedApi.get("/getting-started", async (c) => {
 });
 gettingStartedApi.post("/getting-started/seen/areas", async (c) => {
   await setSetting("gsAreasSeen", true);
+  return c.json({ ok: true });
+});
+gettingStartedApi.post("/getting-started/seen/today", async (c) => {
+  await setSetting("gsTodaySeen", true);
   return c.json({ ok: true });
 });
 gettingStartedApi.post("/getting-started/close", async (c) => {
@@ -71042,7 +71047,7 @@ var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 misc.get("/settings", requireAuth, async (c) => {
-  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat] = await Promise.all([
+  const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat, noteTipsDismissed] = await Promise.all([
     getSetting("accent", "#1F6F68"),
     getSetting("theme", "system"),
     getSetting("headerFont", "quicksand"),
@@ -71073,7 +71078,8 @@ misc.get("/settings", requireAuth, async (c) => {
     getSetting("clock", "12"),
     getSetting("counters", {}),
     getSetting("daybreak", null),
-    getSetting("dateFormat", "short")
+    getSetting("dateFormat", "short"),
+    getSetting("noteTipsDismissed", false)
   ]);
   const [features, shortcuts] = await Promise.all([
     getSetting("features", {}),
@@ -71108,6 +71114,7 @@ misc.get("/settings", requireAuth, async (c) => {
     // Stored values can come back as numbers; the app expects '12' or '24'.
     clock: String(clock4) === "24" ? "24" : "12",
     dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
+    noteTipsDismissed: !!noteTipsDismissed,
     counters: counters2,
     daybreak,
     // Your time zone: the one you picked, or the app's default.
@@ -71161,6 +71168,8 @@ misc.patch("/settings", requireAuth, async (c) => {
     ).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
     // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
     onboardingSeen: external_exports.boolean().optional(),
+    // The tips under an empty daily note were put away with "Got it."
+    noteTipsDismissed: external_exports.boolean().optional(),
     // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
     themePreset: external_exports.enum(PRESET_IDS).optional(),
     dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane", "walk", "jog", "parkour", "wheelchair", "skate", "swim", "surf", "dog", "together", "hover", "moto", "stroller", "astro", "rain"]).optional(),

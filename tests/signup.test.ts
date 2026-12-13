@@ -87,6 +87,15 @@ test('getting started: new accounts get it, steps check themselves off, and it c
   assert.equal(gs.data.steps.task, true);
   assert.equal(gs.data.steps.done, true);
   assert.equal(gs.data.done, false);
+  // Opening Add or Edit on Today is enough for "Make Today your own."
+  assert.equal(gs.data.steps.today, false);
+  await call('POST', '/api/getting-started/seen/today', {}, s.cookie);
+  gs = await call('GET', '/api/getting-started', undefined, s.cookie);
+  assert.equal(gs.data.steps.today, true);
+  // The note tips can be put away for good.
+  await call('PATCH', '/api/settings', { noteTipsDismissed: true }, s.cookie);
+  const st = await call('GET', '/api/settings', undefined, s.cookie);
+  assert.equal(st.data.noteTipsDismissed, true);
   await call('POST', '/api/getting-started/close', {}, s.cookie);
   gs = await call('GET', '/api/getting-started', undefined, s.cookie);
   assert.equal(gs.data.show, false);

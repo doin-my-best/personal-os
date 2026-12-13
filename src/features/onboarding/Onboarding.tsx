@@ -752,6 +752,20 @@ export function Onboarding() {
         setLeaving(false);
       }, 280);
     }
+    // Land back at the top of Today, not wherever a phone keyboard or a late-loading card left the page.
+    // Hold it there for a moment while things settle, unless they start scrolling themselves.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    let touched = false;
+    const mine = () => (touched = true);
+    window.addEventListener('wheel', mine, { once: true, passive: true });
+    window.addEventListener('touchstart', mine, { once: true, passive: true });
+    window.addEventListener('keydown', mine, { once: true });
+    for (const ms of [0, 320, 700, 1200]) window.setTimeout(() => !touched && window.scrollTo(0, 0), ms);
+    window.setTimeout(() => {
+      window.removeEventListener('wheel', mine);
+      window.removeEventListener('touchstart', mine);
+      window.removeEventListener('keydown', mine);
+    }, 1300);
     try {
       localStorage.setItem(SEEN_KEY, '1');
     } catch {}
