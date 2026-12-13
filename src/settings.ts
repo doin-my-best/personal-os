@@ -228,7 +228,7 @@ export const SHORTCUTS = {
   newnote: 'New note',
   groceries: 'Groceries',
   breather: 'Breather',
-  recap: 'Weekly recap',
+  recap: 'Recap',
   collection: 'Collection',
   catchup: 'Catch up',
   weather: 'Weather',
