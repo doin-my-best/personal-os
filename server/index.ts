@@ -11,7 +11,7 @@ import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
 import { calendarApi } from './api/calendar.js';
 import { eventsApi } from './api/events.js';
-import { markDirty, startVaultSchedule } from './export/vault.js';
+import { startVaultSchedule } from './export/vault.js';
 import { adoptOldAreaIcons } from './lib/areas.js';
 import { areasApi } from './api/areas.js';
 import { daysApi } from './api/days.js';
@@ -23,7 +23,8 @@ import { dataApi } from './api/data.js';
 import { graphApi } from './api/graph.js';
 import { planApi } from './api/plan.js';
 import { billingApi, stripeWebhook } from './api/billing.js';
-import { pushApi, pushTick, startPushClock } from './api/push.js';
+import { loadPushKeys, pushApi, pushTick, startPushClock } from './api/push.js';
+import { forEachTenant } from './lib/accounts.js';
 
 export const app = new Hono();
 
@@ -36,16 +37,6 @@ app.onError((err, c) => {
 
 app.get('/api/health', (c) => c.json({ ok: true }));
 app.route('/api/auth', auth);
-
-// Any successful change marks the markdown copy as out of date.
-app.use('/api/*', async (c, next) => {
-  await next();
-  const m = c.req.method;
-  const p = c.req.path.replace(/^\/os(?=\/)/, '');
-  if (m !== 'GET' && c.res.status < 300 && !p.startsWith('/api/auth') && !p.startsWith('/api/vault') && !p.startsWith('/api/folds') && !p.startsWith('/api/push') && !p.startsWith('/api/stripe')) {
-    void markDirty();
-  }
-});
 
 app.route('/api', misc);
 app.route('/api', pushTick);
@@ -107,10 +98,14 @@ server.get('/', (c) => {
 server.all('/api/*', (c) => c.json({ error: 'The app moved to /os' }, 404));
 server.get('*', (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
 
-await seed();
-await mergePlayLists();
-await backfillPeople();
-await adoptOldAreaIcons();
+// Each person's one-time tidy-ups, and the app's push keys.
+await forEachTenant('startup', async () => {
+  await seed();
+  await mergePlayLists();
+  await backfillPeople();
+  await adoptOldAreaIcons();
+});
+await loadPushKeys();
 
 if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));

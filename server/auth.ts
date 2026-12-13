@@ -8,9 +8,12 @@ import {
 import { and, eq, gt, lt } from 'drizzle-orm';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
-import { db } from './db/client.js';
-import { challenges, credentials, sessions } from './db/schema.js';
-import { getCaptureToken, getSetting, setSetting } from './lib/settings.js';
+import { shared as db } from './db/client.js';
+import { challenges, credentials, sessions, users } from './db/schema.js';
+import { type Tenant, currentTenant, withTenant } from './db/tenant.js';
+import { getCaptureToken } from './lib/settings.js';
+import { allTenants, owner } from './lib/accounts.js';
+import { markDirty } from './export/vault.js';
 
 const SESSION_COOKIE = 'pos_session';
 const CHALLENGE_COOKIE = 'pos_chal';
@@ -48,14 +51,8 @@ const authPath = (c: Context) => (c.req.path.startsWith('/os/') ? '/os/api/auth'
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 
-async function userId(): Promise<Uint8Array<ArrayBuffer>> {
-  let id = await getSetting<string | null>('ownerId', null);
-  if (!id) {
-    id = randomBytes(16).toString('base64url');
-    await setSetting('ownerId', id);
-  }
-  return new Uint8Array(Buffer.from(id, 'base64url'));
-}
+/** A passkey's user handle: the account's id, as bytes. */
+const userHandle = (id: string) => new Uint8Array(Buffer.from(id.replaceAll('-', ''), 'hex'));
 
 async function storeChallenge(c: Context, challenge: string) {
   const id = randomBytes(16).toString('base64url');
@@ -73,10 +70,10 @@ async function takeChallenge(c: Context): Promise<string | null> {
   return row?.challenge ?? null;
 }
 
-async function startSession(c: Context) {
+async function startSession(c: Context, userId: string) {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await db.insert(sessions).values({ tokenHash: hash(token), expiresAt });
+  await db.insert(sessions).values({ tokenHash: hash(token), expiresAt, userId });
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'Lax',
@@ -86,15 +83,21 @@ async function startSession(c: Context) {
   });
 }
 
-export async function isAuthed(c: Context): Promise<boolean> {
-  if (devBypass()) return true;
+/** Who this request is signed in as, or null. */
+export async function sessionTenant(c: Context): Promise<Tenant | null> {
+  if (devBypass()) return owner();
   const token = getCookie(c, SESSION_COOKIE);
-  if (!token) return false;
-  const [s] = await db
-    .select()
+  if (!token) return null;
+  const [row] = await db
+    .select({ userId: users.id, schema: users.schema })
     .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hash(token)), gt(sessions.expiresAt, new Date())));
-  return !!s;
+  return row ?? null;
+}
+
+export async function isAuthed(c: Context): Promise<boolean> {
+  return !!(await sessionTenant(c));
 }
 
 function safeEqual(a: string, b: string) {
@@ -103,17 +106,47 @@ function safeEqual(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** Signed in: the rest of the request runs as that person, on their own data. */
 export const requireAuth: MiddlewareHandler = async (c, next) => {
-  if (await isAuthed(c)) return next();
-  return c.json({ error: 'Not signed in' }, 401);
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (!t) return c.json({ error: 'Not signed in' }, 401);
+  await withTenant(t, async () => {
+    await next();
+    await afterChange(c);
+  });
 };
 
-/** Session or the capture token (for iOS Shortcuts). */
+/** Any successful change marks that person's markdown copy as out of date. */
+async function afterChange(c: Context) {
+  const m = c.req.method;
+  const p = c.req.path.replace(/^\/os(?=\/)/, '');
+  if (m === 'GET' || c.res.status >= 300) return;
+  if (['/api/auth', '/api/vault', '/api/folds', '/api/push', '/api/stripe'].some((x) => p.startsWith(x))) return;
+  await markDirty().catch(() => {});
+}
+
+/** Session or a capture token (for iOS Shortcuts). Each person's token signs in as them. */
 export const requireAuthOrCaptureToken: MiddlewareHandler = async (c, next) => {
-  if (await isAuthed(c)) return next();
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (t)
+    return withTenant(t, async () => {
+      await next();
+      await afterChange(c);
+    });
   const header = c.req.header('authorization') ?? '';
   const given = header.replace(/^Bearer\s+/i, '');
-  if (given && safeEqual(given, await getCaptureToken())) return next();
+  if (given) {
+    for (const p of await allTenants()) {
+      const token = await withTenant(p, () => getCaptureToken());
+      if (safeEqual(given, token))
+        return withTenant(p, async () => {
+          await next();
+          await afterChange(c);
+        });
+    }
+  }
   return c.json({ error: 'Not signed in' }, 401);
 };
 
@@ -126,8 +159,8 @@ auth.get('/state', async (c) => {
 
 auth.post('/register/options', async (c) => {
   const body = (await c.req.json().catch(() => ({}))) as { setupCode?: string };
-  const existing = await db.select().from(credentials);
-  const authed = await isAuthed(c);
+  const me = await sessionTenant(c);
+  const authed = !!me;
   // Signed in: add another device. Signed out: the setup code is required (first setup, or recovery).
   let viaSetup = false;
   if (!authed) {
@@ -136,17 +169,20 @@ auth.post('/register/options', async (c) => {
     if (!body.setupCode || !safeEqual(body.setupCode.trim(), code)) return c.json({ error: 'That setup code doesn’t match.' }, 403);
     viaSetup = true;
   }
+  // The setup code is the owner's way in; a signed-in person adds a device to their own account.
+  const who = me ?? (await owner());
+  const existing = await db.select().from(credentials).where(eq(credentials.userId, who.userId));
   const { rpID } = rp(c);
   const options = await generateRegistrationOptions({
     rpName: 'Personal OS',
     rpID,
     userName: process.env.OWNER_NAME || 'Steven',
-    userID: await userId(),
+    userID: userHandle(who.userId),
     attestationType: 'none',
     excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(',') : undefined })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
   });
-  await storeChallenge(c, viaSetup ? `setup:${options.challenge}` : options.challenge);
+  await storeChallenge(c, `${viaSetup ? 'setup' : 'add'}:${who.userId}:${options.challenge}`);
   return c.json(options);
 });
 
@@ -154,9 +190,10 @@ auth.post('/register/verify', async (c) => {
   const body = await c.req.json();
   const raw = await takeChallenge(c);
   if (!raw) return c.json({ error: 'That took too long. Try again.' }, 400);
-  const viaSetup = raw.startsWith('setup:');
-  const expectedChallenge = raw.replace(/^setup:/, '');
-  if (!viaSetup && !(await isAuthed(c))) return c.json({ error: 'Sign in first, then try that again.' }, 401);
+  const [how, forUser, expectedChallenge] = raw.split(':');
+  const viaSetup = how === 'setup';
+  const me = await sessionTenant(c);
+  if (!viaSetup && me?.userId !== forUser) return c.json({ error: 'Sign in first, then try that again.' }, 401);
   const { origin, rpID } = rp(c);
   try {
     const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
@@ -168,8 +205,9 @@ auth.post('/register/verify', async (c) => {
       counter: cred.counter,
       transports: cred.transports?.join(',') ?? null,
       label: typeof body.label === 'string' ? body.label.slice(0, 60) : null,
+      userId: forUser,
     });
-    if (!(await isAuthed(c))) await startSession(c);
+    if (!me) await startSession(c, forUser);
     return c.json({ ok: true });
   } catch (e) {
     return c.json({ error: (e as Error).message }, 400);
@@ -204,7 +242,8 @@ auth.post('/login/verify', async (c) => {
     });
     if (!v.verified) return c.json({ error: 'Sign-in didn’t go through. Try again.' }, 400);
     await db.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
-    await startSession(c);
+    if (!cred.userId) return c.json({ error: 'This passkey isn’t linked to an account.' }, 400);
+    await startSession(c, cred.userId);
     return c.json({ ok: true });
   } catch (e) {
     return c.json({ error: (e as Error).message }, 400);
@@ -219,6 +258,10 @@ auth.post('/logout', async (c) => {
 });
 
 auth.get('/passkeys', requireAuth, async (c) => {
-  const rows = await db.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials);
+  const me = currentTenant()!;
+  const rows = await db
+    .select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt })
+    .from(credentials)
+    .where(eq(credentials.userId, me.userId));
   return c.json(rows);
 });

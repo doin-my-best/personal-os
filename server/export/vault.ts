@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { getSetting, setSetting } from '../lib/settings.js';
+import { asOwner, owner } from '../lib/accounts.js';
+import { currentTenant } from '../db/tenant.js';
 import { VAULT_FOLDERS, renderVault } from './markdown.js';
 
 export { renderVault } from './markdown.js';
@@ -42,17 +44,18 @@ const configured = () => {
 
 export async function markDirty() {
   await setSetting('vaultDirty', true);
-  if (!configured()) return;
+  // The GitHub backup is set up on the server for the owner, so only the owner's changes arm it.
+  if (!configured() || currentTenant()?.userId !== (await owner()).userId) return;
   if (timer) clearTimeout(timer);
   // Unref'd: a pending backup never keeps the process alive on its own.
-  timer = setTimeout(() => void syncVault().catch(() => {}), 60_000);
+  timer = setTimeout(() => void asOwner(() => syncVault()).catch(() => {}), 60_000);
   timer.unref();
 }
 
 export function startVaultSchedule() {
   if (!configured()) return;
-  setTimeout(() => void syncVault().catch(() => {}), 10_000).unref();
-  setInterval(() => void syncVault().catch(() => {}), 60 * 60_000).unref();
+  setTimeout(() => void asOwner(() => syncVault()).catch(() => {}), 10_000).unref();
+  setInterval(() => void asOwner(() => syncVault()).catch(() => {}), 60 * 60_000).unref();
 }
 
 /* ---------- GitHub sync ---------- */

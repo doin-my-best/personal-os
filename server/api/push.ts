@@ -9,6 +9,8 @@ import { APP_TZ, todayIn } from '../lib/dates.js';
 import { instant, ownOccurrences } from '../lib/events.js';
 import { getSetting, setSetting } from '../lib/settings.js';
 import { currentPlan } from './plan.js';
+import { asOwner, forEachTenant, owner } from '../lib/accounts.js';
+import { currentTenant } from '../db/tenant.js';
 
 /**
  * Notifications, sent as web push to the devices you've turned them on for (on iPhone, the app has to be on your
@@ -36,31 +38,43 @@ export type PushPrefs = {
 };
 const DEFAULT_PREFS: PushPrefs = { events: 10, tasks: true, daybreak: null, recap: false, quiet: true, quietFrom: '22:00', quietTo: '07:00' };
 
-async function keys() {
-  let k = await getSetting<{ publicKey: string; privateKey: string } | null>('push:vapid', null);
-  if (!k) {
-    k = webpush.generateVAPIDKeys();
-    await setSetting('push:vapid', k);
-  }
-  webpush.setVapidDetails('mailto:hey@gobiondo.dev', k.publicKey, k.privateKey);
-  return k;
+/** The app's one key pair for web push, kept with the owner's settings and held in memory once loaded. */
+let vapid: { publicKey: string; privateKey: string } | null = null;
+export async function loadPushKeys() {
+  if (vapid) return vapid;
+  vapid = await asOwner(async () => {
+    let k = await getSetting<{ publicKey: string; privateKey: string } | null>('push:vapid', null);
+    if (!k) {
+      k = webpush.generateVAPIDKeys();
+      await setSetting('push:vapid', k);
+    }
+    return k;
+  });
+  webpush.setVapidDetails('mailto:hey@gobiondo.dev', vapid.publicKey, vapid.privateKey);
+  return vapid;
 }
+const keys = () => {
+  if (!vapid) throw new Error('Push keys not loaded');
+  return vapid;
+};
 const subs = () => getSetting<Sub[]>('push:subs', []);
 export const pushPrefs = async () => ({ ...DEFAULT_PREFS, ...(await getSetting<Partial<PushPrefs>>('push:prefs', {})) });
 
-/** The token an outside clock uses to call /api/push/tick, made once and kept. */
+/** The token an outside clock uses to call /api/push/tick, made once and kept with the owner's settings. */
 export async function tickToken() {
-  let t = await getSetting<string | null>('push:tick', null);
-  if (!t) {
-    t = randomBytes(18).toString('base64url');
-    await setSetting('push:tick', t);
-  }
-  return t;
+  return asOwner(async () => {
+    let t = await getSetting<string | null>('push:tick', null);
+    if (!t) {
+      t = randomBytes(18).toString('base64url');
+      await setSetting('push:tick', t);
+    }
+    return t;
+  });
 }
 
 /** Sends to every device, dropping any the phone has since turned off. */
 export async function sendAll(payload: { title: string; body: string; url?: string; tag?: string }) {
-  await keys();
+  keys();
   const list = await subs();
   if (!list.length) return 0;
   let sent = 0;
@@ -163,7 +177,14 @@ pushTick.all('/push/tick', async (c) => {
   if (c.req.query('key') !== (await tickToken())) return c.json({ error: 'Not allowed' }, 403);
     // For testing outside production, ?at= checks as if it were that moment.
   const at = process.env.NODE_ENV !== 'production' && c.req.query('at') ? new Date(c.req.query('at')!) : new Date();
-  return c.json({ ok: true, ...(await checkDue(at)) });
+  let due = 0;
+  let sent = 0;
+  await forEachTenant('notifications tick', async () => {
+    const r = await checkDue(at);
+    due += r.due;
+    sent += r.sent;
+  });
+  return c.json({ ok: true, due, sent });
 });
 
 export const pushApi = new Hono();
@@ -171,11 +192,13 @@ export const pushApi = new Hono();
 pushApi.get('/push', async (c) => {
   const list = await subs();
   const origin = new URL(c.req.url).origin;
+  // The wake-up link is the server's, so only the owner sees it.
+  const isOwner = currentTenant()?.userId === (await owner()).userId;
   return c.json({
-    publicKey: (await keys()).publicKey,
+    publicKey: keys().publicKey,
     devices: list.map((s) => ({ endpoint: s.endpoint, device: s.device, added: s.added })),
     prefs: await pushPrefs(),
-    tickUrl: `${origin}/os/api/push/tick?key=${await tickToken()}`,
+    tickUrl: isOwner ? `${origin}/os/api/push/tick?key=${await tickToken()}` : null,
   });
 });
 
@@ -228,7 +251,7 @@ pushApi.post('/push/test', async (c) => {
 
 /** While the server is awake, check every minute. */
 export function startPushClock() {
-  const run = () => void checkDue().catch((e) => console.error('notifications check failed:', e?.message ?? e));
+  const run = () => void forEachTenant('notifications check', () => checkDue());
   setTimeout(run, 5_000);
   setInterval(run, 60_000).unref?.();
 }

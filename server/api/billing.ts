@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { getSetting, setSetting } from '../lib/settings.js';
 import { type Plan, currentPlan } from './plan.js';
 import { publicOrigin } from '../auth.js';
+import { allTenants } from '../lib/accounts.js';
+import { currentTenant, withTenant } from '../db/tenant.js';
 
 /**
  * Paying for Doin' More, through Stripe.
@@ -55,7 +57,7 @@ async function customerId(s: Stripe) {
   if (b.customerId) return b.customerId;
   const key = (await getSetting<string | null>('billing:customerKey', null)) ?? randomUUID();
   await setSetting('billing:customerKey', key);
-  const c = await s.customers.create({ metadata: { app: 'doinmybest' } }, { idempotencyKey: `customer-${key}` });
+  const c = await s.customers.create({ metadata: { app: 'doinmybest', account: currentTenant()?.userId ?? '' } }, { idempotencyKey: `customer-${key}` });
   await saveBilling({ ...(await getBilling()), customerId: c.id });
   return c.id;
 }
@@ -142,7 +144,19 @@ stripeWebhook.post('/stripe/webhook', async (c) => {
     return c.json({ error: 'Bad signature' }, 400);
   }
   try {
-    return c.json({ ok: true, result: await handleEvent(s, event) });
+    // Whose is it? The Stripe customer on the event belongs to exactly one account.
+    const customer = (event.data.object as { customer?: string | null }).customer ?? null;
+    let result = 'not ours';
+    if (customer) {
+      for (const t of await allTenants()) {
+        const mine = await withTenant(t, async () => (await getBilling()).customerId === customer);
+        if (mine) {
+          result = await withTenant(t, () => handleEvent(s, event));
+          break;
+        }
+      }
+    } else result = 'ignored';
+    return c.json({ ok: true, result });
   } catch (e) {
     console.error('stripe webhook failed:', (e as Error).message);
     return c.json({ error: 'Try again' }, 500); // Stripe retries.
@@ -190,7 +204,7 @@ billingApi.post('/billing/checkout', async (c) => {
         line_items: [{ price, quantity: 1 }],
         success_url: `${back}?checkout=done`,
         cancel_url: `${back}?checkout=canceled`,
-        client_reference_id: 'doinmybest',
+        client_reference_id: currentTenant()?.userId ?? 'doinmybest',
         ...(plan === 'life' ? { invoice_creation: { enabled: true } } : {}),
       },
       { idempotencyKey: `checkout-${key}` },

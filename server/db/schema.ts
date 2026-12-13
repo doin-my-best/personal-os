@@ -254,8 +254,22 @@ export const habitLogs = pgTable(
   (t) => [primaryKey({ columns: [t.habitId, t.date] })],
 );
 
+/**
+ * Everyone with an account. Shared across the app (in the public schema), like the sign-in tables below.
+ * Each person's own data (tasks, notes, settings, and the rest) lives in their own Postgres schema,
+ * named in `schema`, so one person's data can never turn up in another's.
+ */
+export const users = pgTable('users', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  email: text('email').unique(),
+  schema: text('schema').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+export type UserRow = typeof users.$inferSelect;
+
 export const credentials = pgTable('credentials', {
   id: text('id').primaryKey(),
+  userId: uuid('user_id'),
   publicKey: text('public_key').notNull(),
   counter: integer('counter').notNull().default(0),
   transports: text('transports'),
@@ -265,6 +279,7 @@ export const credentials = pgTable('credentials', {
 
 export const sessions = pgTable('sessions', {
   tokenHash: text('token_hash').primaryKey(),
+  userId: uuid('user_id'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
