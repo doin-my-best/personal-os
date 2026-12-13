@@ -32,8 +32,7 @@ export async function connectLocal(migrationsFolder: string) {
   const db = drizzle({ client, schema });
   // Locally there's no request around a script or a test calling the app's code directly, so outside a
   // person's turn the connection points at the owner's data. (Production points at nobody's.)
-  const { rows } = await exec('select schema from public.users order by created_at limit 1');
-  const home = `"${String(rows[0].schema)}", public`;
+  const home = 'public';
   await client.query(`set search_path to ${home}`);
 
   let line: Promise<void> = Promise.resolve();

@@ -68169,7 +68169,7 @@ var currentTenant = () => {
 };
 var tenantDb = () => als.getStore()?.db;
 var safeSchema = (s) => {
-  if (!/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error("Bad schema name");
+  if (s !== "public" && !/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error("Bad schema name");
   return s;
 };
 var opener = null;
@@ -68198,7 +68198,19 @@ function readMigrations(folder) {
     };
   });
 }
-var forSchema = (statement, schema) => statement.replaceAll('"public".', `"${schema}".`);
+var forSchema = (statement, schema) => schema === "public" ? statement : statement.replaceAll('"public".', `"${schema}".`);
+var ALREADY = /* @__PURE__ */ new Set(["42P07", "42701", "42710", "42P06", "42704"]);
+async function tolerant(exec2, statement) {
+  await exec2("savepoint s");
+  try {
+    await exec2(statement);
+    await exec2("release savepoint s");
+  } catch (e) {
+    await exec2("rollback to savepoint s");
+    const code = e.code;
+    if (!code || !ALREADY.has(code)) throw e;
+  }
+}
 var quote = (s) => `'${s.replaceAll("'", "''")}'`;
 async function applied(exec2, scope) {
   const { rows } = await exec2(`select tag from public.__dmb_migrations where scope = ${quote(scope)}`);
@@ -68210,14 +68222,17 @@ async function record2(exec2, scope, tag) {
 async function migrateSchema(exec2, folder, schema) {
   safeSchema(schema);
   const all = readMigrations(folder);
-  await exec2(`create schema if not exists "${schema}"`);
+  if (schema !== "public") await exec2(`create schema if not exists "${schema}"`);
   const done = await applied(exec2, schema);
   for (const m of all) {
     if (done.has(m.tag)) continue;
     await exec2("begin");
     try {
-      await exec2(`set local search_path to "${schema}", public`);
-      for (const st of m.personal) await exec2(forSchema(st, schema));
+      await exec2(`set local search_path to "${schema}"`);
+      for (const st of m.personal) {
+        if (schema === "public") await tolerant(exec2, st);
+        else await exec2(forSchema(st, schema));
+      }
       await record2(exec2, schema, m.tag);
       await exec2("commit");
     } catch (e) {
@@ -68229,34 +68244,75 @@ async function migrateSchema(exec2, folder, schema) {
 async function migrateAll(exec2, folder) {
   const all = readMigrations(folder);
   await exec2("create table if not exists public.__dmb_migrations (scope text not null, tag text not null, primary key (scope, tag))");
-  const legacy = await exec2(`select to_regclass('drizzle.__drizzle_migrations') as t, to_regclass('public.tasks') as tasks`);
-  const isLegacy = !!legacy.rows[0]?.t && !!legacy.rows[0]?.tasks;
-  let legacyDone = [];
-  if (isLegacy) {
+  const legacy = await exec2(`select to_regclass('drizzle.__drizzle_migrations') as t`);
+  if (legacy.rows[0]?.t) {
     const { rows } = await exec2("select count(*)::int as n from drizzle.__drizzle_migrations");
     const n = Number(rows[0]?.n ?? 0);
-    legacyDone = all.slice(0, n).map((m) => m.tag);
-    for (const tag of legacyDone) await record2(exec2, "public", tag);
+    for (const m of all.slice(0, n)) {
+      await record2(exec2, "shared", m.tag);
+      await record2(exec2, "public", m.tag);
+    }
   }
-  const sharedDone = await applied(exec2, "public");
+  const sharedDone = await applied(exec2, "shared");
   for (const m of all) {
     if (sharedDone.has(m.tag)) continue;
     await exec2("begin");
     try {
       await exec2("set local search_path to public");
-      for (const st of m.shared) await exec2(st);
-      await record2(exec2, "public", m.tag);
+      for (const st of m.shared) await tolerant(exec2, st);
+      await record2(exec2, "shared", m.tag);
       await exec2("commit");
     } catch (e) {
       await exec2("rollback");
       throw new Error(`Migration ${m.tag} failed for shared tables: ${e.message}`);
     }
   }
-  if (isLegacy) await adoptOwner(exec2, legacyDone);
+  await moveOwnerBackToPublic(exec2);
   const { rows: anyUser } = await exec2("select id from public.users limit 1");
-  if (!anyUser.length) await createUser(exec2, folder, null);
+  if (!anyUser.length) {
+    const { rows: u } = await exec2(`insert into public.users (schema) values ('public') returning id`);
+    const id = quote(String(u[0].id));
+    await exec2(`update public.credentials set user_id = ${id} where user_id is null`);
+    await exec2(`update public.sessions set user_id = ${id} where user_id is null`);
+  }
   const { rows: people2 } = await exec2("select schema from public.users order by created_at");
   for (const p of people2) await migrateSchema(exec2, folder, String(p.schema));
+}
+async function moveOwnerBackToPublic(exec2) {
+  const { rows } = await exec2(`select id, schema from public.users order by created_at limit 1`);
+  const first = rows[0];
+  if (!first || first.schema === "public") return;
+  const from = safeSchema(String(first.schema));
+  await exec2("begin");
+  try {
+    const { rows: tables } = await exec2(`select tablename from pg_tables where schemaname = ${quote(from)}`);
+    for (const t of tables) {
+      const name2 = String(t.tablename);
+      const clash = await exec2(`select to_regclass(${quote(`public."${name2}"`)}) as t`);
+      if (clash.rows[0]?.t) {
+        const { rows: c } = await exec2(`select count(*)::int as n from public."${name2}"`);
+        if (Number(c[0]?.n) > 0) throw new Error(`public.${name2} already has data; not moving the owner's back`);
+        await exec2(`drop table public."${name2}" cascade`);
+      }
+      await exec2(`alter table "${from}"."${name2}" set schema public`);
+    }
+    const { rows: types3 } = await exec2(
+      `select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = ${quote(from)} and t.typtype = 'e'`
+    );
+    for (const t of types3) await exec2(`alter type "${from}"."${t.typname}" set schema public`);
+    const { rows: seqs } = await exec2(`select sequencename from pg_sequences where schemaname = ${quote(from)}`);
+    for (const sq of seqs) await exec2(`alter sequence "${from}"."${sq.sequencename}" set schema public`);
+    await exec2(`update public.users set schema = 'public' where id = ${quote(String(first.id))}`);
+    await exec2(`insert into public.__dmb_migrations (scope, tag) select 'shared', tag from public.__dmb_migrations where scope = 'public' on conflict do nothing`);
+    await exec2(`delete from public.__dmb_migrations where scope = 'public'`);
+    await exec2(`update public.__dmb_migrations set scope = 'public' where scope = ${quote(from)}`);
+    await exec2(`drop schema "${from}"`);
+    await exec2("commit");
+    console.log(`Accounts: moved the owner's data back into public from ${from}.`);
+  } catch (e) {
+    await exec2("rollback");
+    throw e;
+  }
 }
 var newSchemaName = () => `u_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
 async function createUser(exec2, folder, email3) {
@@ -68266,34 +68322,6 @@ async function createUser(exec2, folder, email3) {
   );
   await migrateSchema(exec2, folder, schema);
   return { userId: String(rows[0].id), schema };
-}
-async function adoptOwner(exec2, doneTags) {
-  const schema = newSchemaName();
-  await exec2("begin");
-  try {
-    const { rows: u } = await exec2(`insert into public.users (schema) values (${quote(schema)}) returning id`);
-    const userId = String(u[0].id);
-    await exec2(`create schema "${schema}"`);
-    const keep = [...SHARED_TABLES, "__dmb_migrations"].map(quote).join(",");
-    const { rows: tables } = await exec2(
-      `select tablename from pg_tables where schemaname = 'public' and tablename not in (${keep})`
-    );
-    for (const t of tables) await exec2(`alter table public."${t.tablename}" set schema "${schema}"`);
-    const { rows: types3 } = await exec2(
-      `select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype = 'e'`
-    );
-    for (const t of types3) await exec2(`alter type public."${t.typname}" set schema "${schema}"`);
-    const { rows: seqs } = await exec2(`select sequencename from pg_sequences where schemaname = 'public'`);
-    for (const sq of seqs) await exec2(`alter sequence public."${sq.sequencename}" set schema "${schema}"`);
-    await exec2(`update public.credentials set user_id = ${quote(userId)} where user_id is null`);
-    await exec2(`update public.sessions set user_id = ${quote(userId)} where user_id is null`);
-    for (const tag of doneTags) await record2(exec2, schema, tag);
-    await exec2("commit");
-    console.log(`Accounts: moved the owner's data into ${schema}.`);
-  } catch (e) {
-    await exec2("rollback");
-    throw e;
-  }
 }
 async function dropSchema(exec2, schema) {
   safeSchema(schema);
@@ -68332,7 +68360,7 @@ async function connect() {
     setOpener(async (s) => {
       const client2 = await pool.connect();
       try {
-        await client2.query(`set search_path to "${s}", public`);
+        await client2.query(`set search_path to "${s}"`);
       } catch (e) {
         client2.release(true);
         throw e;

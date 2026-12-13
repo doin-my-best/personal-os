@@ -11,8 +11,10 @@ export const migrationsFolder = path.resolve(process.cwd(), 'drizzle');
  * Postgres when DATABASE_URL is set (Replit), otherwise an embedded Postgres (PGlite) for local work.
  * The local module is loaded by a runtime path so the production bundle never pulls it in.
  *
- * `base` is for the shared sign-in tables only. Everything else goes through `db` below, which follows
- * whoever the current request or job is for (see tenant.ts).
+ * `base` is for the shared sign-in tables. Its search_path is `public`, which is also where the owner's data
+ * lives, so background code that forgets to pick a person reads the owner's, never a stranger's.
+ * Everything else goes through `db` below, which follows whoever the current request or job is for
+ * (see tenant.ts).
  */
 async function connect(): Promise<{ base: DB; exec: Exec; onOne: <T>(fn: (exec: Exec) => Promise<T>) => Promise<T> }> {
   const url = process.env.DATABASE_URL;
@@ -48,7 +50,8 @@ async function connect(): Promise<{ base: DB; exec: Exec; onOne: <T>(fn: (exec: 
     setOpener(async (s) => {
       const client = await pool.connect();
       try {
-        await client.query(`set search_path to "${s}", public`);
+        // Just their schema: nothing else is reachable from this connection's plain table names.
+        await client.query(`set search_path to "${s}"`);
       } catch (e) {
         client.release(true);
         throw e;

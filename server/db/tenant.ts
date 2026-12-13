@@ -5,12 +5,13 @@ import path from 'node:path';
 /**
  * Accounts, kept apart at the database level.
  *
- * Each person's data lives in their own Postgres schema (u_<short id>), with the same tables as everyone
- * else's. The sign-in tables (users, credentials, sessions, challenges) are shared, in `public`.
- * A request runs on a connection whose search_path is that person's schema, then `public`, so the app's
- * queries, written without any "whose is this?" filter, can only ever see that one person's rows.
- * `public` holds no one's data, so a query made outside a person's context fails loudly instead of
- * quietly reading someone else's.
+ * Each person's data lives in their own Postgres schema, with the same tables as everyone else's. The
+ * owner (the first account, from before accounts existed) keeps theirs in `public`, right where it always
+ * was; everyone else gets u_<short id>. The sign-in tables (users, credentials, sessions, challenges,
+ * email_codes) are shared, also in `public`, and are only ever read through their own connection.
+ * A person's request runs on a connection whose search_path is just their schema, so the app's queries,
+ * written without any "whose is this?" filter, can only see that one person's rows. A table missing from
+ * someone's schema is an error, never a quiet look at the owner's.
  *
  * Migrations are drizzle-kit's SQL files, applied by the runner below: statements about the shared
  * tables run once in `public`; everything else runs in every person's schema.
@@ -36,7 +37,7 @@ export const tenantDb = () => als.getStore()?.db;
 
 /** A schema name is only ever one the app made, but it's still checked before it goes into SQL. */
 export const safeSchema = (s: string) => {
-  if (!/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error('Bad schema name');
+  if (s !== 'public' && !/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error('Bad schema name');
   return s;
 };
 
@@ -83,7 +84,25 @@ function readMigrations(folder: string) {
 }
 
 /** A person's statements, with drizzle's "public". prefixes (on enum types and foreign keys) pointed at their schema. */
-const forSchema = (statement: string, schema: string) => statement.replaceAll('"public".', `"${schema}".`);
+const forSchema = (statement: string, schema: string) => (schema === 'public' ? statement : statement.replaceAll('"public".', `"${schema}".`));
+
+/**
+ * Replit can apply a schema change to the production database itself when it publishes, before the app
+ * starts. So for the shared tables and the owner's (both in `public`), a statement whose work is already
+ * done (a table, column, or constraint that exists) is skipped rather than treated as a failure.
+ */
+const ALREADY = new Set(['42P07', '42701', '42710', '42P06', '42704']);
+async function tolerant(exec: Exec, statement: string) {
+  await exec('savepoint s');
+  try {
+    await exec(statement);
+    await exec('release savepoint s');
+  } catch (e) {
+    await exec('rollback to savepoint s');
+    const code = (e as { code?: string }).code;
+    if (!code || !ALREADY.has(code)) throw e;
+  }
+}
 
 const quote = (s: string) => `'${s.replaceAll("'", "''")}'`;
 
@@ -100,14 +119,17 @@ async function record(exec: Exec, scope: string, tag: string) {
 export async function migrateSchema(exec: Exec, folder: string, schema: string) {
   safeSchema(schema);
   const all = readMigrations(folder);
-  await exec(`create schema if not exists "${schema}"`);
+  if (schema !== 'public') await exec(`create schema if not exists "${schema}"`);
   const done = await applied(exec, schema);
   for (const m of all) {
     if (done.has(m.tag)) continue;
     await exec('begin');
     try {
-      await exec(`set local search_path to "${schema}", public`);
-      for (const st of m.personal) await exec(forSchema(st, schema));
+      await exec(`set local search_path to "${schema}"`);
+      for (const st of m.personal) {
+        if (schema === 'public') await tolerant(exec, st);
+        else await exec(forSchema(st, schema));
+      }
       await record(exec, schema, m.tag);
       await exec('commit');
     } catch (e) {
@@ -118,34 +140,34 @@ export async function migrateSchema(exec: Exec, folder: string, schema: string) 
 }
 
 /**
- * Runs at startup. Brings the shared tables up to date, moves an older single-person install's data out
- * of `public` into its owner's own schema (a one-time move), then brings every person's schema up to date.
+ * Runs at startup. Brings the shared tables up to date, makes sure the owner has an account (their data
+ * stays in `public`), then brings every person's schema up to date.
  */
 export async function migrateAll(exec: Exec, folder: string) {
   const all = readMigrations(folder);
   await exec('create table if not exists public.__dmb_migrations (scope text not null, tag text not null, primary key (scope, tag))');
 
-  // An install from before accounts: drizzle's own record says which files already ran. Those count as done
-  // for the shared tables and for the owner's data, which is about to move into the owner's schema.
-  const legacy = await exec(`select to_regclass('drizzle.__drizzle_migrations') as t, to_regclass('public.tasks') as tasks`);
-  const isLegacy = !!legacy.rows[0]?.t && !!legacy.rows[0]?.tasks;
-  let legacyDone: string[] = [];
-  if (isLegacy) {
+  // An install from before accounts: drizzle's own record says which files already ran, for both the
+  // shared tables and the owner's data (all in `public` back then).
+  const legacy = await exec(`select to_regclass('drizzle.__drizzle_migrations') as t`);
+  if (legacy.rows[0]?.t) {
     const { rows } = await exec('select count(*)::int as n from drizzle.__drizzle_migrations');
     const n = Number(rows[0]?.n ?? 0);
-    legacyDone = all.slice(0, n).map((m) => m.tag);
-    for (const tag of legacyDone) await record(exec, 'public', tag);
+    for (const m of all.slice(0, n)) {
+      await record(exec, 'shared', m.tag);
+      await record(exec, 'public', m.tag);
+    }
   }
 
   // Shared tables.
-  const sharedDone = await applied(exec, 'public');
+  const sharedDone = await applied(exec, 'shared');
   for (const m of all) {
     if (sharedDone.has(m.tag)) continue;
     await exec('begin');
     try {
       await exec('set local search_path to public');
-      for (const st of m.shared) await exec(st);
-      await record(exec, 'public', m.tag);
+      for (const st of m.shared) await tolerant(exec, st);
+      await record(exec, 'shared', m.tag);
       await exec('commit');
     } catch (e) {
       await exec('rollback');
@@ -153,14 +175,62 @@ export async function migrateAll(exec: Exec, folder: string) {
     }
   }
 
-  if (isLegacy) await adoptOwner(exec, legacyDone);
+  await moveOwnerBackToPublic(exec);
 
-  // A brand-new install gets its owner straight away, so sign-in with the setup code works as before.
+  // The owner's account: the first one, whose data is in `public`.
   const { rows: anyUser } = await exec('select id from public.users limit 1');
-  if (!anyUser.length) await createUser(exec, folder, null);
+  if (!anyUser.length) {
+    const { rows: u } = await exec(`insert into public.users (schema) values ('public') returning id`);
+    const id = quote(String(u[0].id));
+    await exec(`update public.credentials set user_id = ${id} where user_id is null`);
+    await exec(`update public.sessions set user_id = ${id} where user_id is null`);
+  }
 
   const { rows: people } = await exec('select schema from public.users order by created_at');
   for (const p of people) await migrateSchema(exec, folder, String(p.schema));
+}
+
+/**
+ * An earlier build moved the owner's tables out of `public` into a schema of their own. This puts them
+ * back, so the owner's data is where Replit (and everything else) expects it. Only runs if that happened.
+ */
+async function moveOwnerBackToPublic(exec: Exec) {
+  const { rows } = await exec(`select id, schema from public.users order by created_at limit 1`);
+  const first = rows[0];
+  if (!first || first.schema === 'public') return;
+  const from = safeSchema(String(first.schema));
+  await exec('begin');
+  try {
+    const { rows: tables } = await exec(`select tablename from pg_tables where schemaname = ${quote(from)}`);
+    for (const t of tables) {
+      const name = String(t.tablename);
+      const clash = await exec(`select to_regclass(${quote(`public."${name}"`)}) as t`);
+      if (clash.rows[0]?.t) {
+        // Only an empty stand-in is ever replaced; real rows in public stop the move.
+        const { rows: c } = await exec(`select count(*)::int as n from public."${name}"`);
+        if (Number(c[0]?.n) > 0) throw new Error(`public.${name} already has data; not moving the owner's back`);
+        await exec(`drop table public."${name}" cascade`);
+      }
+      await exec(`alter table "${from}"."${name}" set schema public`);
+    }
+    const { rows: types } = await exec(
+      `select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = ${quote(from)} and t.typtype = 'e'`,
+    );
+    for (const t of types) await exec(`alter type "${from}"."${t.typname}" set schema public`);
+    const { rows: seqs } = await exec(`select sequencename from pg_sequences where schemaname = ${quote(from)}`);
+    for (const sq of seqs) await exec(`alter sequence "${from}"."${sq.sequencename}" set schema public`);
+    await exec(`update public.users set schema = 'public' where id = ${quote(String(first.id))}`);
+    // That build kept the shared tables' record under 'public'; now they're 'shared', and 'public' is the owner's.
+    await exec(`insert into public.__dmb_migrations (scope, tag) select 'shared', tag from public.__dmb_migrations where scope = 'public' on conflict do nothing`);
+    await exec(`delete from public.__dmb_migrations where scope = 'public'`);
+    await exec(`update public.__dmb_migrations set scope = 'public' where scope = ${quote(from)}`);
+    await exec(`drop schema "${from}"`);
+    await exec('commit');
+    console.log(`Accounts: moved the owner's data back into public from ${from}.`);
+  } catch (e) {
+    await exec('rollback');
+    throw e;
+  }
 }
 
 /** A short random name for a person's schema. */
@@ -174,37 +244,6 @@ export async function createUser(exec: Exec, folder: string, email: string | nul
   );
   await migrateSchema(exec, folder, schema);
   return { userId: String(rows[0].id), schema };
-}
-
-/** The one-time move: the owner's tables and types go from `public` into their own schema, untouched. */
-async function adoptOwner(exec: Exec, doneTags: string[]) {
-  const schema = newSchemaName();
-  await exec('begin');
-  try {
-    const { rows: u } = await exec(`insert into public.users (schema) values (${quote(schema)}) returning id`);
-    const userId = String(u[0].id);
-    await exec(`create schema "${schema}"`);
-    const keep = [...SHARED_TABLES, '__dmb_migrations'].map(quote).join(',');
-    const { rows: tables } = await exec(
-      `select tablename from pg_tables where schemaname = 'public' and tablename not in (${keep})`,
-    );
-    for (const t of tables) await exec(`alter table public."${t.tablename}" set schema "${schema}"`);
-    const { rows: types } = await exec(
-      `select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype = 'e'`,
-    );
-    for (const t of types) await exec(`alter type public."${t.typname}" set schema "${schema}"`);
-    // Sequences owned by moved tables move with them; any loose ones go too.
-    const { rows: seqs } = await exec(`select sequencename from pg_sequences where schemaname = 'public'`);
-    for (const sq of seqs) await exec(`alter sequence public."${sq.sequencename}" set schema "${schema}"`);
-    await exec(`update public.credentials set user_id = ${quote(userId)} where user_id is null`);
-    await exec(`update public.sessions set user_id = ${quote(userId)} where user_id is null`);
-    for (const tag of doneTags) await record(exec, schema, tag);
-    await exec('commit');
-    console.log(`Accounts: moved the owner's data into ${schema}.`);
-  } catch (e) {
-    await exec('rollback');
-    throw e;
-  }
 }
 
 /** Removes a person's schema and everything in it. Used only when they delete their account. */
