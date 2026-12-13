@@ -5159,3 +5159,46 @@ a.more-cta {
 .note-editor-loading {
   border-radius: 10px;
 }
+
+/* Add to Today: a tile you just added stays in the list, marked Added. */
+.tile-sheet .row.tile-added {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-radius: 12px;
+  animation: tile-added-in 0.35s ease-out;
+}
+.tile-sheet .tile-added .small {
+  color: var(--accent-text);
+}
+.btn.sm.tile-added-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #fff);
+}
+@keyframes tile-added-in {
+  from {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+  }
+}
+/* A tile just added glows softly for a moment, so it's easy to spot on Today. */
+.today-tile.tile-fresh > .tile-in {
+  animation: tile-fresh 1.8s ease-out;
+  border-radius: 18px;
+}
+@keyframes tile-fresh {
+  0%,
+  35% {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 3px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile-sheet .row.tile-added,
+  .today-tile.tile-fresh > .tile-in {
+    animation: none;
+  }
+}

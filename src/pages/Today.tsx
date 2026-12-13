@@ -16,7 +16,7 @@ import '../features/widgets/tiles.css';
 import { HalfTile, SHORTCUT_META } from '../features/widgets/Widgets';
 import { DaybreakCard } from '../features/daybreak/Daybreak';
 import { SHORTCUTS, type ShortcutId } from '../settings';
-import { useIsMobile, useMedia } from '../ui';
+import { useIsMobile, useMedia, useUI } from '../ui';
 import { CatchUpLine } from '../features/catchup';
 import { RecapLine } from '../features/recap';
 import { TodayWidget } from '../features/widgets/Widgets';
@@ -70,6 +70,34 @@ export function TodayPage() {
   const shown = layout.filter((m) => m.on && allowed(m.id) && !(!mobile && m.id === 'shortcuts')).map((m) => m.id);
   const saveLayout = (next: TodaySlot[]) => act({ path: '/api/settings', method: 'PATCH', body: { todayModules: next } });
   const update = (id: TodayModule, patch: Partial<TodaySlot>) => saveLayout(layout.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+  const ui = useUI();
+  // Taking a tile off says so, with a way to bring it right back.
+  const remove = (id: TodayModule) => {
+    void update(id, { on: false });
+    ui.toast(`${TODAY_MODULES[id]} is off Today`, { label: 'Undo', run: () => void update(id, { on: true }) });
+  };
+  // Tiles just added: they stay listed as Added in the sheet, and glow for a moment once it closes.
+  const [added, setAdded] = useState<TodayModule[]>([]);
+  const [glow, setGlow] = useState<TodayModule[]>([]);
+  const closeAdding = () => {
+    setAdding(false);
+    if (!added.length) return;
+    setGlow(added);
+    window.setTimeout(() => setGlow([]), 1800);
+    // A tile with nothing in it today stays tucked away, so say where it went rather than leave it a mystery.
+    const quiet = added.filter((id) => (rows[id] ?? 0) === 0);
+    if (quiet.length)
+      ui.toast(
+        quiet.length === 1
+          ? `${TODAY_MODULES[quiet[0]]} is on Today. It shows up when there’s something in it.`
+          : `${quiet.map((id) => TODAY_MODULES[id]).join(', ')} are on Today. They show up when there’s something in them.`,
+      );
+    else {
+      const first = document.querySelector(`.today-tile[data-id="${added[0]}"]`);
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    setAdded([]);
+  };
   // Drag to rearrange while editing: the tiles reflow as you go, and the new order saves when you let go.
   const [preview, setPreview] = useState<TodayModule[] | null>(null);
   const dropOrder = (order: TodayModule[]) => {
@@ -192,7 +220,8 @@ export function TodayPage() {
                 onWidth={TILE_WIDTH[id].fixed ? undefined : (nw) => update(id, { w: nw })}
                 size={SIZED_MODULES[id] ? sizeOf(layout, id) : undefined}
                 onShape={(nw, ns) => update(id, { ...(nw ? { w: nw } : {}), ...(ns ? { size: ns } : {}) })}
-                onRemove={() => update(id, { on: false })}
+                fresh={glow.includes(id)}
+                onRemove={() => remove(id)}
                 onChoose={id === 'shortcuts' ? () => setChoosing(true) : id === 'countdown' || id === 'countup' ? () => setCounter(id) : undefined}
               >
                 {render(id)}
@@ -241,7 +270,7 @@ export function TodayPage() {
                 ? () => (setTapped(null), setCounter(tapped))
                 : undefined
           }
-          onRemove={() => (update(tapped, { on: false }), setTapped(null))}
+          onRemove={() => (remove(tapped), setTapped(null))}
           onClose={() => setTapped(null)}
         />
       )}
@@ -251,8 +280,16 @@ export function TodayPage() {
         <AddToToday
           layout={layout}
           allowed={allowed}
-          onAdd={(id) => void update(id, { on: true })}
-          onClose={() => setAdding(false)}
+          added={added}
+          onAdd={(id) => {
+            void update(id, { on: true });
+            setAdded((a) => (a.includes(id) ? a : [...a, id]));
+          }}
+          onUndo={(id) => {
+            void update(id, { on: false });
+            setAdded((a) => a.filter((x) => x !== id));
+          }}
+          onClose={closeAdding}
         />
       )}
     </div>
@@ -409,6 +446,8 @@ function Tile(props: {
   onShape: (w?: 'half' | 'full', s?: ModuleSize) => void;
   onRemove: () => void;
   onChoose?: () => void;
+  /** Just added: a soft glow so it's easy to spot. */
+  fresh?: boolean;
   children: ReactNode;
 }) {
   const [height, setHeight] = useState(0);
@@ -434,7 +473,7 @@ function Tile(props: {
   return (
     <div
       data-id={props.id}
-      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}${!props.grows && need > CAP ? ' clipped' : ''}${props.grows ? '' : ' capped'}`}
+      className={`today-tile ${props.shown}${props.bare ? ' bare' : ''}${hidden ? ' tile-hidden' : ''}${!props.grows && need > CAP ? ' clipped' : ''}${props.grows ? '' : ' capped'}${props.fresh ? ' tile-fresh' : ''}`}
       aria-hidden={hidden || undefined}
     >
       <div ref={inner} className="tile-in">
@@ -477,9 +516,24 @@ const TILE_INFO: Record<TodayModule, { icon: IconName; blurb: string }> = {
   countup: { icon: 'flag', blurb: 'Days since a fresh start' },
 };
 
-function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; allowed: (id: TodayModule) => boolean; onAdd: (id: TodayModule) => void; onClose: () => void }) {
+function AddToToday({
+  layout,
+  allowed,
+  added,
+  onAdd,
+  onUndo,
+  onClose,
+}: {
+  layout: TodaySlot[];
+  allowed: (id: TodayModule) => boolean;
+  added: TodayModule[];
+  onAdd: (id: TodayModule) => void;
+  onUndo: (id: TodayModule) => void;
+  onClose: () => void;
+}) {
   const feats = useFeatures();
-  const off = layout.filter((m) => !m.on && allowed(m.id));
+  // What's added while the sheet is open stays in the list, marked Added, so it's clear it worked.
+  const off = layout.filter((m) => (!m.on || added.includes(m.id)) && allowed(m.id));
   const sleeping = FEATURES.filter((f) => !feats.on(f.id));
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -498,15 +552,21 @@ function AddToToday({ layout, allowed, onAdd, onClose }: { layout: TodaySlot[]; 
         {off.length ? (
           <ul className="rows">
             {off.map((m) => (
-              <li key={m.id} className="row">
+              <li key={m.id} className={`row${added.includes(m.id) ? ' tile-added' : ''}`}>
                 <Icon name={TILE_INFO[m.id].icon} size={18} />
                 <span className="person-main">
                   <span className="row-title">{TODAY_MODULES[m.id]}</span>
-                  <span className="small muted">{TILE_INFO[m.id].blurb}</span>
+                  <span className="small muted">{added.includes(m.id) ? 'Added to Today. Tap Added to undo.' : TILE_INFO[m.id].blurb}</span>
                 </span>
-                <button type="button" className="btn sm" onClick={() => onAdd(m.id)}>
-                  Add
-                </button>
+                {added.includes(m.id) ? (
+                  <button type="button" className="btn sm tile-added-btn" onClick={() => onUndo(m.id)} aria-label={`Take ${TODAY_MODULES[m.id]} back off Today`}>
+                    <Icon name="check" size={14} stroke={2.4} /> Added
+                  </button>
+                ) : (
+                  <button type="button" className="btn sm" onClick={() => onAdd(m.id)}>
+                    Add
+                  </button>
+                )}
               </li>
             ))}
           </ul>
