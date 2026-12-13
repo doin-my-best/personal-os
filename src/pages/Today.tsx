@@ -123,7 +123,9 @@ export function TodayPage() {
   // height), and a half tile with no partner next to it spreads across the row.
   const fit: Partial<Record<TodayModule, { w: 'half' | 'full' }>> = {};
   {
-    const seen = ordered.filter((id) => editing || (rows[id] ?? 1) > 0);
+    // Pairs are worked out from the tiles that show, the same in edit mode as out of it, so tiles keep their
+    // shapes while you arrange them. Empty ones (only shown while editing) take a row of their own.
+    const seen = ordered.filter((id) => (rows[id] ?? 1) > 0);
     for (let i = 0; i < seen.length; i++) {
       const id = seen[i];
       const next = seen[i + 1];
@@ -133,6 +135,7 @@ export function TodayPage() {
         i++;
       } else fit[id] = { w: 'full' };
     }
+    if (editing) for (const id of ordered) fit[id] ??= { w: 'full' };
   }
   // While editing: press and hold (or drag with a mouse) to move a tile; a plain tap opens its sheet.
   const [tapped, setTapped] = useState<TodayModule | null>(null);
@@ -280,14 +283,9 @@ export function TodayPage() {
         <AddToToday
           layout={layout}
           allowed={allowed}
-          added={added}
-          onAdd={(id) => {
-            void update(id, { on: true });
-            setAdded((a) => (a.includes(id) ? a : [...a, id]));
-          }}
-          onUndo={(id) => {
-            void update(id, { on: false });
-            setAdded((a) => a.filter((x) => x !== id));
+          onToggle={(id, on) => {
+            void update(id, { on });
+            setAdded((a) => (on ? (a.includes(id) ? a : [...a, id]) : a.filter((x) => x !== id)));
           }}
           onClose={closeAdding}
         />
@@ -466,7 +464,9 @@ function Tile(props: {
   const empty = !props.children || height === 0;
   const need = empty ? (props.editing ? 60 : 0) : height;
   const { onRows, id } = props;
-  useEffect(() => onRows(id, need), [onRows, id, need]);
+  // Reports what it has to show (not the edit-mode placeholder), so tiles pair the same in and out of editing.
+  const shows = empty ? 0 : height;
+  useEffect(() => onRows(id, shows), [onRows, id, shows]);
   if (!props.children && !props.editing) return null;
   // A tile with nothing to show today stays mounted but out of the way, so it notices when it has something.
   const hidden = !props.placed;
@@ -519,59 +519,65 @@ const TILE_INFO: Record<TodayModule, { icon: IconName; blurb: string }> = {
 function AddToToday({
   layout,
   allowed,
-  added,
-  onAdd,
-  onUndo,
+  onToggle,
   onClose,
 }: {
   layout: TodaySlot[];
   allowed: (id: TodayModule) => boolean;
-  added: TodayModule[];
-  onAdd: (id: TodayModule) => void;
-  onUndo: (id: TodayModule) => void;
+  onToggle: (id: TodayModule, on: boolean) => void;
   onClose: () => void;
 }) {
   const feats = useFeatures();
-  // What's added while the sheet is open stays in the list, marked Added, so it's clear it worked.
-  const off = layout.filter((m) => (!m.on || added.includes(m.id)) && allowed(m.id));
+  // A switch for every tile: on means it's on Today. The order is set when the sheet opens (what you can add
+  // first, then what's already there) and holds still while you flip switches, so nothing jumps around.
+  const [order] = useState(() => {
+    const ok = layout.filter((m) => allowed(m.id));
+    return { off: ok.filter((m) => !m.on).map((m) => m.id), on: ok.filter((m) => m.on).map((m) => m.id) };
+  });
+  const isOn = (id: TodayModule) => !!layout.find((m) => m.id === id)?.on;
   const sleeping = FEATURES.filter((f) => !feats.on(f.id));
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
+  const row = (id: TodayModule) => {
+    const on = isOn(id);
+    return (
+      <li key={id} className={`row tile-choice${on ? ' on' : ''}`}>
+        <Icon name={TILE_INFO[id].icon} size={18} />
+        <span className="person-main">
+          <span className="row-title">{TODAY_MODULES[id]}</span>
+          <span className="small muted">{TILE_INFO[id].blurb}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={`${TODAY_MODULES[id]} on Today`}
+          className={`switch${on ? ' on' : ''}`}
+          onClick={() => onToggle(id, !on)}
+        >
+          <span />
+        </button>
+      </li>
+    );
+  };
   return (
     <div className="tile-sheet-back" onClick={onClose}>
       <div className="tile-sheet" role="dialog" aria-label="Add to Today" onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
           <h2 className="h2">Add to Today</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            <Icon name="x" />
+          <button type="button" className="btn sm primary" onClick={onClose}>
+            Done
           </button>
         </div>
-        {off.length ? (
-          <ul className="rows">
-            {off.map((m) => (
-              <li key={m.id} className={`row${added.includes(m.id) ? ' tile-added' : ''}`}>
-                <Icon name={TILE_INFO[m.id].icon} size={18} />
-                <span className="person-main">
-                  <span className="row-title">{TODAY_MODULES[m.id]}</span>
-                  <span className="small muted">{added.includes(m.id) ? 'Added to Today. Tap Added to undo.' : TILE_INFO[m.id].blurb}</span>
-                </span>
-                {added.includes(m.id) ? (
-                  <button type="button" className="btn sm tile-added-btn" onClick={() => onUndo(m.id)} aria-label={`Take ${TODAY_MODULES[m.id]} back off Today`}>
-                    <Icon name="check" size={14} stroke={2.4} /> Added
-                  </button>
-                ) : (
-                  <button type="button" className="btn sm" onClick={() => onAdd(m.id)}>
-                    Add
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">Everything’s already on Today.</p>
+        {order.off.length > 0 && <ul className="rows">{order.off.map(row)}</ul>}
+        {order.on.length > 0 && (
+          <>
+            <p className="tile-sheet-label">Already on Today</p>
+            <ul className="rows">{order.on.map(row)}</ul>
+          </>
         )}
         {sleeping.length > 0 && (
           <p className="small muted tile-sheet-more">

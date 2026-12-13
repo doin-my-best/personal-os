@@ -2,6 +2,7 @@
 
 .today-main.today-tiles {
   display: grid;
+  /* While editing, an empty tile's own row never splits a pair: the next half tile tucks in beside its partner. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: auto;
   position: relative;
@@ -664,6 +665,11 @@
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 8px;
 }
+/* In a half tile, two across, so the squares stay squares instead of one tall column. */
+.today-tile.half .sc-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
 .sc.sc-more {
   border-style: dashed;
   background: transparent;
@@ -673,4 +679,8 @@
   font-size: 17px;
   font-weight: 600;
   line-height: 20px;
+}
+
+.today-main.today-tiles.editing {
+  grid-auto-flow: row dense;
 }

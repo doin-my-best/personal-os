@@ -230,13 +230,16 @@ function People({ events }: { events: Occurrence[] }) {
 
 function Hobbies() {
   const { data } = useApi<ListT[]>('/api/lists?section=hobbies');
+  const half = useContext(HalfTile);
   const icons = useIcons();
   if (!data?.length) return null;
   // Just your lists, with how many are waiting in each: what's in them stays on the Hobbies page. With lots of
   // lists, the seven you opened most recently show, and a "+ more" square says how many others there are.
   const recent = recentLists();
   const ordered = [...data].sort((a, b) => rank(recent, a.id) - rank(recent, b.id));
-  const shown = ordered.length > HOBBY_MAX + 1 ? ordered.slice(0, HOBBY_MAX) : ordered;
+  // In a half tile there's room for two rows of two: three lists and a "+ more" square.
+  const max = half ? 3 : HOBBY_MAX;
+  const shown = ordered.length > max + 1 ? ordered.slice(0, max) : ordered;
   const more = ordered.length - shown.length;
   return (
     <section className="section panel">
