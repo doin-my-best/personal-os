@@ -24,7 +24,9 @@ import { graphApi } from './api/graph.js';
 import { planApi } from './api/plan.js';
 import { billingApi, stripeWebhook } from './api/billing.js';
 import { loadPushKeys, pushApi, pushTick, startPushClock } from './api/push.js';
-import { forEachTenant } from './lib/accounts.js';
+import { asOwner, forEachTenant } from './lib/accounts.js';
+import { getSetting, setSetting } from './lib/settings.js';
+import { OWNER_DAILY_TEMPLATE } from './lib/daily.js';
 import { gettingStartedApi } from './api/gettingStarted.js';
 
 export const app = new Hono();
@@ -108,6 +110,10 @@ await forEachTenant('startup', async () => {
   await adoptOldAreaIcons();
 });
 await loadPushKeys();
+// The daily template used to default to the owner's own sections; keep them for the owner.
+await asOwner(async () => {
+  if ((await getSetting<string | null>('dailyTemplate', null)) === null) await setSetting('dailyTemplate', OWNER_DAILY_TEMPLATE);
+});
 
 if (process.env.NO_LISTEN !== '1') {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 5000 : 8787));

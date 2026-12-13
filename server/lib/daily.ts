@@ -1,7 +1,10 @@
 import { getSetting } from './settings.js';
 
-/** What a new daily note starts with (an outline: bold top-level bullets are sections); changeable in Settings. */
-export const DEFAULT_DAILY_TEMPLATE = '- **Professional**\n- **Personal**\n';
+/** What a new daily note starts with (an outline: bold top-level bullets are sections); changeable in Settings. Empty unless you set one. */
+export const DEFAULT_DAILY_TEMPLATE = '';
+
+/** The owner's sections from before the default went blank, kept for them so their daily notes don't change. */
+export const OWNER_DAILY_TEMPLATE = '- **Professional**\n- **Personal**\n';
 
 export async function dailyTemplate(): Promise<string> {
   return getSetting('dailyTemplate', DEFAULT_DAILY_TEMPLATE);

@@ -556,7 +556,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
       <section className="section" style={{ gap: 10 }}>
         <h2 className="h2">Daily note template</h2>
         <div className="editor-box">
-          <NoteEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} foldKey="template:daily" placeholder="Professional" minHeight={70} />
+          <NoteEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} foldKey="template:daily" placeholder="Sections for every day, like Work and Home" minHeight={70} />
         </div>
       </section>
 

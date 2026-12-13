@@ -605,6 +605,10 @@ kbd {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+.day-wd {
+  margin-right: 0.6em;
+  color: var(--text-2);
+}
 .day-saving {
   color: var(--text-3);
   animation: day-saving 1.6s ease-in-out infinite;

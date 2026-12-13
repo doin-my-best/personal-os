@@ -722,10 +722,9 @@ export function Onboarding() {
       } catch {}
       return;
     }
+    // The account says whether it's seen the tour, not the device: someone new signing up on a phone
+    // that's been used before still gets it.
     if (!pending) return;
-    try {
-      if (localStorage.getItem(SEEN_KEY)) return;
-    } catch {}
     auto.current = true;
     setAt(0);
     setOpen(true);

@@ -69835,7 +69835,8 @@ async function adoptOldAreaIcons() {
 }
 
 // server/lib/daily.ts
-var DEFAULT_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
+var DEFAULT_DAILY_TEMPLATE = "";
+var OWNER_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
 async function dailyTemplate() {
   return getSetting("dailyTemplate", DEFAULT_DAILY_TEMPLATE);
 }
@@ -100820,6 +100821,9 @@ await forEachTenant("startup", async () => {
   await adoptOldAreaIcons();
 });
 await loadPushKeys();
+await asOwner(async () => {
+  if (await getSetting("dailyTemplate", null) === null) await setSetting("dailyTemplate", OWNER_DAILY_TEMPLATE);
+});
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
   serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));

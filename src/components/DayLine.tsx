@@ -138,11 +138,16 @@ export function DayLine() {
           <div key={pulse} className={`day-dot${pulse ? ' pulse' : ''}`} style={{ left: pct }} aria-hidden="true" />
         )}
       </div>
-      {/* The line runs the full width; a change that's been waiting a while (a weak signal) shows here, quietly, until it's saved. */}
-      {saving && (
+      {/* The weekday and time at the end of the line; a change that's been waiting a while (a weak signal) shows here instead, quietly, until it's saved. */}
+      {saving ? (
         <span className="day-time day-saving" role="status">
           Saving…
         </span>
+      ) : (
+        <time className="day-time" dateTime={`${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`}>
+          <span className="day-wd">{now.toLocaleDateString([], { weekday: 'short' })}</span>
+          {fmtDate(now, { full: true })}
+        </time>
       )}
     </div>
   );
