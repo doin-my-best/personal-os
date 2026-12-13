@@ -156,7 +156,10 @@ export async function recapFor(weekEnd: string, today = todayIn()) {
 recapApi.get('/recap/settings', async (c) => {
   const s = await recapSchedule();
   const ready = lastReady(todayIn(), hourIn(), s.recapDay, s.recapHour);
-  return c.json({ ...s, ready, unseen: s.recapSeen !== ready });
+  // "Your recap is ready" only for a whole week this account was around for (the same rule as its message).
+  const since = (await getSetting<string | null>('messagesSince', null)) ?? todayIn();
+  const theirs = addDays(ready, -6) >= since;
+  return c.json({ ...s, ready, unseen: theirs && s.recapSeen !== ready });
 });
 
 recapApi.patch('/recap/settings', async (c) => {

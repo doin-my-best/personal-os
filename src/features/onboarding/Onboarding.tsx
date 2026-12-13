@@ -1,10 +1,10 @@
 import { type CSSProperties, type PointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { useAct } from '../../api';
+import { useQuery } from '@tanstack/react-query';
+import { api, useAct } from '../../api';
 import { AREA_COLORS, useAreas } from '../../areas';
 import { Brand } from '../../components/Brand';
 import { Icon, type IconName } from '../../components/Icon';
 import { useSettings } from '../../settings';
-import { introPlaying } from '../intro/Intro';
 import { comet } from '../timeline/styles/Comet';
 import { StyleBox } from '../timeline/TimelineLayer';
 import type { AreaShare } from '../timeline/types';
@@ -709,31 +709,27 @@ export function Onboarding() {
   const SLIDES = slides(still, setupSlide);
   const COUNT = SLIDES.length;
 
-  // Once per account: when the settings say it hasn't been seen, after the opening animation.
+  // Once per account. The sign-in state (which the app already waits for before it paints anything) says
+  // whether the tour is still to come, so it opens with the first frame, underneath the opening animation
+  // if that's playing, and Today never flashes up first. Settings confirm it later as a backstop.
+  const { data: authState } = useQuery<{ tour?: boolean }>({ queryKey: ['auth'], queryFn: () => api('/api/auth/state'), staleTime: Infinity });
+  const pending = !!authState?.tour || (!!settings && !settings.onboardingSeen);
   useEffect(() => {
-    if (!settings || auto.current) return;
-    if (settings.onboardingSeen) {
+    if (auto.current) return;
+    if (settings?.onboardingSeen) {
       try {
         localStorage.setItem(SEEN_KEY, '1');
       } catch {}
       return;
     }
+    if (!pending) return;
     try {
       if (localStorage.getItem(SEEN_KEY)) return;
     } catch {}
     auto.current = true;
-    const show = () => {
-      setAt(0);
-      setOpen(true);
-    };
-    if (!introPlaying()) {
-      show();
-      return;
-    }
-    const done = () => window.setTimeout(show, 150);
-    window.addEventListener('dmb:intro-done', done, { once: true });
-    return () => window.removeEventListener('dmb:intro-done', done);
-  }, [settings]);
+    setAt(0);
+    setOpen(true);
+  }, [pending, settings?.onboardingSeen]);
 
   // From Settings.
   useEffect(() => {
@@ -746,8 +742,17 @@ export function Onboarding() {
     return () => window.removeEventListener('dmb:onboarding', again);
   }, []);
 
+  const [leaving, setLeaving] = useState(false);
   const close = useCallback(() => {
-    setOpen(false);
+    // A gentle fade back to the app (straight away with Reduce Motion).
+    if (reduced()) setOpen(false);
+    else {
+      setLeaving(true);
+      window.setTimeout(() => {
+        setOpen(false);
+        setLeaving(false);
+      }, 280);
+    }
     try {
       localStorage.setItem(SEEN_KEY, '1');
     } catch {}
@@ -815,7 +820,7 @@ export function Onboarding() {
 
   const last = at === SLIDES.length - 1;
   return (
-    <div className="ob" role="dialog" aria-modal="true" aria-label="Intro tour" ref={shell} tabIndex={-1}>
+    <div className={`ob${leaving ? ' leaving' : ''}`} role="dialog" aria-modal="true" aria-label="Intro tour" ref={shell} tabIndex={-1}>
       <div className="ob-top">
         <Brand size="sm" />
         {!last && (

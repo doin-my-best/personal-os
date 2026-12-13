@@ -1,7 +1,8 @@
-import { asc } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { shared } from '../db/client.js';
 import { users } from '../db/schema.js';
-import { type Tenant, withTenant } from '../db/tenant.js';
+import { type Tenant, currentTenant, withTenant } from '../db/tenant.js';
+import { appTz } from './dates.js';
 
 /** Every account, oldest first. The first is the app's owner. */
 export async function allTenants(): Promise<Tenant[]> {
@@ -27,4 +28,16 @@ export async function forEachTenant(label: string, fn: (t: Tenant) => Promise<un
       console.error(`${label} failed for ${t.schema}:`, (e as Error)?.message ?? e);
     }
   }
+}
+
+/**
+ * The day the current account began, as YYYY-MM-DD in its own time zone. Drives first-day gentleness
+ * (no recap for weeks before it existed, Daybreak held back until there's something to plan).
+ */
+export async function accountSince(): Promise<string | null> {
+  const t = currentTenant();
+  if (!t) return null;
+  const [u] = await shared.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, t.userId));
+  if (!u) return null;
+  return new Intl.DateTimeFormat('en-CA', { timeZone: appTz(), year: 'numeric', month: '2-digit', day: '2-digit' }).format(u.createdAt);
 }

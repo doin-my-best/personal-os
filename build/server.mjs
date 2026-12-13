@@ -68742,6 +68742,13 @@ async function forEachTenant(label, fn) {
     }
   }
 }
+async function accountSince() {
+  const t = currentTenant();
+  if (!t) return null;
+  const [u] = await shared.select({ createdAt: users.createdAt }).from(users).where(eq(users.id, t.userId));
+  if (!u) return null;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: appTz(), year: "numeric", month: "2-digit", day: "2-digit" }).format(u.createdAt);
+}
 
 // server/export/vault.ts
 import { createHash } from "node:crypto";
@@ -69475,9 +69482,6 @@ async function sessionTenant(c) {
   const [row] = await shared.select({ userId: users.id, schema: users.schema }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
   return row ?? null;
 }
-async function isAuthed(c) {
-  return !!await sessionTenant(c);
-}
 function safeEqual(a, b) {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
@@ -69525,7 +69529,9 @@ var requireAuthOrCaptureToken = async (c, next) => {
 var auth = new Hono3();
 auth.get("/state", async (c) => {
   const [anyCred] = await shared.select({ id: credentials.id }).from(credentials).limit(1);
-  return c.json({ registered: !!anyCred, authed: await isAuthed(c), setupCodeConfigured: !!process.env.SETUP_CODE });
+  const me = await sessionTenant(c);
+  const tour = me ? await withTenant(me, async () => !await getSetting("onboardingSeen", false)) : false;
+  return c.json({ registered: !!anyCred, authed: !!me, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
 });
 auth.post("/register/options", async (c) => {
   const body = await c.req.json().catch(() => ({}));
@@ -71099,7 +71105,9 @@ misc.get("/settings", requireAuth, async (c) => {
     tz: appTz(),
     // Your first name, if you've shared it, and whether this is the app owner's account.
     name: await getSetting("name", null),
-    isOwner: currentTenant()?.userId === (await owner()).userId
+    isOwner: currentTenant()?.userId === (await owner()).userId,
+    // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
+    since: await accountSince()
   });
 });
 misc.patch("/settings", requireAuth, async (c) => {
@@ -79047,7 +79055,7 @@ async function catchUpMessages(db2, ready, recapSeen, today = todayIn()) {
     body: "Glad you\u2019re here. Take the quick tour any time to see where everything lives.",
     link: "/tour"
   });
-  if (ready >= since) {
+  if (addDays(ready, -6) >= since) {
     await notify(db2, {
       kind: "recap",
       key: recapKey(ready),
@@ -79168,7 +79176,9 @@ async function recapFor(weekEnd, today = todayIn()) {
 recapApi.get("/recap/settings", async (c) => {
   const s = await recapSchedule();
   const ready = lastReady(todayIn(), hourIn(), s.recapDay, s.recapHour);
-  return c.json({ ...s, ready, unseen: s.recapSeen !== ready });
+  const since = await getSetting("messagesSince", null) ?? todayIn();
+  const theirs = addDays(ready, -6) >= since;
+  return c.json({ ...s, ready, unseen: theirs && s.recapSeen !== ready });
 });
 recapApi.patch("/recap/settings", async (c) => {
   const body = external_exports.object({

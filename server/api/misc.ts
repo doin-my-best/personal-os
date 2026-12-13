@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { PERSON_FIELDS } from '../lib/people.js';
 import { requireAuth, requireAuthOrCaptureToken } from '../auth.js';
 import { currentTenant, isTimeZone } from '../db/tenant.js';
-import { owner } from '../lib/accounts.js';
+import { accountSince, owner } from '../lib/accounts.js';
 import { db } from '../db/client.js';
 import { already, clientId } from '../lib/clientId.js';
 import { events, habitLogs, habits, listItems, lists, notes, people, tasks } from '../db/schema.js';
@@ -532,6 +532,8 @@ misc.get('/settings', requireAuth, async (c) => {
     // Your first name, if you've shared it, and whether this is the app owner's account.
     name: await getSetting<string | null>('name', null),
     isOwner: currentTenant()?.userId === (await owner()).userId,
+    // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
+    since: await accountSince(),
   });
 });
 

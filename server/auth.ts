@@ -16,7 +16,7 @@ import { type Tenant, createUser, currentTenant, dropSchema, isTimeZone, withTen
 import { codeEmail, sendMail } from './lib/mail.js';
 import { seed } from './lib/seed.js';
 import { beginGettingStarted } from './api/gettingStarted.js';
-import { getCaptureToken, setSetting } from './lib/settings.js';
+import { getCaptureToken, getSetting, setSetting } from './lib/settings.js';
 import { allTenants, owner } from './lib/accounts.js';
 import { markDirty } from './export/vault.js';
 
@@ -159,7 +159,10 @@ export const auth = new Hono();
 
 auth.get('/state', async (c) => {
   const [anyCred] = await db.select({ id: credentials.id }).from(credentials).limit(1);
-  return c.json({ registered: !!anyCred, authed: await isAuthed(c), setupCodeConfigured: !!process.env.SETUP_CODE });
+  const me = await sessionTenant(c);
+  // Whether the intro tour is still to come, so the app can open it before anything else paints.
+  const tour = me ? await withTenant(me, async () => !(await getSetting('onboardingSeen', false))) : false;
+  return c.json({ registered: !!anyCred, authed: !!me, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
 });
 
 auth.post('/register/options', async (c) => {

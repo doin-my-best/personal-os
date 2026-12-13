@@ -26,7 +26,8 @@ export const recapKey = (weekEnd: string) => `recap:${addDays(weekEnd, -6)}`;
 /**
  * Messages that come from the calendar rather than from anything you did: a welcome the first time, and a
  * note each week once the recap arrives. No timers: this runs when messages are asked for. Recaps only count
- * from the first day the message center ran, so a new account doesn't hear about a week from before it began.
+ * weeks that began on or after the first day the message center ran, so a new account doesn't hear about a
+ * week from before it began.
  */
 export async function catchUpMessages(db: typeof Db, ready: string, recapSeen: string | null, today = todayIn()) {
   let since = await getSetting<string | null>('messagesSince', null);
@@ -41,7 +42,8 @@ export async function catchUpMessages(db: typeof Db, ready: string, recapSeen: s
     body: 'Glad you’re here. Take the quick tour any time to see where everything lives.',
     link: '/tour',
   });
-  if (ready >= since) {
+  // Only whole weeks that began on or after that first day: a week that started before the account did isn't theirs.
+  if (addDays(ready, -6) >= since) {
     await notify(db, {
       kind: 'recap',
       key: recapKey(ready),
