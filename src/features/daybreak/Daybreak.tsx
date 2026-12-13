@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { type Occurrence, type TaskItem, type TodayData, addDays, today, useAct, useApi } from '../../api';
 import { useAreas } from '../../areas';
@@ -71,7 +72,9 @@ export function DaybreakPage() {
     return () => window.removeEventListener('keydown', k);
   }, [nav]);
 
-  return (
+  // On the page itself, not inside the page's moving container: a full-screen sheet inside a transformed
+  // parent gets pinned to that parent instead of the screen (and the tab bar can end up on top of it).
+  return createPortal(
     <div className="db" role="dialog" aria-modal="true" aria-label="Daybreak">
       <div className="db-top">
         <span className="eyebrow db-brand">
@@ -135,7 +138,9 @@ export function DaybreakPage() {
           </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
+
   );
 }
 

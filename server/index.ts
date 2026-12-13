@@ -25,6 +25,7 @@ import { planApi } from './api/plan.js';
 import { billingApi, stripeWebhook } from './api/billing.js';
 import { loadPushKeys, pushApi, pushTick, startPushClock } from './api/push.js';
 import { forEachTenant } from './lib/accounts.js';
+import { gettingStartedApi } from './api/gettingStarted.js';
 
 export const app = new Hono();
 
@@ -56,6 +57,7 @@ app.route('/api', graphApi);
 app.route('/api', pushApi);
 app.route('/api', planApi);
 app.route('/api', billingApi);
+app.route('/api', gettingStartedApi);
 app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404));
 
 const dist = path.resolve(process.cwd(), 'dist');

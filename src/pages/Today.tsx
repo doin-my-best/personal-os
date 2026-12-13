@@ -1,3 +1,4 @@
+import { GettingStarted } from '../features/gettingstarted/GettingStarted';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { type TodayData, parseDate, today, useAct, useApi } from '../api';
@@ -19,6 +20,13 @@ import { RecapLine } from '../features/recap';
 import { TodayWidget } from '../features/widgets/Widgets';
 import { HabitOrbs } from '../features/habits/HabitsPanel';
 import { WeatherModule } from '../features/weather/Weather';
+
+/** "Good morning, Sam": a hello on Today once you've told it your name. */
+function greeting(name: string) {
+  const h = new Date().getHours();
+  const part = h < 5 ? 'Hi' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return `${part}, ${name.split(' ')[0]}`;
+}
 
 export function TodayPage() {
   const d = today();
@@ -139,6 +147,7 @@ export function TodayPage() {
     <div className="page">
       <PageHeader
         title={date.toLocaleDateString(undefined, { month: 'long', day: 'numeric' })}
+        eyebrow={settings?.name ? greeting(settings.name) : undefined}
         // The time on the day line opens the day view; "from" lets its close button step back here.
         onDayTime={() => nav(`/day/${d}`, { state: { from: 'today' } })}
         aside={
@@ -150,6 +159,7 @@ export function TodayPage() {
         }
       />
 
+      <GettingStarted nudge={data ? `${data.items.length}:${data.done.length}` : ''} />
       <DaybreakCard />
       {editing && <p className="small muted tile-hint">Hold a tile to move it. Tap it for its size.</p>}
       <div className={`today-grid${side ? '' : ' solo'}`}>

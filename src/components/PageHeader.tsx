@@ -5,6 +5,7 @@ import { useUI } from '../ui';
 import { BrandGlyph } from './Brand';
 import { Icon } from './Icon';
 import { useUnread } from '../features/messages';
+import { useSettings } from '../settings';
 
 type Props = {
   /** A plain string becomes the page title; pass an element for an icon title or an editable title. */
@@ -30,6 +31,9 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
   // Settings sits beside search on every page on a phone (the tab bar has no room for it); a dot means new messages.
   const unread = useUnread();
   const gear = unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true;
+  // Once you've given your name, the Settings button wears your initial, like an account button.
+  const { data: settings } = useSettings();
+  const initial = settings?.name?.trim()?.[0]?.toLocaleUpperCase() ?? null;
   // On a phone, once the big title scrolls up under the top line, a small copy of it takes the app name's place.
   const titleRef = useRef<HTMLDivElement>(null);
   const [tucked, setTucked] = useState(false);
@@ -71,7 +75,13 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
         </button>
         {gear && (
           <Link to="/settings" className="ph-search ph-gear" aria-label={typeof gear === 'string' ? `Settings, ${gear}` : 'Settings'}>
-            <Icon name="settings" size={17} />
+            {initial ? (
+              <span className="ph-initial" aria-hidden="true">
+                {initial}
+              </span>
+            ) : (
+              <Icon name="settings" size={17} />
+            )}
             {typeof gear === 'string' && <span className="dot" aria-hidden="true" />}
           </Link>
         )}

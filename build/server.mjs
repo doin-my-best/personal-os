@@ -1593,20 +1593,20 @@ var require_build2 = __commonJS({
           this.tagNumber = tagNumberMask;
           this.blockLength = 1;
         } else {
-          let count2 = 0;
+          let count3 = 0;
           while (true) {
-            const tagByteIndex = count2 + 1;
+            const tagByteIndex = count3 + 1;
             if (tagByteIndex >= bufferLength) {
               this.error = "End of input reached before message was fully decoded";
               return -1;
             }
-            count2++;
+            count3++;
             if ((intBuffer[baseIndex + tagByteIndex] & 128) === 0)
               break;
           }
-          this.blockLength = count2 + 1;
-          const intTagNumberBuffer = this.valueHexView = new Uint8Array(count2);
-          for (let i = 0; i < count2; i++)
+          this.blockLength = count3 + 1;
+          const intTagNumberBuffer = this.valueHexView = new Uint8Array(count3);
+          for (let i = 0; i < count3; i++)
             intTagNumberBuffer[i] = intBuffer[baseIndex + i + 1] & 127;
           if (this.blockLength <= 9)
             this.tagNumber = pvutils__namespace.utilFromBase(intTagNumberBuffer, 7);
@@ -1684,23 +1684,23 @@ var require_build2 = __commonJS({
           this.blockLength = 1;
           return inputOffset + this.blockLength;
         }
-        const count2 = intBuffer[baseIndex] & 127;
-        if (count2 > 8) {
+        const count3 = intBuffer[baseIndex] & 127;
+        if (count3 > 8) {
           this.error = "Too big integer";
           return -1;
         }
-        if (count2 + 1 > bufferLength) {
+        if (count3 + 1 > bufferLength) {
           this.error = "End of input reached before message was fully decoded";
           return -1;
         }
         const lenOffset = inputOffset + 1;
-        const lengthBufferView = view.subarray(lenOffset, lenOffset + count2);
-        if (lengthBufferView[count2 - 1] === 0)
+        const lengthBufferView = view.subarray(lenOffset, lenOffset + count3);
+        if (lengthBufferView[count3 - 1] === 0)
           this.warnings.push("Needlessly long encoded length");
         this.length = pvutils__namespace.utilFromBase(lengthBufferView, 8);
         if (this.longFormUsed && this.length <= 127)
           this.warnings.push("Unnecessary usage of long length form");
-        this.blockLength = count2 + 1;
+        this.blockLength = count3 + 1;
         return inputOffset + this.blockLength;
       }
       toBER(sizeOnly = false) {
@@ -24101,8 +24101,12 @@ var init_relations = __esm({
 });
 
 // node_modules/drizzle-orm/sql/functions/aggregate.js
+function count(expression) {
+  return sql`count(${expression || sql.raw("*")})`.mapWith(Number);
+}
 var init_aggregate = __esm({
   "node_modules/drizzle-orm/sql/functions/aggregate.js"() {
+    init_sql();
   }
 });
 
@@ -29111,11 +29115,11 @@ var require_binaryParsers = __commonJS({
         var array2 = [];
         var i2;
         if (dimension.length > 1) {
-          var count2 = dimension.shift();
-          for (i2 = 0; i2 < count2; i2++) {
+          var count3 = dimension.shift();
+          for (i2 = 0; i2 < count3; i2++) {
             array2[i2] = parse5(dimension, elementType2);
           }
-          dimension.unshift(count2);
+          dimension.unshift(count3);
         } else {
           for (i2 = 0; i2 < dimension[0]; i2++) {
             array2[i2] = parseElement(elementType2);
@@ -42832,8 +42836,8 @@ var Context = class {
     }
     if (headers) {
       if (!responseHeaders) {
-        let count2 = 0;
-        for (const k in headers) if (++count2 > 1 || typeof headers[k] !== "string") {
+        let count3 = 0;
+        for (const k in headers) if (++count3 > 1 || typeof headers[k] !== "string") {
           responseHeaders = new Headers();
           break;
         }
@@ -45085,14 +45089,14 @@ function codePointLength(str) {
   const units = str.length;
   if (!highSurrogate.test(str))
     return units;
-  let count2 = units;
+  let count3 = units;
   for (let i = 0; i < units - 1; i++) {
     if ((str.charCodeAt(i) & 64512) === 55296 && (str.charCodeAt(i + 1) & 64512) === 56320) {
-      count2--;
+      count3--;
       i++;
     }
   }
-  return count2;
+  return count3;
 }
 function getLengthableOrigin(input2) {
   if (Array.isArray(input2))
@@ -49475,8 +49479,8 @@ function az_default() {
 }
 
 // node_modules/zod/v4/locales/be.js
-function getBelarusianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getBelarusianPlural(count3, one, few, many) {
+  const absCount = Math.abs(count3);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -52123,8 +52127,8 @@ function hu_default() {
 }
 
 // node_modules/zod/v4/locales/hy.js
-function getArmenianPlural(count2, one, many) {
-  return Math.abs(count2) === 1 ? one : many;
+function getArmenianPlural(count3, one, many) {
+  return Math.abs(count3) === 1 ? one : many;
 }
 function withDefiniteArticle(word) {
   if (!word)
@@ -54862,8 +54866,8 @@ function ro_default() {
 }
 
 // node_modules/zod/v4/locales/ru.js
-function getRussianPlural(count2, one, few, many) {
-  const absCount = Math.abs(count2);
+function getRussianPlural(count3, one, few, many) {
+  const absCount = Math.abs(count3);
   const lastDigit = absCount % 10;
   const lastTwoDigits = absCount % 100;
   if (lastTwoDigits >= 11 && lastTwoDigits <= 19) {
@@ -68682,6 +68686,42 @@ async function backfillPeople() {
   }
 }
 
+// server/api/gettingStarted.ts
+async function beginGettingStarted() {
+  await setSetting("gettingStarted", { startedAt: (/* @__PURE__ */ new Date()).toISOString() });
+}
+var STEPS = ["task", "done", "note", "event", "look"];
+async function progress() {
+  const [[t], [d], [n], [e], calendars, preset, accent] = await Promise.all([
+    db.select({ n: count() }).from(tasks),
+    db.select({ n: count() }).from(tasks).where(eq(tasks.status, "done")),
+    db.select({ n: count() }).from(notes).where(and(ne(notes.body, ""))),
+    db.select({ n: count() }).from(events),
+    getSetting("calendars", []),
+    getSetting("themePreset", null),
+    getSetting("accent", null)
+  ]);
+  return {
+    task: t.n > 0,
+    done: d.n > 0,
+    note: n.n > 0,
+    event: e.n > 0 || Array.isArray(calendars) && calendars.length > 0,
+    look: preset !== null || accent !== null
+  };
+}
+var gettingStartedApi = new Hono3();
+gettingStartedApi.get("/getting-started", async (c) => {
+  const s = await getSetting("gettingStarted", null);
+  if (!s || s.closedAt) return c.json({ show: false });
+  const steps = await progress();
+  return c.json({ show: true, steps, done: STEPS.every((k) => steps[k]) });
+});
+gettingStartedApi.post("/getting-started/close", async (c) => {
+  const s = await getSetting("gettingStarted", null);
+  if (s) await setSetting("gettingStarted", { ...s, closedAt: (/* @__PURE__ */ new Date()).toISOString() });
+  return c.json({ ok: true });
+});
+
 // server/lib/accounts.ts
 async function allTenants() {
   const rows = await shared.select().from(users).orderBy(asc(users.createdAt));
@@ -69637,6 +69677,7 @@ auth.post("/email/verify", async (c) => {
     await withTenant(t, async () => {
       await seed();
       if (isTimeZone(body.tz)) await setSetting("tz", body.tz);
+      await beginGettingStarted();
     });
     [u] = await shared.select().from(users).where(eq(users.id, t.userId));
     isNew = true;
@@ -79175,15 +79216,15 @@ messagesApi.delete("/messages/:id", async (c) => {
 });
 
 // server/lib/collection.ts
-var count = (key, target) => (s) => {
+var count2 = (key, target) => (s) => {
   const current = Math.min(target, Number(s[key]));
   return { met: current >= target, progress: { current, target } };
 };
 var flag = (key) => (s) => ({ met: Boolean(s[key]) });
 var plural2 = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-var tasks_ = (n) => ({ hint: `Finish ${plural2(n, "task")}`, rule: count("tasksDone", n) });
-var days_ = (n) => ({ hint: `Get something done on ${plural2(n, "different day")}`, rule: count("daysActive", n) });
-var streak_ = (n) => ({ hint: `Keep a habit going ${n} days in a row`, rule: count("bestStreak", n) });
+var tasks_ = (n) => ({ hint: `Finish ${plural2(n, "task")}`, rule: count2("tasksDone", n) });
+var days_ = (n) => ({ hint: `Get something done on ${plural2(n, "different day")}`, rule: count2("daysActive", n) });
+var streak_ = (n) => ({ hint: `Keep a habit going ${n} days in a row`, rule: count2("bestStreak", n) });
 var CATALOG = [
   // Day lines
   { id: "line:none", section: "line", name: "Plain line", hint: "", free: true },
@@ -79191,46 +79232,46 @@ var CATALOG = [
   { id: "line:garden", section: "line", name: "Garden", ...tasks_(5) },
   { id: "line:fireflies", section: "line", name: "Fireflies", ...tasks_(25) },
   { id: "line:bunting", section: "line", name: "Bunting", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
-  { id: "line:paperPlane", section: "line", name: "Paper plane", hint: "Get things done in 3 areas in one day", rule: count("maxAreasInDay", 3) },
+  { id: "line:paperPlane", section: "line", name: "Paper plane", hint: "Get things done in 3 areas in one day", rule: count2("maxAreasInDay", 3) },
   { id: "line:birds", section: "line", name: "Birds on a wire", ...tasks_(100) },
   { id: "line:plasma", section: "line", name: "Plasma", ...tasks_(250) },
   { id: "line:stardust", section: "line", name: "Stardust", ...tasks_(15) },
   { id: "line:kite", section: "line", name: "Kite tail", ...days_(10) },
   { id: "line:leaves", section: "line", name: "Leaves", ...tasks_(40) },
-  { id: "line:confetti", section: "line", name: "Confetti", hint: "Finish 10 tasks in one day", rule: count("bestDay", 10) },
+  { id: "line:confetti", section: "line", name: "Confetti", hint: "Finish 10 tasks in one day", rule: count2("bestDay", 10) },
   // Themes
   { id: "theme:paper", section: "theme", name: "Paper", hint: "", free: true },
-  { id: "theme:night", section: "theme", name: "Night", hint: "Add your first event", rule: count("eventsAdded", 1) },
-  { id: "theme:sage", section: "theme", name: "Sage", hint: "Write your first note", rule: count("notesWritten", 1) },
+  { id: "theme:night", section: "theme", name: "Night", hint: "Add your first event", rule: count2("eventsAdded", 1) },
+  { id: "theme:sage", section: "theme", name: "Sage", hint: "Write your first note", rule: count2("notesWritten", 1) },
   { id: "theme:dusk", section: "theme", name: "Dusk", hint: "Open your first weekly recap", rule: flag("recapOpened") },
   { id: "theme:ocean", section: "theme", name: "Ocean", ...tasks_(50) },
   { id: "theme:moss", section: "theme", name: "Moss", ...streak_(7) },
   { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
   { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
-  { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count("notesWritten", 10) },
-  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count("peopleAdded", 10) },
+  { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count2("notesWritten", 10) },
+  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count2("peopleAdded", 10) },
   { id: "theme:tracker", section: "theme", name: "Used Future", ...days_(20) },
   { id: "theme:parchment", section: "theme", name: "Parchment & Dice", ...streak_(14) },
   { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
-  { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count("eventsAdded", 25) },
-  { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count("notesWritten", 25) },
+  { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count2("eventsAdded", 25) },
+  { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count2("notesWritten", 25) },
   { id: "theme:neon", section: "theme", name: "Neon Static", ...tasks_(300) },
   { id: "theme:crystal", section: "theme", name: "Crystal Menu", ...days_(45) },
-  { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count("eventsAdded", 50) },
+  { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count2("eventsAdded", 50) },
   { id: "theme:hellforge", section: "theme", name: "Hellforge", ...tasks_(750) },
-  { id: "theme:peony", section: "theme", name: "Peony", hint: "Write 5 notes", rule: count("notesWritten", 5) },
+  { id: "theme:peony", section: "theme", name: "Peony", hint: "Write 5 notes", rule: count2("notesWritten", 5) },
   { id: "theme:lilac", section: "theme", name: "Lilac Hour", ...streak_(10) },
   { id: "theme:rosegold", section: "theme", name: "Rose Gold", ...days_(10) },
   { id: "theme:shire", section: "theme", name: "Second Breakfast", ...days_(30) },
   { id: "theme:spiral", section: "theme", name: "Downward Spiral", ...tasks_(200) },
-  { id: "theme:kida", section: "theme", name: "Kid A", hint: "Write 15 notes", rule: count("notesWritten", 15) },
+  { id: "theme:kida", section: "theme", name: "Kid A", hint: "Write 15 notes", rule: count2("notesWritten", 15) },
   { id: "theme:hudson", section: "theme", name: "Talk to Me, Hudson!", ...tasks_(150) },
   // Colors
   { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
   { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
   { id: "accent:#1C1C1E", section: "accent", name: "Ink", hint: "", free: true },
   { id: "accent:#B4532A", section: "accent", name: "Rust", ...tasks_(10) },
-  { id: "accent:#7A4FB5", section: "accent", name: "Violet", hint: "Add someone to People", rule: count("peopleAdded", 1) },
+  { id: "accent:#7A4FB5", section: "accent", name: "Violet", hint: "Add someone to People", rule: count2("peopleAdded", 1) },
   { id: "accent:#2F7D32", section: "accent", name: "Green", hint: "Hit a habit goal", rule: flag("habitMet") },
   { id: "accent:#B8336A", section: "accent", name: "Rose", ...tasks_(150) },
   { id: "accent:#C08A1E", section: "accent", name: "Gold", ...streak_(30) },
@@ -79277,7 +79318,7 @@ var CATALOG = [
   { id: "play:ripples", section: "play", name: "Ripples", hint: "Hit a habit goal", rule: flag("habitMet") },
   { id: "play:tiles", section: "play", name: "Sliding tiles", ...tasks_(20) },
   { id: "play:sand", section: "play", name: "Zen garden", ...days_(5) },
-  { id: "play:doodle", section: "play", name: "Doodle", hint: "Write your first note", rule: count("notesWritten", 1) },
+  { id: "play:doodle", section: "play", name: "Doodle", hint: "Write your first note", rule: count2("notesWritten", 1) },
   { id: "play:sort", section: "play", name: "Color sort", ...tasks_(60) },
   { id: "play:popit", section: "play", name: "Pop it", hint: "Clear out Catch up", rule: flag("catchupCleared") },
   { id: "play:rain", section: "play", name: "Rain", ...days_(10) },
@@ -79300,7 +79341,7 @@ var CATALOG = [
   { id: "surprise:early-bird", section: "surprise", name: "Early bird", hint: "Finished something before 7 AM", surprise: true, rule: flag("earlyBird") },
   { id: "surprise:night-owl", section: "surprise", name: "Night owl", hint: "Finished something after 11 PM", surprise: true, rule: flag("nightOwl") },
   { id: "surprise:new-year", section: "surprise", name: "Fresh start", hint: "Got something done on New Year\u2019s Day", surprise: true, rule: flag("newYear") },
-  { id: "surprise:big-day", section: "surprise", name: "Big day", hint: "Finished 15 tasks in one day", surprise: true, rule: count("bestDay", 15) },
+  { id: "surprise:big-day", section: "surprise", name: "Big day", hint: "Finished 15 tasks in one day", surprise: true, rule: count2("bestDay", 15) },
   { id: "surprise:all-areas", section: "surprise", name: "Full spread", hint: "Got something done in every area in one day", surprise: true, rule: flag("allAreas") },
   // App icons
   { id: "icon:classic", section: "icon", name: "Classic", hint: "", free: true },
@@ -79466,7 +79507,7 @@ function viewOf(state, stats) {
     const unlockedAt = i.free ? null : state.unlocked[i.id] ?? null;
     const unlocked = !!i.free || !!unlockedAt;
     const hidden = i.surprise && !unlocked;
-    const progress = !unlocked && !i.placeholder ? i.rule?.(stats).progress : void 0;
+    const progress2 = !unlocked && !i.placeholder ? i.rule?.(stats).progress : void 0;
     return {
       id: i.id,
       section: i.section,
@@ -79477,7 +79518,7 @@ function viewOf(state, stats) {
       placeholder: !!i.placeholder,
       unlocked,
       unlockedAt,
-      progress: progress ?? null,
+      progress: progress2 ?? null,
       /** Unlocked but not celebrated yet. */
       fresh: unlocked && !i.free && !seen.has(i.id)
     };
@@ -79617,7 +79658,7 @@ function zipFiles(files, opts = {}) {
 }
 
 // server/api/data.ts
-var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError"];
+var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError", "tz"];
 function scrub(key, value) {
   if (key !== "calendars" || !Array.isArray(value)) return value;
   return value.map((cal) => {
@@ -100728,6 +100769,7 @@ app.route("/api", graphApi);
 app.route("/api", pushApi);
 app.route("/api", planApi);
 app.route("/api", billingApi);
+app.route("/api", gettingStartedApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path4.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {

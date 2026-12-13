@@ -15,6 +15,7 @@ import { challenges, credentials, emailCodes, sessions, users } from './db/schem
 import { type Tenant, createUser, currentTenant, dropSchema, isTimeZone, withTenant } from './db/tenant.js';
 import { codeEmail, sendMail } from './lib/mail.js';
 import { seed } from './lib/seed.js';
+import { beginGettingStarted } from './api/gettingStarted.js';
 import { getCaptureToken, setSetting } from './lib/settings.js';
 import { allTenants, owner } from './lib/accounts.js';
 import { markDirty } from './export/vault.js';
@@ -342,6 +343,7 @@ auth.post('/email/verify', async (c) => {
     await withTenant(t, async () => {
       await seed();
       if (isTimeZone(body.tz)) await setSetting('tz', body.tz);
+      await beginGettingStarted();
     });
     [u] = await db.select().from(users).where(eq(users.id, t.userId));
     isNew = true;

@@ -73,3 +73,21 @@ test('deleting an account removes it; signing in again starts fresh', async () =
   assert.equal(back.data.isNew, true);
   assert.equal((await call('GET', `/api/tasks/${t.data.id}`, undefined, back.cookie)).status, 404);
 });
+
+test('getting started: new accounts get it, steps check themselves off, and it closes for good', async () => {
+  const email = 'starter@example.com';
+  await call('POST', '/api/auth/email/start', { email });
+  const s = await call('POST', '/api/auth/email/verify', { email, code: lastCode(email) });
+  let gs = await call('GET', '/api/getting-started', undefined, s.cookie);
+  assert.equal(gs.data.show, true);
+  assert.equal(gs.data.steps.task, false);
+  const t = await call('POST', '/api/tasks', { id: crypto.randomUUID(), title: 'First one', area: 'home' }, s.cookie);
+  await call('PATCH', `/api/tasks/${t.data.id}`, { status: 'done' }, s.cookie);
+  gs = await call('GET', '/api/getting-started', undefined, s.cookie);
+  assert.equal(gs.data.steps.task, true);
+  assert.equal(gs.data.steps.done, true);
+  assert.equal(gs.data.done, false);
+  await call('POST', '/api/getting-started/close', {}, s.cookie);
+  gs = await call('GET', '/api/getting-started', undefined, s.cookie);
+  assert.equal(gs.data.show, false);
+});

@@ -3582,6 +3582,13 @@ button.add-row {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 13%, var(--surface));
 }
+.ph-initial {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0;
+}
 .ph-gear .dot {
   position: absolute;
   top: -1px;

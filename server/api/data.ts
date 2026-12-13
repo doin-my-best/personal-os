@@ -29,7 +29,8 @@ import { seed, seedAreas } from '../lib/seed.js';
  * Settings that belong to the sign-in and the plumbing, not to your stuff. Export leaves them out (some are
  * secrets), and a fresh start keeps them, so you stay signed in and the iPhone Shortcut and backup keep working.
  */
-const KEEP = ['ownerId', 'captureToken', 'vaultDirty', 'vaultLastSync', 'vaultLastError'];
+/** Kept through Start fresh: sign-in and backup bookkeeping, and your time zone (it's about where you are, not what you made). */
+const KEEP = ['ownerId', 'captureToken', 'vaultDirty', 'vaultLastSync', 'vaultLastError', 'tz'];
 
 /** Calendar links are private: export keeps each calendar's name and color but never its link. */
 function scrub(key: string, value: unknown): unknown {
