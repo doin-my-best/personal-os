@@ -477,22 +477,22 @@ function __disposeResources(env) {
   }
   return next();
 }
-function __rewriteRelativeImportExtension(path4, preserveJsx, extraExtensions, ignoreCase) {
-  if (typeof path4 === "string" && /^\.\.?\//.test(path4)) {
+function __rewriteRelativeImportExtension(path5, preserveJsx, extraExtensions, ignoreCase) {
+  if (typeof path5 === "string" && /^\.\.?\//.test(path5)) {
     if (extraExtensions) {
       for (var extension in extraExtensions) {
-        var suffix = path4.slice(-extension.length);
+        var suffix = path5.slice(-extension.length);
         if (suffix === extension || ignoreCase && suffix.toLowerCase() === extension.toLowerCase()) {
           var output2 = extraExtensions[extension];
-          return output2 === extension ? path4 : path4.slice(0, -extension.length) + output2;
+          return output2 === extension ? path5 : path5.slice(0, -extension.length) + output2;
         }
       }
     }
-    return path4.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
+    return path5.replace(/\.(tsx)$|((?:\.d)?)((?:\.[^./]+?)?)\.([cm]?)ts$/i, function(m, tsx, d, ext, cm) {
       return tsx ? preserveJsx ? ".jsx" : ".js" : d && (!ext || !cm) ? m : d + ext + "." + cm.toLowerCase() + "js";
     });
   }
-  return path4;
+  return path5;
 }
 var extendStatics, __assign, __createBinding, __setModuleDefault, ownKeys, _SuppressedError, tslib_es6_default;
 var init_tslib_es6 = __esm({
@@ -1008,11 +1008,11 @@ var require_utils = __commonJS({
       }
       return result;
     }
-    function utilToBase(value, base, reserved = -1) {
+    function utilToBase(value, base2, reserved = -1) {
       const internalReserved = reserved;
       let internalValue = value;
       let result = 0;
-      let biggest = Math.pow(2, base);
+      let biggest = Math.pow(2, base2);
       for (let i = 1; i < 8; i++) {
         if (value < biggest) {
           let retBuf;
@@ -1028,13 +1028,13 @@ var require_utils = __commonJS({
           }
           const retView = new Uint8Array(retBuf);
           for (let j = i - 1; j >= 0; j--) {
-            const basis = Math.pow(2, j * base);
+            const basis = Math.pow(2, j * base2);
             retView[result - j - 1] = Math.floor(internalValue / basis);
             internalValue -= retView[result - j - 1] * basis;
           }
           return retBuf;
         }
-        biggest *= Math.pow(2, base);
+        biggest *= Math.pow(2, base2);
       }
       return new ArrayBuffer(0);
     }
@@ -1268,9 +1268,9 @@ var require_utils = __commonJS({
     }
     var log2 = Math.log(2);
     function nearestPowerOf2(length) {
-      const base = Math.log(length) / log2;
-      const floor = Math.floor(base);
-      const round = Math.round(base);
+      const base2 = Math.log(length) / log2;
+      const floor = Math.floor(base2);
+      const round = Math.round(base2);
       return floor === round ? floor : round;
     }
     function clearProps(object2, propsArray) {
@@ -14390,14 +14390,14 @@ var require_dependency_container = __commonJS({
           provider = providerOrConstructor;
         }
         if (providers_1.isTokenProvider(provider)) {
-          const path4 = [token];
+          const path5 = [token];
           let tokenProvider = provider;
           while (tokenProvider != null) {
             const currentToken = tokenProvider.useToken;
-            if (path4.includes(currentToken)) {
-              throw new Error(`Token registration cycle detected! ${[...path4, currentToken].join(" -> ")}`);
+            if (path5.includes(currentToken)) {
+              throw new Error(`Token registration cycle detected! ${[...path5, currentToken].join(" -> ")}`);
             }
-            path4.push(currentToken);
+            path5.push(currentToken);
             const registration = this._registry.get(currentToken);
             if (registration && providers_1.isTokenProvider(registration.provider)) {
               tokenProvider = registration.provider;
@@ -16725,11 +16725,11 @@ var require_x509_cjs = __commonJS({
         return this.items[Symbol.iterator]();
       }
       get(key = _CryptoProvider.DEFAULT) {
-        const crypto7 = this.items.get(key.toLowerCase());
-        if (!crypto7) {
+        const crypto6 = this.items.get(key.toLowerCase());
+        if (!crypto6) {
           throw new Error(`Cannot get Crypto by name '${key}'`);
         }
-        return crypto7;
+        return crypto6;
       }
       set(key, value) {
         if (typeof key === "string") {
@@ -16773,9 +16773,9 @@ var require_x509_cjs = __commonJS({
     function normalizeCertificateSerialNumber(input2) {
       return toPositiveIntegerOctets(pvtsutils.BufferSourceConverter.toUint8Array(pvtsutils.Convert.FromHex(input2 || "")));
     }
-    function generateCertificateSerialNumber(input2, crypto7 = cryptoProvider.get()) {
+    function generateCertificateSerialNumber(input2, crypto6 = cryptoProvider.get()) {
       const inputView = pvtsutils.BufferSourceConverter.toUint8Array(pvtsutils.Convert.FromHex(input2 || ""));
-      const serialNumber = inputView.length && inputView.some((o) => o > 0) ? inputView : crypto7.getRandomValues(new Uint8Array(16));
+      const serialNumber = inputView.length && inputView.some((o) => o > 0) ? inputView : crypto6.getRandomValues(new Uint8Array(16));
       return toPositiveIntegerOctets(serialNumber);
     }
     function getCertificateSerialNumber(raw2) {
@@ -17030,18 +17030,18 @@ var require_x509_cjs = __commonJS({
         return asn1Schema.AsnConvert.serialize(this.asn);
       }
       async getThumbprint(arg1, arg2) {
-        let crypto7;
+        let crypto6;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto7 = arg1;
+            crypto6 = arg1;
           } else {
             algorithm = arg1;
-            crypto7 = arg2;
+            crypto6 = arg2;
           }
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
-        return await crypto7.subtle.digest(algorithm, this.toArrayBuffer());
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
+        return await crypto6.subtle.digest(algorithm, this.toArrayBuffer());
       }
     };
     var ERR_GN_CONSTRUCTOR = "Cannot initialize GeneralName from ASN.1 data.";
@@ -17433,14 +17433,14 @@ var require_x509_cjs = __commonJS({
       }
     };
     var PublicKey = class _PublicKey extends PemData {
-      static async create(data, crypto7 = cryptoProvider.get()) {
+      static async create(data, crypto6 = cryptoProvider.get()) {
         if (data instanceof _PublicKey) {
           return data;
         } else if (CryptoProvider2.isCryptoKey(data)) {
           if (data.type !== "public") {
             throw new TypeError("Public key is required");
           }
-          const spki = await crypto7.subtle.exportKey("spki", data);
+          const spki = await crypto6.subtle.exportKey("spki", data);
           return new _PublicKey(spki);
         } else if (data.publicKey) {
           return data.publicKey;
@@ -17459,7 +17459,7 @@ var require_x509_cjs = __commonJS({
         this.tag = PemConverter.PublicKeyTag;
       }
       async export(arg1, arg2, arg3) {
-        let crypto7;
+        let crypto6;
         let keyUsages = ["verify"];
         let algorithm = {
           hash: "SHA-256",
@@ -17468,17 +17468,17 @@ var require_x509_cjs = __commonJS({
         if (arg2) {
           algorithm = arg1;
           keyUsages = arg2;
-          crypto7 = arg3;
+          crypto6 = arg3;
         } else {
-          crypto7 = arg1;
+          crypto6 = arg1;
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
         let raw2 = this.rawData;
         const asnSpki = asn1Schema.AsnConvert.parse(this.rawData, asn1X509.SubjectPublicKeyInfo, this.parseOptions);
         if (asnSpki.algorithm.algorithm === asn1Rsa.id_RSASSA_PSS) {
           raw2 = convertSpkiToRsaPkcs1(asnSpki, raw2);
         }
-        return crypto7.subtle.importKey("spki", raw2, algorithm, true, keyUsages);
+        return crypto6.subtle.importKey("spki", raw2, algorithm, true, keyUsages);
       }
       onInit(asn) {
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
@@ -17494,33 +17494,33 @@ var require_x509_cjs = __commonJS({
         }
       }
       async getThumbprint(arg1, arg2) {
-        let crypto7;
+        let crypto6;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto7 = arg1;
+            crypto6 = arg1;
           } else {
             algorithm = arg1;
-            crypto7 = arg2;
+            crypto6 = arg2;
           }
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
-        return await crypto7.subtle.digest(algorithm, this.rawData);
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
+        return await crypto6.subtle.digest(algorithm, this.rawData);
       }
       async getKeyIdentifier(arg1, arg2) {
-        let crypto7;
+        let crypto6;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto7 = arg1;
+            crypto6 = arg1;
           } else {
             algorithm = arg1;
-            crypto7 = arg2;
+            crypto6 = arg2;
           }
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
         const asn = asn1Schema.AsnConvert.parse(this.rawData, asn1X509.SubjectPublicKeyInfo, this.parseOptions);
-        return await crypto7.subtle.digest(algorithm, asn.subjectPublicKey);
+        return await crypto6.subtle.digest(algorithm, asn.subjectPublicKey);
       }
       toTextObject() {
         const obj = this.toTextObjectEmpty();
@@ -17546,12 +17546,12 @@ var require_x509_cjs = __commonJS({
       return raw2;
     }
     var AuthorityKeyIdentifierExtension2 = class _AuthorityKeyIdentifierExtension extends Extension {
-      static async create(param, critical = false, crypto7 = cryptoProvider.get()) {
+      static async create(param, critical = false, crypto6 = cryptoProvider.get()) {
         if ("name" in param && "serialNumber" in param) {
           return new _AuthorityKeyIdentifierExtension(param, critical);
         }
-        const key = await PublicKey.create(param, crypto7);
-        const id = await key.getKeyIdentifier(crypto7);
+        const key = await PublicKey.create(param, crypto6);
+        const id = await key.getKeyIdentifier(crypto6);
         return new _AuthorityKeyIdentifierExtension(pvtsutils.Convert.ToHex(id), critical);
       }
       constructor(...args) {
@@ -17691,9 +17691,9 @@ var require_x509_cjs = __commonJS({
     };
     KeyUsagesExtension.NAME = "Key Usages";
     var SubjectKeyIdentifierExtension2 = class _SubjectKeyIdentifierExtension extends Extension {
-      static async create(publicKey, critical = false, crypto7 = cryptoProvider.get()) {
-        const key = await PublicKey.create(publicKey, crypto7);
-        const id = await key.getKeyIdentifier(crypto7);
+      static async create(publicKey, critical = false, crypto6 = cryptoProvider.get()) {
+        const key = await PublicKey.create(publicKey, crypto6);
+        const id = await key.getKeyIdentifier(crypto6);
         return new _SubjectKeyIdentifierExtension(pvtsutils.Convert.ToHex(id), critical);
       }
       constructor(...args) {
@@ -18551,12 +18551,12 @@ var require_x509_cjs = __commonJS({
       getExtensions(type) {
         return this.extensions.filter((o) => o.type === type);
       }
-      async verify(crypto7 = cryptoProvider.get()) {
+      async verify(crypto6 = cryptoProvider.get()) {
         const algorithm = {
           ...this.publicKey.algorithm,
           ...this.signatureAlgorithm
         };
-        const publicKey = await this.publicKey.export(algorithm, ["verify"], crypto7);
+        const publicKey = await this.publicKey.export(algorithm, ["verify"], crypto6);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let signature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -18568,7 +18568,7 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert WebCrypto signature value to ASN.1 format");
         }
-        const ok = await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        const ok = await crypto6.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
         return ok;
       }
       toTextObject() {
@@ -18599,14 +18599,14 @@ var require_x509_cjs = __commonJS({
     _Pkcs10CertificateRequest_tbs = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_subjectName = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_subject = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_signatureAlgorithm = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_signature = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_publicKey = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_attributes = /* @__PURE__ */ new WeakMap(), _Pkcs10CertificateRequest_extensions = /* @__PURE__ */ new WeakMap();
     Pkcs10CertificateRequest.NAME = "PKCS#10 Certificate Request";
     var Pkcs10CertificateRequestGenerator = class {
-      static async create(params, crypto7 = cryptoProvider.get()) {
+      static async create(params, crypto6 = cryptoProvider.get()) {
         if (!params.keys.privateKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'privateKey' is empty");
         }
         if (!params.keys.publicKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'publicKey' is empty");
         }
-        const spki = await crypto7.subtle.exportKey("spki", params.keys.publicKey);
+        const spki = await crypto6.subtle.exportKey("spki", params.keys.publicKey);
         const asnReq = new asn1Csr.CertificationRequest({
           certificationRequestInfo: new asn1Csr.CertificationRequestInfo({
             subjectPKInfo: asn1Schema.AsnConvert.parse(spki, asn1X509.SubjectPublicKeyInfo, selfProducedParseOptions)
@@ -18637,7 +18637,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnReq.signatureAlgorithm = algProv.toAsnAlgorithm(signingAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnReq.certificationRequestInfo);
-        const signature = await crypto7.subtle.sign(signingAlgorithm, params.keys.privateKey, tbs);
+        const signature = await crypto6.subtle.sign(signingAlgorithm, params.keys.privateKey, tbs);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -18792,7 +18792,7 @@ var require_x509_cjs = __commonJS({
           }
         });
       }
-      async verify(params = {}, crypto7 = cryptoProvider.get()) {
+      async verify(params = {}, crypto6 = cryptoProvider.get()) {
         let keyAlgorithm;
         let publicKey;
         const paramsKey = params.publicKey;
@@ -18802,26 +18802,26 @@ var require_x509_cjs = __commonJS({
               ...this.publicKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await this.publicKey.export(keyAlgorithm, ["verify"], crypto7);
+            publicKey = await this.publicKey.export(keyAlgorithm, ["verify"], crypto6);
           } else if ("publicKey" in paramsKey) {
             keyAlgorithm = {
               ...paramsKey.publicKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await paramsKey.publicKey.export(keyAlgorithm, ["verify"], crypto7);
+            publicKey = await paramsKey.publicKey.export(keyAlgorithm, ["verify"], crypto6);
           } else if (paramsKey instanceof PublicKey) {
             keyAlgorithm = {
               ...paramsKey.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await paramsKey.export(keyAlgorithm, ["verify"], crypto7);
+            publicKey = await paramsKey.export(keyAlgorithm, ["verify"], crypto6);
           } else if (pvtsutils.BufferSourceConverter.isBufferSource(paramsKey)) {
             const key = new PublicKey(paramsKey);
             keyAlgorithm = {
               ...key.algorithm,
               ...this.signatureAlgorithm
             };
-            publicKey = await key.export(keyAlgorithm, ["verify"], crypto7);
+            publicKey = await key.export(keyAlgorithm, ["verify"], crypto6);
           } else {
             keyAlgorithm = {
               ...paramsKey.algorithm,
@@ -18843,7 +18843,7 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert ASN.1 signature value to WebCrypto format");
         }
-        const ok = await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        const ok = await crypto6.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
         if (params.signatureOnly) {
           return ok;
         } else {
@@ -18853,21 +18853,21 @@ var require_x509_cjs = __commonJS({
         }
       }
       async getThumbprint(arg1, arg2) {
-        let crypto7;
+        let crypto6;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto7 = arg1;
+            crypto6 = arg1;
           } else {
             algorithm = arg1;
-            crypto7 = arg2;
+            crypto6 = arg2;
           }
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
-        return await crypto7.subtle.digest(algorithm, this.rawData);
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
+        return await crypto6.subtle.digest(algorithm, this.rawData);
       }
-      async isSelfSigned(crypto7 = cryptoProvider.get()) {
-        return this.subject === this.issuer && await this.verify({ signatureOnly: true }, crypto7);
+      async isSelfSigned(crypto6 = cryptoProvider.get()) {
+        return this.subject === this.issuer && await this.verify({ signatureOnly: true }, crypto6);
       }
       toTextObject() {
         const obj = this.toTextObjectEmpty();
@@ -19009,13 +19009,13 @@ var require_x509_cjs = __commonJS({
           this.certificates = params.certificates;
         }
       }
-      async build(cert, crypto7 = cryptoProvider.get()) {
+      async build(cert, crypto6 = cryptoProvider.get()) {
         const chain = new X509Certificates(cert);
         let current = cert;
-        while (current = await this.findIssuer(current, crypto7)) {
-          const thumbprint = await current.getThumbprint(crypto7);
+        while (current = await this.findIssuer(current, crypto6)) {
+          const thumbprint = await current.getThumbprint(crypto6);
           for (const item of chain) {
-            const thumbprint2 = await item.getThumbprint(crypto7);
+            const thumbprint2 = await item.getThumbprint(crypto6);
             if (pvtsutils.isEqual(thumbprint, thumbprint2)) {
               throw new Error("Cannot build a certificate chain. Circular dependency.");
             }
@@ -19024,8 +19024,8 @@ var require_x509_cjs = __commonJS({
         }
         return chain;
       }
-      async findIssuer(cert, crypto7 = cryptoProvider.get()) {
-        if (!await cert.isSelfSigned(crypto7)) {
+      async findIssuer(cert, crypto6 = cryptoProvider.get()) {
+        if (!await cert.isSelfSigned(crypto6)) {
           const akiExt = cert.getExtension(asn1X509__namespace.id_ce_authorityKeyIdentifier);
           for (const item of this.certificates) {
             if (item.subject !== cert.issuer) {
@@ -19049,11 +19049,11 @@ var require_x509_cjs = __commonJS({
                 ...item.publicKey.algorithm,
                 ...cert.signatureAlgorithm
               };
-              const publicKey = await item.publicKey.export(algorithm, ["verify"], crypto7);
+              const publicKey = await item.publicKey.export(algorithm, ["verify"], crypto6);
               const ok = await cert.verify({
                 publicKey,
                 signatureOnly: true
-              }, crypto7);
+              }, crypto6);
               if (!ok) {
                 continue;
               }
@@ -19067,7 +19067,7 @@ var require_x509_cjs = __commonJS({
       }
     };
     var X509CertificateGenerator = class {
-      static async createSelfSigned(params, crypto7 = cryptoProvider.get()) {
+      static async createSelfSigned(params, crypto6 = cryptoProvider.get()) {
         if (!params.keys.privateKey) {
           throw new Error("Bad field 'keys' in 'params' argument. 'privateKey' is empty");
         }
@@ -19084,9 +19084,9 @@ var require_x509_cjs = __commonJS({
           signingKey: params.keys.privateKey,
           signingAlgorithm: params.signingAlgorithm,
           extensions: params.extensions
-        }, crypto7);
+        }, crypto6);
       }
-      static async create(params, crypto7 = cryptoProvider.get()) {
+      static async create(params, crypto6 = cryptoProvider.get()) {
         var _a4;
         let spki;
         let spkiOptions = selfProducedParseOptions;
@@ -19098,9 +19098,9 @@ var require_x509_cjs = __commonJS({
           spki = params.publicKey;
           spkiOptions = void 0;
         } else {
-          spki = await crypto7.subtle.exportKey("spki", params.publicKey);
+          spki = await crypto6.subtle.exportKey("spki", params.publicKey);
         }
-        const serialNumber = generateCertificateSerialNumber(params.serialNumber, crypto7);
+        const serialNumber = generateCertificateSerialNumber(params.serialNumber, crypto6);
         const notBefore = params.notBefore || /* @__PURE__ */ new Date();
         const notAfter = params.notAfter || new Date(notBefore.getTime() + 31536e6);
         const asnX509 = new asn1X509__namespace.Certificate({
@@ -19135,7 +19135,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnX509.tbsCertificate.signature = asnX509.signatureAlgorithm = algProv.toAsnAlgorithm(signatureAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnX509.tbsCertificate);
-        const signatureValue = "signingKey" in params ? await crypto7.subtle.sign(signatureAlgorithm, params.signingKey, tbs) : params.signature;
+        const signatureValue = "signingKey" in params ? await crypto6.subtle.sign(signatureAlgorithm, params.signingKey, tbs) : params.signature;
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -19361,7 +19361,7 @@ var require_x509_cjs = __commonJS({
           }
         });
       }
-      async verify(params, crypto7 = cryptoProvider.get()) {
+      async verify(params, crypto6 = cryptoProvider.get()) {
         if (!this.certListSignatureAlgorithm.isEqual(this.tbsCertListSignatureAlgorithm)) {
           throw new Error("algorithm identifier in the sequence tbsCertList and CertificateList mismatch");
         }
@@ -19402,21 +19402,21 @@ var require_x509_cjs = __commonJS({
         if (!signature) {
           throw Error("Cannot convert ASN.1 signature value to WebCrypto format");
         }
-        return await crypto7.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
+        return await crypto6.subtle.verify(this.signatureAlgorithm, publicKey, signature, this.tbs);
       }
       async getThumbprint(arg1, arg2) {
-        let crypto7;
+        let crypto6;
         let algorithm = "SHA-1";
         if (arg1) {
           if (typeof arg1 === "object" && "subtle" in arg1) {
-            crypto7 = arg1;
+            crypto6 = arg1;
           } else {
             algorithm = arg1;
-            crypto7 = arg2;
+            crypto6 = arg2;
           }
         }
-        crypto7 !== null && crypto7 !== void 0 ? crypto7 : crypto7 = cryptoProvider.get();
-        return await crypto7.subtle.digest(algorithm, this.rawData);
+        crypto6 !== null && crypto6 !== void 0 ? crypto6 : crypto6 = cryptoProvider.get();
+        return await crypto6.subtle.digest(algorithm, this.rawData);
       }
       findRevoked(certOrSerialNumber) {
         const serialNumber = typeof certOrSerialNumber === "string" ? certOrSerialNumber : certOrSerialNumber.serialNumber;
@@ -19431,7 +19431,7 @@ var require_x509_cjs = __commonJS({
     };
     _X509Crl_tbs = /* @__PURE__ */ new WeakMap(), _X509Crl_signatureAlgorithm = /* @__PURE__ */ new WeakMap(), _X509Crl_issuerName = /* @__PURE__ */ new WeakMap(), _X509Crl_thisUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_nextUpdate = /* @__PURE__ */ new WeakMap(), _X509Crl_entries = /* @__PURE__ */ new WeakMap(), _X509Crl_extensions = /* @__PURE__ */ new WeakMap();
     var X509CrlGenerator = class {
-      static async create(params, crypto7 = cryptoProvider.get()) {
+      static async create(params, crypto6 = cryptoProvider.get()) {
         var _a4;
         const name2 = params.issuer instanceof Name2 ? params.issuer : new Name2(params.issuer);
         const asnX509Crl = new asn1X509__namespace.CertificateList({
@@ -19498,7 +19498,7 @@ var require_x509_cjs = __commonJS({
         const algProv = tsyringe.container.resolve(diAlgorithmProvider);
         asnX509Crl.tbsCertList.signature = asnX509Crl.signatureAlgorithm = algProv.toAsnAlgorithm(signingAlgorithm);
         const tbs = asn1Schema.AsnConvert.serialize(asnX509Crl.tbsCertList);
-        const signature = await crypto7.subtle.sign(signingAlgorithm, params.signingKey, tbs);
+        const signature = await crypto6.subtle.sign(signingAlgorithm, params.signingKey, tbs);
         const signatureFormatters = tsyringe.container.resolveAll(diAsnSignatureFormatter).reverse();
         let asnSignature = null;
         for (const signatureFormatter of signatureFormatters) {
@@ -21757,7 +21757,7 @@ var init_query_promise = __esm({
 function mapResultRow(columns2, row, joinsNotNullableMap) {
   const nullifyMap = {};
   const result = columns2.reduce(
-    (result2, { path: path4, field }, columnIndex) => {
+    (result2, { path: path5, field }, columnIndex) => {
       let decoder;
       if (is(field, Column)) {
         decoder = field;
@@ -21769,8 +21769,8 @@ function mapResultRow(columns2, row, joinsNotNullableMap) {
         decoder = field.sql.decoder;
       }
       let node2 = result2;
-      for (const [pathChunkIndex, pathChunk] of path4.entries()) {
-        if (pathChunkIndex < path4.length - 1) {
+      for (const [pathChunkIndex, pathChunk] of path5.entries()) {
+        if (pathChunkIndex < path5.length - 1) {
           if (!(pathChunk in node2)) {
             node2[pathChunk] = {};
           }
@@ -21778,8 +21778,8 @@ function mapResultRow(columns2, row, joinsNotNullableMap) {
         } else {
           const rawValue = row[columnIndex];
           const value = node2[pathChunk] = rawValue === null ? null : decoder.mapFromDriverValue(rawValue);
-          if (joinsNotNullableMap && is(field, Column) && path4.length === 2) {
-            const objectName = path4[0];
+          if (joinsNotNullableMap && is(field, Column) && path5.length === 2) {
+            const objectName = path5[0];
             if (!(objectName in nullifyMap)) {
               nullifyMap[objectName] = value === null ? getTableName(field.table) : false;
             } else if (typeof nullifyMap[objectName] === "string" && nullifyMap[objectName] !== getTableName(field.table)) {
@@ -28389,27 +28389,27 @@ var require_postgres_array = __commonJS({
         }
       }
       parse(nested) {
-        var character, parser, quote;
+        var character, parser, quote2;
         this.consumeDimensions();
         while (!this.isEof()) {
           character = this.nextCharacter();
-          if (character.value === "{" && !quote) {
+          if (character.value === "{" && !quote2) {
             this.dimension++;
             if (this.dimension > 1) {
               parser = new _ArrayParser(this.source.substr(this.position - 1), this.transform);
               this.entries.push(parser.parse(true));
               this.position += parser.position - 2;
             }
-          } else if (character.value === "}" && !quote) {
+          } else if (character.value === "}" && !quote2) {
             this.dimension--;
             if (!this.dimension) {
               this.newEntry();
               if (nested) return this.entries;
             }
           } else if (character.value === '"' && !character.escaped) {
-            if (quote) this.newEntry(true);
-            quote = !quote;
-          } else if (character.value === "," && !quote) {
+            if (quote2) this.newEntry(true);
+            quote2 = !quote2;
+          } else if (character.value === "," && !quote2) {
             this.newEntry();
           } else {
             this.record(character.value);
@@ -29666,7 +29666,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "node_modules/pg/lib/crypto/sasl.js"(exports, module) {
     "use strict";
-    var crypto7 = require_utils3();
+    var crypto6 = require_utils3();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
       const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
@@ -29684,7 +29684,7 @@ var require_sasl = __commonJS({
       if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate !== "function") {
         throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
       }
-      const clientNonce = crypto7.randomBytes(18).toString("base64");
+      const clientNonce = crypto6.randomBytes(18).toString("base64");
       const gs2Header = mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n";
       return {
         mechanism,
@@ -29726,20 +29726,20 @@ var require_sasl = __commonJS({
         const peerCert = stream.getPeerCertificate().raw;
         let hashName = signatureAlgorithmHashFromCertificate(peerCert);
         if (hashName === "MD5" || hashName === "SHA-1") hashName = "SHA-256";
-        const certHash = await crypto7.hashByName(hashName, peerCert);
+        const certHash = await crypto6.hashByName(hashName, peerCert);
         const bindingData = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]);
         channelBinding = bindingData.toString("base64");
       }
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto7.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto7.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto7.sha256(clientKey);
-      const clientSignature = await crypto7.hmacSha256(storedKey, authMessage);
+      const saltedPassword = await crypto6.deriveKey(saslprep(password), saltBytes, sv.iteration);
+      const clientKey = await crypto6.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto6.sha256(clientKey);
+      const clientSignature = await crypto6.hmacSha256(storedKey, authMessage);
       const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
-      const serverKey = await crypto7.hmacSha256(saltedPassword, "Server Key");
-      const serverSignatureBytes = await crypto7.hmacSha256(serverKey, authMessage);
+      const serverKey = await crypto6.hmacSha256(saltedPassword, "Server Key");
+      const serverSignatureBytes = await crypto6.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
       session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64");
       session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
@@ -29942,15 +29942,15 @@ var require_pg_connection_string = __commonJS({
       if (config3.sslnegotiation === "direct" && config3.ssl === void 0) {
         config3.ssl = true;
       }
-      const fs3 = config3.sslcert || config3.sslkey || config3.sslrootcert ? __require("fs") : null;
+      const fs2 = config3.sslcert || config3.sslkey || config3.sslrootcert ? __require("fs") : null;
       if (config3.sslcert) {
-        config3.ssl.cert = fs3.readFileSync(config3.sslcert).toString();
+        config3.ssl.cert = fs2.readFileSync(config3.sslcert).toString();
       }
       if (config3.sslkey) {
-        config3.ssl.key = fs3.readFileSync(config3.sslkey).toString();
+        config3.ssl.key = fs2.readFileSync(config3.sslkey).toString();
       }
       if (config3.sslrootcert) {
-        config3.ssl.ca = fs3.readFileSync(config3.sslrootcert).toString();
+        config3.ssl.ca = fs2.readFileSync(config3.sslrootcert).toString();
       }
       if (options.useLibpqCompat && config3.uselibpqcompat) {
         throw new Error("Both useLibpqCompat and uselibpqcompat are set. Please use only one of them.");
@@ -31778,7 +31778,7 @@ var require_split2 = __commonJS({
 var require_helper2 = __commonJS({
   "node_modules/pgpass/lib/helper.js"(exports, module) {
     "use strict";
-    var path4 = __require("path");
+    var path5 = __require("path");
     var Stream = __require("stream").Stream;
     var split = require_split2();
     var util = __require("util");
@@ -31817,7 +31817,7 @@ var require_helper2 = __commonJS({
     };
     module.exports.getFileName = function(rawEnv) {
       var env = rawEnv || process.env;
-      var file2 = env.PGPASSFILE || (isWin ? path4.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path4.join(env.HOME || "./", ".pgpass"));
+      var file2 = env.PGPASSFILE || (isWin ? path5.join(env.APPDATA || "./", "postgresql", "pgpass.conf") : path5.join(env.HOME || "./", ".pgpass"));
       return file2;
     };
     module.exports.usePgPass = function(stats, fname) {
@@ -31949,16 +31949,16 @@ var require_helper2 = __commonJS({
 var require_lib = __commonJS({
   "node_modules/pgpass/lib/index.js"(exports, module) {
     "use strict";
-    var path4 = __require("path");
-    var fs3 = __require("fs");
+    var path5 = __require("path");
+    var fs2 = __require("fs");
     var helper = require_helper2();
     module.exports = function(connInfo, cb) {
       var file2 = helper.getFileName();
-      fs3.stat(file2, function(err, stat) {
+      fs2.stat(file2, function(err, stat) {
         if (err || !helper.usePgPass(stat, file2)) {
           return cb(void 0);
         }
-        var st = fs3.createReadStream(file2);
+        var st = fs2.createReadStream(file2);
         helper.getPassword(connInfo, st, cb);
       });
     };
@@ -31978,7 +31978,7 @@ var require_client = __commonJS({
     var Query2 = require_query();
     var defaults2 = require_defaults2();
     var Connection2 = require_connection();
-    var crypto7 = require_utils3();
+    var crypto6 = require_utils3();
     var activeQueryDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -32233,7 +32233,7 @@ var require_client = __commonJS({
       _handleAuthMD5Password(msg) {
         this._getPassword(async () => {
           try {
-            const hashedPassword = await crypto7.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            const hashedPassword = await crypto6.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
           } catch (e) {
             this.emit("error", e);
@@ -34018,57 +34018,6 @@ var init_node_postgres = __esm({
   }
 });
 
-// node_modules/drizzle-orm/migrator.js
-import crypto2 from "node:crypto";
-import fs from "node:fs";
-function readMigrationFiles(config3) {
-  const migrationFolderTo = config3.migrationsFolder;
-  const migrationQueries = [];
-  const journalPath = `${migrationFolderTo}/meta/_journal.json`;
-  if (!fs.existsSync(journalPath)) {
-    throw new Error(`Can't find meta/_journal.json file`);
-  }
-  const journalAsString = fs.readFileSync(`${migrationFolderTo}/meta/_journal.json`).toString();
-  const journal = JSON.parse(journalAsString);
-  for (const journalEntry of journal.entries) {
-    const migrationPath = `${migrationFolderTo}/${journalEntry.tag}.sql`;
-    try {
-      const query = fs.readFileSync(`${migrationFolderTo}/${journalEntry.tag}.sql`).toString();
-      const result = query.split("--> statement-breakpoint").map((it) => {
-        return it;
-      });
-      migrationQueries.push({
-        sql: result,
-        bps: journalEntry.breakpoints,
-        folderMillis: journalEntry.when,
-        hash: crypto2.createHash("sha256").update(query).digest("hex")
-      });
-    } catch {
-      throw new Error(`No file ${migrationPath} found in ${migrationFolderTo} folder`);
-    }
-  }
-  return migrationQueries;
-}
-var init_migrator = __esm({
-  "node_modules/drizzle-orm/migrator.js"() {
-  }
-});
-
-// node_modules/drizzle-orm/node-postgres/migrator.js
-var migrator_exports = {};
-__export(migrator_exports, {
-  migrate: () => migrate
-});
-async function migrate(db2, config3) {
-  const migrations = readMigrationFiles(config3);
-  await db2.dialect.migrate(migrations, db2.session, config3);
-}
-var init_migrator2 = __esm({
-  "node_modules/drizzle-orm/node-postgres/migrator.js"() {
-    init_migrator();
-  }
-});
-
 // node_modules/ms/index.js
 var require_ms = __commonJS({
   "node_modules/ms/index.js"(exports, module) {
@@ -34733,7 +34682,7 @@ var require_bn = __commonJS({
         ctor.prototype = new TempCtor();
         ctor.prototype.constructor = ctor;
       }
-      function BN(number4, base, endian) {
+      function BN(number4, base2, endian) {
         if (BN.isBN(number4)) {
           return number4;
         }
@@ -34742,11 +34691,11 @@ var require_bn = __commonJS({
         this.length = 0;
         this.red = null;
         if (number4 !== null) {
-          if (base === "le" || base === "be") {
-            endian = base;
-            base = 10;
+          if (base2 === "le" || base2 === "be") {
+            endian = base2;
+            base2 = 10;
           }
-          this._init(number4 || 0, base || 10, endian || "be");
+          this._init(number4 || 0, base2 || 10, endian || "be");
         }
       }
       if (typeof module2 === "object") {
@@ -34779,17 +34728,17 @@ var require_bn = __commonJS({
         if (left.cmp(right) < 0) return left;
         return right;
       };
-      BN.prototype._init = function init(number4, base, endian) {
+      BN.prototype._init = function init(number4, base2, endian) {
         if (typeof number4 === "number") {
-          return this._initNumber(number4, base, endian);
+          return this._initNumber(number4, base2, endian);
         }
         if (typeof number4 === "object") {
-          return this._initArray(number4, base, endian);
+          return this._initArray(number4, base2, endian);
         }
-        if (base === "hex") {
-          base = 16;
+        if (base2 === "hex") {
+          base2 = 16;
         }
-        assert3(base === (base | 0) && base >= 2 && base <= 36);
+        assert3(base2 === (base2 | 0) && base2 >= 2 && base2 <= 36);
         number4 = number4.toString().replace(/\s+/g, "");
         var start = 0;
         if (number4[0] === "-") {
@@ -34797,17 +34746,17 @@ var require_bn = __commonJS({
           this.negative = 1;
         }
         if (start < number4.length) {
-          if (base === 16) {
+          if (base2 === 16) {
             this._parseHex(number4, start, endian);
           } else {
-            this._parseBase(number4, base, start);
+            this._parseBase(number4, base2, start);
             if (endian === "le") {
-              this._initArray(this.toArray(), base, endian);
+              this._initArray(this.toArray(), base2, endian);
             }
           }
         }
       };
-      BN.prototype._initNumber = function _initNumber(number4, base, endian) {
+      BN.prototype._initNumber = function _initNumber(number4, base2, endian) {
         if (number4 < 0) {
           this.negative = 1;
           number4 = -number4;
@@ -34831,9 +34780,9 @@ var require_bn = __commonJS({
           this.length = 3;
         }
         if (endian !== "le") return;
-        this._initArray(this.toArray(), base, endian);
+        this._initArray(this.toArray(), base2, endian);
       };
-      BN.prototype._initArray = function _initArray(number4, base, endian) {
+      BN.prototype._initArray = function _initArray(number4, base2, endian) {
         assert3(typeof number4.length === "number");
         if (number4.length <= 0) {
           this.words = [0];
@@ -34942,20 +34891,20 @@ var require_bn = __commonJS({
         }
         return r;
       }
-      BN.prototype._parseBase = function _parseBase(number4, base, start) {
+      BN.prototype._parseBase = function _parseBase(number4, base2, start) {
         this.words = [0];
         this.length = 1;
-        for (var limbLen = 0, limbPow = 1; limbPow <= 67108863; limbPow *= base) {
+        for (var limbLen = 0, limbPow = 1; limbPow <= 67108863; limbPow *= base2) {
           limbLen++;
         }
         limbLen--;
-        limbPow = limbPow / base | 0;
+        limbPow = limbPow / base2 | 0;
         var total = number4.length - start;
         var mod = total % limbLen;
         var end = Math.min(total, total - mod) + start;
         var word = 0;
         for (var i = start; i < end; i += limbLen) {
-          word = parseBase(number4, i, i + limbLen, base);
+          word = parseBase(number4, i, i + limbLen, base2);
           this.imuln(limbPow);
           if (this.words[0] + word < 67108864) {
             this.words[0] += word;
@@ -34965,9 +34914,9 @@ var require_bn = __commonJS({
         }
         if (mod !== 0) {
           var pow = 1;
-          word = parseBase(number4, i, number4.length, base);
+          word = parseBase(number4, i, number4.length, base2);
           for (i = 0; i < mod; i++) {
-            pow *= base;
+            pow *= base2;
           }
           this.imuln(pow);
           if (this.words[0] + word < 67108864) {
@@ -35119,11 +35068,11 @@ var require_bn = __commonJS({
         52521875,
         60466176
       ];
-      BN.prototype.toString = function toString(base, padding) {
-        base = base || 10;
+      BN.prototype.toString = function toString(base2, padding) {
+        base2 = base2 || 10;
         padding = padding | 0 || 1;
         var out;
-        if (base === 16 || base === "hex") {
+        if (base2 === 16 || base2 === "hex") {
           out = "";
           var off = 0;
           var carry = 0;
@@ -35153,14 +35102,14 @@ var require_bn = __commonJS({
           }
           return out;
         }
-        if (base === (base | 0) && base >= 2 && base <= 36) {
-          var groupSize = groupSizes[base];
-          var groupBase = groupBases[base];
+        if (base2 === (base2 | 0) && base2 >= 2 && base2 <= 36) {
+          var groupSize = groupSizes[base2];
+          var groupBase = groupBases[base2];
           out = "";
           var c = this.clone();
           c.negative = 0;
           while (!c.isZero()) {
-            var r = c.modn(groupBase).toString(base);
+            var r = c.modn(groupBase).toString(base2);
             c = c.idivn(groupBase);
             if (!c.isZero()) {
               out = zeros[groupSize - r.length] + r + out;
@@ -37690,7 +37639,7 @@ var require_reporter = __commonJS({
       if (state.obj !== null)
         state.obj[key] = value;
     };
-    Reporter.prototype.path = function path4() {
+    Reporter.prototype.path = function path5() {
       return this._reporterState.path.join("/");
     };
     Reporter.prototype.enterObject = function enterObject() {
@@ -37731,8 +37680,8 @@ var require_reporter = __commonJS({
         errors: state.errors
       };
     };
-    function ReporterError(path4, msg) {
-      this.path = path4;
+    function ReporterError(path5, msg) {
+      this.path = path5;
       this.rethrow(msg);
     }
     inherits(ReporterError, Error);
@@ -37759,15 +37708,15 @@ var require_buffer = __commonJS({
     var inherits = require_inherits();
     var Reporter = require_reporter().Reporter;
     var Buffer2 = require_safer().Buffer;
-    function DecoderBuffer(base, options) {
+    function DecoderBuffer(base2, options) {
       Reporter.call(this, options);
-      if (!Buffer2.isBuffer(base)) {
+      if (!Buffer2.isBuffer(base2)) {
         this.error("Input not Buffer");
         return;
       }
-      this.base = base;
+      this.base = base2;
       this.offset = 0;
-      this.length = base.length;
+      this.length = base2.length;
     }
     inherits(DecoderBuffer, Reporter);
     exports.DecoderBuffer = DecoderBuffer;
@@ -39121,11 +39070,11 @@ var require_api = __commonJS({
 var require_base = __commonJS({
   "node_modules/asn1.js/lib/asn1/base/index.js"(exports) {
     "use strict";
-    var base = exports;
-    base.Reporter = require_reporter().Reporter;
-    base.DecoderBuffer = require_buffer().DecoderBuffer;
-    base.EncoderBuffer = require_buffer().EncoderBuffer;
-    base.Node = require_node2();
+    var base2 = exports;
+    base2.Reporter = require_reporter().Reporter;
+    base2.DecoderBuffer = require_buffer().DecoderBuffer;
+    base2.EncoderBuffer = require_buffer().EncoderBuffer;
+    base2.Node = require_node2();
   }
 });
 
@@ -39470,14 +39419,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports, module) {
     var Buffer2 = require_safe_buffer().Buffer;
-    var crypto7 = __require("crypto");
+    var crypto6 = __require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util = __require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto7.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto6.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -39567,17 +39516,17 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto7.createHmac("sha" + bits, secret);
+        var hmac = crypto6.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual3 = "timingSafeEqual" in crypto7 ? function timingSafeEqual4(a, b) {
+    var timingSafeEqual3 = "timingSafeEqual" in crypto6 ? function timingSafeEqual4(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto7.timingSafeEqual(a, b);
+      return crypto6.timingSafeEqual(a, b);
     } : function timingSafeEqual4(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -39594,7 +39543,7 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto7.createSign("RSA-SHA" + bits);
+        var signer = crypto6.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -39604,7 +39553,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto7.createVerify("RSA-SHA" + bits);
+        var verifier = crypto6.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -39613,11 +39562,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto7.createSign("RSA-SHA" + bits);
+        var signer = crypto6.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto7.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto7.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto6.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto6.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -39627,12 +39576,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase642(signature);
-        var verifier = crypto7.createVerify("RSA-SHA" + bits);
+        var verifier = crypto6.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto7.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto7.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto6.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto6.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -39931,7 +39880,7 @@ var require_jws = __commonJS({
 var require_ece = __commonJS({
   "node_modules/http_ece/ece.js"(exports, module) {
     "use strict";
-    var crypto7 = __require("crypto");
+    var crypto6 = __require("crypto");
     var AES_GCM = "aes-128-gcm";
     var PAD_SIZE = { "aes128gcm": 1, "aesgcm": 2 };
     var TAG_LENGTH = 16;
@@ -39958,7 +39907,7 @@ var require_ece = __commonJS({
       return b;
     }
     function HMAC_hash(key, input2) {
-      var hmac = crypto7.createHmac("sha256", key);
+      var hmac = crypto6.createHmac("sha256", key);
       hmac.update(input2);
       return hmac.digest();
     }
@@ -39985,12 +39934,12 @@ var require_ece = __commonJS({
     function HKDF(salt, ikm, info2, len) {
       return HKDF_expand(HKDF_extract(salt, ikm), info2, len);
     }
-    function info(base, context) {
+    function info(base2, context) {
       var result = Buffer.concat([
-        Buffer.from("Content-Encoding: " + base + "\0", "ascii"),
+        Buffer.from("Content-Encoding: " + base2 + "\0", "ascii"),
         context
       ]);
-      keylog("info " + base, result);
+      keylog("info " + base2, result);
       return result;
     }
     function lengthPrefix(buffer) {
@@ -40175,8 +40124,8 @@ var require_ece = __commonJS({
       }
       return header;
     }
-    function generateNonce(base, counter) {
-      var nonce = Buffer.from(base);
+    function generateNonce(base2, counter) {
+      var nonce = Buffer.from(base2);
       var m = nonce.readUIntBE(nonce.length - 6, 6);
       var x = ((m ^ counter) & 16777215) + ((m / 16777216 ^ counter / 16777216) & 16777215) * 16777216;
       nonce.writeUIntBE(x, nonce.length - 6, 6);
@@ -40226,7 +40175,7 @@ var require_ece = __commonJS({
     function decryptRecord(key, counter, buffer, header, last) {
       keylog("decrypt", buffer);
       var nonce = generateNonce(key.nonce, counter);
-      var gcm = crypto7.createDecipheriv(AES_GCM, key.key, nonce);
+      var gcm = crypto6.createDecipheriv(AES_GCM, key.key, nonce);
       gcm.setAuthTag(buffer.slice(buffer.length - TAG_LENGTH));
       var data = gcm.update(buffer.slice(0, buffer.length - TAG_LENGTH));
       data = Buffer.concat([data, gcm.final()]);
@@ -40274,7 +40223,7 @@ var require_ece = __commonJS({
       keylog("encrypt", buffer);
       pad3 = pad3 || 0;
       var nonce = generateNonce(key.nonce, counter);
-      var gcm = crypto7.createCipheriv(AES_GCM, key.key, nonce);
+      var gcm = crypto6.createCipheriv(AES_GCM, key.key, nonce);
       var ciphertext = [];
       var padSize = PAD_SIZE[header.version];
       var padding = Buffer.alloc(pad3 + padSize);
@@ -40317,7 +40266,7 @@ var require_ece = __commonJS({
       }
       var header = parseParams(params);
       if (!header.salt) {
-        header.salt = crypto7.randomBytes(KEY_LENGTH);
+        header.salt = crypto6.randomBytes(KEY_LENGTH);
       }
       var result;
       if (header.version === "aes128gcm") {
@@ -40379,8 +40328,8 @@ var require_ece = __commonJS({
 });
 
 // server/index.ts
-import { existsSync as existsSync2, readFileSync as readFileSync2 } from "node:fs";
-import path3 from "node:path";
+import { existsSync as existsSync2, readFileSync as readFileSync3 } from "node:fs";
+import path4 from "node:path";
 
 // node_modules/@hono/node-server/dist/constants-BLSFu_RU.mjs
 var X_ALREADY_SENT = "x-hono-already-sent";
@@ -41901,10 +41850,10 @@ var ENCODINGS = {
   gzip: ".gz"
 };
 var ENCODINGS_ORDERED_KEYS = Object.keys(ENCODINGS);
-var getStats = (path4) => {
+var getStats = (path5) => {
   let stats;
   try {
-    stats = statSync(path4);
+    stats = statSync(path5);
   } catch {
   }
   return stats;
@@ -41975,29 +41924,29 @@ var serveStatic = (options = { root: "" }) => {
       await options.onNotFound?.(c.req.path, c);
       return next();
     }
-    let path4 = join(root, !optionPath && options.rewriteRequestPath ? options.rewriteRequestPath(filename, c) : filename);
-    let stats = getStats(path4);
+    let path5 = join(root, !optionPath && options.rewriteRequestPath ? options.rewriteRequestPath(filename, c) : filename);
+    let stats = getStats(path5);
     if (stats && stats.isDirectory()) {
       const indexFile = options.index ?? "index.html";
-      path4 = join(path4, indexFile);
-      stats = getStats(path4);
+      path5 = join(path5, indexFile);
+      stats = getStats(path5);
     }
     if (!stats) {
-      await options.onNotFound?.(path4, c);
+      await options.onNotFound?.(path5, c);
       return next();
     }
-    const mimeType = getMimeType(path4);
+    const mimeType = getMimeType(path5);
     c.header("Content-Type", mimeType || "application/octet-stream");
     if (options.precompressed && (!mimeType || mimeType === "application/octet-stream" || COMPRESSIBLE_CONTENT_TYPE_REGEX.test(mimeType))) {
       const acceptEncodingSet = new Set(c.req.header("Accept-Encoding")?.split(",").map((encoding) => encoding.trim()));
       for (const encoding of ENCODINGS_ORDERED_KEYS) {
         if (!acceptEncodingSet.has(encoding)) continue;
-        const precompressedStats = getStats(path4 + ENCODINGS[encoding]);
+        const precompressedStats = getStats(path5 + ENCODINGS[encoding]);
         if (precompressedStats) {
           c.header("Content-Encoding", encoding);
           c.header("Vary", "Accept-Encoding", { append: true });
           stats = precompressedStats;
-          path4 = path4 + ENCODINGS[encoding];
+          path5 = path5 + ENCODINGS[encoding];
           break;
         }
       }
@@ -42012,7 +41961,7 @@ var serveStatic = (options = { root: "" }) => {
       result = c.body(null);
     } else if (!range) {
       c.header("Content-Length", size.toString());
-      result = c.body(createStreamBody(createReadStream(path4)), 200);
+      result = c.body(createStreamBody(createReadStream(path5)), 200);
     } else {
       c.header("Accept-Ranges", "bytes");
       const resolvedRange = resolveByteRange(parseByteRange(range) ?? {
@@ -42025,7 +41974,7 @@ var serveStatic = (options = { root: "" }) => {
       } else {
         const { start, end } = resolvedRange;
         const chunkSize = end - start + 1;
-        const stream = createReadStream(path4, {
+        const stream = createReadStream(path5, {
           start,
           end
         });
@@ -42034,7 +41983,7 @@ var serveStatic = (options = { root: "" }) => {
         result = c.body(createStreamBody(stream), 206);
       }
     }
-    await options.onFound?.(path4, c);
+    await options.onFound?.(path5, c);
     return result;
   };
 };
@@ -42140,26 +42089,26 @@ var throwNestingLimitExceeded = () => {
 };
 
 // node_modules/hono/dist/utils/url.js
-var splitPath = (path4) => {
-  const paths = path4.split("/");
+var splitPath = (path5) => {
+  const paths = path5.split("/");
   if (paths[0] === "") paths.shift();
   return paths;
 };
 var splitRoutingPath = (routePath2) => {
-  const { groups, path: path4 } = extractGroupsFromPath(routePath2);
-  const paths = splitPath(path4);
+  const { groups, path: path5 } = extractGroupsFromPath(routePath2);
+  const paths = splitPath(path5);
   return replaceGroupMarks(paths, groups);
 };
-var extractGroupsFromPath = (path4) => {
+var extractGroupsFromPath = (path5) => {
   const groups = [];
-  path4 = path4.replace(/\{[^}]+\}/g, (match2, index2) => {
+  path5 = path5.replace(/\{[^}]+\}/g, (match2, index2) => {
     const mark = `@${index2}`;
     groups.push([mark, match2]);
     return mark;
   });
   return {
     groups,
-    path: path4
+    path: path5
   };
 };
 var replaceGroupMarks = (paths, groups) => {
@@ -42222,12 +42171,12 @@ var getPath = (request) => {
       const queryIndex = url2.indexOf("?", i);
       const hashIndex = url2.indexOf("#", i);
       const end = queryIndex === -1 ? hashIndex === -1 ? void 0 : hashIndex : hashIndex === -1 ? queryIndex : Math.min(queryIndex, hashIndex);
-      const path4 = url2.slice(start, end);
-      const decoded = tryDecode2(path4, decodeURIWithPreservedPercent);
-      if (/%(?![0-9A-Fa-f]{2})/.test(path4)) {
+      const path5 = url2.slice(start, end);
+      const decoded = tryDecode2(path5, decodeURIWithPreservedPercent);
+      if (/%(?![0-9A-Fa-f]{2})/.test(path5)) {
         const rewritten = new URL("http://localhost");
         rewritten.pathname = decoded.replace(/[\\\t\n\r]/g, encodeURIComponent);
-        if (tryDecode2(rewritten.pathname, decodeURIWithPreservedPercent) !== decoded) return tryDecode2(path4.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"), decodeURIWithPreservedPercent);
+        if (tryDecode2(rewritten.pathname, decodeURIWithPreservedPercent) !== decoded) return tryDecode2(path5.replace(/%(?![0-9A-Fa-f]{2})/g, "%25"), decodeURIWithPreservedPercent);
       }
       return decoded;
     } else if (charCode === 63 || charCode === 35) break;
@@ -42238,13 +42187,13 @@ var getPathNoStrict = (request) => {
   const result = getPath(request);
   return result.length > 1 && result.at(-1) === "/" ? result.slice(0, -1) : result;
 };
-var mergePath = (base, sub, ...rest) => {
+var mergePath = (base2, sub, ...rest) => {
   if (rest.length) sub = mergePath(sub, ...rest);
-  return `${base?.[0] === "/" ? "" : "/"}${base}${sub === "/" ? "" : `${base?.at(-1) === "/" ? "" : "/"}${sub?.[0] === "/" ? sub.slice(1) : sub}`}`;
+  return `${base2?.[0] === "/" ? "" : "/"}${base2}${sub === "/" ? "" : `${base2?.at(-1) === "/" ? "" : "/"}${sub?.[0] === "/" ? sub.slice(1) : sub}`}`;
 };
-var checkOptionalParameter = (path4) => {
-  if (path4.charCodeAt(path4.length - 1) !== 63 || !path4.includes(":")) return null;
-  const segments = path4.split("/");
+var checkOptionalParameter = (path5) => {
+  if (path5.charCodeAt(path5.length - 1) !== 63 || !path5.includes(":")) return null;
+  const segments = path5.split("/");
   const results = [];
   let basePath = "";
   segments.forEach((segment) => {
@@ -42355,9 +42304,9 @@ var HonoRequest = class {
   */
   path;
   bodyCache = {};
-  constructor(request, path4 = "/", matchResult = [[]]) {
+  constructor(request, path5 = "/", matchResult = [[]]) {
     this.raw = request;
-    this.path = path4;
+    this.path = path5;
     this.#matchResult = matchResult;
   }
   param(key) {
@@ -43052,14 +43001,14 @@ var UnsupportedPathError = class extends Error {
 var COMPOSED_HANDLER = "__COMPOSED_HANDLER";
 
 // node_modules/hono/dist/utils/mount.js
-var countTrailingSlashes = (path4) => {
-  let index2 = path4.length;
-  while (index2 > 0 && path4.charCodeAt(index2 - 1) === 47) index2--;
-  return path4.length - index2;
+var countTrailingSlashes = (path5) => {
+  let index2 = path5.length;
+  while (index2 > 0 && path5.charCodeAt(index2 - 1) === 47) index2--;
+  return path5.length - index2;
 };
 var getPathPrefixLength = (c, pathPrefix, routePath2) => {
   if (!/[:*]/.test(pathPrefix)) return pathPrefix.length;
-  const path4 = c.req.path;
+  const path5 = c.req.path;
   const matchResult = c.req[GET_MATCH_RESULT];
   const paramNames = /* @__PURE__ */ new Set();
   let length = 0;
@@ -43075,8 +43024,8 @@ var getPathPrefixLength = (c, pathPrefix, routePath2) => {
       const value = matchResult.length === 2 ? matchResult[1][matchResult[0][c.req.routeIndex][1][pattern[1]]] : matchResult[0][c.req.routeIndex][1][pattern[1]];
       length += value.length + 1;
     } else if (pattern || part.endsWith("*")) {
-      const end = path4.indexOf("/", length + 1);
-      length = end === -1 ? path4.length : end;
+      const end = path5.indexOf("/", length + 1);
+      length = end === -1 ? path5.length : end;
     } else length += part.length + 1;
   }
   return length;
@@ -43084,23 +43033,23 @@ var getPathPrefixLength = (c, pathPrefix, routePath2) => {
 var createMountedRequest = (c, pathPrefix, routePath2) => {
   if (/[^/]\*$/.test(routePath2)) throw new Error(`mount(): Wildcard must follow "/" in "${routePath2}".`);
   const prefixLength = getPathPrefixLength(c, pathPrefix, routePath2);
-  const path4 = c.req.path.slice(prefixLength) || "/";
-  if (prefixLength > c.req.path.length || path4[0] !== "/" || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path4)) throw new HTTPException(400, { message: "Invalid mounted path" });
+  const path5 = c.req.path.slice(prefixLength) || "/";
+  if (prefixLength > c.req.path.length || path5[0] !== "/" || /\/(?:\.|%2e){1,2}(?:\/|$)/i.test(path5)) throw new HTTPException(400, { message: "Invalid mounted path" });
   const rawUrl = c.req.raw.url;
   if (/^[^/?#]*\/\/[^/?#\\]*[?#\\]/.test(rawUrl)) throw new HTTPException(400, { message: "Invalid mounted path" });
   const rawPathEnd = rawUrl.search(/[?#]/);
   const rawTrailingSlashes = countTrailingSlashes(rawPathEnd === -1 ? rawUrl : rawUrl.slice(0, rawPathEnd));
   if (rawTrailingSlashes > 1 && countTrailingSlashes(c.req.path) === rawTrailingSlashes - 1) throw new HTTPException(400, { message: "Invalid mounted path" });
   const url2 = new URL(rawUrl);
-  url2.pathname = path4.replace(/[\\\t\n\r]/g, encodeURIComponent);
-  if (path4.includes("%")) {
+  url2.pathname = path5.replace(/[\\\t\n\r]/g, encodeURIComponent);
+  if (path5.includes("%")) {
     let decoded;
     try {
-      decoded = decodeURI(path4);
+      decoded = decodeURI(path5);
     } catch {
     }
     if (decoded === void 0) {
-      if (tryDecode2(url2.pathname, (value) => decodeURI(value.replace(/%25/g, "%2525"))) !== path4) throw new HTTPException(400, { message: "Invalid mounted path" });
+      if (tryDecode2(url2.pathname, (value) => decodeURI(value.replace(/%25/g, "%2525"))) !== path5) throw new HTTPException(400, { message: "Invalid mounted path" });
     }
   }
   return new Request(url2, c.req.raw);
@@ -43146,8 +43095,8 @@ var Hono = class Hono2 {
         return this;
       };
     });
-    this.on = (method, path4, ...handlers) => {
-      for (const p of [path4].flat()) {
+    this.on = (method, path5, ...handlers) => {
+      for (const p of [path5].flat()) {
         this.#path = p;
         for (const m of [method].flat()) {
           const methodName = m.toUpperCase();
@@ -43201,8 +43150,8 @@ var Hono = class Hono2 {
   * app.route("/api", app2) // GET /api/user
   * ```
   */
-  route(path4, app2) {
-    const subApp = this.basePath(path4);
+  route(path5, app2) {
+    const subApp = this.basePath(path5);
     app2.routes.map((r) => {
       let handler;
       if (app2.errorHandler === errorHandler) handler = r.handler;
@@ -43227,9 +43176,9 @@ var Hono = class Hono2 {
   * const api = new Hono().basePath('/api')
   * ```
   */
-  basePath(path4) {
+  basePath(path5) {
     const subApp = this.#clone();
-    subApp._basePath = mergePath(this._basePath, path4);
+    subApp._basePath = mergePath(this._basePath, path5);
     return subApp;
   }
   /**
@@ -43307,7 +43256,7 @@ var Hono = class Hono2 {
   * })
   * ```
   */
-  mount(path4, applicationHandler, options) {
+  mount(path5, applicationHandler, options) {
     let replaceRequest;
     let optionHandler;
     if (options) {
@@ -43338,18 +43287,18 @@ var Hono = class Hono2 {
       if (res) return res;
       await next();
     };
-    this.#addRoute("ALL", mergePath(path4, "*"), handler);
+    this.#addRoute("ALL", mergePath(path5, "*"), handler);
     return this;
   }
-  #addRoute(method, path4, handler, baseRoutePath) {
-    path4 = mergePath(this._basePath, path4);
+  #addRoute(method, path5, handler, baseRoutePath) {
+    path5 = mergePath(this._basePath, path5);
     const r = {
       basePath: baseRoutePath !== void 0 ? mergePath(this._basePath, baseRoutePath) : this._basePath,
-      path: path4,
+      path: path5,
       method,
       handler
     };
-    this.router.add(method, path4, [handler, r]);
+    this.router.add(method, path5, [handler, r]);
     this.routes.push(r);
   }
   #handleError(err, c) {
@@ -43358,10 +43307,10 @@ var Hono = class Hono2 {
   }
   #dispatch(request, executionCtx, env, method) {
     if (method === "HEAD") return (async () => new Response(null, await this.#dispatch(request, executionCtx, env, "GET")))();
-    const path4 = this.getPath(request, { env });
-    const matchResult = this.router.match(method, path4);
+    const path5 = this.getPath(request, { env });
+    const matchResult = this.router.match(method, path5);
     const c = new Context(request, {
-      path: path4,
+      path: path5,
       matchResult,
       env,
       executionCtx,
@@ -43449,19 +43398,19 @@ var createNullObject = () => /* @__PURE__ */ Object.create(null);
 
 // node_modules/hono/dist/router/reg-exp-router/matcher.js
 var emptyParam = [];
-function match(method, path4) {
+function match(method, path5) {
   const matchers = this.buildAllMatchers();
-  const match2 = ((method2, path5) => {
+  const match2 = ((method2, path6) => {
     const matcher = matchers[method2] || matchers["ALL"];
-    const staticMatch = matcher[2][path5];
+    const staticMatch = matcher[2][path6];
     if (staticMatch) return staticMatch;
-    const match3 = path5.match(matcher[0]);
+    const match3 = path6.match(matcher[0]);
     if (!match3) return [[], emptyParam];
     const index2 = match3.indexOf("", 1);
     return [matcher[1][index2], match3];
   });
   this.match = match2;
-  return match2(method, path4);
+  return match2(method, path5);
 }
 
 // node_modules/hono/dist/router/reg-exp-router/node.js
@@ -43554,11 +43503,11 @@ var Trie = class {
   #root = new Node();
   #index = 0;
   paths = createNullObject();
-  insert(path4, isStatic) {
+  insert(path5, isStatic) {
     const keys2 = [];
     if (isStatic) {
-      this.#root.insert(path4.split(""), -1, [], this.#context, keys2);
-      this.paths[path4] = [
+      this.#root.insert(path5.split(""), -1, [], this.#context, keys2);
+      this.paths[path5] = [
         -1,
         [],
         keys2
@@ -43567,7 +43516,7 @@ var Trie = class {
     }
     const paramAssoc = [];
     const groups = [];
-    let markedPath = path4;
+    let markedPath = path5;
     for (let i = 0; ; ) {
       let replaced = false;
       markedPath = markedPath.replace(/\{(?:\{[\d,]+\}|[^}])+\}/g, (m) => {
@@ -43588,7 +43537,7 @@ var Trie = class {
       }
     }
     this.#root.insert(tokens, this.#index, paramAssoc, this.#context, keys2);
-    this.paths[path4] = [
+    this.paths[path5] = [
       this.#index++,
       paramAssoc,
       keys2
@@ -43641,14 +43590,14 @@ var RegExpRouter = class {
     this.#handlers = { ["ALL"]: [] };
     this.#tries = { ["ALL"]: new Trie() };
   }
-  #insertPath(method, path4) {
+  #insertPath(method, path5) {
     try {
-      this.#tries[method].insert(path4, !/\*|\/:/.test(path4));
+      this.#tries[method].insert(path5, !/\*|\/:/.test(path5));
     } catch (e) {
-      throw e === PATH_ERROR ? new UnsupportedPathError(path4) : e;
+      throw e === PATH_ERROR ? new UnsupportedPathError(path5) : e;
     }
   }
-  add(method, path4, handler) {
+  add(method, path5, handler) {
     const handlers = this.#handlers;
     if (!handlers) throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT);
     const tries = this.#tries;
@@ -43657,12 +43606,12 @@ var RegExpRouter = class {
       handlers[method] = [...handlers["ALL"]];
       for (const p in tries["ALL"].paths) this.#insertPath(method, p);
     }
-    if (path4 === "/*") path4 = "*";
+    if (path5 === "/*") path5 = "*";
     const methods = method === "ALL" ? Object.keys(handlers) : [method];
-    const paths = checkOptionalParameter(path4) || [path4];
-    for (const path5 of paths) for (const m of methods) {
-      if (!tries[m].paths[path5]) this.#insertPath(m, path5);
-      handlers[m].push([handler, path5]);
+    const paths = checkOptionalParameter(path5) || [path5];
+    for (const path6 of paths) for (const m of methods) {
+      if (!tries[m].paths[path6]) this.#insertPath(m, path6);
+      handlers[m].push([handler, path6]);
     }
   }
   match = match;
@@ -43687,14 +43636,14 @@ var RegExpRouter = class {
       }, createNullObject())];
     });
     const wildcards = Object.keys(own2).filter((p) => endsWithWildcard(trie.paths[p][2]));
-    for (const path4 in trie.paths) {
-      const [index2, , keys2] = trie.paths[path4];
-      const indexes = [...own2[path4]];
-      for (const p of wildcards) if (p !== path4 && covers(trie.paths[p][2], keys2)) indexes.push(...own2[p]);
+    for (const path5 in trie.paths) {
+      const [index2, , keys2] = trie.paths[path5];
+      const indexes = [...own2[path5]];
+      for (const p of wildcards) if (p !== path5 && covers(trie.paths[p][2], keys2)) indexes.push(...own2[p]);
       const data = indexes.sort((a, b) => a - b).map((i) => entries[i]);
       if (index2 === -1) {
         const last = Math.max(-1, ...data.flatMap(([, map2]) => Object.values(map2)));
-        staticMap[path4] = [data, last === -1 ? emptyParam : path4.match(regexp).slice(0, last + 1)];
+        staticMap[path5] = [data, last === -1 ? emptyParam : path5.match(regexp).slice(0, last + 1)];
       } else handlerData[index2] = data;
     }
     return [
@@ -43713,15 +43662,15 @@ var SmartRouter = class {
   constructor(init) {
     this.#routers = init.routers;
   }
-  add(method, path4, handler) {
+  add(method, path5, handler) {
     if (!this.#routes) throw new Error(MESSAGE_MATCHER_IS_ALREADY_BUILT);
     this.#routes.push([
       method,
-      path4,
+      path5,
       handler
     ]);
   }
-  match(method, path4) {
+  match(method, path5) {
     if (!this.#routes) throw new Error("Fatal error");
     const routers = this.#routers;
     const routes = this.#routes;
@@ -43732,7 +43681,7 @@ var SmartRouter = class {
       const router = routers[i];
       try {
         for (let i2 = 0, len2 = routes.length; i2 < len2; i2++) router.add(...routes[i2]);
-        res = router.match(method, path4);
+        res = router.match(method, path5);
       } catch (e) {
         if (e instanceof UnsupportedPathError) continue;
         throw e;
@@ -43761,9 +43710,9 @@ var Node3 = class Node4 {
   #patterns = [];
   #pattern;
   #params = emptyParams;
-  insert(method, path4, handler) {
+  insert(method, path5, handler) {
     let curNode = this;
-    const parts2 = splitRoutingPath(path4);
+    const parts2 = splitRoutingPath(path5);
     const possibleKeys = /* @__PURE__ */ new Set();
     let i = 0;
     for (const p of parts2) {
@@ -43801,11 +43750,11 @@ var Node3 = class Node4 {
       }
     }
   }
-  search(method, path4) {
+  search(method, path5) {
     const handlerSets = [];
     this.#params = emptyParams;
     let curNodes = [this];
-    const parts2 = splitPath(path4);
+    const parts2 = splitPath(path5);
     const curNodesQueue = [];
     const len = parts2.length;
     let partOffsets = null;
@@ -43841,13 +43790,13 @@ var Node3 = class Node4 {
           if (matcher !== true) {
             if (!partOffsets) {
               partOffsets = [];
-              let offset = path4[0] === "/" ? 1 : 0;
+              let offset = path5[0] === "/" ? 1 : 0;
               for (let p = 0; p < len; p++) {
                 partOffsets[p] = offset;
                 offset += parts2[p].length + 1;
               }
             }
-            const restPathString = path4.slice(partOffsets[i]);
+            const restPathString = path5.slice(partOffsets[i]);
             const m = matcher.exec(restPathString);
             if (m) {
               if (!Object.hasOwn(params, name2)) params[name2] = m[0];
@@ -43888,11 +43837,11 @@ var Node3 = class Node4 {
 var TrieRouter = class {
   name = "TrieRouter";
   #node = new Node3();
-  add(method, path4, handler) {
-    for (const result of checkOptionalParameter(path4) || [path4]) this.#node.insert(method, result, handler);
+  add(method, path5, handler) {
+    for (const result of checkOptionalParameter(path5) || [path5]) this.#node.insert(method, result, handler);
   }
-  match(method, path4) {
-    return this.#node.search(method, path4);
+  match(method, path5) {
+    return this.#node.search(method, path5);
   }
 };
 
@@ -44726,10 +44675,10 @@ function mergeDefs(...defs) {
 function cloneDef(schema) {
   return mergeDefs(schema._zod.def);
 }
-function getElementAtPath(obj, path4) {
-  if (!path4)
+function getElementAtPath(obj, path5) {
+  if (!path5)
     return obj;
-  return path4.reduce((acc, key) => acc?.[key], obj);
+  return path5.reduce((acc, key) => acc?.[key], obj);
 }
 function promiseAllObject(promisesObj) {
   const keys2 = Object.keys(promisesObj);
@@ -45069,11 +45018,11 @@ function explicitlyAborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path4, issues) {
+function prefixIssues(path5, issues) {
   return issues.map((iss) => {
     var _a3;
     (_a3 = iss).path ?? (_a3.path = []);
-    iss.path.unshift(path4);
+    iss.path.unshift(path5);
     return iss;
   });
 }
@@ -45535,16 +45484,16 @@ function flattenError(error62, mapper = (issue2) => issue2.message) {
 }
 function formatError(error62, mapper = (issue2) => issue2.message) {
   const fieldErrors = { _errors: [] };
-  const processError = (error63, path4 = []) => {
+  const processError = (error63, path5 = []) => {
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
       } else {
-        const fullpath = [...path4, ...issue2.path];
+        const fullpath = [...path5, ...issue2.path];
         if (fullpath.length === 0) {
           fieldErrors._errors.push(mapper(issue2));
         } else {
@@ -45583,17 +45532,17 @@ function formatError(error62, mapper = (issue2) => issue2.message) {
 }
 function treeifyError(error62, mapper = (issue2) => issue2.message) {
   const result = { errors: [] };
-  const processError = (error63, path4 = []) => {
+  const processError = (error63, path5 = []) => {
     var _a3;
     for (const issue2 of error63.issues) {
       if (issue2.code === "invalid_union" && issue2.errors.length) {
-        issue2.errors.map((issues) => processError({ issues }, [...path4, ...issue2.path]));
+        issue2.errors.map((issues) => processError({ issues }, [...path5, ...issue2.path]));
       } else if (issue2.code === "invalid_key") {
-        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
       } else if (issue2.code === "invalid_element") {
-        processError({ issues: issue2.issues }, [...path4, ...issue2.path]);
+        processError({ issues: issue2.issues }, [...path5, ...issue2.path]);
       } else {
-        const fullpath = [...path4, ...issue2.path];
+        const fullpath = [...path5, ...issue2.path];
         if (fullpath.length === 0) {
           result.errors.push(mapper(issue2));
           continue;
@@ -45632,8 +45581,8 @@ function treeifyError(error62, mapper = (issue2) => issue2.message) {
 }
 function toDotPath(_path) {
   const segs = [];
-  const path4 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
-  for (const seg of path4) {
+  const path5 = _path.map((seg) => typeof seg === "object" ? seg.key : seg);
+  for (const seg of path5) {
     if (typeof seg === "number")
       segs.push(`[${seg}]`);
     else if (typeof seg === "symbol")
@@ -49141,14 +49090,14 @@ var memo = {
     var _a3;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (ctx.direction !== "backward" && isBackEdge(ctx, payload.value))
           throw new $ZodCyclicError();
-        return base(payload, ctx);
+        return base2(payload, ctx);
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   },
@@ -49160,15 +49109,15 @@ var memo = {
     let lastBucket;
     (_a3 = inst._zod).deferred ?? (_a3.deferred = []);
     inst._zod.deferred.push(() => {
-      const base = inst._zod.parse;
+      const base2 = inst._zod.parse;
       const wrapped = (payload, ctx) => {
         if (isRecursiveInst === void 0) {
           const walked = isRecursive(inst, /* @__PURE__ */ new Set(), false);
           if (walked === NONE) {
-            inst._zod.parse = base;
+            inst._zod.parse = base2;
             if (inst._zod.run === wrapped)
-              inst._zod.run = base;
-            return base(payload, ctx);
+              inst._zod.run = base2;
+            return base2(payload, ctx);
           }
           if (walked === PROVEN || rechecked)
             isRecursiveInst = true;
@@ -49177,7 +49126,7 @@ var memo = {
         }
         const input2 = payload.value;
         if (!isRef(input2))
-          return base(payload, ctx);
+          return base2(payload, ctx);
         let state = ctx[STATE];
         if (!state) {
           state = { buckets: /* @__PURE__ */ new WeakMap(), backEdges: void 0 };
@@ -49206,7 +49155,7 @@ var memo = {
         }
         handoff = bucket;
         const depth = open.length;
-        const result = base(payload, ctx);
+        const result = base2(payload, ctx);
         handoff = void 0;
         const entry = open.length > depth ? open.pop() : void 0;
         if (result instanceof Promise) {
@@ -49221,7 +49170,7 @@ var memo = {
         return result;
       };
       inst._zod.parse = wrapped;
-      if (inst._zod.run === base)
+      if (inst._zod.run === base2)
         inst._zod.run = wrapped;
     });
   }
@@ -60562,8 +60511,8 @@ function rewriteKeyNames(ctx) {
       bySchema.set(entry.schema, entry);
   }
   const rewrites = /* @__PURE__ */ new Map();
-  for (const record2 of pendingRecords.get(ctx) ?? []) {
-    const seen = ctx.seen.get(record2);
+  for (const record3 of pendingRecords.get(ctx) ?? []) {
+    const seen = ctx.seen.get(record3);
     const names = (seen?.def ?? seen?.schema)?.propertyNames;
     if (!names || names === true || rewrites.has(names))
       continue;
@@ -62771,13 +62720,13 @@ function resolveRef(ref, ctx) {
   if (!ref.startsWith("#")) {
     throw new Error("External $ref is not supported, only local refs (#/...) are allowed");
   }
-  const path4 = ref.slice(1).split("/").filter(Boolean);
-  if (path4.length === 0) {
+  const path5 = ref.slice(1).split("/").filter(Boolean);
+  if (path5.length === 0) {
     return ctx.rootSchema;
   }
   const defsKey = ctx.version === "draft-2020-12" ? "$defs" : "definitions";
-  if (path4[0] === defsKey) {
-    const key = path4[1] === void 0 ? void 0 : decodeJSONPointerSegment(path4[1]);
+  if (path5[0] === defsKey) {
+    const key = path5[1] === void 0 ? void 0 : decodeJSONPointerSegment(path5[1]);
     if (!key || !ctx.defs[key]) {
       throw new Error(`Reference not found: ${ref}`);
     }
@@ -63627,7 +63576,7 @@ function date4(params) {
 }
 
 // server/auth.ts
-import { createHash, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
+import { createHash as createHash2, randomBytes as randomBytes2, timingSafeEqual } from "node:crypto";
 
 // node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
 var isoBase64URL_exports = {};
@@ -67953,7 +67902,7 @@ var deleteCookie = (c, name2, opt) => {
 };
 
 // server/db/client.ts
-import path from "node:path";
+import path2 from "node:path";
 
 // server/db/schema.ts
 var schema_exports = {};
@@ -67978,7 +67927,8 @@ __export(schema_exports, {
   sessions: () => sessions,
   settings: () => settings,
   statusEnum: () => statusEnum,
-  tasks: () => tasks
+  tasks: () => tasks,
+  users: () => users
 });
 init_pg_core();
 var STATUSES = ["open", "waiting", "someday", "done", "dropped"];
@@ -68148,8 +68098,15 @@ var habitLogs = pgTable(
   },
   (t) => [primaryKey({ columns: [t.habitId, t.date] })]
 );
+var users = pgTable("users", {
+  id: uuid3("id").primaryKey().defaultRandom(),
+  email: text("email").unique(),
+  schema: text("schema").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+});
 var credentials = pgTable("credentials", {
   id: text("id").primaryKey(),
+  userId: uuid3("user_id"),
   publicKey: text("public_key").notNull(),
   counter: integer2("counter").notNull().default(0),
   transports: text("transports"),
@@ -68158,6 +68115,7 @@ var credentials = pgTable("credentials", {
 });
 var sessions = pgTable("sessions", {
   tokenHash: text("token_hash").primaryKey(),
+  userId: uuid3("user_id"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
 });
@@ -68189,34 +68147,209 @@ var messages = pgTable("messages", {
   hiddenAt: timestamp("hidden_at", { withTimezone: true })
 });
 
+// server/db/tenant.ts
+import { AsyncLocalStorage } from "node:async_hooks";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+var SHARED_TABLES = ["users", "credentials", "sessions", "challenges"];
+var SHARED = new RegExp(`"(?:${SHARED_TABLES.join("|")})"`);
+var als = new AsyncLocalStorage();
+var currentTenant = () => {
+  const s = als.getStore();
+  return s ? { userId: s.userId, schema: s.schema } : null;
+};
+var tenantDb = () => als.getStore()?.db;
+var safeSchema = (s) => {
+  if (!/^u_[a-z0-9]{6,32}$/.test(s)) throw new Error("Bad schema name");
+  return s;
+};
+var opener = null;
+var setOpener = (o) => {
+  opener = o;
+};
+async function withTenant(t, fn) {
+  const cur = als.getStore();
+  if (cur && cur.schema === t.schema) return fn();
+  if (!opener) throw new Error("Database not ready");
+  const { db: db2, close } = await opener(safeSchema(t.schema));
+  try {
+    return await als.run({ ...t, db: db2 }, fn);
+  } finally {
+    await close();
+  }
+}
+function readMigrations(folder) {
+  const journal = JSON.parse(readFileSync(path.join(folder, "meta", "_journal.json"), "utf8"));
+  return journal.entries.map(({ tag }) => {
+    const statements = readFileSync(path.join(folder, `${tag}.sql`), "utf8").split("--> statement-breakpoint").map((x) => x.trim()).filter(Boolean);
+    return {
+      tag,
+      shared: statements.filter((x) => SHARED.test(x)),
+      personal: statements.filter((x) => !SHARED.test(x))
+    };
+  });
+}
+var forSchema = (statement, schema) => statement.replaceAll('"public".', `"${schema}".`);
+var quote = (s) => `'${s.replaceAll("'", "''")}'`;
+async function applied(exec2, scope) {
+  const { rows } = await exec2(`select tag from public.__dmb_migrations where scope = ${quote(scope)}`);
+  return new Set(rows.map((r) => String(r.tag)));
+}
+async function record2(exec2, scope, tag) {
+  await exec2(`insert into public.__dmb_migrations (scope, tag) values (${quote(scope)}, ${quote(tag)}) on conflict do nothing`);
+}
+async function migrateSchema(exec2, folder, schema) {
+  safeSchema(schema);
+  const all = readMigrations(folder);
+  await exec2(`create schema if not exists "${schema}"`);
+  const done = await applied(exec2, schema);
+  for (const m of all) {
+    if (done.has(m.tag)) continue;
+    await exec2("begin");
+    try {
+      await exec2(`set local search_path to "${schema}", public`);
+      for (const st of m.personal) await exec2(forSchema(st, schema));
+      await record2(exec2, schema, m.tag);
+      await exec2("commit");
+    } catch (e) {
+      await exec2("rollback");
+      throw new Error(`Migration ${m.tag} failed for ${schema}: ${e.message}`);
+    }
+  }
+}
+async function migrateAll(exec2, folder) {
+  const all = readMigrations(folder);
+  await exec2("create table if not exists public.__dmb_migrations (scope text not null, tag text not null, primary key (scope, tag))");
+  const legacy = await exec2(`select to_regclass('drizzle.__drizzle_migrations') as t, to_regclass('public.tasks') as tasks`);
+  const isLegacy = !!legacy.rows[0]?.t && !!legacy.rows[0]?.tasks;
+  let legacyDone = [];
+  if (isLegacy) {
+    const { rows } = await exec2("select count(*)::int as n from drizzle.__drizzle_migrations");
+    const n = Number(rows[0]?.n ?? 0);
+    legacyDone = all.slice(0, n).map((m) => m.tag);
+    for (const tag of legacyDone) await record2(exec2, "public", tag);
+  }
+  const sharedDone = await applied(exec2, "public");
+  for (const m of all) {
+    if (sharedDone.has(m.tag)) continue;
+    await exec2("begin");
+    try {
+      await exec2("set local search_path to public");
+      for (const st of m.shared) await exec2(st);
+      await record2(exec2, "public", m.tag);
+      await exec2("commit");
+    } catch (e) {
+      await exec2("rollback");
+      throw new Error(`Migration ${m.tag} failed for shared tables: ${e.message}`);
+    }
+  }
+  if (isLegacy) await adoptOwner(exec2, legacyDone);
+  const { rows: anyUser } = await exec2("select id from public.users limit 1");
+  if (!anyUser.length) await createUser(exec2, folder, null);
+  const { rows: people2 } = await exec2("select schema from public.users order by created_at");
+  for (const p of people2) await migrateSchema(exec2, folder, String(p.schema));
+}
+var newSchemaName = () => `u_${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+async function createUser(exec2, folder, email3) {
+  const schema = newSchemaName();
+  const { rows } = await exec2(
+    `insert into public.users (email, schema) values (${email3 ? quote(email3) : "null"}, ${quote(schema)}) returning id`
+  );
+  await migrateSchema(exec2, folder, schema);
+  return { userId: String(rows[0].id), schema };
+}
+async function adoptOwner(exec2, doneTags) {
+  const schema = newSchemaName();
+  await exec2("begin");
+  try {
+    const { rows: u } = await exec2(`insert into public.users (schema) values (${quote(schema)}) returning id`);
+    const userId = String(u[0].id);
+    await exec2(`create schema "${schema}"`);
+    const keep = [...SHARED_TABLES, "__dmb_migrations"].map(quote).join(",");
+    const { rows: tables } = await exec2(
+      `select tablename from pg_tables where schemaname = 'public' and tablename not in (${keep})`
+    );
+    for (const t of tables) await exec2(`alter table public."${t.tablename}" set schema "${schema}"`);
+    const { rows: types3 } = await exec2(
+      `select t.typname from pg_type t join pg_namespace n on n.oid = t.typnamespace where n.nspname = 'public' and t.typtype = 'e'`
+    );
+    for (const t of types3) await exec2(`alter type public."${t.typname}" set schema "${schema}"`);
+    const { rows: seqs } = await exec2(`select sequencename from pg_sequences where schemaname = 'public'`);
+    for (const sq of seqs) await exec2(`alter sequence public."${sq.sequencename}" set schema "${schema}"`);
+    await exec2(`update public.credentials set user_id = ${quote(userId)} where user_id is null`);
+    await exec2(`update public.sessions set user_id = ${quote(userId)} where user_id is null`);
+    for (const tag of doneTags) await record2(exec2, schema, tag);
+    await exec2("commit");
+    console.log(`Accounts: moved the owner's data into ${schema}.`);
+  } catch (e) {
+    await exec2("rollback");
+    throw e;
+  }
+}
+
 // server/db/client.ts
-var migrationsFolder = path.resolve(process.cwd(), "drizzle");
+var migrationsFolder = path2.resolve(process.cwd(), "drizzle");
 async function connect() {
   const url2 = process.env.DATABASE_URL;
   if (url2) {
     const { Pool: Pool3 } = (await Promise.resolve().then(() => (init_esm(), esm_exports2))).default;
     const { drizzle: drizzle2 } = await Promise.resolve().then(() => (init_node_postgres(), node_postgres_exports));
-    const { migrate: migrate2 } = await Promise.resolve().then(() => (init_migrator2(), migrator_exports));
-    const pool = new Pool3({ connectionString: url2, max: 5 });
+    const pool = new Pool3({ connectionString: url2, max: 12 });
     pool.on("error", (err) => console.warn("Database connection dropped; it will reconnect:", err.message));
-    const db2 = drizzle2({ client: pool, schema: schema_exports });
+    const base2 = drizzle2({ client: pool, schema: schema_exports });
     for (let attempt = 1; ; attempt++) {
-      try {
-        await migrate2(db2, { migrationsFolder });
-        break;
-      } catch (err) {
-        if (attempt >= 5) throw err;
-        console.warn(`Database not ready (try ${attempt} of 5): ${err.message}`);
-        await new Promise((r) => setTimeout(r, attempt * 1500));
+      const client2 = await pool.connect().catch((e) => {
+        if (attempt >= 5) throw e;
+        return null;
+      });
+      if (client2) {
+        try {
+          await migrateAll((text2) => client2.query(text2), migrationsFolder);
+          break;
+        } catch (err) {
+          if (attempt >= 5) throw err;
+          console.warn(`Database not ready (try ${attempt} of 5): ${err.message}`);
+        } finally {
+          client2.release();
+        }
       }
+      await new Promise((r) => setTimeout(r, attempt * 1500));
     }
-    return db2;
+    setOpener(async (s) => {
+      const client2 = await pool.connect();
+      try {
+        await client2.query(`set search_path to "${s}", public`);
+      } catch (e) {
+        client2.release(true);
+        throw e;
+      }
+      return {
+        db: drizzle2({ client: client2, schema: schema_exports }),
+        close: async () => {
+          try {
+            await client2.query("set search_path to public");
+            client2.release();
+          } catch {
+            client2.release(true);
+          }
+        }
+      };
+    });
+    return { base: base2, exec: (text2) => pool.query(text2) };
   }
   const localModule = "./local.js";
   const { connectLocal } = await import(localModule);
   return await connectLocal(migrationsFolder);
 }
-var db = await connect();
+var { base, exec } = await connect();
+var shared = base;
+var db = new Proxy(base, {
+  get(target, prop) {
+    const t = tenantDb() ?? target;
+    const v = Reflect.get(t, prop, t);
+    return typeof v === "function" ? v.bind(t) : v;
+  }
+});
 
 // server/lib/settings.ts
 import { randomBytes } from "node:crypto";
@@ -68240,195 +68373,29 @@ async function getCaptureToken() {
   return token;
 }
 
-// server/auth.ts
-var SESSION_COOKIE = "pos_session";
-var CHALLENGE_COOKIE = "pos_chal";
-var SESSION_DAYS = 180;
-var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
-var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-function publicOrigin(c) {
-  return rp(c).origin;
+// server/lib/accounts.ts
+async function allTenants() {
+  const rows = await shared.select().from(users).orderBy(asc(users.createdAt));
+  return rows.map((u) => ({ userId: u.id, schema: u.schema }));
 }
-function rp(c) {
-  const url2 = new URL(c.req.url);
-  const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
-  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
-  const proto = fronted ? "https" : c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
-  const host = fronted || c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
-  const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
-  return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith("https:") };
+async function owner() {
+  const [first] = await allTenants();
+  if (!first) throw new Error("No owner account yet");
+  return first;
 }
-var authPath = (c) => c.req.path.startsWith("/os/") ? "/os/api/auth" : "/api/auth";
-var hash2 = (s) => createHash("sha256").update(s).digest("hex");
-async function userId() {
-  let id = await getSetting("ownerId", null);
-  if (!id) {
-    id = randomBytes2(16).toString("base64url");
-    await setSetting("ownerId", id);
+var asOwner = async (fn) => withTenant(await owner(), fn);
+async function forEachTenant(label, fn) {
+  for (const t of await allTenants()) {
+    try {
+      await withTenant(t, () => fn(t));
+    } catch (e) {
+      console.error(`${label} failed for ${t.schema}:`, e?.message ?? e);
+    }
   }
-  return new Uint8Array(Buffer.from(id, "base64url"));
 }
-async function storeChallenge(c, challenge) {
-  const id = randomBytes2(16).toString("base64url");
-  await db.delete(challenges).where(lt(challenges.expiresAt, /* @__PURE__ */ new Date()));
-  await db.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 6e4) });
-  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: authPath(c), maxAge: 300 });
-}
-async function takeChallenge(c) {
-  const id = getCookie(c, CHALLENGE_COOKIE);
-  if (!id) return null;
-  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
-  const [row] = await db.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, /* @__PURE__ */ new Date())));
-  await db.delete(challenges).where(eq(challenges.id, id));
-  return row?.challenge ?? null;
-}
-async function startSession(c) {
-  const token = randomBytes2(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
-  await db.insert(sessions).values({ tokenHash: hash2(token), expiresAt });
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "Lax",
-    secure: rp(c).secure,
-    path: "/",
-    maxAge: SESSION_DAYS * 86400
-  });
-}
-async function isAuthed(c) {
-  if (devBypass()) return true;
-  const token = getCookie(c, SESSION_COOKIE);
-  if (!token) return false;
-  const [s] = await db.select().from(sessions).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
-  return !!s;
-}
-function safeEqual(a, b) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-var requireAuth = async (c, next) => {
-  if (await isAuthed(c)) return next();
-  return c.json({ error: "Not signed in" }, 401);
-};
-var requireAuthOrCaptureToken = async (c, next) => {
-  if (await isAuthed(c)) return next();
-  const header = c.req.header("authorization") ?? "";
-  const given = header.replace(/^Bearer\s+/i, "");
-  if (given && safeEqual(given, await getCaptureToken())) return next();
-  return c.json({ error: "Not signed in" }, 401);
-};
-var auth = new Hono3();
-auth.get("/state", async (c) => {
-  const [anyCred] = await db.select({ id: credentials.id }).from(credentials).limit(1);
-  return c.json({ registered: !!anyCred, authed: await isAuthed(c), setupCodeConfigured: !!process.env.SETUP_CODE });
-});
-auth.post("/register/options", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
-  const existing = await db.select().from(credentials);
-  const authed = await isAuthed(c);
-  let viaSetup = false;
-  if (!authed) {
-    const code = process.env.SETUP_CODE;
-    if (!code) return c.json({ error: "Add a SETUP_CODE secret on the server first." }, 400);
-    if (!body.setupCode || !safeEqual(body.setupCode.trim(), code)) return c.json({ error: "That setup code doesn\u2019t match." }, 403);
-    viaSetup = true;
-  }
-  const { rpID } = rp(c);
-  const options = await generateRegistrationOptions({
-    rpName: "Personal OS",
-    rpID,
-    userName: process.env.OWNER_NAME || "Steven",
-    userID: await userId(),
-    attestationType: "none",
-    excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(",") : void 0 })),
-    authenticatorSelection: { residentKey: "required", userVerification: "preferred" }
-  });
-  await storeChallenge(c, viaSetup ? `setup:${options.challenge}` : options.challenge);
-  return c.json(options);
-});
-auth.post("/register/verify", async (c) => {
-  const body = await c.req.json();
-  const raw2 = await takeChallenge(c);
-  if (!raw2) return c.json({ error: "That took too long. Try again." }, 400);
-  const viaSetup = raw2.startsWith("setup:");
-  const expectedChallenge = raw2.replace(/^setup:/, "");
-  if (!viaSetup && !await isAuthed(c)) return c.json({ error: "Sign in first, then try that again." }, 401);
-  const { origin, rpID } = rp(c);
-  try {
-    const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
-    if (!v.verified) return c.json({ error: "That passkey didn\u2019t check out. Try again." }, 400);
-    const cred = v.registrationInfo.credential;
-    await db.insert(credentials).values({
-      id: cred.id,
-      publicKey: Buffer.from(cred.publicKey).toString("base64url"),
-      counter: cred.counter,
-      transports: cred.transports?.join(",") ?? null,
-      label: typeof body.label === "string" ? body.label.slice(0, 60) : null
-    });
-    if (!await isAuthed(c)) await startSession(c);
-    return c.json({ ok: true });
-  } catch (e) {
-    return c.json({ error: e.message }, 400);
-  }
-});
-auth.post("/login/options", async (c) => {
-  const options = await generateAuthenticationOptions({ rpID: rp(c).rpID, userVerification: "preferred" });
-  await storeChallenge(c, options.challenge);
-  return c.json(options);
-});
-auth.post("/login/verify", async (c) => {
-  const body = await c.req.json();
-  const expectedChallenge = await takeChallenge(c);
-  if (!expectedChallenge) return c.json({ error: "That took too long. Try again." }, 400);
-  const [cred] = await db.select().from(credentials).where(eq(credentials.id, body.response?.id ?? ""));
-  if (!cred) return c.json({ error: "This passkey isn\u2019t registered here." }, 400);
-  const { origin, rpID } = rp(c);
-  try {
-    const v = await verifyAuthenticationResponse({
-      response: body.response,
-      expectedChallenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
-      credential: {
-        id: cred.id,
-        publicKey: new Uint8Array(Buffer.from(cred.publicKey, "base64url")),
-        counter: cred.counter,
-        transports: cred.transports ? cred.transports.split(",") : void 0
-      }
-    });
-    if (!v.verified) return c.json({ error: "Sign-in didn\u2019t go through. Try again." }, 400);
-    await db.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
-    await startSession(c);
-    return c.json({ ok: true });
-  } catch (e) {
-    return c.json({ error: e.message }, 400);
-  }
-});
-auth.post("/logout", async (c) => {
-  const token = getCookie(c, SESSION_COOKIE);
-  if (token) await db.delete(sessions).where(eq(sessions.tokenHash, hash2(token)));
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
-  return c.json({ ok: true });
-});
-auth.get("/passkeys", requireAuth, async (c) => {
-  const rows = await db.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials);
-  return c.json(rows);
-});
 
-// server/api/items.ts
-init_pg_core();
-
-// server/lib/clientId.ts
-var ClientId = external_exports.object({ id: external_exports.string().uuid().optional() });
-function clientId(body) {
-  const r = ClientId.safeParse(body);
-  return r.success ? r.data.id : void 0;
-}
-async function already(table, id) {
-  if (!id) return null;
-  const [row] = await db.select().from(table).where(eq(table.id, id));
-  return row ?? null;
-}
+// server/export/vault.ts
+import { createHash } from "node:crypto";
 
 // server/lib/dates.ts
 var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -68469,64 +68436,6 @@ function dayOf(at, tz = APP_TZ) {
 }
 function clientDate(q) {
   return isDate(q) ? q : todayIn();
-}
-
-// server/lib/links.ts
-function extractWikilinks(body) {
-  const out = /* @__PURE__ */ new Set();
-  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
-  return [...out].filter(Boolean);
-}
-var MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-async function resolveLink(db2, text2) {
-  const mention = MENTION.exec(text2);
-  if (mention) {
-    const [type, id] = [mention[1].toLowerCase(), mention[2].toLowerCase()];
-    if (type === "task") {
-      const [t2] = await db2.select().from(tasks).where(eq(tasks.id, id)).limit(1);
-      return t2 ? { type, id, label: t2.number ? `${t2.number} ${t2.title}` : t2.title } : null;
-    }
-    if (type === "person") {
-      const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
-      return p ? { type, id, label: p.name } : null;
-    }
-    if (type === "event") {
-      const [e] = await db2.select().from(events).where(eq(events.id, id)).limit(1);
-      return e ? { type, id, label: e.title } : null;
-    }
-    const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
-    return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
-  }
-  const num = text2.match(/^(A\d{6})\b/i);
-  if (num) {
-    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
-    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
-  }
-  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
-  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
-  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
-  if (person) return { type: "person", id: person.id, label: person.name };
-  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
-  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
-  return null;
-}
-async function saveLinks(db2, fromId, body) {
-  await db2.delete(links).where(eq(links.fromId, fromId));
-  const seen = /* @__PURE__ */ new Set();
-  for (const text2 of extractWikilinks(body)) {
-    const t = await resolveLink(db2, text2);
-    if (!t || t.id === fromId || seen.has(t.id)) continue;
-    seen.add(t.id);
-    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
-  }
-}
-async function relabelMentions(db2, type, id, label) {
-  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
-  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
-  const like2 = `%${type}:${id}%`;
-  for (const table of [notes, tasks, people, events]) {
-    await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
-  }
 }
 
 // server/lib/recurrence.ts
@@ -68668,6 +68577,818 @@ function touchesDay(o, date6, tz = APP_TZ) {
 }
 var byStart = (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start);
 
+// server/export/markdown.ts
+var VAULT_FOLDERS = ["Tasks/", "Events/", "Daily/", "Notes/", "Meetings/", "People/", "Lists/", "Habits/"];
+var FOLDER_NOTES = {
+  "Tasks/": "one list per area, with due dates, times, steps, and what\u2019s done. A task with notes, steps, or links gets its own page in its area\u2019s folder.",
+  "Events/": "your own calendar events, one page each, with when, where, who, and their notes.",
+  "Daily/": "your daily notes, with that day\u2019s schedule, what got done, and what went well.",
+  "Notes/": "your notes, one page each.",
+  "Meetings/": "notes from meetings on your connected calendars.",
+  "People/": "one page per person, with their details, events together, and meetings.",
+  "Lists/": "your hobby lists and groceries.",
+  "Habits/": "what you track, plus a table for each month."
+};
+function safeName(s) {
+  let out = s.replace(/:\s+/g, " - ").replace(/[\\/:]/g, "-").replace(/[*?"<>|#^[\]\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
+  out = out.replace(/^[.\s-]+|[.\s]+$/g, "");
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(out)) out += "-";
+  return out || "Untitled";
+}
+var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
+var fmt = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts });
+var LONG = fmt({ weekday: "long", year: "numeric", month: "long", day: "numeric" });
+var PLAIN = fmt({ year: "numeric", month: "long", day: "numeric" });
+var NO_YEAR = fmt({ month: "long", day: "numeric" });
+var longDate = (d) => LONG.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
+function niceDate(d) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return PLAIN.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
+  const m = d.match(/^--(\d{2})-(\d{2})$/);
+  return m ? NO_YEAR.format(/* @__PURE__ */ new Date(`2000-${m[1]}-${m[2]}T12:00:00Z`)) : d;
+}
+function clock(t) {
+  const [h, m] = t.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+var andList = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
+var weekdaysOf = (rule2) => rule2.slice(7).split(",").map((d) => DAY_NAMES[Number(d)]);
+function repeatText(rule2) {
+  const simple = { daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month", yearly: "Every year" };
+  if (simple[rule2]) return simple[rule2];
+  if (rule2.startsWith("weekly:")) return `Every ${andList(weekdaysOf(rule2))}`;
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return m[1] === "1" ? `Every ${m[2].slice(0, -1)}` : `Every ${m[1]} ${m[2]}`;
+  return rule2;
+}
+function tasksRule(rule2) {
+  const simple = { daily: "every day", weekdays: "every weekday", weekly: "every week", monthly: "every month", yearly: "every year" };
+  if (simple[rule2]) return simple[rule2];
+  if (rule2.startsWith("weekly:")) return `every week on ${weekdaysOf(rule2).join(", ")}`;
+  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
+  if (m) return `every ${m[1]} ${m[2]}`;
+  return rule2;
+}
+function habitDays(bits) {
+  const b = bits || 127;
+  if (b === 127) return "Every day";
+  if (b === 62) return "Weekdays";
+  if (b === 65) return "Weekends";
+  return DAY_NAMES.filter((_, i) => b & 1 << i).map((d) => d.slice(0, 3)).join(", ");
+}
+function frontmatter(obj) {
+  const lines = Object.entries(obj).filter(([, v]) => v !== null && v !== void 0 && v !== "" && v !== false && !(Array.isArray(v) && v.length === 0)).map(([k, v]) => Array.isArray(v) ? `${k}:
+${v.map((x) => `  - ${JSON.stringify(x)}`).join("\n")}` : `${k}: ${JSON.stringify(v)}`);
+  return lines.length ? `---
+${lines.join("\n")}
+---` : "";
+}
+var page = (...blocks) => `${blocks.filter((b) => !!b && !!b.trim()).map((b) => b.replace(/\s+$/, "")).join("\n\n")}
+`;
+var section = (title, lines) => lines.length ? `## ${title}
+
+${lines.join("\n")}` : "";
+var cell = (s) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
+var alias2 = (s) => s.replace(/[[\]]/g, "");
+var wiki = (stem, label) => label === void 0 || label === stem ? `[[${stem}]]` : `[[${stem}|${alias2(label)}]]`;
+var statusOf = (t) => t.status === "done" || t.status === "dropped" ? t.status : "open";
+function taskLine(t, name2) {
+  const status2 = statusOf(t);
+  const box = status2 === "done" ? "[x]" : status2 === "dropped" ? "[-]" : "[ ]";
+  const bits = [name2];
+  if (t.dueTime && t.dueDate) bits.push(`\u23F0 ${clock(t.dueTime)}`);
+  if (t.flagged) bits.push("\u23EB");
+  if (t.recurrence) bits.push(`\u{1F501} ${tasksRule(t.recurrence)}`);
+  if (t.dueDate) bits.push(`\u{1F4C5} ${t.dueDate}`);
+  if (status2 === "done" && t.completedAt) bits.push(`\u2705 ${localDay(t.completedAt)}`);
+  return `- ${box} ${bits.join(" ")}`;
+}
+var nest = (body) => body.replace(/\s+$/, "").split("\n").map((l) => `	${l}`).join("\n");
+function whenText(e) {
+  const multi = !!e.endDate && e.endDate > e.date;
+  if (!e.startTime) return multi ? `${longDate(e.date)} to ${longDate(e.endDate)}, all day` : `${longDate(e.date)}, all day`;
+  const start = clock(e.startTime);
+  if (multi) return `${longDate(e.date)}, ${start} to ${longDate(e.endDate)}${e.endTime ? `, ${clock(e.endTime)}` : ""}`;
+  return e.endTime ? `${longDate(e.date)}, ${start} to ${clock(e.endTime)}` : `${longDate(e.date)} at ${start}`;
+}
+var MENTION_RE = /\[\[(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\|([^\]]*))?\]\]/gi;
+var LINK_RE = /\[\[([^\]|#]+)((?:[|#][^\]]*)?)\]\]/g;
+async function renderVault(opts = {}) {
+  const [areaRows, allTasks, allNotes, allPeople, attendees, allEvents, eventWho, allLists, allItems, habitRows, logs, closedDays] = await Promise.all([
+    db.select().from(areas).orderBy(asc(areas.sort), asc(areas.name)),
+    db.select().from(tasks).orderBy(asc(tasks.sort), asc(tasks.createdAt), asc(tasks.id)),
+    db.select().from(notes).orderBy(asc(notes.date), asc(notes.startTime), asc(notes.createdAt), asc(notes.id)),
+    db.select().from(people).orderBy(asc(people.name), asc(people.id)),
+    db.select().from(meetingPeople),
+    db.select().from(events).orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt), asc(events.id)),
+    db.select().from(eventPeople),
+    db.select().from(lists).orderBy(asc(lists.section), asc(lists.sort), asc(lists.createdAt), asc(lists.id)),
+    db.select().from(listItems).orderBy(asc(listItems.sort), asc(listItems.createdAt), asc(listItems.id)),
+    db.select().from(habits).orderBy(asc(habits.sort), asc(habits.name)),
+    db.select().from(habitLogs).orderBy(asc(habitLogs.date)),
+    db.select().from(days).orderBy(asc(days.date))
+  ]);
+  const files = /* @__PURE__ */ new Map();
+  const areaName = new Map(areaRows.map((a) => [a.id, a.name]));
+  const nameOfArea = (id) => id ? areaName.get(id) ?? id : null;
+  const top = allTasks.filter((t) => !t.parentId);
+  const parentOf = new Map(allTasks.filter((t) => t.parentId).map((t) => [t.id, t.parentId]));
+  const stepsOf = /* @__PURE__ */ new Map();
+  for (const t of allTasks) if (t.parentId) stepsOf.set(t.parentId, [...stepsOf.get(t.parentId) ?? [], t]);
+  const notesOf = /* @__PURE__ */ new Map();
+  for (const n of allNotes) if (n.taskId) notesOf.set(n.taskId, [...notesOf.get(n.taskId) ?? [], n]);
+  const dailyNotes = allNotes.filter((n) => n.kind === "daily" && n.date);
+  const meetings = allNotes.filter((n) => n.kind === "meeting");
+  const plainNotes = allNotes.filter((n) => n.kind !== "daily" && n.kind !== "meeting");
+  const byText = /* @__PURE__ */ new Map();
+  const learn = (text2, id) => {
+    const k = text2?.trim().toLowerCase();
+    if (k && !byText.has(k)) byText.set(k, id);
+  };
+  for (const t of top) learn(t.title, t.id);
+  for (const p of allPeople) learn(p.name, p.id);
+  for (const n of allNotes) learn(n.kind === "daily" ? n.date : n.title, n.id);
+  const owner2 = (id) => parentOf.get(id) ?? id;
+  const mentions = (body2) => {
+    const out = /* @__PURE__ */ new Set();
+    for (const m of body2.matchAll(MENTION_RE)) out.add(owner2(m[2].toLowerCase()));
+    for (const m of body2.matchAll(LINK_RE)) {
+      const id = byText.get(m[1].trim().toLowerCase());
+      if (id) out.add(owner2(id));
+    }
+    return out;
+  };
+  const mentionedBy = /* @__PURE__ */ new Map();
+  const sources = [
+    ...allNotes.map((n) => ({ id: n.id, body: n.body })),
+    ...allEvents.map((e) => ({ id: e.id, body: e.body })),
+    ...allPeople.map((p) => ({ id: p.id, body: p.body })),
+    ...allTasks.map((t) => ({ id: owner2(t.id), body: t.body }))
+  ];
+  for (const s of sources) {
+    for (const target of mentions(s.body)) {
+      if (target === s.id) continue;
+      mentionedBy.set(target, (mentionedBy.get(target) ?? /* @__PURE__ */ new Set()).add(s.id));
+    }
+  }
+  const ownPage = (t) => !!t.body.trim() || stepsOf.has(t.id) || notesOf.has(t.id) || mentionedBy.has(t.id);
+  const taken = /* @__PURE__ */ new Set();
+  const stem = /* @__PURE__ */ new Map();
+  const claim2 = (key, wanted) => {
+    let s = safeName(wanted);
+    if (taken.has(s.toLowerCase())) s = safeName(`${s.slice(0, 92)} ${key.replace(/-/g, "").slice(0, 6)}`);
+    for (let i = 2; taken.has(s.toLowerCase()); i++) s = safeName(`${wanted.slice(0, 90)} ${i}`);
+    taken.add(s.toLowerCase());
+    stem.set(key, s);
+    return s;
+  };
+  claim2("readme", "README");
+  const groups = [
+    { key: "area:", name: "Inbox", tasks: top.filter((t) => !t.area || !areaName.has(t.area)) },
+    ...areaRows.map((a) => ({ key: `area:${a.id}`, name: a.name, tasks: top.filter((t) => t.area === a.id) }))
+  ].filter((g) => g.tasks.length);
+  for (const g of groups) claim2(g.key, g.name);
+  const shownLists = allLists.filter((l) => l.section !== "gifts");
+  for (const l of shownLists) claim2(l.id, l.name);
+  const months = [...new Set(logs.map((l) => l.date.slice(0, 7)))].sort();
+  if (habitRows.length) claim2("habits", "Habits");
+  for (const m of months) claim2(`habits:${m}`, m);
+  for (const p of allPeople) claim2(p.id, p.name);
+  for (const e of allEvents) claim2(e.id, `${e.date} ${e.title}`);
+  const wentWell = new Map(closedDays.filter((d) => d.wentWell.trim()).map((d) => [d.date, d.wentWell.trim()]));
+  const dailyByDate = new Map(dailyNotes.map((n) => [n.date, n]));
+  const dailyDates = [.../* @__PURE__ */ new Set([...dailyByDate.keys(), ...wentWell.keys()])].sort();
+  for (const d of dailyDates) claim2(dailyByDate.get(d)?.id ?? `day:${d}`, d);
+  for (const n of meetings) claim2(n.id, `${n.date ?? ""} ${n.title || "Meeting"}`);
+  for (const n of [...plainNotes].sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id))) claim2(n.id, n.title || "Untitled");
+  const pagedTasks = top.filter(ownPage).sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id));
+  for (const t of pagedTasks) claim2(t.id, t.title);
+  const stemOf = (id) => id ? stem.get(id) ?? stem.get(owner2(id)) ?? null : null;
+  const link = (id, label) => {
+    const s = stemOf(id);
+    return s ? wiki(s, label) : null;
+  };
+  const fixLinks = (body2) => body2.replace(MENTION_RE, (_m, _type, id, label) => {
+    const s = stemOf(id.toLowerCase());
+    return s ? wiki(s, label ?? s) : label ?? "";
+  }).replace(LINK_RE, (m, text2, rest) => {
+    const t = text2.trim();
+    if (taken.has(t.toLowerCase())) return m;
+    const s = stemOf(byText.get(t.toLowerCase()) ?? null);
+    if (!s) return m;
+    return rest ? `[[${s}${rest}]]` : wiki(s, t);
+  });
+  const body = (text2) => fixLinks(text2).replace(/\s+$/, "");
+  const mentionedIn = (id, skip = []) => section(
+    "Mentioned in",
+    [...mentionedBy.get(id) ?? []].filter((s) => !skip.includes(s)).map((s) => stemOf(s)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`)
+  );
+  const taskLabel = (t) => link(t.id, t.title) ?? t.title;
+  const byDue = (a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") || a.sort - b.sort || +a.createdAt - +b.createdAt;
+  const byRecent = (a, b) => +(b.completedAt ?? b.updatedAt) - +(a.completedAt ?? a.updatedAt) || a.id.localeCompare(b.id);
+  const withSteps = (t) => [taskLine(t, taskLabel(t)), ...(stepsOf.get(t.id) ?? []).map((s) => `	${taskLine(s, s.title)}`)].join("\n");
+  for (const g of groups) {
+    const folder = stem.get(g.key);
+    const open2 = g.tasks.filter((t) => statusOf(t) === "open").sort(byDue);
+    const done = g.tasks.filter((t) => statusOf(t) === "done").sort(byRecent);
+    const dropped = g.tasks.filter((t) => statusOf(t) === "dropped").sort(byRecent);
+    files.set(`Tasks/${folder}.md`, page(`# ${g.name}`, open2.map(withSteps).join("\n") || "_Nothing open_", section("Done", done.map(withSteps)), section("Dropped", dropped.map(withSteps))));
+    for (const t of g.tasks.filter(ownPage)) {
+      const fm = frontmatter({
+        area: nameOfArea(t.area),
+        status: statusOf(t),
+        due: t.dueDate,
+        time: t.dueDate ? t.dueTime : null,
+        flagged: t.flagged,
+        repeat: t.recurrence ? repeatText(t.recurrence) : null,
+        created: localDay(t.createdAt),
+        completed: statusOf(t) === "done" ? localDay(t.completedAt) : null
+      });
+      const steps = (stepsOf.get(t.id) ?? []).map((s) => [taskLine(s, s.title), s.body.trim() ? nest(fixLinks(s.body)) : ""].filter(Boolean).join("\n"));
+      const attached = notesOf.get(t.id) ?? [];
+      files.set(
+        `Tasks/${folder}/${stem.get(t.id)}.md`,
+        page(
+          fm,
+          `# ${t.title}`,
+          body(t.body),
+          section("Steps", steps),
+          section("Notes", attached.map((n) => `- ${link(n.id)}`)),
+          mentionedIn(
+            t.id,
+            attached.map((n) => n.id)
+          )
+        )
+      );
+    }
+  }
+  const whoAt = (eventId) => eventWho.filter((w) => w.eventId === eventId).map((w) => stemOf(w.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b));
+  for (const e of allEvents) {
+    const who = whoAt(e.id);
+    const fm = frontmatter({
+      date: e.date,
+      end_date: e.endDate && e.endDate > e.date ? e.endDate : null,
+      start: e.startTime,
+      end: e.startTime ? e.endTime : null,
+      all_day: !e.startTime,
+      location: e.location,
+      area: nameOfArea(e.area),
+      repeat: e.recurrence ? repeatText(e.recurrence) : null,
+      until: e.recurrence ? e.until : null,
+      people: who.map((s) => `[[${s}]]`)
+    });
+    const details = [`- **When:** ${whenText(e)}`];
+    if (e.recurrence) details.push(`- **Repeats:** ${repeatText(e.recurrence)}${e.until ? `, until ${longDate(e.until)}` : ""}`);
+    if (e.location) details.push(`- **Where:** ${e.location}`);
+    if (who.length) details.push(`- **With:** ${who.map((s) => `[[${s}]]`).join(", ")}`);
+    const notesPart = body(e.body);
+    files.set(`Events/${stem.get(e.id)}.md`, page(fm, `# ${e.title}`, details.join("\n"), notesPart && `## Notes
+
+${notesPart}`, mentionedIn(e.id)));
+  }
+  const schedule = /* @__PURE__ */ new Map();
+  const addTo = (d, sortKey, line2) => schedule.set(d, [...schedule.get(d) ?? [], { sortKey, line: line2 }]);
+  if (dailyDates.length) {
+    const want = new Set(dailyDates);
+    const [first, last] = [dailyDates[0], dailyDates[dailyDates.length - 1]];
+    for (const e of allEvents) {
+      const span = e.endDate && e.endDate > e.date ? Math.round((Date.parse(e.endDate) - Date.parse(e.date)) / 864e5) : 0;
+      for (const s of startDates(e, first, last)) {
+        for (let k = 0; k <= span; k++) {
+          const d = addDays(s, k);
+          if (!want.has(d)) continue;
+          const when = !e.startTime ? "All day" : k === 0 ? clock(e.startTime) : "Continues";
+          addTo(d, !e.startTime ? "0" : k === 0 ? `1${e.startTime}` : "0", `- ${when}: ${link(e.id, e.title)}`);
+        }
+      }
+    }
+    for (const m of meetings) {
+      if (!m.date || !want.has(m.date)) continue;
+      addTo(m.date, m.startTime ? `1${m.startTime.slice(0, 5)}` : "0", `- ${m.startTime ? clock(m.startTime) : "All day"}: ${link(m.id, m.title || "Meeting")}`);
+    }
+  }
+  const finishedOn = /* @__PURE__ */ new Map();
+  for (const t of allTasks) {
+    if (statusOf(t) !== "done" || !t.completedAt) continue;
+    const d = localDay(t.completedAt);
+    finishedOn.set(d, [...finishedOn.get(d) ?? [], t]);
+  }
+  for (const d of dailyDates) {
+    const n = dailyByDate.get(d);
+    const key = n?.id ?? `day:${d}`;
+    const plan = (schedule.get(d) ?? []).sort((a, b) => a.sortKey.localeCompare(b.sortKey)).map((x) => x.line);
+    const done = (finishedOn.get(d) ?? []).map((t) => {
+      const parent3 = t.parentId ? allTasks.find((x) => x.id === t.parentId) : null;
+      return taskLine(t, parent3 ? `${t.title} (${taskLabel(parent3)})` : taskLabel(t));
+    });
+    const well = wentWell.get(d);
+    files.set(
+      `Daily/${stem.get(key)}.md`,
+      page(frontmatter({ date: d }), `# ${longDate(d)}`, n && body(n.body), section("Schedule", plan), section("Done", done), well && section("What went well", [well]), n && mentionedIn(n.id))
+    );
+  }
+  for (const n of meetings) {
+    const who = attendees.filter((a) => a.noteId === n.id).map((a) => stemOf(a.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `[[${s}]]`);
+    const fm = frontmatter({ date: n.date, start: n.startTime?.slice(0, 5), end: n.endTime?.slice(0, 5), area: nameOfArea(n.area), task: link(n.taskId), people: who });
+    files.set(`Meetings/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Meeting"}`, body(n.body), mentionedIn(n.id)));
+  }
+  for (const n of plainNotes) {
+    const fm = frontmatter({ area: nameOfArea(n.area), task: link(n.taskId), created: localDay(n.createdAt), updated: localDay(n.updatedAt) });
+    files.set(`Notes/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Untitled"}`, body(n.body), mentionedIn(n.id)));
+  }
+  for (const p of allPeople) files.set(`People/${stem.get(p.id)}.md`, personPage(p));
+  function personPage(p) {
+    const f = p.fields ?? {};
+    const fm = frontmatter({
+      first_name: p.firstName,
+      last_name: p.lastName,
+      area: nameOfArea(p.area),
+      title: p.title,
+      organization: p.company,
+      birthday: p.birthday,
+      email: f.email,
+      phone: f.phone,
+      address: f.address,
+      nickname: f.nickname,
+      pronouns: f.pronouns,
+      how_met: f.howMet,
+      website: f.website,
+      partner: f.partner,
+      kids: f.kids,
+      keep_in_touch: p.keepInTouchWeeks ? p.keepInTouchWeeks === 1 ? "Every week" : `Every ${p.keepInTouchWeeks} weeks` : null,
+      last_caught_up: p.lastCaughtUp
+    });
+    const dates = [...p.birthday ? [{ label: "Birthday", date: p.birthday }] : [], ...f.dates ?? []].map((d) => `- ${d.label}: ${niceDate(d.date)}`);
+    const together = eventWho.filter((w) => w.personId === p.id).map((w) => stemOf(w.eventId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
+    const met = attendees.filter((a) => a.personId === p.id).map((a) => stemOf(a.noteId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
+    const notesPart = body(p.body);
+    return page(fm, `# ${p.name}`, section("Important dates", dates), notesPart && `## Notes
+
+${notesPart}`, section("Events", together), section("Meetings", met), mentionedIn(p.id));
+  }
+  for (const l of shownLists) {
+    const its = allItems.filter((i) => i.listId === l.id);
+    const open2 = its.filter((i) => !i.done).map((i) => `- [ ] ${i.title}`);
+    const done = its.filter((i) => i.done).sort((a, b) => +(b.doneAt ?? b.createdAt) - +(a.doneAt ?? a.createdAt) || a.id.localeCompare(b.id)).map((i) => `- [x] ${i.title}${i.doneAt ? ` \u2705 ${localDay(i.doneAt)}` : ""}`);
+    files.set(`Lists/${stem.get(l.id)}.md`, page(frontmatter({ section: l.section }), `# ${l.name}`, open2.join("\n") || "_Nothing here yet_", section("Done", done)));
+  }
+  if (habitRows.length) {
+    const goal = (h) => h.kind === "count" ? `${h.target} ${h.unit.trim() || (h.target === 1 ? "time" : "times")} a day` : "Once a day";
+    const cols2 = [
+      ["Habit", (h) => `${h.name}${h.archived ? " (archived)" : ""}`],
+      ["Goal", goal],
+      ["Days", (h) => habitDays(h.days)]
+    ];
+    if (habitRows.some((h) => h.area)) cols2.push(["Area", (h) => nameOfArea(h.area) ?? ""]);
+    if (habitRows.some((h) => h.note.trim())) cols2.push(["Note", (h) => h.note.trim()]);
+    const head = `| ${cols2.map(([c]) => c).join(" | ")} |
+|${cols2.map(() => "---").join("|")}|`;
+    const row = (h) => `| ${cols2.map(([, f]) => cell(f(h))).join(" | ")} |`;
+    const monthLinks = [...months].reverse().map((m) => `- [[${stem.get(`habits:${m}`)}]]`);
+    files.set("Habits/Habits.md", page("# Habits", `${head}
+${habitRows.map(row).join("\n")}`, section("By month", monthLinks)));
+  }
+  for (const m of months) {
+    const inMonth = logs.filter((l) => l.date.startsWith(m));
+    const shown = habitRows.filter((h) => inMonth.some((l) => l.habitId === h.id));
+    const dates = [...new Set(inMonth.map((l) => l.date))].sort();
+    const value = (h, d) => {
+      const v = inMonth.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0;
+      if (!v) return "";
+      if (h.kind !== "count") return "\u2713";
+      return v >= h.target ? `${v}/${h.target} \u2713` : `${v}/${h.target}`;
+    };
+    const head = `| Date | ${shown.map((h) => cell(h.name)).join(" | ")} |
+|---|${shown.map(() => "---").join("|")}|`;
+    const rows = dates.map((d) => `| ${d} | ${shown.map((h) => value(h, d)).join(" | ")} |`).join("\n");
+    const title = fmt({ year: "numeric", month: "long" }).format(/* @__PURE__ */ new Date(`${m}-15T12:00:00Z`));
+    files.set(`Habits/${stem.get(`habits:${m}`)}.md`, page(`# Habits, ${title}`, `${head}
+${rows}`));
+  }
+  const present = VAULT_FOLDERS.filter((f) => [...files.keys()].some((p) => p.startsWith(f)));
+  const made = opts.madeAt ? `made on ${longDate(localDay(opts.madeAt))}` : "kept up to date automatically";
+  files.set(
+    "README.md",
+    `# Doin\u2019 My Best
+
+A readable copy of everything in Doin\u2019 My Best, ${made}.
+
+Every file is plain Markdown, so it opens in any text editor. For links between everything, open this folder as a vault in Obsidian.
+
+## What\u2019s inside
+
+${present.map((f) => `- **${f.slice(0, -1)}**: ${FOLDER_NOTES[f]}`).join("\n")}
+
+## Good to know
+
+- Task lines follow the Obsidian Tasks format: \u{1F4C5} due date, \u23F0 time, \u23EB flagged, \u{1F501} repeats, and \u2705 the day it got done.
+- Names in double brackets are links between tasks, notes, people, and events.
+- Calendar links, passwords, and sign-in details are never included.
+- For one file with absolutely everything, ready for another app, download the Full backup from Export.
+`
+  );
+  return files;
+}
+
+// server/export/vault.ts
+var RETIRED = ["Projects/"];
+var MANAGED = [...VAULT_FOLDERS, "README.md", ...RETIRED];
+var managed = (path5) => MANAGED.some((m) => path5 === m || path5.startsWith(m));
+var config2 = () => ({
+  token: process.env.GITHUB_TOKEN,
+  repo: process.env.VAULT_REPO,
+  branch: process.env.VAULT_BRANCH || "main"
+});
+async function vaultStatus() {
+  const { token, repo } = config2();
+  const [lastSync, lastError, dirty] = await Promise.all([
+    getSetting("vaultLastSync", null),
+    getSetting("vaultLastError", null),
+    getSetting("vaultDirty", false)
+  ]);
+  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
+}
+var timer = null;
+var configured = () => {
+  const { token, repo } = config2();
+  return !!(token && repo) && process.env.NODE_ENV !== "test";
+};
+async function markDirty() {
+  await setSetting("vaultDirty", true);
+  if (!configured() || currentTenant()?.userId !== (await owner()).userId) return;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void asOwner(() => syncVault()).catch(() => {
+  }), 6e4);
+  timer.unref();
+}
+function startVaultSchedule() {
+  if (!configured()) return;
+  setTimeout(() => void asOwner(() => syncVault()).catch(() => {
+  }), 1e4).unref();
+  setInterval(() => void asOwner(() => syncVault()).catch(() => {
+  }), 60 * 6e4).unref();
+}
+var blobSha = (content) => {
+  const buf = Buffer.from(content, "utf8");
+  return createHash("sha1").update(`blob ${buf.length}\0`).update(buf).digest("hex");
+};
+var running = null;
+function syncVault(opts = {}) {
+  if (!running) running = doSync(opts).finally(() => running = null);
+  return running;
+}
+async function doSync({ force }) {
+  const { token, repo, branch } = config2();
+  if (!token || !repo) return { ok: false, error: "Add GITHUB_TOKEN and VAULT_REPO secrets to turn on the markdown copy." };
+  if (!force && !await getSetting("vaultDirty", false)) return { ok: true, changed: 0 };
+  const gh = async (path5, init = {}) => {
+    const res = await fetch(`https://api.github.com/repos/${repo}${path5}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "personal-os",
+        ...init.body ? { "Content-Type": "application/json" } : {}
+      }
+    });
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    return { status: res.status, data };
+  };
+  try {
+    await setSetting("vaultDirty", false);
+    const files = await renderVault();
+    let ref = await gh(`/git/ref/heads/${branch}`);
+    if (ref.status === 404 || ref.status === 409) {
+      const init = await gh("/contents/README.md", {
+        method: "PUT",
+        body: JSON.stringify({ message: "Start vault", branch, content: Buffer.from(files.get("README.md")).toString("base64") })
+      });
+      if (init.status >= 300) throw new Error(`GitHub: ${init.data?.message ?? init.status}`);
+      ref = await gh(`/git/ref/heads/${branch}`);
+    }
+    if (ref.status >= 300) throw new Error(`GitHub: ${ref.data?.message ?? ref.status}`);
+    const headSha = ref.data.object.sha;
+    const head = await gh(`/git/commits/${headSha}`);
+    const tree = await gh(`/git/trees/${head.data.tree.sha}?recursive=1`);
+    const existing = /* @__PURE__ */ new Map();
+    for (const e of tree.data.tree ?? []) if (e.type === "blob") existing.set(e.path, e.sha);
+    const entries = [];
+    let changed = 0;
+    for (const [path5, content] of files) {
+      const sha = blobSha(content);
+      if (existing.get(path5) === sha) entries.push({ path: path5, mode: "100644", type: "blob", sha });
+      else {
+        entries.push({ path: path5, mode: "100644", type: "blob", content });
+        changed++;
+      }
+    }
+    for (const [path5, sha] of existing) {
+      if (!managed(path5)) entries.push({ path: path5, mode: "100644", type: "blob", sha });
+      else if (!files.has(path5)) changed++;
+    }
+    if (changed === 0) {
+      await setSetting("vaultLastSync", (/* @__PURE__ */ new Date()).toISOString());
+      await setSetting("vaultLastError", null);
+      return { ok: true, changed: 0 };
+    }
+    const newTree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ tree: entries }) });
+    if (newTree.status >= 300) throw new Error(`GitHub: ${newTree.data?.message ?? newTree.status}`);
+    const commit = await gh("/git/commits", {
+      method: "POST",
+      body: JSON.stringify({ message: `Sync ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16).replace("T", " ")}`, tree: newTree.data.sha, parents: [headSha] })
+    });
+    if (commit.status >= 300) throw new Error(`GitHub: ${commit.data?.message ?? commit.status}`);
+    const upd = await gh(`/git/refs/heads/${branch}`, { method: "PATCH", body: JSON.stringify({ sha: commit.data.sha }) });
+    if (upd.status >= 300) throw new Error(`GitHub: ${upd.data?.message ?? upd.status}`);
+    await setSetting("vaultLastSync", (/* @__PURE__ */ new Date()).toISOString());
+    await setSetting("vaultLastError", null);
+    return { ok: true, changed };
+  } catch (e) {
+    await setSetting("vaultDirty", true);
+    await setSetting("vaultLastError", e.message);
+    return { ok: false, error: e.message };
+  }
+}
+
+// server/auth.ts
+var SESSION_COOKIE = "pos_session";
+var CHALLENGE_COOKIE = "pos_chal";
+var SESSION_DAYS = 180;
+var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
+var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+function publicOrigin(c) {
+  return rp(c).origin;
+}
+function rp(c) {
+  const url2 = new URL(c.req.url);
+  const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
+  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
+  const proto = fronted ? "https" : c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
+  const host = fronted || c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
+  const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
+  return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith("https:") };
+}
+var authPath = (c) => c.req.path.startsWith("/os/") ? "/os/api/auth" : "/api/auth";
+var hash2 = (s) => createHash2("sha256").update(s).digest("hex");
+var userHandle = (id) => new Uint8Array(Buffer.from(id.replaceAll("-", ""), "hex"));
+async function storeChallenge(c, challenge) {
+  const id = randomBytes2(16).toString("base64url");
+  await shared.delete(challenges).where(lt(challenges.expiresAt, /* @__PURE__ */ new Date()));
+  await shared.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 6e4) });
+  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: authPath(c), maxAge: 300 });
+}
+async function takeChallenge(c) {
+  const id = getCookie(c, CHALLENGE_COOKIE);
+  if (!id) return null;
+  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
+  const [row] = await shared.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, /* @__PURE__ */ new Date())));
+  await shared.delete(challenges).where(eq(challenges.id, id));
+  return row?.challenge ?? null;
+}
+async function startSession(c, userId) {
+  const token = randomBytes2(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
+  await shared.insert(sessions).values({ tokenHash: hash2(token), expiresAt, userId });
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: rp(c).secure,
+    path: "/",
+    maxAge: SESSION_DAYS * 86400
+  });
+}
+async function sessionTenant(c) {
+  if (devBypass()) return owner();
+  const token = getCookie(c, SESSION_COOKIE);
+  if (!token) return null;
+  const [row] = await shared.select({ userId: users.id, schema: users.schema }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
+  return row ?? null;
+}
+async function isAuthed(c) {
+  return !!await sessionTenant(c);
+}
+function safeEqual(a, b) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+var requireAuth = async (c, next) => {
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (!t) return c.json({ error: "Not signed in" }, 401);
+  await withTenant(t, async () => {
+    await next();
+    await afterChange(c);
+  });
+};
+async function afterChange(c) {
+  const m = c.req.method;
+  const p = c.req.path.replace(/^\/os(?=\/)/, "");
+  if (m === "GET" || c.res.status >= 300) return;
+  if (["/api/auth", "/api/vault", "/api/folds", "/api/push", "/api/stripe"].some((x) => p.startsWith(x))) return;
+  await markDirty().catch(() => {
+  });
+}
+var requireAuthOrCaptureToken = async (c, next) => {
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (t)
+    return withTenant(t, async () => {
+      await next();
+      await afterChange(c);
+    });
+  const header = c.req.header("authorization") ?? "";
+  const given = header.replace(/^Bearer\s+/i, "");
+  if (given) {
+    for (const p of await allTenants()) {
+      const token = await withTenant(p, () => getCaptureToken());
+      if (safeEqual(given, token))
+        return withTenant(p, async () => {
+          await next();
+          await afterChange(c);
+        });
+    }
+  }
+  return c.json({ error: "Not signed in" }, 401);
+};
+var auth = new Hono3();
+auth.get("/state", async (c) => {
+  const [anyCred] = await shared.select({ id: credentials.id }).from(credentials).limit(1);
+  return c.json({ registered: !!anyCred, authed: await isAuthed(c), setupCodeConfigured: !!process.env.SETUP_CODE });
+});
+auth.post("/register/options", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const me = await sessionTenant(c);
+  const authed = !!me;
+  let viaSetup = false;
+  if (!authed) {
+    const code = process.env.SETUP_CODE;
+    if (!code) return c.json({ error: "Add a SETUP_CODE secret on the server first." }, 400);
+    if (!body.setupCode || !safeEqual(body.setupCode.trim(), code)) return c.json({ error: "That setup code doesn\u2019t match." }, 403);
+    viaSetup = true;
+  }
+  const who = me ?? await owner();
+  const existing = await shared.select().from(credentials).where(eq(credentials.userId, who.userId));
+  const { rpID } = rp(c);
+  const options = await generateRegistrationOptions({
+    rpName: "Personal OS",
+    rpID,
+    userName: process.env.OWNER_NAME || "Steven",
+    userID: userHandle(who.userId),
+    attestationType: "none",
+    excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(",") : void 0 })),
+    authenticatorSelection: { residentKey: "required", userVerification: "preferred" }
+  });
+  await storeChallenge(c, `${viaSetup ? "setup" : "add"}:${who.userId}:${options.challenge}`);
+  return c.json(options);
+});
+auth.post("/register/verify", async (c) => {
+  const body = await c.req.json();
+  const raw2 = await takeChallenge(c);
+  if (!raw2) return c.json({ error: "That took too long. Try again." }, 400);
+  const [how, forUser, expectedChallenge] = raw2.split(":");
+  const viaSetup = how === "setup";
+  const me = await sessionTenant(c);
+  if (!viaSetup && me?.userId !== forUser) return c.json({ error: "Sign in first, then try that again." }, 401);
+  const { origin, rpID } = rp(c);
+  try {
+    const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
+    if (!v.verified) return c.json({ error: "That passkey didn\u2019t check out. Try again." }, 400);
+    const cred = v.registrationInfo.credential;
+    await shared.insert(credentials).values({
+      id: cred.id,
+      publicKey: Buffer.from(cred.publicKey).toString("base64url"),
+      counter: cred.counter,
+      transports: cred.transports?.join(",") ?? null,
+      label: typeof body.label === "string" ? body.label.slice(0, 60) : null,
+      userId: forUser
+    });
+    if (!me) await startSession(c, forUser);
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ error: e.message }, 400);
+  }
+});
+auth.post("/login/options", async (c) => {
+  const options = await generateAuthenticationOptions({ rpID: rp(c).rpID, userVerification: "preferred" });
+  await storeChallenge(c, options.challenge);
+  return c.json(options);
+});
+auth.post("/login/verify", async (c) => {
+  const body = await c.req.json();
+  const expectedChallenge = await takeChallenge(c);
+  if (!expectedChallenge) return c.json({ error: "That took too long. Try again." }, 400);
+  const [cred] = await shared.select().from(credentials).where(eq(credentials.id, body.response?.id ?? ""));
+  if (!cred) return c.json({ error: "This passkey isn\u2019t registered here." }, 400);
+  const { origin, rpID } = rp(c);
+  try {
+    const v = await verifyAuthenticationResponse({
+      response: body.response,
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+      credential: {
+        id: cred.id,
+        publicKey: new Uint8Array(Buffer.from(cred.publicKey, "base64url")),
+        counter: cred.counter,
+        transports: cred.transports ? cred.transports.split(",") : void 0
+      }
+    });
+    if (!v.verified) return c.json({ error: "Sign-in didn\u2019t go through. Try again." }, 400);
+    await shared.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
+    if (!cred.userId) return c.json({ error: "This passkey isn\u2019t linked to an account." }, 400);
+    await startSession(c, cred.userId);
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ error: e.message }, 400);
+  }
+});
+auth.post("/logout", async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (token) await shared.delete(sessions).where(eq(sessions.tokenHash, hash2(token)));
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return c.json({ ok: true });
+});
+auth.get("/passkeys", requireAuth, async (c) => {
+  const me = currentTenant();
+  const rows = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
+  return c.json(rows);
+});
+
+// server/api/items.ts
+init_pg_core();
+
+// server/lib/clientId.ts
+var ClientId = external_exports.object({ id: external_exports.string().uuid().optional() });
+function clientId(body) {
+  const r = ClientId.safeParse(body);
+  return r.success ? r.data.id : void 0;
+}
+async function already(table, id) {
+  if (!id) return null;
+  const [row] = await db.select().from(table).where(eq(table.id, id));
+  return row ?? null;
+}
+
+// server/lib/links.ts
+function extractWikilinks(body) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
+  return [...out].filter(Boolean);
+}
+var MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+async function resolveLink(db2, text2) {
+  const mention = MENTION.exec(text2);
+  if (mention) {
+    const [type, id] = [mention[1].toLowerCase(), mention[2].toLowerCase()];
+    if (type === "task") {
+      const [t2] = await db2.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+      return t2 ? { type, id, label: t2.number ? `${t2.number} ${t2.title}` : t2.title } : null;
+    }
+    if (type === "person") {
+      const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
+      return p ? { type, id, label: p.name } : null;
+    }
+    if (type === "event") {
+      const [e] = await db2.select().from(events).where(eq(events.id, id)).limit(1);
+      return e ? { type, id, label: e.title } : null;
+    }
+    const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
+    return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
+  }
+  const num = text2.match(/^(A\d{6})\b/i);
+  if (num) {
+    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
+    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
+  }
+  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
+  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
+  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
+  if (person) return { type: "person", id: person.id, label: person.name };
+  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
+  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
+  return null;
+}
+async function saveLinks(db2, fromId, body) {
+  await db2.delete(links).where(eq(links.fromId, fromId));
+  const seen = /* @__PURE__ */ new Set();
+  for (const text2 of extractWikilinks(body)) {
+    const t = await resolveLink(db2, text2);
+    if (!t || t.id === fromId || seen.has(t.id)) continue;
+    seen.add(t.id);
+    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
+  }
+}
+async function relabelMentions(db2, type, id, label) {
+  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
+  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
+  const like2 = `%${type}:${id}%`;
+  for (const table of [notes, tasks, people, events]) {
+    await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
+  }
+}
+
 // server/lib/areas.ts
 var AREA_CAP = 10;
 var listAreas = () => db.select().from(areas).orderBy(asc(areas.sort), asc(areas.createdAt));
@@ -68677,9 +69398,9 @@ async function requireArea(id) {
   return a;
 }
 function slugFor(name2, taken) {
-  const base = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
-  let id = base;
-  for (let n = 2; taken.has(id); n++) id = `${base}-${n}`;
+  const base2 = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
+  let id = base2;
+  for (let n = 2; taken.has(id); n++) id = `${base2}-${n}`;
   return id;
 }
 async function adoptOldAreaIcons() {
@@ -69188,7 +69909,7 @@ var realDate = (y, m, d) => {
 };
 var dayIndex = (word) => WEEKDAYS.findIndex((w) => w.startsWith(word.slice(0, 3).toLowerCase()));
 var upcoming = (from, dow) => plusDays(from, (dow - weekday3(from) + 7) % 7);
-function clock(h, m, mer, guess) {
+function clock2(h, m, mer, guess) {
   if (h > 23 || m > 59) return null;
   const ap = mer?.toLowerCase().replace(/\./g, "");
   if (ap === "am" || ap === "a") return h % 12 * 60 + m;
@@ -69209,11 +69930,11 @@ function parseTime(c) {
   const range = take(c, new RegExp(`(?:^|\\s)(?:from\\s+|at\\s+)?${T}\\s*(?:-|\u2013|\u2014|to|until|till)\\s*${T}(?=\\s|$|[,.!?])`, "i"));
   if (range) {
     const [, h1, m1, a1, h2, m2, a2] = range;
-    let end = clock(Number(h2), Number(m2 ?? 0), a2, !a2);
-    let start = clock(Number(h1), Number(m1 ?? 0), a1 ?? a2, false);
+    let end = clock2(Number(h2), Number(m2 ?? 0), a2, !a2);
+    let start = clock2(Number(h1), Number(m1 ?? 0), a1 ?? a2, false);
     if (start === null || end === null) return null;
     if (!a1 && a2 && start > end) start -= 720;
-    if (!a1 && !a2) start = clock(Number(h1), Number(m1 ?? 0), void 0, true);
+    if (!a1 && !a2) start = clock2(Number(h1), Number(m1 ?? 0), void 0, true);
     if (end <= start && !a2) end += 720;
     if (end <= start) return null;
     return { start, end: Math.min(end, 23 * 60 + 59) };
@@ -69226,7 +69947,7 @@ function parseTime(c) {
   const one = take(c, new RegExp(`(?:^|\\s)at\\s+${T}(?=\\s|$|[,.!?])`, "i")) ?? take(c, /(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\s|$|[,.!?])/i) ?? take(c, /(?:^|\s)(\d{1,2}):(\d{2})()(?=\s|$|[,.!?])/);
   if (one) {
     const [, h, m, a] = one;
-    const start = clock(Number(h), Number(m ?? 0), a || void 0, !a);
+    const start = clock2(Number(h), Number(m ?? 0), a || void 0, !a);
     if (start === null) return null;
     return { start, end: Math.min(start + 60, 23 * 60 + 59) };
   }
@@ -69332,543 +70053,6 @@ function parseCapture(raw2, today, areas2 = []) {
   }
   title = title.replace(/\s+/g, " ").trim();
   return { kind: "task", title: (title || text2).slice(0, 200), area: area2, dueDate, dueTime, flagged };
-}
-
-// server/export/vault.ts
-import { createHash as createHash2 } from "node:crypto";
-
-// server/export/markdown.ts
-var VAULT_FOLDERS = ["Tasks/", "Events/", "Daily/", "Notes/", "Meetings/", "People/", "Lists/", "Habits/"];
-var FOLDER_NOTES = {
-  "Tasks/": "one list per area, with due dates, times, steps, and what\u2019s done. A task with notes, steps, or links gets its own page in its area\u2019s folder.",
-  "Events/": "your own calendar events, one page each, with when, where, who, and their notes.",
-  "Daily/": "your daily notes, with that day\u2019s schedule, what got done, and what went well.",
-  "Notes/": "your notes, one page each.",
-  "Meetings/": "notes from meetings on your connected calendars.",
-  "People/": "one page per person, with their details, events together, and meetings.",
-  "Lists/": "your hobby lists and groceries.",
-  "Habits/": "what you track, plus a table for each month."
-};
-function safeName(s) {
-  let out = s.replace(/:\s+/g, " - ").replace(/[\\/:]/g, "-").replace(/[*?"<>|#^[\]\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 100);
-  out = out.replace(/^[.\s-]+|[.\s]+$/g, "");
-  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(out)) out += "-";
-  return out || "Untitled";
-}
-var localDay = (d) => d ? new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(d)) : "";
-var fmt = (opts) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", ...opts });
-var LONG = fmt({ weekday: "long", year: "numeric", month: "long", day: "numeric" });
-var PLAIN = fmt({ year: "numeric", month: "long", day: "numeric" });
-var NO_YEAR = fmt({ month: "long", day: "numeric" });
-var longDate = (d) => LONG.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
-function niceDate(d) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return PLAIN.format(/* @__PURE__ */ new Date(`${d}T12:00:00Z`));
-  const m = d.match(/^--(\d{2})-(\d{2})$/);
-  return m ? NO_YEAR.format(/* @__PURE__ */ new Date(`2000-${m[1]}-${m[2]}T12:00:00Z`)) : d;
-}
-function clock2(t) {
-  const [h, m] = t.split(":").map(Number);
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
-}
-var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-var andList = (xs) => xs.length <= 2 ? xs.join(" and ") : `${xs.slice(0, -1).join(", ")}, and ${xs[xs.length - 1]}`;
-var weekdaysOf = (rule2) => rule2.slice(7).split(",").map((d) => DAY_NAMES[Number(d)]);
-function repeatText(rule2) {
-  const simple = { daily: "Every day", weekdays: "Every weekday", weekly: "Every week", monthly: "Every month", yearly: "Every year" };
-  if (simple[rule2]) return simple[rule2];
-  if (rule2.startsWith("weekly:")) return `Every ${andList(weekdaysOf(rule2))}`;
-  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
-  if (m) return m[1] === "1" ? `Every ${m[2].slice(0, -1)}` : `Every ${m[1]} ${m[2]}`;
-  return rule2;
-}
-function tasksRule(rule2) {
-  const simple = { daily: "every day", weekdays: "every weekday", weekly: "every week", monthly: "every month", yearly: "every year" };
-  if (simple[rule2]) return simple[rule2];
-  if (rule2.startsWith("weekly:")) return `every week on ${weekdaysOf(rule2).join(", ")}`;
-  const m = rule2.match(/^every:(\d+):(days|weeks)$/);
-  if (m) return `every ${m[1]} ${m[2]}`;
-  return rule2;
-}
-function habitDays(bits) {
-  const b = bits || 127;
-  if (b === 127) return "Every day";
-  if (b === 62) return "Weekdays";
-  if (b === 65) return "Weekends";
-  return DAY_NAMES.filter((_, i) => b & 1 << i).map((d) => d.slice(0, 3)).join(", ");
-}
-function frontmatter(obj) {
-  const lines = Object.entries(obj).filter(([, v]) => v !== null && v !== void 0 && v !== "" && v !== false && !(Array.isArray(v) && v.length === 0)).map(([k, v]) => Array.isArray(v) ? `${k}:
-${v.map((x) => `  - ${JSON.stringify(x)}`).join("\n")}` : `${k}: ${JSON.stringify(v)}`);
-  return lines.length ? `---
-${lines.join("\n")}
----` : "";
-}
-var page = (...blocks) => `${blocks.filter((b) => !!b && !!b.trim()).map((b) => b.replace(/\s+$/, "")).join("\n\n")}
-`;
-var section = (title, lines) => lines.length ? `## ${title}
-
-${lines.join("\n")}` : "";
-var cell = (s) => s.replace(/\|/g, "\\|").replace(/\s*\n\s*/g, " ");
-var alias2 = (s) => s.replace(/[[\]]/g, "");
-var wiki = (stem, label) => label === void 0 || label === stem ? `[[${stem}]]` : `[[${stem}|${alias2(label)}]]`;
-var statusOf = (t) => t.status === "done" || t.status === "dropped" ? t.status : "open";
-function taskLine(t, name2) {
-  const status2 = statusOf(t);
-  const box = status2 === "done" ? "[x]" : status2 === "dropped" ? "[-]" : "[ ]";
-  const bits = [name2];
-  if (t.dueTime && t.dueDate) bits.push(`\u23F0 ${clock2(t.dueTime)}`);
-  if (t.flagged) bits.push("\u23EB");
-  if (t.recurrence) bits.push(`\u{1F501} ${tasksRule(t.recurrence)}`);
-  if (t.dueDate) bits.push(`\u{1F4C5} ${t.dueDate}`);
-  if (status2 === "done" && t.completedAt) bits.push(`\u2705 ${localDay(t.completedAt)}`);
-  return `- ${box} ${bits.join(" ")}`;
-}
-var nest = (body) => body.replace(/\s+$/, "").split("\n").map((l) => `	${l}`).join("\n");
-function whenText(e) {
-  const multi = !!e.endDate && e.endDate > e.date;
-  if (!e.startTime) return multi ? `${longDate(e.date)} to ${longDate(e.endDate)}, all day` : `${longDate(e.date)}, all day`;
-  const start = clock2(e.startTime);
-  if (multi) return `${longDate(e.date)}, ${start} to ${longDate(e.endDate)}${e.endTime ? `, ${clock2(e.endTime)}` : ""}`;
-  return e.endTime ? `${longDate(e.date)}, ${start} to ${clock2(e.endTime)}` : `${longDate(e.date)} at ${start}`;
-}
-var MENTION_RE = /\[\[(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\|([^\]]*))?\]\]/gi;
-var LINK_RE = /\[\[([^\]|#]+)((?:[|#][^\]]*)?)\]\]/g;
-async function renderVault(opts = {}) {
-  const [areaRows, allTasks, allNotes, allPeople, attendees, allEvents, eventWho, allLists, allItems, habitRows, logs, closedDays] = await Promise.all([
-    db.select().from(areas).orderBy(asc(areas.sort), asc(areas.name)),
-    db.select().from(tasks).orderBy(asc(tasks.sort), asc(tasks.createdAt), asc(tasks.id)),
-    db.select().from(notes).orderBy(asc(notes.date), asc(notes.startTime), asc(notes.createdAt), asc(notes.id)),
-    db.select().from(people).orderBy(asc(people.name), asc(people.id)),
-    db.select().from(meetingPeople),
-    db.select().from(events).orderBy(asc(events.date), asc(events.startTime), asc(events.createdAt), asc(events.id)),
-    db.select().from(eventPeople),
-    db.select().from(lists).orderBy(asc(lists.section), asc(lists.sort), asc(lists.createdAt), asc(lists.id)),
-    db.select().from(listItems).orderBy(asc(listItems.sort), asc(listItems.createdAt), asc(listItems.id)),
-    db.select().from(habits).orderBy(asc(habits.sort), asc(habits.name)),
-    db.select().from(habitLogs).orderBy(asc(habitLogs.date)),
-    db.select().from(days).orderBy(asc(days.date))
-  ]);
-  const files = /* @__PURE__ */ new Map();
-  const areaName = new Map(areaRows.map((a) => [a.id, a.name]));
-  const nameOfArea = (id) => id ? areaName.get(id) ?? id : null;
-  const top = allTasks.filter((t) => !t.parentId);
-  const parentOf = new Map(allTasks.filter((t) => t.parentId).map((t) => [t.id, t.parentId]));
-  const stepsOf = /* @__PURE__ */ new Map();
-  for (const t of allTasks) if (t.parentId) stepsOf.set(t.parentId, [...stepsOf.get(t.parentId) ?? [], t]);
-  const notesOf = /* @__PURE__ */ new Map();
-  for (const n of allNotes) if (n.taskId) notesOf.set(n.taskId, [...notesOf.get(n.taskId) ?? [], n]);
-  const dailyNotes = allNotes.filter((n) => n.kind === "daily" && n.date);
-  const meetings = allNotes.filter((n) => n.kind === "meeting");
-  const plainNotes = allNotes.filter((n) => n.kind !== "daily" && n.kind !== "meeting");
-  const byText = /* @__PURE__ */ new Map();
-  const learn = (text2, id) => {
-    const k = text2?.trim().toLowerCase();
-    if (k && !byText.has(k)) byText.set(k, id);
-  };
-  for (const t of top) learn(t.title, t.id);
-  for (const p of allPeople) learn(p.name, p.id);
-  for (const n of allNotes) learn(n.kind === "daily" ? n.date : n.title, n.id);
-  const owner = (id) => parentOf.get(id) ?? id;
-  const mentions = (body2) => {
-    const out = /* @__PURE__ */ new Set();
-    for (const m of body2.matchAll(MENTION_RE)) out.add(owner(m[2].toLowerCase()));
-    for (const m of body2.matchAll(LINK_RE)) {
-      const id = byText.get(m[1].trim().toLowerCase());
-      if (id) out.add(owner(id));
-    }
-    return out;
-  };
-  const mentionedBy = /* @__PURE__ */ new Map();
-  const sources = [
-    ...allNotes.map((n) => ({ id: n.id, body: n.body })),
-    ...allEvents.map((e) => ({ id: e.id, body: e.body })),
-    ...allPeople.map((p) => ({ id: p.id, body: p.body })),
-    ...allTasks.map((t) => ({ id: owner(t.id), body: t.body }))
-  ];
-  for (const s of sources) {
-    for (const target of mentions(s.body)) {
-      if (target === s.id) continue;
-      mentionedBy.set(target, (mentionedBy.get(target) ?? /* @__PURE__ */ new Set()).add(s.id));
-    }
-  }
-  const ownPage = (t) => !!t.body.trim() || stepsOf.has(t.id) || notesOf.has(t.id) || mentionedBy.has(t.id);
-  const taken = /* @__PURE__ */ new Set();
-  const stem = /* @__PURE__ */ new Map();
-  const claim2 = (key, wanted) => {
-    let s = safeName(wanted);
-    if (taken.has(s.toLowerCase())) s = safeName(`${s.slice(0, 92)} ${key.replace(/-/g, "").slice(0, 6)}`);
-    for (let i = 2; taken.has(s.toLowerCase()); i++) s = safeName(`${wanted.slice(0, 90)} ${i}`);
-    taken.add(s.toLowerCase());
-    stem.set(key, s);
-    return s;
-  };
-  claim2("readme", "README");
-  const groups = [
-    { key: "area:", name: "Inbox", tasks: top.filter((t) => !t.area || !areaName.has(t.area)) },
-    ...areaRows.map((a) => ({ key: `area:${a.id}`, name: a.name, tasks: top.filter((t) => t.area === a.id) }))
-  ].filter((g) => g.tasks.length);
-  for (const g of groups) claim2(g.key, g.name);
-  const shownLists = allLists.filter((l) => l.section !== "gifts");
-  for (const l of shownLists) claim2(l.id, l.name);
-  const months = [...new Set(logs.map((l) => l.date.slice(0, 7)))].sort();
-  if (habitRows.length) claim2("habits", "Habits");
-  for (const m of months) claim2(`habits:${m}`, m);
-  for (const p of allPeople) claim2(p.id, p.name);
-  for (const e of allEvents) claim2(e.id, `${e.date} ${e.title}`);
-  const wentWell = new Map(closedDays.filter((d) => d.wentWell.trim()).map((d) => [d.date, d.wentWell.trim()]));
-  const dailyByDate = new Map(dailyNotes.map((n) => [n.date, n]));
-  const dailyDates = [.../* @__PURE__ */ new Set([...dailyByDate.keys(), ...wentWell.keys()])].sort();
-  for (const d of dailyDates) claim2(dailyByDate.get(d)?.id ?? `day:${d}`, d);
-  for (const n of meetings) claim2(n.id, `${n.date ?? ""} ${n.title || "Meeting"}`);
-  for (const n of [...plainNotes].sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id))) claim2(n.id, n.title || "Untitled");
-  const pagedTasks = top.filter(ownPage).sort((a, b) => +a.createdAt - +b.createdAt || a.id.localeCompare(b.id));
-  for (const t of pagedTasks) claim2(t.id, t.title);
-  const stemOf = (id) => id ? stem.get(id) ?? stem.get(owner(id)) ?? null : null;
-  const link = (id, label) => {
-    const s = stemOf(id);
-    return s ? wiki(s, label) : null;
-  };
-  const fixLinks = (body2) => body2.replace(MENTION_RE, (_m, _type, id, label) => {
-    const s = stemOf(id.toLowerCase());
-    return s ? wiki(s, label ?? s) : label ?? "";
-  }).replace(LINK_RE, (m, text2, rest) => {
-    const t = text2.trim();
-    if (taken.has(t.toLowerCase())) return m;
-    const s = stemOf(byText.get(t.toLowerCase()) ?? null);
-    if (!s) return m;
-    return rest ? `[[${s}${rest}]]` : wiki(s, t);
-  });
-  const body = (text2) => fixLinks(text2).replace(/\s+$/, "");
-  const mentionedIn = (id, skip = []) => section(
-    "Mentioned in",
-    [...mentionedBy.get(id) ?? []].filter((s) => !skip.includes(s)).map((s) => stemOf(s)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`)
-  );
-  const taskLabel = (t) => link(t.id, t.title) ?? t.title;
-  const byDue = (a, b) => (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || (a.dueTime ?? "99").localeCompare(b.dueTime ?? "99") || a.sort - b.sort || +a.createdAt - +b.createdAt;
-  const byRecent = (a, b) => +(b.completedAt ?? b.updatedAt) - +(a.completedAt ?? a.updatedAt) || a.id.localeCompare(b.id);
-  const withSteps = (t) => [taskLine(t, taskLabel(t)), ...(stepsOf.get(t.id) ?? []).map((s) => `	${taskLine(s, s.title)}`)].join("\n");
-  for (const g of groups) {
-    const folder = stem.get(g.key);
-    const open2 = g.tasks.filter((t) => statusOf(t) === "open").sort(byDue);
-    const done = g.tasks.filter((t) => statusOf(t) === "done").sort(byRecent);
-    const dropped = g.tasks.filter((t) => statusOf(t) === "dropped").sort(byRecent);
-    files.set(`Tasks/${folder}.md`, page(`# ${g.name}`, open2.map(withSteps).join("\n") || "_Nothing open_", section("Done", done.map(withSteps)), section("Dropped", dropped.map(withSteps))));
-    for (const t of g.tasks.filter(ownPage)) {
-      const fm = frontmatter({
-        area: nameOfArea(t.area),
-        status: statusOf(t),
-        due: t.dueDate,
-        time: t.dueDate ? t.dueTime : null,
-        flagged: t.flagged,
-        repeat: t.recurrence ? repeatText(t.recurrence) : null,
-        created: localDay(t.createdAt),
-        completed: statusOf(t) === "done" ? localDay(t.completedAt) : null
-      });
-      const steps = (stepsOf.get(t.id) ?? []).map((s) => [taskLine(s, s.title), s.body.trim() ? nest(fixLinks(s.body)) : ""].filter(Boolean).join("\n"));
-      const attached = notesOf.get(t.id) ?? [];
-      files.set(
-        `Tasks/${folder}/${stem.get(t.id)}.md`,
-        page(
-          fm,
-          `# ${t.title}`,
-          body(t.body),
-          section("Steps", steps),
-          section("Notes", attached.map((n) => `- ${link(n.id)}`)),
-          mentionedIn(
-            t.id,
-            attached.map((n) => n.id)
-          )
-        )
-      );
-    }
-  }
-  const whoAt = (eventId) => eventWho.filter((w) => w.eventId === eventId).map((w) => stemOf(w.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b));
-  for (const e of allEvents) {
-    const who = whoAt(e.id);
-    const fm = frontmatter({
-      date: e.date,
-      end_date: e.endDate && e.endDate > e.date ? e.endDate : null,
-      start: e.startTime,
-      end: e.startTime ? e.endTime : null,
-      all_day: !e.startTime,
-      location: e.location,
-      area: nameOfArea(e.area),
-      repeat: e.recurrence ? repeatText(e.recurrence) : null,
-      until: e.recurrence ? e.until : null,
-      people: who.map((s) => `[[${s}]]`)
-    });
-    const details = [`- **When:** ${whenText(e)}`];
-    if (e.recurrence) details.push(`- **Repeats:** ${repeatText(e.recurrence)}${e.until ? `, until ${longDate(e.until)}` : ""}`);
-    if (e.location) details.push(`- **Where:** ${e.location}`);
-    if (who.length) details.push(`- **With:** ${who.map((s) => `[[${s}]]`).join(", ")}`);
-    const notesPart = body(e.body);
-    files.set(`Events/${stem.get(e.id)}.md`, page(fm, `# ${e.title}`, details.join("\n"), notesPart && `## Notes
-
-${notesPart}`, mentionedIn(e.id)));
-  }
-  const schedule = /* @__PURE__ */ new Map();
-  const addTo = (d, sortKey, line2) => schedule.set(d, [...schedule.get(d) ?? [], { sortKey, line: line2 }]);
-  if (dailyDates.length) {
-    const want = new Set(dailyDates);
-    const [first, last] = [dailyDates[0], dailyDates[dailyDates.length - 1]];
-    for (const e of allEvents) {
-      const span = e.endDate && e.endDate > e.date ? Math.round((Date.parse(e.endDate) - Date.parse(e.date)) / 864e5) : 0;
-      for (const s of startDates(e, first, last)) {
-        for (let k = 0; k <= span; k++) {
-          const d = addDays(s, k);
-          if (!want.has(d)) continue;
-          const when = !e.startTime ? "All day" : k === 0 ? clock2(e.startTime) : "Continues";
-          addTo(d, !e.startTime ? "0" : k === 0 ? `1${e.startTime}` : "0", `- ${when}: ${link(e.id, e.title)}`);
-        }
-      }
-    }
-    for (const m of meetings) {
-      if (!m.date || !want.has(m.date)) continue;
-      addTo(m.date, m.startTime ? `1${m.startTime.slice(0, 5)}` : "0", `- ${m.startTime ? clock2(m.startTime) : "All day"}: ${link(m.id, m.title || "Meeting")}`);
-    }
-  }
-  const finishedOn = /* @__PURE__ */ new Map();
-  for (const t of allTasks) {
-    if (statusOf(t) !== "done" || !t.completedAt) continue;
-    const d = localDay(t.completedAt);
-    finishedOn.set(d, [...finishedOn.get(d) ?? [], t]);
-  }
-  for (const d of dailyDates) {
-    const n = dailyByDate.get(d);
-    const key = n?.id ?? `day:${d}`;
-    const plan = (schedule.get(d) ?? []).sort((a, b) => a.sortKey.localeCompare(b.sortKey)).map((x) => x.line);
-    const done = (finishedOn.get(d) ?? []).map((t) => {
-      const parent3 = t.parentId ? allTasks.find((x) => x.id === t.parentId) : null;
-      return taskLine(t, parent3 ? `${t.title} (${taskLabel(parent3)})` : taskLabel(t));
-    });
-    const well = wentWell.get(d);
-    files.set(
-      `Daily/${stem.get(key)}.md`,
-      page(frontmatter({ date: d }), `# ${longDate(d)}`, n && body(n.body), section("Schedule", plan), section("Done", done), well && section("What went well", [well]), n && mentionedIn(n.id))
-    );
-  }
-  for (const n of meetings) {
-    const who = attendees.filter((a) => a.noteId === n.id).map((a) => stemOf(a.personId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `[[${s}]]`);
-    const fm = frontmatter({ date: n.date, start: n.startTime?.slice(0, 5), end: n.endTime?.slice(0, 5), area: nameOfArea(n.area), task: link(n.taskId), people: who });
-    files.set(`Meetings/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Meeting"}`, body(n.body), mentionedIn(n.id)));
-  }
-  for (const n of plainNotes) {
-    const fm = frontmatter({ area: nameOfArea(n.area), task: link(n.taskId), created: localDay(n.createdAt), updated: localDay(n.updatedAt) });
-    files.set(`Notes/${stem.get(n.id)}.md`, page(fm, `# ${n.title || "Untitled"}`, body(n.body), mentionedIn(n.id)));
-  }
-  for (const p of allPeople) files.set(`People/${stem.get(p.id)}.md`, personPage(p));
-  function personPage(p) {
-    const f = p.fields ?? {};
-    const fm = frontmatter({
-      first_name: p.firstName,
-      last_name: p.lastName,
-      area: nameOfArea(p.area),
-      title: p.title,
-      organization: p.company,
-      birthday: p.birthday,
-      email: f.email,
-      phone: f.phone,
-      address: f.address,
-      nickname: f.nickname,
-      pronouns: f.pronouns,
-      how_met: f.howMet,
-      website: f.website,
-      partner: f.partner,
-      kids: f.kids,
-      keep_in_touch: p.keepInTouchWeeks ? p.keepInTouchWeeks === 1 ? "Every week" : `Every ${p.keepInTouchWeeks} weeks` : null,
-      last_caught_up: p.lastCaughtUp
-    });
-    const dates = [...p.birthday ? [{ label: "Birthday", date: p.birthday }] : [], ...f.dates ?? []].map((d) => `- ${d.label}: ${niceDate(d.date)}`);
-    const together = eventWho.filter((w) => w.personId === p.id).map((w) => stemOf(w.eventId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
-    const met = attendees.filter((a) => a.personId === p.id).map((a) => stemOf(a.noteId)).filter((s) => !!s).sort((a, b) => a.localeCompare(b)).map((s) => `- [[${s}]]`);
-    const notesPart = body(p.body);
-    return page(fm, `# ${p.name}`, section("Important dates", dates), notesPart && `## Notes
-
-${notesPart}`, section("Events", together), section("Meetings", met), mentionedIn(p.id));
-  }
-  for (const l of shownLists) {
-    const its = allItems.filter((i) => i.listId === l.id);
-    const open2 = its.filter((i) => !i.done).map((i) => `- [ ] ${i.title}`);
-    const done = its.filter((i) => i.done).sort((a, b) => +(b.doneAt ?? b.createdAt) - +(a.doneAt ?? a.createdAt) || a.id.localeCompare(b.id)).map((i) => `- [x] ${i.title}${i.doneAt ? ` \u2705 ${localDay(i.doneAt)}` : ""}`);
-    files.set(`Lists/${stem.get(l.id)}.md`, page(frontmatter({ section: l.section }), `# ${l.name}`, open2.join("\n") || "_Nothing here yet_", section("Done", done)));
-  }
-  if (habitRows.length) {
-    const goal = (h) => h.kind === "count" ? `${h.target} ${h.unit.trim() || (h.target === 1 ? "time" : "times")} a day` : "Once a day";
-    const cols2 = [
-      ["Habit", (h) => `${h.name}${h.archived ? " (archived)" : ""}`],
-      ["Goal", goal],
-      ["Days", (h) => habitDays(h.days)]
-    ];
-    if (habitRows.some((h) => h.area)) cols2.push(["Area", (h) => nameOfArea(h.area) ?? ""]);
-    if (habitRows.some((h) => h.note.trim())) cols2.push(["Note", (h) => h.note.trim()]);
-    const head = `| ${cols2.map(([c]) => c).join(" | ")} |
-|${cols2.map(() => "---").join("|")}|`;
-    const row = (h) => `| ${cols2.map(([, f]) => cell(f(h))).join(" | ")} |`;
-    const monthLinks = [...months].reverse().map((m) => `- [[${stem.get(`habits:${m}`)}]]`);
-    files.set("Habits/Habits.md", page("# Habits", `${head}
-${habitRows.map(row).join("\n")}`, section("By month", monthLinks)));
-  }
-  for (const m of months) {
-    const inMonth = logs.filter((l) => l.date.startsWith(m));
-    const shown = habitRows.filter((h) => inMonth.some((l) => l.habitId === h.id));
-    const dates = [...new Set(inMonth.map((l) => l.date))].sort();
-    const value = (h, d) => {
-      const v = inMonth.find((l) => l.habitId === h.id && l.date === d)?.value ?? 0;
-      if (!v) return "";
-      if (h.kind !== "count") return "\u2713";
-      return v >= h.target ? `${v}/${h.target} \u2713` : `${v}/${h.target}`;
-    };
-    const head = `| Date | ${shown.map((h) => cell(h.name)).join(" | ")} |
-|---|${shown.map(() => "---").join("|")}|`;
-    const rows = dates.map((d) => `| ${d} | ${shown.map((h) => value(h, d)).join(" | ")} |`).join("\n");
-    const title = fmt({ year: "numeric", month: "long" }).format(/* @__PURE__ */ new Date(`${m}-15T12:00:00Z`));
-    files.set(`Habits/${stem.get(`habits:${m}`)}.md`, page(`# Habits, ${title}`, `${head}
-${rows}`));
-  }
-  const present = VAULT_FOLDERS.filter((f) => [...files.keys()].some((p) => p.startsWith(f)));
-  const made = opts.madeAt ? `made on ${longDate(localDay(opts.madeAt))}` : "kept up to date automatically";
-  files.set(
-    "README.md",
-    `# Doin\u2019 My Best
-
-A readable copy of everything in Doin\u2019 My Best, ${made}.
-
-Every file is plain Markdown, so it opens in any text editor. For links between everything, open this folder as a vault in Obsidian.
-
-## What\u2019s inside
-
-${present.map((f) => `- **${f.slice(0, -1)}**: ${FOLDER_NOTES[f]}`).join("\n")}
-
-## Good to know
-
-- Task lines follow the Obsidian Tasks format: \u{1F4C5} due date, \u23F0 time, \u23EB flagged, \u{1F501} repeats, and \u2705 the day it got done.
-- Names in double brackets are links between tasks, notes, people, and events.
-- Calendar links, passwords, and sign-in details are never included.
-- For one file with absolutely everything, ready for another app, download the Full backup from Export.
-`
-  );
-  return files;
-}
-
-// server/export/vault.ts
-var RETIRED = ["Projects/"];
-var MANAGED = [...VAULT_FOLDERS, "README.md", ...RETIRED];
-var managed = (path4) => MANAGED.some((m) => path4 === m || path4.startsWith(m));
-var config2 = () => ({
-  token: process.env.GITHUB_TOKEN,
-  repo: process.env.VAULT_REPO,
-  branch: process.env.VAULT_BRANCH || "main"
-});
-async function vaultStatus() {
-  const { token, repo } = config2();
-  const [lastSync, lastError, dirty] = await Promise.all([
-    getSetting("vaultLastSync", null),
-    getSetting("vaultLastError", null),
-    getSetting("vaultDirty", false)
-  ]);
-  return { configured: !!(token && repo), repo: repo ?? null, lastSync, lastError, dirty };
-}
-var timer = null;
-var configured = () => {
-  const { token, repo } = config2();
-  return !!(token && repo) && process.env.NODE_ENV !== "test";
-};
-async function markDirty() {
-  await setSetting("vaultDirty", true);
-  if (!configured()) return;
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(() => void syncVault().catch(() => {
-  }), 6e4);
-  timer.unref();
-}
-function startVaultSchedule() {
-  if (!configured()) return;
-  setTimeout(() => void syncVault().catch(() => {
-  }), 1e4).unref();
-  setInterval(() => void syncVault().catch(() => {
-  }), 60 * 6e4).unref();
-}
-var blobSha = (content) => {
-  const buf = Buffer.from(content, "utf8");
-  return createHash2("sha1").update(`blob ${buf.length}\0`).update(buf).digest("hex");
-};
-var running = null;
-function syncVault(opts = {}) {
-  if (!running) running = doSync(opts).finally(() => running = null);
-  return running;
-}
-async function doSync({ force }) {
-  const { token, repo, branch } = config2();
-  if (!token || !repo) return { ok: false, error: "Add GITHUB_TOKEN and VAULT_REPO secrets to turn on the markdown copy." };
-  if (!force && !await getSetting("vaultDirty", false)) return { ok: true, changed: 0 };
-  const gh = async (path4, init = {}) => {
-    const res = await fetch(`https://api.github.com/repos/${repo}${path4}`, {
-      ...init,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "personal-os",
-        ...init.body ? { "Content-Type": "application/json" } : {}
-      }
-    });
-    const data = res.status === 204 ? null : await res.json().catch(() => null);
-    return { status: res.status, data };
-  };
-  try {
-    await setSetting("vaultDirty", false);
-    const files = await renderVault();
-    let ref = await gh(`/git/ref/heads/${branch}`);
-    if (ref.status === 404 || ref.status === 409) {
-      const init = await gh("/contents/README.md", {
-        method: "PUT",
-        body: JSON.stringify({ message: "Start vault", branch, content: Buffer.from(files.get("README.md")).toString("base64") })
-      });
-      if (init.status >= 300) throw new Error(`GitHub: ${init.data?.message ?? init.status}`);
-      ref = await gh(`/git/ref/heads/${branch}`);
-    }
-    if (ref.status >= 300) throw new Error(`GitHub: ${ref.data?.message ?? ref.status}`);
-    const headSha = ref.data.object.sha;
-    const head = await gh(`/git/commits/${headSha}`);
-    const tree = await gh(`/git/trees/${head.data.tree.sha}?recursive=1`);
-    const existing = /* @__PURE__ */ new Map();
-    for (const e of tree.data.tree ?? []) if (e.type === "blob") existing.set(e.path, e.sha);
-    const entries = [];
-    let changed = 0;
-    for (const [path4, content] of files) {
-      const sha = blobSha(content);
-      if (existing.get(path4) === sha) entries.push({ path: path4, mode: "100644", type: "blob", sha });
-      else {
-        entries.push({ path: path4, mode: "100644", type: "blob", content });
-        changed++;
-      }
-    }
-    for (const [path4, sha] of existing) {
-      if (!managed(path4)) entries.push({ path: path4, mode: "100644", type: "blob", sha });
-      else if (!files.has(path4)) changed++;
-    }
-    if (changed === 0) {
-      await setSetting("vaultLastSync", (/* @__PURE__ */ new Date()).toISOString());
-      await setSetting("vaultLastError", null);
-      return { ok: true, changed: 0 };
-    }
-    const newTree = await gh("/git/trees", { method: "POST", body: JSON.stringify({ tree: entries }) });
-    if (newTree.status >= 300) throw new Error(`GitHub: ${newTree.data?.message ?? newTree.status}`);
-    const commit = await gh("/git/commits", {
-      method: "POST",
-      body: JSON.stringify({ message: `Sync ${(/* @__PURE__ */ new Date()).toISOString().slice(0, 16).replace("T", " ")}`, tree: newTree.data.sha, parents: [headSha] })
-    });
-    if (commit.status >= 300) throw new Error(`GitHub: ${commit.data?.message ?? commit.status}`);
-    const upd = await gh(`/git/refs/heads/${branch}`, { method: "PATCH", body: JSON.stringify({ sha: commit.data.sha }) });
-    if (upd.status >= 300) throw new Error(`GitHub: ${upd.data?.message ?? upd.status}`);
-    await setSetting("vaultLastSync", (/* @__PURE__ */ new Date()).toISOString());
-    await setSetting("vaultLastError", null);
-    return { ok: true, changed };
-  } catch (e) {
-    await setSetting("vaultDirty", true);
-    await setSetting("vaultLastError", e.message);
-    return { ok: false, error: e.message };
-  }
 }
 
 // server/api/notes.ts
@@ -79130,8 +79314,8 @@ function zipFiles(files, opts = {}) {
   const { time: time7, date: date6 } = dosStamp(wallClock(opts.at ?? /* @__PURE__ */ new Date(), opts.timeZone ?? "UTC"));
   const entries = [];
   const dirs = /* @__PURE__ */ new Set();
-  for (const [path4, content] of files) {
-    const parts2 = path4.split("/");
+  for (const [path5, content] of files) {
+    const parts2 = path5.split("/");
     for (let i = 1; i < parts2.length; i++) {
       const dir = `${parts2.slice(0, i).join("/")}/`;
       if (dirs.has(dir)) continue;
@@ -79141,7 +79325,7 @@ function zipFiles(files, opts = {}) {
     const raw2 = Buffer.from(content, "utf8");
     const packed = raw2.length > 64 ? deflateRawSync(raw2, { level: 9 }) : null;
     const deflate = !!packed && packed.length < raw2.length;
-    entries.push({ name: Buffer.from(path4, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
+    entries.push({ name: Buffer.from(path5, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
   }
   if (entries.length > 65535) throw new Error("Too many files for one zip");
   const chunks = [];
@@ -79736,7 +79920,7 @@ var HttpClient = class _HttpClient {
   getClientName() {
     throw new Error("getClientName not implemented.");
   }
-  makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+  makeRequest(host, port, path5, method, headers, requestData, protocol, timeout) {
     throw new Error("makeRequest not implemented.");
   }
   /** Helper to make a consistent timeout error across implementations. */
@@ -80056,11 +80240,11 @@ function dateTimeReplacer(key, value) {
 function jsonStringifyRequestData(data) {
   return JSON.stringify(data, dateTimeReplacer);
 }
-function validatePath(path4) {
-  if (typeof path4 !== "string" || !path4.startsWith("/") || path4.startsWith("//")) {
-    throw new Error(`Request path must be a string beginning with a single "/", got: ${JSON.stringify(path4)}`);
+function validatePath(path5) {
+  if (typeof path5 !== "string" || !path5.startsWith("/") || path5.startsWith("//")) {
+    throw new Error(`Request path must be a string beginning with a single "/", got: ${JSON.stringify(path5)}`);
   }
-  const pathOnly = path4.split(/[?#]/, 1)[0];
+  const pathOnly = path5.split(/[?#]/, 1)[0];
   const hasDotSegment = pathOnly.split(/\/|%2f/i).some((segment) => {
     const decoded = segment.toLowerCase().replace(/%2e/g, ".");
     return decoded === "." || decoded === "..";
@@ -80069,11 +80253,11 @@ function validatePath(path4) {
     throw new Error(`Request path may not contain a "." or ".." segment, got: ${JSON.stringify(pathOnly)}`);
   }
 }
-function getAPIMode(path4) {
-  if (!path4) {
+function getAPIMode(path5) {
+  if (!path5) {
     return "v1";
   }
-  return path4.startsWith("/v2") ? "v2" : "v1";
+  return path5.startsWith("/v2") ? "v2" : "v1";
 }
 function parseHttpHeaderAsString(header) {
   if (Array.isArray(header)) {
@@ -80427,7 +80611,7 @@ ${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
       usage: usage && usage.length > 0 ? usage : void 0
     }));
   }
-  _rawRequest(method, path4, params, options, usage) {
+  _rawRequest(method, path5, params, options, usage) {
     return new Promise((resolve, reject) => {
       try {
         const requestMethod = method.toUpperCase();
@@ -80441,7 +80625,7 @@ ${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
         }
         const apiBase = processed.apiBase || (options?.apiBase ?? null);
         const host = apiBase ? this._stripe.resolveBaseAddress(apiBase) : null;
-        this._request(requestMethod, host, path4, data, processed.authenticator, {
+        this._request(requestMethod, host, path5, data, processed.authenticator, {
           headers: processed.headers,
           settings: processed.settings,
           streaming: processed.streaming
@@ -80463,11 +80647,11 @@ ${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
   /**
    * This is the main HTTP method that all resources eventually call
    */
-  _request(method, host, path4, data, authenticator, options, usage = [], callback, requestDataProcessor = null) {
+  _request(method, host, path5, data, authenticator, options, usage = [], callback, requestDataProcessor = null) {
     let requestData;
     authenticator = authenticator ?? this._stripe._authenticator;
-    validatePath(path4);
-    const apiMode = getAPIMode(path4);
+    validatePath(path5);
+    const apiMode = getAPIMode(path5);
     const retryRequest = (requestFn, apiVersion, headers, requestRetries) => {
       return setTimeout(requestFn, this._getSleepTimeInMS(requestRetries), apiVersion, headers, requestRetries + 1);
     };
@@ -80476,7 +80660,7 @@ ${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
       const request = {
         host: host || this._stripe.getApiField("host"),
         port: this._stripe.getApiField("port"),
-        path: path4,
+        path: path5,
         method,
         headers: Object.assign({}, headers),
         body: requestData,
@@ -80498,7 +80682,7 @@ ${STRIPE_NOTICE_SUPPRESSION_MESSAGE}`);
           account: parseHttpHeaderAsString(headers["Stripe-Account"]),
           idempotency_key: parseHttpHeaderAsString(headers["Idempotency-Key"]),
           method,
-          path: path4,
+          path: path5,
           body: this._stripe.getEmitEventBodiesEnabled() ? data ?? void 0 : void 0,
           request_start_time: requestStartTime
         });
@@ -81395,14 +81579,14 @@ var coerceV2ResponseData = (data, schema) => {
 
 // node_modules/stripe/esm/autoPagination.js
 var V1Iterator = class {
-  constructor(firstPagePromise, params, options, method, path4, spec, stripeResource) {
+  constructor(firstPagePromise, params, options, method, path5, spec, stripeResource) {
     this.index = 0;
     this.pagePromise = firstPagePromise;
     this.promiseCache = { currentPromise: null };
     this.params = params;
     this.options = options;
     this.method = method;
-    this.path = path4;
+    this.path = path5;
     this.spec = spec;
     this.stripeResource = stripeResource;
   }
@@ -81529,14 +81713,14 @@ var V2ListIterator = class {
     return nextPromise;
   }
 };
-var makeAutoPaginationMethods = (stripeResource, params, options, method, path4, spec, firstPagePromise) => {
-  const apiMode = getAPIMode(path4);
+var makeAutoPaginationMethods = (stripeResource, params, options, method, path5, spec, firstPagePromise) => {
+  const apiMode = getAPIMode(path5);
   const methodType = spec?.methodType;
   if (apiMode !== "v2" && methodType === "search") {
-    return makeAutoPaginationMethodsFromIterator(new V1SearchIterator(firstPagePromise, params, options, method, path4, spec, stripeResource));
+    return makeAutoPaginationMethodsFromIterator(new V1SearchIterator(firstPagePromise, params, options, method, path5, spec, stripeResource));
   }
   if (apiMode !== "v2" && methodType === "list") {
-    return makeAutoPaginationMethodsFromIterator(new V1ListIterator(firstPagePromise, params, options, method, path4, spec, stripeResource));
+    return makeAutoPaginationMethodsFromIterator(new V1ListIterator(firstPagePromise, params, options, method, path5, spec, stripeResource));
   }
   if (apiMode === "v2" && methodType === "list") {
     return makeAutoPaginationMethodsFromIterator(new V2ListIterator(firstPagePromise, options, spec, stripeResource));
@@ -81702,13 +81886,13 @@ var StripeResource = class {
   }
   initialize(_stripe, _deprecatedUrlData) {
   }
-  _makeRequest(method, path4, params, options, spec) {
+  _makeRequest(method, path5, params, options, spec) {
     const requestMethod = method.toUpperCase();
     const encode4 = spec?.encode || ((data2) => data2);
     let data = encode4(params ? { ...params } : {});
-    if (spec?.methodType === "search" && getAPIMode(path4) === "v2" && data.limit !== void 0) {
-      if (!path4.includes("?")) {
-        path4 = `${path4}?limit=${encodeURIComponent(String(data.limit))}`;
+    if (spec?.methodType === "search" && getAPIMode(path5) === "v2" && data.limit !== void 0) {
+      if (!path5.includes("?")) {
+        path5 = `${path5}?limit=${encodeURIComponent(String(data.limit))}`;
       }
       delete data.limit;
     }
@@ -81750,7 +81934,7 @@ var StripeResource = class {
       }
       const emptyQuery = Object.keys(queryData).length === 0;
       const fullPath = [
-        path4,
+        path5,
         emptyQuery ? "" : "?",
         queryStringifyRequestData(queryData)
       ].join("");
@@ -81761,7 +81945,7 @@ var StripeResource = class {
       }, usage, requestCallback, this.requestDataProcessor?.bind(this));
     });
     if (spec?.methodType) {
-      Object.assign(innerPromise, makeAutoPaginationMethods(this, params ? { ...params } : {}, options, requestMethod, path4, spec, innerPromise));
+      Object.assign(innerPromise, makeAutoPaginationMethods(this, params ? { ...params } : {}, options, requestMethod, path5, spec, innerPromise));
     }
     return innerPromise;
   }
@@ -81819,14 +82003,14 @@ var StripeContext = class _StripeContext {
 };
 
 // node_modules/stripe/esm/platform/NodePlatformFunctions.js
-import * as crypto4 from "crypto";
-import * as fs2 from "fs";
+import * as crypto3 from "crypto";
+import * as fs from "fs";
 import * as os from "os";
-import * as path2 from "path";
+import * as path3 from "path";
 import { EventEmitter } from "events";
 
 // node_modules/stripe/esm/crypto/NodeCryptoProvider.js
-import * as crypto3 from "crypto";
+import * as crypto2 from "crypto";
 
 // node_modules/stripe/esm/crypto/CryptoProvider.js
 var CryptoProvider = class {
@@ -81875,7 +82059,7 @@ var CryptoProviderOnlySupportsAsyncError = class extends Error {
 var NodeCryptoProvider = class extends CryptoProvider {
   /** @override */
   computeHMACSignature(payload, secret) {
-    return crypto3.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
+    return crypto2.createHmac("sha256", secret).update(payload, "utf8").digest("hex");
   }
   /** @override */
   async computeHMACSignatureAsync(payload, secret) {
@@ -81884,11 +82068,11 @@ var NodeCryptoProvider = class extends CryptoProvider {
   }
   /** @override */
   computeSHA256(data) {
-    return new Uint8Array(crypto3.createHash("sha256").update(data).digest());
+    return new Uint8Array(crypto2.createHash("sha256").update(data).digest());
   }
   /** @override */
   async computeSHA256Async(data) {
-    return new Uint8Array(await crypto3.webcrypto.subtle.digest("SHA-256", data));
+    return new Uint8Array(await crypto2.webcrypto.subtle.digest("SHA-256", data));
   }
 };
 
@@ -81908,7 +82092,7 @@ var NodeHttpClient = class extends HttpClient {
   getClientName() {
     return "node";
   }
-  makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+  makeRequest(host, port, path5, method, headers, requestData, protocol, timeout) {
     const isInsecureConnection = protocol === "http";
     let agent = this._agent;
     if (!agent) {
@@ -81918,7 +82102,7 @@ var NodeHttpClient = class extends HttpClient {
       const req = (isInsecureConnection ? http : https).request({
         host,
         port,
-        path: path4,
+        path: path5,
         method,
         agent,
         headers,
@@ -82078,12 +82262,12 @@ var FetchHttpClient = class _FetchHttpClient extends HttpClient {
   getClientName() {
     return "fetch";
   }
-  async makeRequest(host, port, path4, method, headers, requestData, protocol, timeout) {
+  async makeRequest(host, port, path5, method, headers, requestData, protocol, timeout) {
     const isInsecureConnection = protocol === "http";
-    if (!path4.startsWith("/")) {
-      throw new Error(`Only relative paths are supported, got: "${path4}"`);
+    if (!path5.startsWith("/")) {
+      throw new Error(`Only relative paths are supported, got: "${path5}"`);
     }
-    const url2 = new URL(`${isInsecureConnection ? "http" : "https"}://${host}${path4}`);
+    const url2 = new URL(`${isInsecureConnection ? "http" : "https"}://${host}${path5}`);
     url2.port = port;
     const methodHasPayload = method == "POST" || method == "PUT" || method == "PATCH";
     const body = requestData || (methodHasPayload ? "" : void 0);
@@ -82361,17 +82545,17 @@ var NodePlatformFunctions = class extends PlatformFunctions {
       return null;
     }
     try {
-      const content = fs2.readFileSync(filePath, "utf8").trim();
+      const content = fs.readFileSync(filePath, "utf8").trim();
       if (content) {
         this._telemetryId = content;
         return content;
       }
     } catch {
     }
-    const newId = crypto4.randomBytes(16).toString("hex");
+    const newId = crypto3.randomBytes(16).toString("hex");
     try {
-      fs2.mkdirSync(path2.dirname(filePath), { recursive: true });
-      fs2.writeFileSync(filePath, newId, "utf8");
+      fs.mkdirSync(path3.dirname(filePath), { recursive: true });
+      fs.writeFileSync(filePath, newId, "utf8");
     } catch {
       this._telemetryId = null;
       return null;
@@ -82384,16 +82568,16 @@ var NodePlatformFunctions = class extends PlatformFunctions {
       const appData = process.env.APPDATA;
       if (!appData)
         return null;
-      return path2.join(appData, "Stripe", "telemetry_id");
+      return path3.join(appData, "Stripe", "telemetry_id");
     }
     const xdg = process.env.XDG_CONFIG_HOME;
     if (xdg) {
-      return path2.join(xdg, "stripe", "telemetry_id");
+      return path3.join(xdg, "stripe", "telemetry_id");
     }
     const home = os.homedir();
     if (!home)
       return null;
-    return path2.join(home, ".config", "stripe", "telemetry_id");
+    return path3.join(home, ".config", "stripe", "telemetry_id");
   }
   /**
    * @override
@@ -82406,11 +82590,11 @@ var NodePlatformFunctions = class extends PlatformFunctions {
     if (a.length !== b.length) {
       return false;
     }
-    if (crypto4.timingSafeEqual) {
+    if (crypto3.timingSafeEqual) {
       const textEncoder = new TextEncoder();
       const aEncoded = textEncoder.encode(a);
       const bEncoded = textEncoder.encode(b);
-      return crypto4.timingSafeEqual(aEncoded, bEncoded);
+      return crypto3.timingSafeEqual(aEncoded, bEncoded);
     }
     return super.secureCompare(a, b);
   }
@@ -91745,7 +91929,7 @@ var multipartDataGenerator = (data, headers, segmentBoundary) => {
   function stripCrLf(s) {
     return s.replace(/\r\n|\r|\n/g, " ");
   }
-  function quote(s) {
+  function quote2(s) {
     return `"${stripCrLf(s.replace(/"/g, "%22"))}"`;
   }
   const flattenedData = flattenAndStringify(data);
@@ -91757,12 +91941,12 @@ var multipartDataGenerator = (data, headers, segmentBoundary) => {
     push(`--${segmentBoundary}`);
     if (Object.prototype.hasOwnProperty.call(v, "data")) {
       const typedEntry = v;
-      push(`Content-Disposition: form-data; name=${quote(k)}; filename=${quote(typedEntry.name || "blob")}`);
+      push(`Content-Disposition: form-data; name=${quote2(k)}; filename=${quote2(typedEntry.name || "blob")}`);
       push(`Content-Type: ${stripCrLf(typedEntry.type || "application/octet-stream")}`);
       push("");
       push(typedEntry.data);
     } else {
-      push(`Content-Disposition: form-data; name=${quote(k)}`);
+      push(`Content-Disposition: form-data; name=${quote2(k)}`);
       push("");
       push(v);
     }
@@ -92924,9 +93108,9 @@ var OAuthResource = class extends StripeResource {
   authorizeUrl(params, options) {
     params = params || {};
     options = options || {};
-    let path4 = "oauth/authorize";
+    let path5 = "oauth/authorize";
     if (options.express) {
-      path4 = `express/${path4}`;
+      path5 = `express/${path5}`;
     }
     if (!params.response_type) {
       params.response_type = "code";
@@ -92938,7 +93122,7 @@ var OAuthResource = class extends StripeResource {
       params.scope = "read_write";
     }
     const connectHost = this._stripe.resolveBaseAddress("connect");
-    return `https://${connectHost}/${path4}?${queryStringifyRequestData(params)}`;
+    return `https://${connectHost}/${path5}?${queryStringifyRequestData(params)}`;
   }
   token(params, options) {
     return this._makeRequest("POST", "/oauth/token", params, options, {
@@ -98555,8 +98739,8 @@ var Stripe = class _Stripe {
    * @param params - The parameters to include in the request body.
    * @param options - Additional request options.
    */
-  rawRequest(method, path4, params, options) {
-    return this._requestSender._rawRequest(method, path4, params, options);
+  rawRequest(method, path5, params, options) {
+    return this._requestSender._rawRequest(method, path5, params, options);
   }
   /**
    * @private
@@ -98932,7 +99116,7 @@ async function customerId(s) {
   if (b.customerId) return b.customerId;
   const key = await getSetting("billing:customerKey", null) ?? randomUUID2();
   await setSetting("billing:customerKey", key);
-  const c = await s.customers.create({ metadata: { app: "doinmybest" } }, { idempotencyKey: `customer-${key}` });
+  const c = await s.customers.create({ metadata: { app: "doinmybest", account: currentTenant()?.userId ?? "" } }, { idempotencyKey: `customer-${key}` });
   await saveBilling({ ...await getBilling(), customerId: c.id });
   return c.id;
 }
@@ -99006,7 +99190,18 @@ stripeWebhook.post("/stripe/webhook", async (c) => {
     return c.json({ error: "Bad signature" }, 400);
   }
   try {
-    return c.json({ ok: true, result: await handleEvent(s, event) });
+    const customer = event.data.object.customer ?? null;
+    let result = "not ours";
+    if (customer) {
+      for (const t of await allTenants()) {
+        const mine = await withTenant(t, async () => (await getBilling()).customerId === customer);
+        if (mine) {
+          result = await withTenant(t, () => handleEvent(s, event));
+          break;
+        }
+      }
+    } else result = "ignored";
+    return c.json({ ok: true, result });
   } catch (e) {
     console.error("stripe webhook failed:", e.message);
     return c.json({ error: "Try again" }, 500);
@@ -99045,7 +99240,7 @@ billingApi.post("/billing/checkout", async (c) => {
         line_items: [{ price, quantity: 1 }],
         success_url: `${back}?checkout=done`,
         cancel_url: `${back}?checkout=canceled`,
-        client_reference_id: "doinmybest",
+        client_reference_id: currentTenant()?.userId ?? "doinmybest",
         ...plan === "life" ? { invoice_creation: { enabled: true } } : {}
       },
       { idempotencyKey: `checkout-${key}` }
@@ -99521,7 +99716,7 @@ var WebPushError = class extends Error {
 // node_modules/web-push/src/vapid-helper.js
 var import_asn1 = __toESM(require_asn1(), 1);
 var import_jws = __toESM(require_jws(), 1);
-import crypto5 from "node:crypto";
+import crypto4 from "node:crypto";
 import { URL as URL3 } from "node:url";
 
 // node_modules/web-push/src/web-push-constants.js
@@ -99563,7 +99758,7 @@ function toPEM(key) {
   });
 }
 function generateVAPIDKeys() {
-  const curve = crypto5.createECDH("prime256v1");
+  const curve = crypto4.createECDH("prime256v1");
   curve.generateKeys();
   let publicKeyBuffer = curve.getPublicKey();
   let privateKeyBuffer = curve.getPrivateKey();
@@ -99710,7 +99905,7 @@ function getVapidHeaders(audience, subject, publicKey, privateKey, contentEncodi
 
 // node_modules/web-push/src/encryption-helper.js
 var import_http_ece = __toESM(require_ece(), 1);
-import crypto6 from "node:crypto";
+import crypto5 from "node:crypto";
 function encrypt(userPublicKey, userAuth, payload, contentEncoding) {
   if (!userPublicKey) {
     throw new Error("No user public key provided for encryption.");
@@ -99736,9 +99931,9 @@ function encrypt(userPublicKey, userAuth, payload, contentEncoding) {
   if (typeof payload === "string" || payload instanceof String) {
     payload = Buffer.from(payload);
   }
-  const localCurve = crypto6.createECDH("prime256v1");
+  const localCurve = crypto5.createECDH("prime256v1");
   const localPublicKey = localCurve.generateKeys();
-  const salt = crypto6.randomBytes(16).toString("base64url");
+  const salt = crypto5.randomBytes(16).toString("base64url");
   const cipherText = import_http_ece.default.encrypt(payload, {
     version: contentEncoding,
     dh: userPublicKey,
@@ -100080,27 +100275,38 @@ var sendNotification = webPush.sendNotification.bind(webPush);
 
 // server/api/push.ts
 var DEFAULT_PREFS = { events: 10, tasks: true, daybreak: null, recap: false, quiet: true, quietFrom: "22:00", quietTo: "07:00" };
-async function keys() {
-  let k = await getSetting("push:vapid", null);
-  if (!k) {
-    k = generateVAPIDKeys();
-    await setSetting("push:vapid", k);
-  }
-  setVapidDetails("mailto:hey@gobiondo.dev", k.publicKey, k.privateKey);
-  return k;
+var vapid = null;
+async function loadPushKeys() {
+  if (vapid) return vapid;
+  vapid = await asOwner(async () => {
+    let k = await getSetting("push:vapid", null);
+    if (!k) {
+      k = generateVAPIDKeys();
+      await setSetting("push:vapid", k);
+    }
+    return k;
+  });
+  setVapidDetails("mailto:hey@gobiondo.dev", vapid.publicKey, vapid.privateKey);
+  return vapid;
 }
+var keys = () => {
+  if (!vapid) throw new Error("Push keys not loaded");
+  return vapid;
+};
 var subs = () => getSetting("push:subs", []);
 var pushPrefs = async () => ({ ...DEFAULT_PREFS, ...await getSetting("push:prefs", {}) });
 async function tickToken() {
-  let t = await getSetting("push:tick", null);
-  if (!t) {
-    t = randomBytes4(18).toString("base64url");
-    await setSetting("push:tick", t);
-  }
-  return t;
+  return asOwner(async () => {
+    let t = await getSetting("push:tick", null);
+    if (!t) {
+      t = randomBytes4(18).toString("base64url");
+      await setSetting("push:tick", t);
+    }
+    return t;
+  });
 }
 async function sendAll(payload) {
-  await keys();
+  keys();
   const list = await subs();
   if (!list.length) return 0;
   let sent = 0;
@@ -100188,17 +100394,25 @@ var pushTick = new Hono3();
 pushTick.all("/push/tick", async (c) => {
   if (c.req.query("key") !== await tickToken()) return c.json({ error: "Not allowed" }, 403);
   const at = process.env.NODE_ENV !== "production" && c.req.query("at") ? new Date(c.req.query("at")) : /* @__PURE__ */ new Date();
-  return c.json({ ok: true, ...await checkDue(at) });
+  let due = 0;
+  let sent = 0;
+  await forEachTenant("notifications tick", async () => {
+    const r = await checkDue(at);
+    due += r.due;
+    sent += r.sent;
+  });
+  return c.json({ ok: true, due, sent });
 });
 var pushApi = new Hono3();
 pushApi.get("/push", async (c) => {
   const list = await subs();
   const origin = new URL(c.req.url).origin;
+  const isOwner = currentTenant()?.userId === (await owner()).userId;
   return c.json({
-    publicKey: (await keys()).publicKey,
+    publicKey: keys().publicKey,
     devices: list.map((s) => ({ endpoint: s.endpoint, device: s.device, added: s.added })),
     prefs: await pushPrefs(),
-    tickUrl: `${origin}/os/api/push/tick?key=${await tickToken()}`
+    tickUrl: isOwner ? `${origin}/os/api/push/tick?key=${await tickToken()}` : null
   });
 });
 var subSchema = external_exports.object({
@@ -100243,7 +100457,7 @@ pushApi.post("/push/test", async (c) => {
   return c.json({ sent: n });
 });
 function startPushClock() {
-  const run = () => void checkDue().catch((e) => console.error("notifications check failed:", e?.message ?? e));
+  const run = () => void forEachTenant("notifications check", () => checkDue());
   setTimeout(run, 5e3);
   setInterval(run, 6e4).unref?.();
 }
@@ -100258,14 +100472,6 @@ app.onError((err, c) => {
 });
 app.get("/api/health", (c) => c.json({ ok: true }));
 app.route("/api/auth", auth);
-app.use("/api/*", async (c, next) => {
-  await next();
-  const m = c.req.method;
-  const p = c.req.path.replace(/^\/os(?=\/)/, "");
-  if (m !== "GET" && c.res.status < 300 && !p.startsWith("/api/auth") && !p.startsWith("/api/vault") && !p.startsWith("/api/folds") && !p.startsWith("/api/push") && !p.startsWith("/api/stripe")) {
-    void markDirty();
-  }
-});
 app.route("/api", misc);
 app.route("/api", pushTick);
 app.route("/api", stripeWebhook);
@@ -100285,14 +100491,14 @@ app.route("/api", pushApi);
 app.route("/api", planApi);
 app.route("/api", billingApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
-var dist = path3.resolve(process.cwd(), "dist");
+var dist = path4.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
   app.use("/*", serveStatic({ root: "./dist", rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, "") }));
-  const indexFile = path3.join(dist, "index.html");
-  let cached2 = process.env.NODE_ENV === "production" ? readFileSync2(indexFile, "utf8") : null;
+  const indexFile = path4.join(dist, "index.html");
+  let cached2 = process.env.NODE_ENV === "production" ? readFileSync3(indexFile, "utf8") : null;
   app.get("*", (c) => {
     c.header("Cache-Control", "no-cache");
-    return c.html(cached2 ?? readFileSync2(indexFile, "utf8"));
+    return c.html(cached2 ?? readFileSync3(indexFile, "utf8"));
   });
 }
 var server = new Hono3();
@@ -100307,20 +100513,23 @@ self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const w of await self.clients.matchAll({ type: 'window' })) w.navigate('/os/');
 })()));`);
 });
-var homeFile = path3.resolve(process.cwd(), "site", "home.html");
-var homeCached = process.env.NODE_ENV === "production" && existsSync2(homeFile) ? readFileSync2(homeFile, "utf8") : null;
+var homeFile = path4.resolve(process.cwd(), "site", "home.html");
+var homeCached = process.env.NODE_ENV === "production" && existsSync2(homeFile) ? readFileSync3(homeFile, "utf8") : null;
 server.get("/", (c) => {
   c.header("Cache-Control", "no-cache");
   if (homeCached) return c.html(homeCached);
-  if (existsSync2(homeFile)) return c.html(readFileSync2(homeFile, "utf8"));
+  if (existsSync2(homeFile)) return c.html(readFileSync3(homeFile, "utf8"));
   return c.html('<!doctype html><meta http-equiv="refresh" content="0; url=/os/"><script>location.replace("/os/" + location.search)</script>');
 });
 server.all("/api/*", (c) => c.json({ error: "The app moved to /os" }, 404));
 server.get("*", (c) => c.redirect(`/os${c.req.path}${new URL(c.req.url).search}`, 302));
-await seed();
-await mergePlayLists();
-await backfillPeople();
-await adoptOldAreaIcons();
+await forEachTenant("startup", async () => {
+  await seed();
+  await mergePlayLists();
+  await backfillPeople();
+  await adoptOldAreaIcons();
+});
+await loadPushKeys();
 if (process.env.NO_LISTEN !== "1") {
   const port = Number(process.env.PORT || (process.env.NODE_ENV === "production" ? 5e3 : 8787));
   serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));
