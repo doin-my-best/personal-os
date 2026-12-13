@@ -1,3 +1,4 @@
+import './styleOrder';
 import { applyPrefs } from './lib/prefs';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
