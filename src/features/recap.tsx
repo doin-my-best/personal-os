@@ -348,7 +348,7 @@ export function RecapPage() {
   );
 }
 
-/* ---------- Settings → Weekly recap ---------- */
+/* ---------- Settings → Recap ---------- */
 
 export function RecapSettingsSection() {
   const { data } = useRecapSettings();

@@ -242,7 +242,7 @@ export const RECAPS: { id: RecapLook; name: string; blurb: string }[] = [
 export function RecapLookSection({ value, save }: { value: RecapLook; save: Save }) {
   return (
     <section className="section" id="recap" style={{ gap: 12 }}>
-      <h2 className="h2">Weekly recap</h2>
+      <h2 className="h2">Recap</h2>
       <p className="small muted">How your week in review is dressed.</p>
       <div className="look-grid" role="radiogroup" aria-label="Recap look">
         {RECAPS.map((r) => (

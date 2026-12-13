@@ -116,7 +116,7 @@ export const FEATURES: Feature[] = [
   {
     id: 'recap',
     short: 'Your week, wrapped',
-    name: 'Weekly recap',
+    name: 'Recap',
     icon: 'sparkle',
     route: '/recap',
     blurb: 'Your week, wrapped: what you got done, where your time went, and what to be proud of.',

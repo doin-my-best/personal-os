@@ -58,7 +58,7 @@ const NOW: {
     items: [
       ['bell', 'Event and task reminders', 'Right on time, or 5, 10, or 30 minutes before'],
       ['sun', 'Daybreak nudge', 'A morning tap on the shoulder to plan your day'],
-      ['sparkle', 'Weekly recap nudge', 'Sunday evening, when your week is ready to look back on'],
+      ['sparkle', 'Recap nudge', 'Sunday evening, when your week is ready to look back on'],
       ['clock', 'Quiet hours', 'Nothing comes through while you rest'],
     ],
   },

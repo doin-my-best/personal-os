@@ -53,7 +53,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'people', label: 'People', icon: 'people', hint: 'Which details to keep for each area' },
-  { id: 'recap', label: 'Weekly recap', icon: 'sparkle', hint: 'When your week in review shows up' },
+  { id: 'recap', label: 'Recap', icon: 'sparkle', hint: 'When your week in review shows up' },
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'habits', label: 'Habits', icon: 'flame', hint: 'What you track, which days, and your streaks' },
   { id: 'lists', label: 'Hobbies', icon: 'hobbies', hint: 'Your hobby lists' },
@@ -165,7 +165,7 @@ const GROUPS: Group[] = [
       { id: 'notifications', label: 'Notifications', icon: 'bell', to: '/settings/notifications' },
       { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
       { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
-      { id: 'recap', label: 'Weekly recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
+      { id: 'recap', label: 'Recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
     ],
   },
   {
@@ -1434,7 +1434,7 @@ function NotificationsSection() {
               <PushSwitch label="Daybreak" note="A morning nudge to plan your day." on={!!p.daybreak} set={(v) => setP({ daybreak: v ? '08:00' : null })}>
                 {p.daybreak && <input type="time" className="input push-time" value={p.daybreak} onChange={(e) => e.target.value && setP({ daybreak: e.target.value })} aria-label="Daybreak time" />}
               </PushSwitch>
-              <PushSwitch label="Weekly recap" note="Sunday at 6 PM, when your week in review is ready." on={p.recap} set={(v) => setP({ recap: v })} />
+              <PushSwitch label="Recap" note="Sunday at 6 PM, when your week in review is ready." on={p.recap} set={(v) => setP({ recap: v })} />
               <PushSwitch label="Quiet hours" note="Nothing comes through in this window." on={p.quiet} set={(v) => setP({ quiet: v })}>
                 {p.quiet && (
                   <span className="push-range">
