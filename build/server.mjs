@@ -68690,22 +68690,26 @@ async function backfillPeople() {
 async function beginGettingStarted() {
   await setSetting("gettingStarted", { startedAt: (/* @__PURE__ */ new Date()).toISOString() });
 }
-var STEPS = ["task", "done", "note", "event", "look"];
+var STEPS = ["task", "done", "note", "event", "areas", "today", "look"];
 async function progress() {
-  const [[t], [d], [n], [e], calendars, preset, accent] = await Promise.all([
+  const [[t], [d], [n], [e], calendars, preset, accent, areasSeen, todayModules] = await Promise.all([
     db.select({ n: count() }).from(tasks),
     db.select({ n: count() }).from(tasks).where(eq(tasks.status, "done")),
     db.select({ n: count() }).from(notes).where(and(ne(notes.body, ""))),
     db.select({ n: count() }).from(events),
     getSetting("calendars", []),
     getSetting("themePreset", null),
-    getSetting("accent", null)
+    getSetting("accent", null),
+    getSetting("gsAreasSeen", false),
+    getSetting("todayModules", null)
   ]);
   return {
     task: t.n > 0,
     done: d.n > 0,
     note: n.n > 0,
     event: e.n > 0 || Array.isArray(calendars) && calendars.length > 0,
+    areas: !!areasSeen,
+    today: todayModules !== null,
     look: preset !== null || accent !== null
   };
 }
@@ -68715,6 +68719,10 @@ gettingStartedApi.get("/getting-started", async (c) => {
   if (!s || s.closedAt) return c.json({ show: false });
   const steps = await progress();
   return c.json({ show: true, steps, done: STEPS.every((k) => steps[k]) });
+});
+gettingStartedApi.post("/getting-started/seen/areas", async (c) => {
+  await setSetting("gsAreasSeen", true);
+  return c.json({ ok: true });
 });
 gettingStartedApi.post("/getting-started/close", async (c) => {
   const s = await getSetting("gettingStarted", null);

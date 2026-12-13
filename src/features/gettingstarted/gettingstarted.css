@@ -156,3 +156,10 @@
 .reduce-motion .gs-burst {
   animation: none;
 }
+
+/* "Make Today your own" points at the Add and Edit buttons for a moment. */
+.gs-glow {
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: box-shadow 0.4s;
+}

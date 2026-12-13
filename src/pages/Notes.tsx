@@ -1,3 +1,4 @@
+import { NoteTips } from '../components/NoteTips';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { type Area, type TaskRef, addDays, api, fmtDay, friendlyDate, formatTimeFull, parseDate, taskLabel, today, useAct, useApi, useRemove, newId } from '../api';
@@ -583,6 +584,7 @@ export function DailyPage() {
         placeholder="Write about the day"
         minHeight={300}
       />
+      {!data.body.trim() && <NoteTips />}
     </div>
   );
 }

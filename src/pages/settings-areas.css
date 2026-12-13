@@ -151,3 +151,23 @@
 .pt-more .turn-up {
   transform: rotate(-90deg);
 }
+
+.areas-explain {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  font-size: 14px;
+  line-height: 1.5;
+}
+.areas-explain p {
+  margin: 0;
+}
+.areas-explain ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-2);
+}

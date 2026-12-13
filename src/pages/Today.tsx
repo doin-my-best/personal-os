@@ -1,3 +1,4 @@
+import { NoteTips } from '../components/NoteTips';
 import { GettingStarted } from '../features/gettingstarted/GettingStarted';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -706,6 +707,7 @@ function DailyNote({ body, date }: { body: string; date: string }) {
         placeholder="Write about the day"
         minHeight={110}
       />
+      {!body.trim() && <NoteTips />}
     </section>
   );
 }

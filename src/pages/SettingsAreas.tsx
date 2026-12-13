@@ -1,5 +1,5 @@
-import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
-import { AREA_CAP, type AreaInfo, useAct } from '../api';
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react';
+import { AREA_CAP, type AreaInfo, api, queryClient, useAct } from '../api';
 import { AREA_COLORS, useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { IconPicker } from '../components/IconPicker';
@@ -15,6 +15,12 @@ export function AreasSection() {
   const ui = useUI();
   const [name, setName] = useState('');
   const full = areas.length >= AREA_CAP;
+  // Visiting counts for Getting started's "Get to know your areas."
+  useEffect(() => {
+    void api('/api/getting-started/seen/areas', { method: 'POST' })
+      .then(() => queryClient.invalidateQueries({ queryKey: ['getting-started'] }))
+      .catch(() => {});
+  }, []);
 
   const run = async (v: Parameters<typeof act>[0]) => {
     try {
@@ -38,7 +44,18 @@ export function AreasSection() {
   return (
     <>
       <section className="section">
-        <p className="small muted">Areas are colored labels for your tasks, notes, and people. Find them as cards on Tasks and as filters on Notes, or tag a quick capture with #name.</p>
+        <div className="areas-explain">
+          <p>
+            <b>Areas are the parts of your life</b>, like Work, Home, and Family. Each one has its own color, and every task, note, and person
+            can belong to one.
+          </p>
+          <ul>
+            <li>On Tasks, each area gets its own card.</li>
+            <li>On Notes, areas are filters.</li>
+            <li>When you add something quickly, type #home (or any area’s name) to put it there.</li>
+          </ul>
+          <p className="small muted">Rename, recolor, reorder, add, or remove them right here. You can have up to {AREA_CAP}.</p>
+        </div>
         <SortableList
           items={areas}
           keyOf={(a) => a.id}

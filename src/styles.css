@@ -347,7 +347,9 @@ kbd {
       left 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
       right 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
       height 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
-      bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+      bottom 0.38s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.25s;
     view-transition-name: tabbar;
   }
   :root[data-theme='dark'] .tabbar {
@@ -361,6 +363,11 @@ kbd {
     left: 52px;
     right: 52px;
     height: 54px;
+  }
+  .tabbar.typing {
+    transform: translateY(calc(100% + 40px));
+    opacity: 0;
+    pointer-events: none;
   }
   .tabbar.tucked .tab-label {
     opacity: 0;
@@ -3586,6 +3593,27 @@ button.add-row {
   color: var(--accent);
   background: color-mix(in srgb, var(--accent) 13%, var(--surface));
 }
+.ph-top .ph-msgs {
+  position: relative;
+  color: var(--accent);
+}
+.ph-badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #e0663f;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+  font-variant-numeric: tabular-nums;
+}
 .ph-initial {
   font-family: var(--display);
   font-weight: 500;
@@ -5000,4 +5028,43 @@ a.more-cta {
 .tz-list button:hover,
 .tz-list button[aria-selected='true'] {
   background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+
+/* Under an empty daily note. */
+.note-tips {
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.note-tips p {
+  margin: 0 0 8px;
+}
+.note-tips ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.note-tips li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.note-tips li svg {
+  flex: none;
+  color: var(--accent);
+  transform: translateY(2px);
+}
+.note-tips-at {
+  flex: none;
+  width: 14px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--accent);
 }

@@ -30,7 +30,7 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
   const ui = useUI();
   // Settings sits beside search on every page on a phone (the tab bar has no room for it); a dot means new messages.
   const unread = useUnread();
-  const gear = unread ? `${unread} new ${unread === 1 ? 'message' : 'messages'}` : true;
+  const gear = true;
   // Once you've given your name, the Settings button wears your initial, like an account button.
   const { data: settings } = useSettings();
   const initial = settings?.name?.trim()?.[0]?.toLocaleUpperCase() ?? null;
@@ -73,8 +73,17 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
         <button type="button" className="ph-search" aria-label="Search" onClick={() => ui.openPalette()}>
           <Icon name="search" size={17} />
         </button>
+        {/* New messages get their own button beside Settings, only while there's something new. */}
+        {!!unread && (
+          <Link to="/messages" className="ph-search ph-msgs" aria-label={`${unread} new ${unread === 1 ? 'message' : 'messages'}`}>
+            <Icon name="mail" size={17} />
+            <span className="ph-badge" aria-hidden="true">
+              {unread > 9 ? '9+' : unread}
+            </span>
+          </Link>
+        )}
         {gear && (
-          <Link to="/settings" className="ph-search ph-gear" aria-label={typeof gear === 'string' ? `Settings, ${gear}` : 'Settings'}>
+          <Link to="/settings" className="ph-search ph-gear" aria-label="Settings">
             {initial ? (
               <span className="ph-initial" aria-hidden="true">
                 {initial}
@@ -82,7 +91,7 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
             ) : (
               <Icon name="settings" size={17} />
             )}
-            {typeof gear === 'string' && <span className="dot" aria-hidden="true" />}
+
           </Link>
         )}
       </div>

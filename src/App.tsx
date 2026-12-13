@@ -441,6 +441,30 @@ function TabGlide({ nav }: { nav: React.RefObject<HTMLElement | null> }) {
   }, [nav, place]);
   // A new screen starts with the bar at full size.
   useEffect(() => nav.current?.classList.remove('tucked'), [loc.pathname, nav]);
+  // While you're typing, the bar steps out of the way, however the field got focus (a tap, or a link that focuses it).
+  useEffect(() => {
+    const bar = nav.current;
+    if (!bar) return;
+    const isField = (t: EventTarget | null) => {
+      const el = t as HTMLElement | null;
+      return !!el && (/^(input|textarea|select)$/i.test(el.tagName) || el.isContentEditable) && !bar.contains(el);
+    };
+    const on = (e: FocusEvent) => {
+      if (isField(e.target) && matchMedia('(pointer: coarse)').matches) bar.classList.add('typing');
+    };
+    const off = () => {
+      // Moving between fields keeps it tucked away; it comes back once nothing is being typed in.
+      window.setTimeout(() => {
+        if (!isField(document.activeElement)) bar.classList.remove('typing');
+      }, 60);
+    };
+    document.addEventListener('focusin', on);
+    document.addEventListener('focusout', off);
+    return () => {
+      document.removeEventListener('focusin', on);
+      document.removeEventListener('focusout', off);
+    };
+  }, [nav]);
   return <span className="tab-glide" ref={pill} aria-hidden="true" />;
 }
 

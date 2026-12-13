@@ -29,10 +29,12 @@ export function DaybreakCard() {
   const d = today();
   const { data: day } = useApi<TodayData>('/api/today', ['today', d]);
   if (!settings || !on('daybreak') || settings.daybreak?.date === d) return null;
-  // A brand-new account has nothing to plan yet. Daybreak waits for its second day, or for something to plan.
+  // A brand-new account is still finding its feet. Daybreak waits for its second day, and then for a few things
+  // to plan (tasks today, or something to catch up on), so it arrives when it has something to offer.
   const firstDay = !!settings.since && settings.since >= d;
-  const somethingToPlan = !!day && (day.items.length > 0 || (day.events?.length ?? 0) > 0 || day.meetings.length > 0 || (day.counts.catchup ?? 0) > 0);
-  if (firstDay && !somethingToPlan) return null;
+  const young = !!settings.since && settings.since > addDays(d, -14);
+  const plenty = !!day && (day.items.length >= 3 || (day.counts.catchup ?? 0) > 0);
+  if (firstDay || (young && !plenty && !settings.daybreak)) return null;
   const skip = () => act({ path: '/api/settings', method: 'PATCH', body: { daybreak: { date: d, state: 'skipped', picks: [] } } });
   return (
     <div className="db-card">
