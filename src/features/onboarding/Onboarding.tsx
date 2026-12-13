@@ -619,7 +619,7 @@ const slides = (still: boolean): Slide[] => [
   {
     id: 'go',
     title: 'Doin’ your best',
-    text: <>You won’t get to everything, and you don’t have to. Do what you can today. That’s what counts.</>,
+    text: <>You won’t get to everything, and you don’t have to. Just do your best today. That’s what counts.</>,
     art: <DayArt still={still} end />,
     hint: 'You can find this tour again in Settings.',
   },
