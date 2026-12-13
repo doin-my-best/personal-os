@@ -4266,8 +4266,36 @@ button.add-row {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--group) 16%, transparent);
   transition: background 0.2s ease;
 }
+.set-mini.list {
+  top: 16px;
+  grid-template-columns: 16px;
+  grid-auto-rows: 4px;
+  gap: 3px;
+}
+/* Each row: a small dot for the control, then the option's line. */
+.set-mini.list i {
+  position: relative;
+  margin-left: 5px;
+  border-radius: 2px;
+  box-shadow: none;
+  background: color-mix(in srgb, var(--group) 22%, transparent);
+}
+.set-mini.list i::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 0;
+  width: 3px;
+  height: 4px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--group) 38%, transparent);
+}
+.set-mini.list i:nth-child(2) {
+  margin-right: 4px;
+}
 @media (hover: hover) {
-  .group-tile:hover .set-mini i {
+  .group-tile:hover .set-mini i,
+  .set-tile:hover .set-mini.list i {
     background: color-mix(in srgb, var(--group) 34%, transparent);
   }
 }

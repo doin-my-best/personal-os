@@ -390,6 +390,14 @@ function GroupPage({ group }: { group: Group }) {
               </span>
               <span className="set-name">{x.label}</span>
               {hints[x.id] && <span className="set-hint">{hints[x.id]}</span>}
+              {/* A little list: there are options to work with inside. Pages and actions don't get one. */}
+              {x.to?.startsWith('/settings/') && (
+                <span className="set-mini list" aria-hidden="true">
+                  <i />
+                  <i />
+                  <i />
+                </span>
+              )}
             </>
           );
           return (
