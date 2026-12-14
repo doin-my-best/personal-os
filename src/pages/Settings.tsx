@@ -37,6 +37,8 @@ import { FEATURES, type FeatureId, featureById, useFeatures } from '../features/
 import { FeaturePage, FeaturesIndex } from './Features';
 import { useUnread } from '../features/messages';
 import { setDevMode, useDevMode } from '../features/collection/useUnlocked';
+import { useSupporter } from '../lib/supporter';
+import { TabsSection } from './SettingsTabs';
 import { playOnboarding } from '../features/onboarding/Onboarding';
 
 /** Teal, blue, and ink are yours from the start; the rest unlock in your Collection. */
@@ -64,6 +66,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'accessibility', label: 'Accessibility', icon: 'user', hint: 'Motion, text size, and contrast' },
   { id: 'language', label: 'Language and region', icon: 'globe', hint: 'Language, week start, and formats' },
   { id: 'sound', label: 'Sound and haptics', icon: 'headphones', hint: 'Small sounds and taps' },
+  { id: 'tabs', label: 'Tab bar', icon: 'phone', hint: 'The three places after Today' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', hint: 'Reminders and nudges' },
   { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens and where new things go' },
   { id: 'privacy', label: 'Privacy', icon: 'shield', hint: 'App lock and what stays hidden' },
@@ -133,12 +136,13 @@ const GROUPS: Group[] = [
     label: 'Experience',
     icon: 'user',
     color: '#B0457A',
-    blurb: 'Accessibility, language, dates, and sound',
+    blurb: 'Accessibility, language, dates, sound, and tabs',
     items: [
       { id: 'accessibility', label: 'Accessibility', icon: 'user', to: '/settings/accessibility' },
       { id: 'language', label: 'Language and region', icon: 'globe', to: '/settings/language' },
       { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
       { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
+      { id: 'tabs', label: 'Tab bar', icon: 'phone', to: '/settings/tabs' },
     ],
   },
   {
@@ -463,6 +467,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
   return (
     <div className="settings-sections">
+      {show('tabs') && <TabsSection value={data.tabs} save={set} />}
 
       {show('appearance') && sub === 'theme' && (
       <>
@@ -516,7 +521,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
         </div>
       </section>
 
-      <ThemesSection value={data.themePreset ?? 'paper'} save={set} />
+      <ThemesSection value={data.themePreset ?? 'paper'} save={set} custom={data.customTheme} />
       </>
       )}
 
@@ -552,7 +557,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('appearance') && sub === 'icon' && (
       <>
-      <AppIconSection />
+      <AppIconSection value={data.appIcon ?? 'classic'} save={set} />
       </>
       )}
 
@@ -1061,7 +1066,7 @@ function CalendarsSection() {
  */
 type PrefRow =
   | { kind: 'switch'; pref: BoolPref; label: string; note?: string }
-  | { kind: 'seg'; pref: SegPref; label: string; note?: string; options: [string | number, string][] }
+  | { kind: 'seg'; pref: SegPref; label: string; note?: string; options: [string | number, string, boolean?][] }
   | { kind: 'soon'; label: string; note: string }
   | { kind: 'info'; label: string; note?: string; value: () => string };
 type BoolPref = { [K in keyof Prefs]: Prefs[K] extends boolean ? K : never }[keyof Prefs];
@@ -1129,7 +1134,13 @@ const PREF_PAGES: Record<string, PrefPage> = {
         rows: [
           { kind: 'switch', pref: 'soundCheck', label: 'Checking off a task', note: 'A soft tick when something is done.' },
           { kind: 'switch', pref: 'soundClear', label: 'Finishing your day', note: 'A gentle chime when the last thing on Today is done.' },
-          { kind: 'seg', pref: 'soundStyle', label: 'Sound style', options: [['soft', 'Soft'], ['wood', 'Wooden'], ['retro', 'Retro']] },
+          {
+            kind: 'seg',
+            pref: 'soundStyle',
+            label: 'Sound style',
+            note: 'Tap one to hear it. The ones marked ✦ come with Doin’ More.',
+            options: [['soft', 'Soft'], ['wood', 'Wooden'], ['retro', 'Retro'], ['chime', 'Chime', true], ['marimba', 'Marimba', true], ['bubble', 'Bubble', true], ['pluck', 'Pluck', true], ['kalimba', 'Kalimba', true]],
+          },
         ],
         after: 'soundTest',
       },
@@ -1192,6 +1203,8 @@ const PREF_PAGES: Record<string, PrefPage> = {
 };
 
 function PrefsSection({ id }: { id: string }) {
+  const supporter = useSupporter();
+  const [moreHint, setMoreHint] = useState(false);
   const page = PREF_PAGES[id];
   const prefs = usePrefs();
   return (
@@ -1232,19 +1245,21 @@ function PrefsSection({ id }: { id: string }) {
                 )}
                 {r.kind === 'seg' && (
                   <div className="seg wrap" role="radiogroup" aria-label={r.label}>
-                    {r.options.map(([v, l]) => (
+                    {r.options.map(([v, l, paid]) => (
                       <button
                         key={String(v)}
                         type="button"
                         role="radio"
                         aria-checked={prefs[r.pref] === v}
-                        className={prefs[r.pref] === v ? 'on' : ''}
+                        className={`${prefs[r.pref] === v ? 'on' : ''}${paid && !supporter ? ' paid-off' : ''}`}
                         onClick={() => {
-                          setPref(r.pref, v as never);
+                          // Anyone can hear a supporter sound; choosing one comes with Doin' More.
                           if (r.pref === 'soundStyle') tick(v as Prefs['soundStyle']);
+                          if (paid && !supporter) return setMoreHint(true);
+                          setPref(r.pref, v as never);
                         }}
                       >
-                        {l}
+                        {paid ? `✦ ${l}` : l}
                       </button>
                     ))}
                   </div>
@@ -1253,6 +1268,11 @@ function PrefsSection({ id }: { id: string }) {
               </li>
             ))}
           </ul>
+          {g.after === 'soundTest' && moreHint && !supporter && (
+            <p className="small muted more-hint">
+              That one comes with Doin’ More. <Link to="/settings/more">See what’s included</Link>
+            </p>
+          )}
           {g.after === 'soundTest' && (
             <div className="sound-test">
               <button type="button" className="btn ghost sm" onClick={() => tick()}>

@@ -2,7 +2,7 @@ import { is24, setClock24 } from './lib/clock';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
-import { type Item, type TaskItem, api, dateFormat, setDateFormat, settleAccount } from './api';
+import { BASE, type Item, type TaskItem, api, dateFormat, setDateFormat, settleAccount } from './api';
 import { forgetDevice } from './lib/cache';
 import { type CaptureKind, CaptureModal, type CapturePreset, CaptureSheet, Palette } from './components/Capture';
 import { Icon, type IconName } from './components/Icon';
@@ -15,7 +15,9 @@ import { TodayPage } from './pages/Today';
 import { DaybreakPage } from './features/daybreak/Daybreak';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
-import { applyPreset, presetBg } from './features/looks/themes';
+import { applyPreset, presetBg, presetById, setCustomTheme } from './features/looks/themes';
+import { SUPPORTER_FINISHES } from './features/looks/finishIds';
+import { useSupporter } from './lib/supporter';
 import './features/looks/looks.css';
 import { MessagesPage, useUnread } from './features/messages';
 import { FEATURES, useFeatures } from './features/registry';
@@ -23,6 +25,7 @@ import { RainWatch } from './features/weather/Weather';
 import { RecapPage } from './features/recap';
 import { UnlockMoment } from './features/collection/UnlockMoment';
 import { heroActive, landOn, listenForGrowLinks, useHeroTarget } from './lib/grow';
+import { chosenTabs } from './features/tabs';
 import { getPrefs } from './lib/prefs';
 
 /*
@@ -102,6 +105,16 @@ export function App() {
 
 function useTheme() {
   const { data } = useSettings();
+  // Doin' More looks only show while you're a supporter; otherwise the original look stands in.
+  const supporter = useSupporter();
+  const preset = data && (supporter || !presetById(data.themePreset).supporter) ? data.themePreset : 'paper';
+  const finish = data?.finishStyle && (supporter || !SUPPORTER_FINISHES.has(data.finishStyle)) ? data.finishStyle : 'pop';
+  useEffect(() => {
+    // Your Home Screen icon: the phone reads this when the app is added to the Home Screen.
+    const id = supporter ? (data?.appIcon ?? 'classic') : 'classic';
+    const link = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (link) link.href = id === 'classic' ? '/apple-touch-icon.png' : `${BASE}/icons/${id}-180.png`;
+  }, [data?.appIcon, supporter]);
   useEffect(() => {
     if (data?.headerFont) {
       applyFont(data.headerFont);
@@ -127,11 +140,13 @@ function useTheme() {
       } catch {}
     }
     if (data) {
-      applyPreset(data.themePreset);
+      setCustomTheme(data.customTheme);
+      applyPreset(preset);
       root.dataset.dot = data.dotStyle ?? 'classic';
-      root.dataset.finish = data.finishStyle ?? 'pop';
+      root.dataset.finish = finish;
       try {
-        localStorage.setItem('pos-preset', data.themePreset ?? 'paper');
+        localStorage.setItem('pos-preset', preset ?? 'paper');
+        localStorage.setItem('pos-custom', JSON.stringify(data.customTheme ?? null));
         localStorage.setItem('pos-dot', data.dotStyle ?? 'classic');
       } catch {}
     }
@@ -142,7 +157,7 @@ function useTheme() {
     const apply = () => {
       const mode = data?.theme === 'dark' || (data?.theme !== 'light' && mq.matches) ? 'dark' : 'light';
       root.dataset.theme = mode;
-      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', presetBg(data?.themePreset, mode));
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', presetBg(preset, mode));
       try {
         localStorage.setItem('pos-theme', mode);
       } catch {}
@@ -150,7 +165,7 @@ function useTheme() {
     apply();
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
-  }, [data, data?.accent, data?.theme]);
+  }, [data, data?.accent, data?.theme, preset, finish]);
 }
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
@@ -197,6 +212,10 @@ function Shell() {
   useTheme();
   const feats = useFeatures();
   const { data: shellSettings } = useSettings();
+  // Today, then the three places you chose (Settings › Experience › Tab bar).
+  const tabs = chosenTabs(shellSettings?.tabs ?? undefined, feats.on);
+  const navLinks: { to: string; label: string; icon: IconName }[] = [NAV[0], ...tabs];
+  TAB_ORDER.splice(1, 3, ...tabs.map((t) => t.to));
   // Every time label reads this as it renders, so set it before anything below draws.
   if (shellSettings && is24() !== (shellSettings.clock === '24')) setClock24(shellSettings.clock === '24');
   if (shellSettings && dateFormat() !== (shellSettings.dateFormat ?? 'short')) setDateFormat(shellSettings.dateFormat ?? 'short');
@@ -292,7 +311,7 @@ function Shell() {
             <span style={{ flex: 1 }}>New</span>
             <kbd>N</kbd>
           </button>
-          {NAV.map((n) => (
+          {navLinks.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={`nav-link${isActive(n.to) ? ' active' : ''}`}>
               <Icon name={n.icon} />
               <span className="label">{n.label}</span>
@@ -381,10 +400,13 @@ function Shell() {
         <nav className="tabbar" aria-label="Tabs" ref={tabbar}>
           <TabGlide nav={tabbar} />
           <Tab to="/" icon="today" label="Today" active={isActive('/')} />
-          <Tab to="/tasks" icon="tasks" label="Tasks" active={['/tasks', '/t/', '/catch-up'].some(isActive)} />
+          {tabs.slice(0, 1).map((t) => (
+            <Tab key={t.id} to={t.to} icon={t.icon} label={t.label} active={t.match.some(isActive)} />
+          ))}
           <PlusButton onChoose={choose} />
-          <Tab to="/calendar" icon="calendar" label="Calendar" active={['/calendar', '/e/'].some(isActive)} />
-          <Tab to="/notes" icon="notes" label="Notes" active={['/notes', '/daily'].some(isActive)} />
+          {tabs.slice(1).map((t) => (
+            <Tab key={t.id} to={t.to} icon={t.icon} label={t.label} active={t.match.some(isActive)} />
+          ))}
         </nav>
       </div>
 
@@ -402,6 +424,7 @@ function Shell() {
  * side of the tab you tapped; going deeper slides in from the right; going back, from the left; anything else
  * fades. A new ?query on the same screen doesn't move. Off when the phone asks for less motion.
  */
+/** The tabs in order, kept in step with the ones you chose, so screens slide toward the tab you tapped. */
 const TAB_ORDER = ['/', '/tasks', '/calendar', '/notes'];
 const tabOf = (path: string) => {
   if (path === '/' ) return 0;

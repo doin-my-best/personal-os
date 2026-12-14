@@ -5,7 +5,7 @@ import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
 import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
 import { useAreas } from '../areas';
-import { announceDone, areaOf, buzz, finishDelay } from '../features/finish';
+import { announceDone, areaOf, buzz, finishBuzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
 import { AreaChips, matchAreaTag } from './AreaPick';
 import { AreaTag } from './AreaTag';
@@ -84,7 +84,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     setPicking(false);
     setPicked(area ?? null);
     setCompleting(true);
-    buzz();
+    finishBuzz();
     announceDone({
       area: area ?? areaOf(qc, item),
       planned: item.dueDate === today() || !!item.recurrence,

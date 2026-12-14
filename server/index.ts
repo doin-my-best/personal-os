@@ -5,7 +5,10 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
-import { auth, requireAuth, tidyAuth } from './auth.js';
+import { auth, requireAuth, sessionTenant, tidyAuth } from './auth.js';
+import { withTenant } from './db/tenant.js';
+import { currentPlan } from './api/plan.js';
+import { APP_ICON_IDS } from '../src/features/looks/icons.js';
 import { items } from './api/items.js';
 import { misc } from './api/misc.js';
 import { notesApi } from './api/notes.js';
@@ -67,6 +70,32 @@ app.all('/api/*', (c) => c.json({ error: 'We couldn’t find that. It may have b
 
 const dist = path.resolve(process.cwd(), 'dist');
 if (existsSync(dist)) {
+  // The app's manifest carries your chosen Home Screen icon (a Doin' More pick), so Android and desktop installs
+  // show it too. Anyone signed out, or not on Doin' More, gets the classic one.
+  const manifestFile = path.join(dist, 'manifest.webmanifest');
+  app.get('/manifest.webmanifest', async (c) => {
+    if (!existsSync(manifestFile)) return c.notFound();
+    const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as { icons?: { src: string; sizes: string; type: string; purpose?: string }[] };
+    let icon = 'classic';
+    try {
+      const me = await sessionTenant(c);
+      if (me)
+        icon = await withTenant(me, async () =>
+          (await currentPlan()).active ? await getSetting<string>('appIcon', 'classic') : 'classic',
+        );
+    } catch {
+      /* fall back to the classic icon */
+    }
+    if (icon !== 'classic' && APP_ICON_IDS.includes(icon))
+      manifest.icons = [
+        { src: `icons/${icon}-192.png`, sizes: '192x192', type: 'image/png' },
+        { src: `icons/${icon}-512.png`, sizes: '512x512', type: 'image/png' },
+        { src: `icons/${icon}-512-maskable.png`, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ];
+    c.header('Cache-Control', 'no-cache');
+    c.header('Content-Type', 'application/manifest+json');
+    return c.body(JSON.stringify(manifest));
+  });
   app.use('/*', serveStatic({ root: './dist', rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, '') }));
   const indexFile = path.join(dist, 'index.html');
   let cached = process.env.NODE_ENV === 'production' ? readFileSync(indexFile, 'utf8') : null;

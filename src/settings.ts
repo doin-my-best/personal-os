@@ -37,7 +37,7 @@ export type DotStyle =
   | 'plane'
   // Figures: little animated people (src/features/looks/figures.tsx)
   | 'walk' | 'jog' | 'parkour' | 'wheelchair' | 'skate' | 'swim' | 'surf' | 'dog' | 'together' | 'hover' | 'moto' | 'stroller' | 'astro' | 'rain';
-export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom';
+export type FinishStyle = 'pop' | 'confetti' | 'ripple' | 'bloom' | 'sparkle' | 'stamp' | 'wave' | 'firework';
 export type RecapLook = 'classic' | 'polaroid' | 'neon';
 
 export type BodyFont = 'inter' | 'dmsans' | 'figtree' | 'outfit' | 'system' | 'serif' | 'rajdhani' | 'techmono' | 'jost' | 'dotgothic' | 'zillaslab';
@@ -92,6 +92,12 @@ export type Settings = {
   dotStyle?: DotStyle;
   /** What checking something off looks like. */
   finishStyle?: FinishStyle;
+  /** The theme maker's colors (used when the theme is "custom"). */
+  customTheme?: { light: { bg: string; surface: string; text: string }; dark: { bg: string; surface: string; text: string } } | null;
+  /** The Home Screen icon. */
+  appIcon?: string;
+  /** The three tabs after Today. */
+  tabs?: import('./features/tabIds').TabId[] | null;
   /** How the weekly recap's cards are dressed. */
   recapLook?: RecapLook;
   /** Which optional details show for people in each area (by area id). An area not listed uses the defaults. */

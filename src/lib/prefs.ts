@@ -21,7 +21,7 @@ export type Prefs = {
   weekStart: 0 | 1 | 6;
   soundCheck: boolean;
   soundClear: boolean;
-  soundStyle: 'soft' | 'wood' | 'retro';
+  soundStyle: 'soft' | 'wood' | 'retro' | 'chime' | 'marimba' | 'bubble' | 'pluck' | 'kalimba';
   haptics: boolean;
   /** Which screen the app opens to. */
   startScreen: '/' | '/tasks' | '/calendar' | '/notes';

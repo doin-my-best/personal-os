@@ -3,6 +3,8 @@ import type { Item } from '../api';
 import './finish.css';
 import { getPrefs, reducedMotion as stillPref } from '../lib/prefs';
 import { soundForDone } from '../lib/sound';
+import type { FinishStyle } from '../settings';
+import { FINISH_BUZZ } from './looks/finishIds';
 
 /** How long the celebration shows before the row tucks away: the pop, a short hold, then the collapse. */
 const HOLD_MS = 550;
@@ -17,14 +19,17 @@ export const reducedMotion = () => stillPref() || !getPrefs().finish;
 export const finishDelay = () => (reducedMotion() ? STILL_MS : HOLD_MS + COLLAPSE_MS);
 
 /** A short buzz where the browser allows it. iOS Safari has no vibration API, so there it quietly does nothing. */
-export function buzz() {
+export function buzz(pattern: number | number[] = 10) {
   if (!getPrefs().haptics) return;
   try {
-    navigator.vibrate?.(10);
+    navigator.vibrate?.(pattern);
   } catch {
     /* not supported */
   }
 }
+
+/** The buzz that goes with your finish moment, so each one feels a little different in the hand. */
+export const finishBuzz = () => buzz(FINISH_BUZZ[(document.documentElement.dataset.finish as FinishStyle) ?? 'pop'] ?? 10);
 
 /** What got done, for the day line: its area, whether it was on today's plan, and whether it's a step. */
 export type DoneInfo = { area: string | null; planned: boolean; step: boolean; clearedToday?: boolean };

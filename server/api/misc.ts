@@ -18,6 +18,8 @@ import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting, withSettings } from '../lib/settings.js';
 import { syncVault, vaultStatus } from '../export/vault.js';
 import { createTask } from './items.js';
+import { APP_ICON_IDS } from '../../src/features/looks/icons.js';
+import { TAB_IDS } from '../../src/features/tabIds.js';
 import { appendJot } from './notes.js';
 
 export const misc = new Hono();
@@ -437,6 +439,12 @@ export const PRESET_IDS = [
   'rosegold',
   'spiral',
   'kida',
+  // The Doin' More pack, and the theme maker's own.
+  'ember',
+  'lagoon',
+  'orchard',
+  'velvet',
+  'custom',
 ] as const;
 export const BODY_FONTS = ['inter', 'dmsans', 'figtree', 'outfit', 'system', 'serif', 'rajdhani', 'techmono', 'jost', 'dotgothic', 'zillaslab'] as const;
 /** Sections of the Today screen, in their default order. */
@@ -457,7 +465,13 @@ const halfHour = z.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, 'Use a ti
 const minutesOf = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 
 /** Every setting the settings answer reads, fetched in a single query rather than one after another. */
+const HEX = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export const FINISH_IDS = ['pop', 'confetti', 'ripple', 'bloom', 'sparkle', 'stamp', 'wave', 'firework'] as const;
+
 const SETTINGS_READ = [
+  'customTheme',
+  'appIcon',
+  'tabs',
   'accent',
   'bodyFont',
   'captureToken',
@@ -565,6 +579,9 @@ misc.get('/settings', requireAuth, (c) =>
       clock: String(clock) === '24' ? '24' : '12',
       dateFormat: ['us', 'eu', 'iso'].includes(String(dateFormat)) ? String(dateFormat) : 'short',
       noteTipsDismissed: !!noteTipsDismissed,
+      customTheme: await getSetting('customTheme', null),
+      appIcon: await getSetting('appIcon', 'classic'),
+      tabs: await getSetting('tabs', null),
       counters,
       daybreak,
       // Your time zone: the one you picked, or the app's default.
@@ -639,7 +656,17 @@ misc.patch('/settings', requireAuth, async (c) => {
       dotStyle: z
         .enum(['classic', 'star', 'sun', 'heart', 'plane', 'walk', 'jog', 'parkour', 'wheelchair', 'skate', 'swim', 'surf', 'dog', 'together', 'hover', 'moto', 'stroller', 'astro', 'rain'])
         .optional(),
-      finishStyle: z.enum(['pop', 'confetti', 'ripple', 'bloom']).optional(),
+      finishStyle: z.enum(FINISH_IDS).optional(),
+      // The theme maker: a page, card, and text color for light and for dark.
+      customTheme: z
+        .object({
+          light: z.object({ bg: HEX, surface: HEX, text: HEX }),
+          dark: z.object({ bg: HEX, surface: HEX, text: HEX }),
+        })
+        .optional(),
+      // The Home Screen icon, and the three tabs after Today.
+      appIcon: z.enum(APP_ICON_IDS).optional(),
+      tabs: z.array(z.enum(TAB_IDS)).max(3).optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
       peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
       // Which optional features are on (a feature not listed is on).

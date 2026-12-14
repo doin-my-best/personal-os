@@ -32,7 +32,12 @@ export type PresetId =
   | 'lilac'
   | 'rosegold'
   | 'spiral'
-  | 'kida';
+  | 'kida'
+  | 'ember'
+  | 'lagoon'
+  | 'orchard'
+  | 'velvet'
+  | 'custom';
 
 type Tones = {
   bg: string;
@@ -60,6 +65,8 @@ export type Preset = {
   dark: Tones | null;
   /** The second wave of looks, shown after the originals in the picker. */
   more?: boolean;
+  /** Part of the Doin' More pack: for supporters, apart from the Collection. */
+  supporter?: boolean;
 };
 
 const t = (
@@ -392,8 +399,137 @@ export const PRESETS: Preset[] = [
   },
 ];
 
-export const PRESET_IDS = PRESETS.map((p) => p.id);
-export const presetById = (id: string | null | undefined) => PRESETS.find((p) => p.id === id) ?? PRESETS[0];
+/* ---------- Building a whole palette from three colors ---------- */
+
+const hex = (c: string) => {
+  const m = c.replace('#', '');
+  const v = m.length === 3 ? m.split('').map((x) => x + x).join('') : m.padEnd(6, '0').slice(0, 6);
+  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) || 0);
+};
+const toHex = (rgb: number[]) => `#${rgb.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('')}`;
+/** `a` with `amt` (0 to 1) of `b` mixed in. */
+export const mix = (a: string, b: string, amt: number) => {
+  const x = hex(a);
+  const y = hex(b);
+  return toHex(x.map((v, i) => v + (y[i] - v) * amt));
+};
+/** How light a color looks, 0 to 1. */
+export const luminance = (c: string) => {
+  const [r, g, b] = hex(c).map((v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** WCAG contrast between two colors, 1 to 21. */
+export const contrast = (a: string, b: string) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+/** The three colors you pick for a theme; every other tone is worked out from them. */
+export type Base = { bg: string; surface: string; text: string };
+
+/** A full set of tones from a page color, a card color, and a text color. */
+export function tonesFrom({ bg, surface, text }: Base): Tones {
+  return t(
+    bg,
+    surface,
+    mix(surface, text, 0.04),
+    mix(bg, text, 0.06),
+    mix(bg, text, 0.12),
+    mix(bg, text, 0.22),
+    text,
+    mix(text, bg, 0.3),
+    mix(text, bg, 0.46),
+    mix(bg, text, 0.07),
+    mix(text, bg, 0.18),
+    mix(bg, text, 0.3),
+  );
+}
+
+/* ---------- The supporter pack: four looks for Doin' More ---------- */
+
+const pack = (p: Omit<Preset, 'light' | 'dark'> & { light: Base; dark: Base }): Preset => ({
+  ...p,
+  supporter: true,
+  light: tonesFrom(p.light),
+  dark: tonesFrom(p.dark),
+});
+
+PRESETS.push(
+  pack({
+    // A fire burned down to coals: warm stone and copper by day, embers glowing in the dark.
+    id: 'ember',
+    name: 'Ember',
+    blurb: 'Warm stone, copper, and glowing coals.',
+    accent: '#C2562B',
+    headerFont: 'montserrat',
+    bodyFont: 'dmsans',
+    light: { bg: '#f6f1ec', surface: '#fffaf6', text: '#2a1d17' },
+    dark: { bg: '#17110e', surface: '#211915', text: '#f3e6dc' },
+  }),
+  pack({
+    // Shallow water over white sand: bright turquoise and sea glass, then the lagoon at night.
+    id: 'lagoon',
+    name: 'Lagoon',
+    blurb: 'Sea glass, white sand, and turquoise.',
+    accent: '#0E8C8C',
+    headerFont: 'nunito',
+    bodyFont: 'figtree',
+    light: { bg: '#eef7f5', surface: '#fbfffe', text: '#10302f' },
+    dark: { bg: '#071a1c', surface: '#0d2427', text: '#dff4f1' },
+  }),
+  pack({
+    // Apples on the branch: crisp cream, leaf green, and a red you can almost taste.
+    id: 'orchard',
+    name: 'Orchard',
+    blurb: 'Crisp cream, leaf green, and apple red.',
+    accent: '#B23A3A',
+    headerFont: 'cormorant',
+    bodyFont: 'serif',
+    light: { bg: '#f7f5ea', surface: '#fffef7', text: '#23291b' },
+    dark: { bg: '#121510', surface: '#1b2018', text: '#eef0e2' },
+  }),
+  pack({
+    // A velvet curtain: soft blush by day, deep plum and gold by night.
+    id: 'velvet',
+    name: 'Velvet',
+    blurb: 'Blush, deep plum, and a touch of gold.',
+    accent: '#7B3B6E',
+    headerFont: 'manrope',
+    bodyFont: 'inter',
+    light: { bg: '#f8f1f4', surface: '#fffbfd', text: '#2c1828' },
+    dark: { bg: '#170f17', surface: '#221722', text: '#f3e3ef' },
+  }),
+);
+
+/** Your own theme, made in the theme maker. Stands in until your colors arrive. */
+export const CUSTOM: Preset = {
+  id: 'custom',
+  name: 'Your theme',
+  blurb: 'Made by you.',
+  accent: '#1F6F68',
+  headerFont: 'quicksand',
+  bodyFont: 'inter',
+  supporter: true,
+  light: tonesFrom({ bg: '#fbfaf8', surface: '#ffffff', text: '#1c1c1e' }),
+  dark: tonesFrom({ bg: '#131314', surface: '#1b1b1d', text: '#ececee' }),
+};
+
+/** What you've made in the theme maker: a page, card, and text color for light and for dark. */
+export type CustomTheme = { light: Base; dark: Base };
+let custom: CustomTheme | null = null;
+/** The app hands over your saved colors so the custom look can paint them. */
+export const setCustomTheme = (c: CustomTheme | null | undefined) => {
+  custom = c ?? null;
+};
+const customPreset = (): Preset =>
+  custom ? { ...CUSTOM, light: tonesFrom(custom.light), dark: tonesFrom(custom.dark) } : CUSTOM;
+
+export const PRESET_IDS = [...PRESETS.map((p) => p.id), 'custom' as const];
+export const presetById = (id: string | null | undefined) =>
+  id === 'custom' ? customPreset() : (PRESETS.find((p) => p.id === id) ?? PRESETS[0]);
 
 const vars = (x: Tones) =>
   [

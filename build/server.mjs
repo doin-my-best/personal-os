@@ -69790,6 +69790,47 @@ auth.post("/account/delete", requireAuth, async (c) => {
   return c.json({ ok: true });
 });
 
+// server/api/plan.ts
+var TRIAL_DAYS = 14;
+async function currentPlan(now = /* @__PURE__ */ new Date()) {
+  const p = await getSetting("plan", { tier: "free" });
+  const ends = p.until ? new Date(p.until) : null;
+  const grace = p.tier === "plus" ? 3 * 864e5 : 0;
+  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends.getTime() + grace <= now.getTime();
+  const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
+  if (lapsed) await setSetting("plan", plan);
+  const active = plan.tier !== "free";
+  const daysLeft = plan.until && active ? Math.max(0, Math.ceil((new Date(plan.until).getTime() - now.getTime()) / 864e5)) : null;
+  return { ...plan, active, daysLeft };
+}
+var planApi = new Hono3();
+planApi.get("/plan", async (c) => c.json(await currentPlan()));
+planApi.post("/plan/trial", async (c) => {
+  const p = await currentPlan();
+  if (p.active) return c.json(p);
+  if (p.trialUsed) return c.json({ error: "Your free trial has already been used. Thanks for trying it!" }, 400);
+  await setSetting("plan", { tier: "trial", until: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), trialUsed: true });
+  return c.json(await currentPlan());
+});
+planApi.post("/plan/end-trial", async (c) => {
+  const p = await currentPlan();
+  if (p.tier === "trial") await setSetting("plan", { tier: "free", trialUsed: true });
+  return c.json(await currentPlan());
+});
+
+// src/features/looks/icons.ts
+var APP_ICONS = [
+  { id: "classic", name: "Classic", bg: "#1c1c1e", fg: "#ffffff" },
+  { id: "paper", name: "Paper", bg: "#f4f1ea", fg: "#1c1c1e" },
+  { id: "teal", name: "Teal", bg: "#1F6F68", fg: "#ffffff" },
+  { id: "night", name: "Night", bg: "#0e1220", fg: "#c7d4ff" },
+  { id: "sunrise", name: "Sunrise", bg: "#F6C08E", bg2: "#E9806B", fg: "#4a1f10" },
+  { id: "forest", name: "Forest", bg: "#1f3a2b", fg: "#efe7cf" },
+  { id: "plum", name: "Plum", bg: "#3a1838", fg: "#f6c9e6" },
+  { id: "gold", name: "Gold", bg: "#D9A53A", fg: "#2a1d08" }
+];
+var APP_ICON_IDS = APP_ICONS.map((x) => x.id);
+
 // server/api/items.ts
 init_pg_core();
 
@@ -70496,6 +70537,9 @@ function parseCapture(raw2, today, areas2 = []) {
   return { kind: "task", title: (title || text2).slice(0, 200), area: area2, dueDate, dueTime, flagged };
 }
 
+// src/features/tabIds.ts
+var TAB_IDS = ["tasks", "calendar", "notes", "habits", "people", "hobbies", "groceries"];
+
 // server/api/notes.ts
 var notesApi = new Hono3();
 var dateStr2 = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
@@ -71102,7 +71146,13 @@ var PRESET_IDS = [
   "lilac",
   "rosegold",
   "spiral",
-  "kida"
+  "kida",
+  // The Doin' More pack, and the theme maker's own.
+  "ember",
+  "lagoon",
+  "orchard",
+  "velvet",
+  "custom"
 ];
 var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
 var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
@@ -71114,7 +71164,12 @@ var DAY_START = "06:00";
 var DAY_END = "24:00";
 var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
 var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+var HEX = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var FINISH_IDS = ["pop", "confetti", "ripple", "bloom", "sparkle", "stamp", "wave", "firework"];
 var SETTINGS_READ = [
+  "customTheme",
+  "appIcon",
+  "tabs",
   "accent",
   "bodyFont",
   "captureToken",
@@ -71221,6 +71276,9 @@ misc.get(
       clock: String(clock4) === "24" ? "24" : "12",
       dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
       noteTipsDismissed: !!noteTipsDismissed,
+      customTheme: await getSetting("customTheme", null),
+      appIcon: await getSetting("appIcon", "classic"),
+      tabs: await getSetting("tabs", null),
       counters: counters2,
       daybreak,
       // Your time zone: the one you picked, or the app's default.
@@ -71280,7 +71338,15 @@ misc.patch("/settings", requireAuth, async (c) => {
     // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
     themePreset: external_exports.enum(PRESET_IDS).optional(),
     dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane", "walk", "jog", "parkour", "wheelchair", "skate", "swim", "surf", "dog", "together", "hover", "moto", "stroller", "astro", "rain"]).optional(),
-    finishStyle: external_exports.enum(["pop", "confetti", "ripple", "bloom"]).optional(),
+    finishStyle: external_exports.enum(FINISH_IDS).optional(),
+    // The theme maker: a page, card, and text color for light and for dark.
+    customTheme: external_exports.object({
+      light: external_exports.object({ bg: HEX, surface: HEX, text: HEX }),
+      dark: external_exports.object({ bg: HEX, surface: HEX, text: HEX })
+    }).optional(),
+    // The Home Screen icon, and the three tabs after Today.
+    appIcon: external_exports.enum(APP_ICON_IDS).optional(),
+    tabs: external_exports.array(external_exports.enum(TAB_IDS)).max(3).optional(),
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
     peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
     // Which optional features are on (a feature not listed is on).
@@ -80011,34 +80077,6 @@ async function buildGraph(opts = {}) {
   return { nodes, links: out };
 }
 graphApi.get("/graph", async (c) => c.json(await buildGraph({ unlinked: c.req.query("unlinked") === "1" })));
-
-// server/api/plan.ts
-var TRIAL_DAYS = 14;
-async function currentPlan(now = /* @__PURE__ */ new Date()) {
-  const p = await getSetting("plan", { tier: "free" });
-  const ends = p.until ? new Date(p.until) : null;
-  const grace = p.tier === "plus" ? 3 * 864e5 : 0;
-  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends.getTime() + grace <= now.getTime();
-  const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
-  if (lapsed) await setSetting("plan", plan);
-  const active = plan.tier !== "free";
-  const daysLeft = plan.until && active ? Math.max(0, Math.ceil((new Date(plan.until).getTime() - now.getTime()) / 864e5)) : null;
-  return { ...plan, active, daysLeft };
-}
-var planApi = new Hono3();
-planApi.get("/plan", async (c) => c.json(await currentPlan()));
-planApi.post("/plan/trial", async (c) => {
-  const p = await currentPlan();
-  if (p.active) return c.json(p);
-  if (p.trialUsed) return c.json({ error: "Your free trial has already been used. Thanks for trying it!" }, 400);
-  await setSetting("plan", { tier: "trial", until: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), trialUsed: true });
-  return c.json(await currentPlan());
-});
-planApi.post("/plan/end-trial", async (c) => {
-  const p = await currentPlan();
-  if (p.tier === "trial") await setSetting("plan", { tier: "free", trialUsed: true });
-  return c.json(await currentPlan());
-});
 
 // server/api/billing.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
@@ -101001,6 +101039,30 @@ app.route("/api", gettingStartedApi);
 app.all("/api/*", (c) => c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404));
 var dist = path4.resolve(process.cwd(), "dist");
 if (existsSync2(dist)) {
+  const manifestFile = path4.join(dist, "manifest.webmanifest");
+  app.get("/manifest.webmanifest", async (c) => {
+    if (!existsSync2(manifestFile)) return c.notFound();
+    const manifest = JSON.parse(readFileSync3(manifestFile, "utf8"));
+    let icon2 = "classic";
+    try {
+      const me = await sessionTenant(c);
+      if (me)
+        icon2 = await withTenant(
+          me,
+          async () => (await currentPlan()).active ? await getSetting("appIcon", "classic") : "classic"
+        );
+    } catch {
+    }
+    if (icon2 !== "classic" && APP_ICON_IDS.includes(icon2))
+      manifest.icons = [
+        { src: `icons/${icon2}-192.png`, sizes: "192x192", type: "image/png" },
+        { src: `icons/${icon2}-512.png`, sizes: "512x512", type: "image/png" },
+        { src: `icons/${icon2}-512-maskable.png`, sizes: "512x512", type: "image/png", purpose: "maskable" }
+      ];
+    c.header("Cache-Control", "no-cache");
+    c.header("Content-Type", "application/manifest+json");
+    return c.body(JSON.stringify(manifest));
+  });
   app.use("/*", serveStatic({ root: "./dist", rewriteRequestPath: (p) => p.replace(/^\/os(?=\/|$)/, "") }));
   const indexFile = path4.join(dist, "index.html");
   let cached2 = process.env.NODE_ENV === "production" ? readFileSync3(indexFile, "utf8") : null;

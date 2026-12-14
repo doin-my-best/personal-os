@@ -42,12 +42,12 @@ const NOW: {
     title: 'Make it yours',
     color: '#7A4FB5',
     icon: 'palette',
-    soon: 'Arriving before launch',
     items: [
       ['palette', 'Theme maker and any accent color', 'Build your own look, down to the exact color'],
-      ['star', 'Supporter theme pack', 'A few looks just for supporters, apart from the Collection'],
-      ['phone', 'More app icons', 'Pick the icon that sits on your Home Screen'],
-      ['headphones', 'Sound packs', 'Choose the sound your check-offs make'],
+      ['star', 'Supporter theme pack', 'Ember, Lagoon, Orchard, and Velvet, apart from the Collection'],
+      ['phone', 'App icons', 'Seven more colorways for your Home Screen'],
+      ['headphones', 'Sound packs', 'Chime, marimba, bubble, pluck, and kalimba'],
+      ['check', 'More finish moments', 'Sparkle, Stamp, Wave, and Firework, each with its own buzz'],
     ],
   },
   {
@@ -90,6 +90,7 @@ const FREE = [
   'Habits, hobbies, and people',
   'Every Collection unlock',
   'All Experience settings',
+  'Choosing your tabs',
   'Export everything, anytime',
   'Every device, synced',
 ];

@@ -1,4 +1,4 @@
-import { type CSSProperties, Fragment, type ReactNode, useEffect, useState } from 'react';
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState } from 'react';
 import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/Icon';
 import type { DotStyle, FinishStyle, RecapLook, Settings } from '../../settings';
@@ -6,7 +6,11 @@ import { LockBadge } from '../collection/LockBadge';
 import { useLockHint, useUnlocked } from '../collection/useUnlocked';
 import { buzz } from '../finish';
 import { FIGURE_OFFSET, FIGURES, FigureCanvas, type FigureId } from './figures';
-import { PRESETS, type Preset } from './themes';
+import { useNavigate } from 'react-router-dom';
+import { useSupporter } from '../../lib/supporter';
+import { FINISH_BUZZ } from './finishIds';
+import { APP_ICONS } from './icons';
+import { CUSTOM, type Base, PRESETS, type Preset, applyPreset, contrast, presetById, setCustomTheme } from './themes';
 import './looks.css';
 
 /**
@@ -23,6 +27,7 @@ function LookTile({
   onPick,
   children,
   note,
+  paid,
 }: {
   id: string;
   name: string;
@@ -30,24 +35,34 @@ function LookTile({
   onPick: () => void;
   children: ReactNode;
   note?: string;
+  /** Comes with Doin' More: open to supporters, and a gentle pointer to the plan for everyone else. */
+  paid?: boolean;
 }) {
-  const unlocked = useUnlocked()(id);
+  const collected = useUnlocked()(id);
   const hint = useLockHint()(id);
+  const supporter = useSupporter();
+  const navigate = useNavigate();
+  const unlocked = paid ? supporter : collected;
   return (
     <button
       type="button"
       role="radio"
       aria-checked={on}
       aria-disabled={!unlocked || undefined}
-      className={`look-tile${on ? ' on' : ''}${unlocked ? '' : ' locked'}`}
-      onClick={() => unlocked && onPick()}
-      title={unlocked ? name : (hint ?? 'Locked')}
+      className={`look-tile${on ? ' on' : ''}${unlocked ? '' : ' locked'}${paid ? ' paid' : ''}`}
+      onClick={() => (unlocked ? onPick() : paid && navigate('/settings/more'))}
+      title={unlocked ? name : paid ? 'Comes with Doin’ More' : (hint ?? 'Locked')}
     >
       <span className="look-stage" aria-hidden="true">
         {children}
       </span>
       <span className="look-name">{name}</span>
-      {!unlocked && hint && <LockBadge hint={hint} />}
+      {paid && !supporter && (
+        <span className="more-badge">
+          <Icon name="sparkle" size={11} /> Doin’ More
+        </span>
+      )}
+      {!paid && !unlocked && hint && <LockBadge hint={hint} />}
       {unlocked && note && <span className="look-note">{note}</span>}
     </button>
   );
@@ -83,28 +98,189 @@ function ThemePreview({ p }: { p: Preset }) {
   );
 }
 
-export function ThemesSection({ value, save }: { value: string; save: Save }) {
+export function ThemesSection({ value, save, custom }: { value: string; save: Save; custom?: Settings['customTheme'] }) {
+  const free = PRESETS.filter((p) => !p.supporter);
+  const pack = PRESETS.filter((p) => p.supporter);
+  const pick = (p: Preset) => save({ themePreset: p.id, accent: p.accent, headerFont: p.headerFont, bodyFont: p.bodyFont });
   return (
-    <section className="section" id="themes" style={{ gap: 12 }}>
-      <h2 className="h2">Themes</h2>
-      <p className="small muted">A whole look in one tap. Light or dark still follows your mode above, and you can change the color and fonts after.</p>
-      <div className="look-grid" role="radiogroup" aria-label="Theme">
-        {PRESETS.map((p, i) => (
-          <Fragment key={p.id}>
-            {p.more && !PRESETS[i - 1]?.more && <p className="look-group small muted">More looks</p>}
-          <LookTile
-            id={`theme:${p.id}`}
-            name={p.name}
-            on={value === p.id}
-            onPick={() => save({ themePreset: p.id, accent: p.accent, headerFont: p.headerFont, bodyFont: p.bodyFont })}
-            note={p.blurb}
-          >
-            <ThemePreview p={p} />
-          </LookTile>
-          </Fragment>
-        ))}
+    <>
+      <ThemeMaker on={value === 'custom'} current={value} custom={custom} save={save} />
+      <section className="section" id="themes" style={{ gap: 12 }}>
+        <h2 className="h2">Themes</h2>
+        <p className="small muted">A whole look in one tap. Light or dark still follows your mode above, and you can change the color and fonts after.</p>
+        <div className="look-grid" role="radiogroup" aria-label="Theme">
+          {free.map((p, i) => (
+            <Fragment key={p.id}>
+              {p.more && !free[i - 1]?.more && <p className="look-group small muted">More looks</p>}
+              <LookTile id={`theme:${p.id}`} name={p.name} on={value === p.id} onPick={() => pick(p)} note={p.blurb}>
+                <ThemePreview p={p} />
+              </LookTile>
+            </Fragment>
+          ))}
+          <p className="look-group small muted">The supporter pack</p>
+          {pack.map((p) => (
+            <LookTile key={p.id} id={`theme:${p.id}`} name={p.name} on={value === p.id} onPick={() => pick(p)} note={p.blurb} paid>
+              <ThemePreview p={p} />
+            </LookTile>
+          ))}
+        </div>
+      </section>
+    </>
+  );
+}
+
+/* ---------- The theme maker ---------- */
+
+const MODE = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+
+/** Starting colors for the maker: whatever theme you're in now, so you begin from something you already like. */
+function seedFrom(id: string): { light: Base; dark: Base } {
+  const p = presetById(id);
+  const PAPER_BASE = { light: { bg: '#fbfaf8', surface: '#ffffff', text: '#1c1c1e' }, dark: { bg: '#131314', surface: '#1b1b1d', text: '#ececee' } };
+  const base = (m: 'light' | 'dark') => {
+    const t = m === 'light' ? p.light : p.dark;
+    return t ? { bg: t.bg, surface: t.surface, text: t.text } : PAPER_BASE[m];
+  };
+  return { light: base('light'), dark: base('dark') };
+}
+
+const FIELDS: { key: keyof Base; label: string; note: string }[] = [
+  { key: 'bg', label: 'Page', note: 'Behind everything' },
+  { key: 'surface', label: 'Cards', note: 'Tiles, lists, and sheets' },
+  { key: 'text', label: 'Text', note: 'Words and icons; the softer grays come from this' },
+];
+
+/**
+ * Doin' More: build your own look. Pick a page, card, and text color (for light and for dark) and an accent; every
+ * other tone is worked out from those. Changes show right away and save a moment after you stop.
+ */
+function ThemeMaker({ on, current, custom, save }: { on: boolean; current: string; custom?: Settings['customTheme']; save: Save }) {
+  const supporter = useSupporter();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(on);
+  const [mode, setMode] = useState<'light' | 'dark'>(MODE);
+  const [colors, setColors] = useState(() => custom ?? seedFrom(current));
+  const [accent, setAccent] = useState(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#1F6F68');
+  const timer = useRef<number | undefined>(undefined);
+  // Follow the mode switch above, so you're always editing the colors you can see.
+  useEffect(() => {
+    const watch = new MutationObserver(() => setMode(MODE()));
+    watch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => watch.disconnect();
+  }, []);
+  const paint = (next: typeof colors) => {
+    setColors(next);
+    setCustomTheme(next);
+    applyPreset('custom');
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => save({ customTheme: next, themePreset: 'custom' }), 400);
+  };
+  const start = () => {
+    if (!supporter) return navigate('/settings/more');
+    setOpen(true);
+    paint(colors);
+  };
+  const set = (key: keyof Base, v: string) => paint({ ...colors, [mode]: { ...colors[mode], [key]: v } });
+  const c = colors[mode];
+  const readable = contrast(c.text, c.bg) >= 4.5 && contrast(c.text, c.surface) >= 4.5;
+  const preview: Preset = { ...CUSTOM, accent, light: null, dark: null };
+  return (
+    <section className="section theme-maker" id="maker" style={{ gap: 12 }}>
+      <div className="maker-head">
+        <span className="maker-swatch" aria-hidden="true">
+          <ThemePreview p={{ ...preview, light: presetById('custom').light, dark: presetById('custom').dark }} />
+        </span>
+        <span className="person-main">
+          <h2 className="h2">Make your own</h2>
+          <span className="small muted">Your own colors, down to the exact shade.</span>
+        </span>
+        {on && open ? null : (
+          <button type="button" className={`btn sm${supporter ? ' primary' : ''}`} onClick={start}>
+            {supporter ? (on ? 'Edit' : 'Start') : 'Doin’ More'}
+          </button>
+        )}
       </div>
+      {supporter && open && (
+        <div className="maker-body">
+          <p className="small muted">
+            Setting your <b>{mode}</b> colors. Switch the mode above to set the {mode === 'light' ? 'dark' : 'light'} ones too.
+          </p>
+          <ul className="rows maker-rows">
+            {FIELDS.map((f) => (
+              <li key={f.key} className="row">
+                <label className="maker-color" style={{ background: c[f.key] }}>
+                  <span className="sr-only">{f.label}</span>
+                  <input type="color" value={c[f.key]} onChange={(e) => set(f.key, e.target.value)} />
+                </label>
+                <span className="person-main">
+                  <span className="row-title">{f.label}</span>
+                  <span className="small muted">{f.note}</span>
+                </span>
+                <HexInput value={c[f.key]} onChange={(v) => set(f.key, v)} label={f.label} />
+              </li>
+            ))}
+            <li className="row">
+              <label className="maker-color" style={{ background: accent }}>
+                <span className="sr-only">Accent</span>
+                <input
+                  type="color"
+                  value={accent}
+                  onChange={(e) => {
+                    setAccent(e.target.value);
+                    document.documentElement.style.setProperty('--accent', e.target.value);
+                    window.clearTimeout(timer.current);
+                    timer.current = window.setTimeout(() => save({ accent: e.target.value }), 400);
+                  }}
+                />
+              </label>
+              <span className="person-main">
+                <span className="row-title">Accent</span>
+                <span className="small muted">Titles, the day line, and checks</span>
+              </span>
+              <HexInput
+                value={accent}
+                label="Accent"
+                onChange={(v) => {
+                  setAccent(v);
+                  document.documentElement.style.setProperty('--accent', v);
+                  save({ accent: v });
+                }}
+              />
+            </li>
+          </ul>
+          {!readable && <p className="small maker-warn">The text may be hard to read on these colors. Try a bit more difference between them.</p>}
+          <div className="maker-actions">
+            <button type="button" className="btn sm" onClick={() => paint(seedFrom(current === 'custom' ? 'paper' : current))}>
+              Start over
+            </button>
+            <button type="button" className="btn sm primary" onClick={() => setOpen(false)}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** A hex box that only saves a full, valid color. */
+function HexInput({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return (
+    <input
+      className="maker-hex"
+      aria-label={`${label} color code`}
+      value={draft}
+      spellCheck={false}
+      onChange={(e) => {
+        const v = e.target.value.trim();
+        setDraft(v);
+        const full = /^#?[0-9a-fA-F]{6}$/.test(v) ? `#${v.replace('#', '').toLowerCase()}` : null;
+        if (full) onChange(full);
+      }}
+      onBlur={() => setDraft(value)}
+    />
   );
 }
 
@@ -166,11 +342,15 @@ function FigureTile({ id, name, on, onPick }: { id: FigureId; name: string; on: 
 
 /* ---------- The finish moment ---------- */
 
-export const FINISHES: { id: FinishStyle; name: string }[] = [
+export const FINISHES: { id: FinishStyle; name: string; paid?: boolean }[] = [
   { id: 'pop', name: 'Pop' },
   { id: 'confetti', name: 'Confetti' },
   { id: 'ripple', name: 'Ripple' },
   { id: 'bloom', name: 'Bloom' },
+  { id: 'sparkle', name: 'Sparkle', paid: true },
+  { id: 'stamp', name: 'Stamp', paid: true },
+  { id: 'wave', name: 'Wave', paid: true },
+  { id: 'firework', name: 'Firework', paid: true },
 ];
 
 /**
@@ -217,9 +397,10 @@ export function FinishSection({ value, save }: { value: FinishStyle; save: Save 
             id={`finish:${f.id}`}
             name={f.name}
             on={value === f.id}
+            paid={f.paid}
             onPick={() => {
               setPlay((p) => ({ ...p, [f.id]: (p[f.id] ?? 0) + 1 }));
-              buzz();
+              buzz(FINISH_BUZZ[f.id]);
               if (value !== f.id) save({ finishStyle: f.id });
             }}
           >
@@ -262,21 +443,27 @@ export function RecapLookSection({ value, save }: { value: RecapLook; save: Save
 
 /* ---------- App icons (a placeholder until the iPhone app) ---------- */
 
-const ICONS: { id: string; name: string; bg: string; fg: string; ring: string }[] = [
-  { id: 'classic', name: 'Classic', bg: '#1F6F68', fg: '#ffffff', ring: '#1F6F68' },
-  { id: 'night', name: 'Night', bg: '#0e1220', fg: '#c7d4ff', ring: '#0e1220' },
-  { id: 'sunrise', name: 'Sunrise', bg: '#F3B58A', fg: '#5a2a10', ring: '#F3B58A' },
-];
-
-export function AppIconSection() {
+/**
+ * The Home Screen icon. A phone reads it when the app is added to the Home Screen, so a new pick shows the next
+ * time it's added. Classic is for everyone; the other colorways come with Doin' More.
+ */
+export function AppIconSection({ value, save }: { value: string; save: Save }) {
+  const supporter = useSupporter();
+  const chosen = supporter ? value : 'classic';
   return (
     <section className="section" id="icons" style={{ gap: 12 }}>
       <h2 className="h2">App icon</h2>
-      <p className="small muted">Coming with the iPhone app. Pick one then.</p>
-      <div className="look-grid" role="radiogroup" aria-label="App icon">
-        {ICONS.map((x) => (
-          <LookTile key={x.id} id={`icon:${x.id}`} name={x.name} on={x.id === 'classic'} onPick={() => undefined} note={x.id === 'classic' ? 'In use' : 'Coming soon'}>
-            <span className="icon-mini mark" style={{ background: x.bg, color: x.fg, '--mark-bg': x.ring } as CSSProperties}>
+      <p className="small muted">
+        The icon on your Home Screen. Your phone picks it up when you add Doin’ My Best to the Home Screen, so if it’s already there,
+        remove it and add it again to see the new one.
+      </p>
+      <div className="look-grid look-icons" role="radiogroup" aria-label="App icon">
+        {APP_ICONS.map((x) => (
+          <LookTile key={x.id} id={`icon:${x.id}`} name={x.name} on={x.id === chosen} onPick={() => save({ appIcon: x.id })} paid={x.id !== 'classic'}>
+            <span
+              className="icon-mini mark"
+              style={{ background: x.bg2 ? `linear-gradient(135deg, ${x.bg}, ${x.bg2})` : x.bg, color: x.fg, '--mark-bg': x.bg2 ? 'transparent' : x.bg } as CSSProperties}
+            >
               <BrandMark size={30} />
             </span>
           </LookTile>
