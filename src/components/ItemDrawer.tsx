@@ -81,9 +81,9 @@ function QuickDue({ value, onChange }: { value: string | null; onChange: (d: str
     ['Next week', nextWeekday(t, 1)],
   ];
   return (
-    <div className="field-row quick-due">
+    <div className="quick-due" role="group" aria-label="Quick due dates">
       {opts.map(([label, d]) => (
-        <button key={label} type="button" className={`btn sm ghost${value === d ? ' on' : ''}`} aria-pressed={value === d} onClick={() => onChange(d)}>
+        <button key={label} type="button" className={`quick-due-btn${value === d ? ' on' : ''}`} aria-pressed={value === d} onClick={() => onChange(d)}>
           {label}
         </button>
       ))}
@@ -251,9 +251,10 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
               )}
             </div>
             <DateInput value={t.dueDate ?? ''} onChange={(e) => setDue(e.target.value || null)} label="Due date" />
+            {/* Quick picks live right under the due box, so it's clear which date they set. */}
+            <QuickDue value={t.dueDate} onChange={setDue} />
           </div>
         </div>
-        <QuickDue value={t.dueDate} onChange={setDue} />
         {t.startDate ? (
           <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>
         ) : startOn && t.dueDate && t.dueDate < today() ? (

@@ -3880,10 +3880,31 @@ button.add-row {
 .switch.sm.on span {
   transform: translateX(12px);
 }
+/* Quick due dates: small chips tucked right under the Due box they set. */
 .quick-due {
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
+  margin-top: 6px;
 }
-.quick-due .btn.on {
+.quick-due-btn {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.quick-due-btn:hover {
+  background: var(--hover);
+}
+.quick-due-btn.on {
+  border-color: transparent;
   color: var(--accent-text);
   background: var(--accent-soft);
 }
