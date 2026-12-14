@@ -50,7 +50,24 @@ function DateInput({
       {/* The weekday helps with "Dec 18"; the numeric formats are long enough on their own. */}
       <span>{value ? fmtDay(value, { weekday: dateFormat() === 'short' }) : disabled ? 'Off' : 'Pick a day'}</span>
       <Icon name="calendar" size={15} />
-      <input type="date" value={value} min={min} max={max} disabled={disabled} onChange={onChange} aria-label={label} />
+      <input
+        type="date"
+        value={value}
+        min={min}
+        max={max}
+        disabled={disabled}
+        onChange={onChange}
+        aria-label={label}
+        // The real date box sits invisible on top. A phone opens its picker on a tap, but on a computer a click
+        // only lands in the hidden month field, so ask for the calendar outright.
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker?.();
+          } catch {
+            /* this browser opens it on its own, or can't from here */
+          }
+        }}
+      />
     </label>
   );
 }
