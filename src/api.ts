@@ -33,6 +33,8 @@ export type TaskItem = {
   subOpen: number;
   subTotal: number;
   recurrence: string | null;
+  /** Your status label's id, when statuses are on. */
+  stage?: string | null;
   body: string;
   completedAt: string | null;
 };

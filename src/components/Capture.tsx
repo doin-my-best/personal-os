@@ -8,6 +8,7 @@ import { useDismiss, useUI } from '../ui';
 import { TimeInput } from './TimeInput';
 import { shiftEnd } from '../lib/clock';
 import { Icon, type IconName } from './Icon';
+import { useTaskOptions } from '../settings';
 
 /** 'meeting' is kept only for old links; events are made on the calendar now, so the form doesn't offer it. */
 export type CaptureKind = 'task' | 'note' | 'meeting' | 'jot';
@@ -46,6 +47,7 @@ export const CaptureForm = forwardRef<
       if (preset) setArea(preset.area);
     }, [preset]);
     const [when, setWhen] = useState<string | null>(null);
+    const taskOpts = useTaskOptions();
     const [date, setDate] = useState(today());
     const [{ start, end }, setTimes] = useState(nextHour);
     const meta = KINDS.find((k) => k.kind === kind) ?? KINDS[0];
@@ -68,6 +70,7 @@ export const CaptureForm = forwardRef<
       } catch {}
     };
 
+    const newOnToday = taskOpts.newTaskDate === 'today';
     /** Adds it and closes at once; the save happens in the background (and waits out a bad signal). */
     const submit = () => {
       if (!text.trim()) return;
@@ -92,7 +95,7 @@ export const CaptureForm = forwardRef<
       const parsed = parseCapture(typed, t, areas.areas);
       if (parsed.kind === 'list') return ui.toast(`Added to ${parsed.list}`);
       if (parsed.kind === 'note') return nav(`/notes/${id}?fresh=1`);
-      const due = when ?? (parsed.kind === 'task' ? parsed.dueDate : null);
+      const due = when ?? (parsed.kind === 'task' ? (parsed.dueDate ?? (newOnToday ? t : null)) : null);
       const inArea = area ?? (parsed.kind === 'task' ? parsed.area : null);
       ui.toast(`Added to ${due === t ? 'Today' : due ? friendlyDate(due) : inArea ? areas.name(inArea) : 'Tasks'}`);
     };

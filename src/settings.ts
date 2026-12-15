@@ -1,3 +1,4 @@
+import { taskOptions as taskOptionsOf } from './lib/taskOptions';
 import { fmtMinutes } from './lib/clock';
 import { useApi } from './api';
 import { ICON_CHOICES, type IconName } from './components/Icon';
@@ -98,6 +99,9 @@ export type Settings = {
   appIcon?: string;
   /** The three tabs after Today. */
   tabs?: import('./features/tabIds').TabId[] | null;
+  /** How tasks behave (Settings › Organize › Tasks); the server fills in defaults. */
+  taskOptions?: import('./lib/taskOptions').TaskOptions;
+  tasks?: import('./lib/taskOptions').TaskOptions;
   /** How the weekly recap's cards are dressed. */
   recapLook?: RecapLook;
   /** Which optional details show for people in each area (by area id). An area not listed uses the defaults. */
@@ -353,3 +357,9 @@ export type PersonFieldKey = (typeof PERSON_FIELDS)[number]['key'];
 /** On for an area until you change it. */
 export const DEFAULT_PERSON_FIELDS: PersonFieldKey[] = ['email', 'phone'];
 export const fieldsForArea = (area: string | null | undefined, saved: Settings['peopleFields']): PersonFieldKey[] => (area && saved?.[area]) || DEFAULT_PERSON_FIELDS;
+
+/** How tasks behave, with defaults until settings arrive. */
+export function useTaskOptions() {
+  const { data } = useSettings();
+  return taskOptionsOf(data?.taskOptions);
+}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { type Item, addDays, friendlyDate, parseDate, patchItem, today, useAct, useRemove } from '../api';
 import { useAreas } from '../areas';
-import { useSettings } from '../settings';
+import { useSettings, useTaskOptions } from '../settings';
+import { statusOf } from '../lib/taskOptions';
 import { useUI } from '../ui';
 import type { MenuEntry } from './ContextMenu';
 import { MonthCalendar, monthOf } from './MonthCalendar';
@@ -32,6 +33,7 @@ export function useTaskMenu() {
   const ui = useUI();
   const areas = useAreas();
   const { data: settings } = useSettings();
+  const taskOpts = useTaskOptions();
 
   return (item: Item, opts: { toggle: () => void; isPick: boolean }): MenuEntry[] => {
     const done = item.status === 'done';
@@ -72,7 +74,24 @@ export function useTaskMenu() {
         ],
       },
       ...(db && !done ? [{ label: opts.isPick ? 'Unstar for today' : 'Star for today', icon: 'star' as const, run: star }] : []),
-      { label: 'Priority', icon: 'flag', checked: !!item.flagged, run: () => void act(patchItem(item, { flagged: !item.flagged })).catch(fail) },
+      ...(taskOpts.statuses
+        ? [
+            {
+              label: 'Status',
+              icon: 'tag' as const,
+              hint: statusOf(item, taskOpts.statusList)?.label,
+              sub: taskOpts.statusList.map((x) => ({
+                label: x.label,
+                dot: x.color,
+                checked: statusOf(item, taskOpts.statusList)?.id === x.id,
+                run: () => void act(patchItem(item, { stage: x.id })).catch(fail),
+              })),
+            },
+          ]
+        : []),
+      ...(taskOpts.priority || item.flagged
+        ? [{ label: 'Priority', icon: 'flag' as const, checked: !!item.flagged, run: () => void act(patchItem(item, { flagged: !item.flagged })).catch(fail) }]
+        : []),
       step
         ? { label: 'Area', icon: 'folder', hint: 'From its task', disabled: true }
         : {

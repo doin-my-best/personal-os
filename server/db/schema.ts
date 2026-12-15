@@ -64,6 +64,8 @@ export const tasks = pgTable(
     body: text('body').notNull().default(''),
     sort: integer('sort').notNull().default(0),
     completedAt: timestamp('completed_at', { withTimezone: true }),
+    /** One of your own status labels (Settings › Organize › Tasks), by its id; none until you use them. */
+    stage: text('stage'),
     ...stamps,
   },
   (t) => [index('tasks_status_due').on(t.status, t.dueDate), index('tasks_parent').on(t.parentId)],

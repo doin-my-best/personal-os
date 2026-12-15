@@ -7,6 +7,8 @@ import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { useAreas } from '../areas';
 import './task-views.css';
+import { defaultOpen, statusOf } from '../lib/taskOptions';
+import { useTaskOptions } from '../settings';
 
 /* ---------- Tasks: a card per area, and what's coming up ---------- */
 
@@ -23,6 +25,19 @@ export function TasksPage() {
   const undated = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !t.dueDate).length : null;
   const repeating = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !!t.recurrence).length : null;
   const waiting = counts?.catchup ?? 0;
+  const opts = useTaskOptions();
+  // The busiest status that isn't the plain starting one, as a quick read.
+  const statusNote = (() => {
+    if (!all || !opts.statuses) return '';
+    const start = defaultOpen(opts.statusList)?.id;
+    const tally = new Map<string, number>();
+    for (const t of all.tasks) if (t.status !== 'done' && t.status !== 'dropped') {
+      const st = statusOf(t, opts.statusList);
+      if (st && st.id !== start && !st.done) tally.set(st.label, (tally.get(st.label) ?? 0) + 1);
+    }
+    const top = [...tally.entries()].sort((a, b) => b[1] - a[1])[0];
+    return top ? `${top[1]} ${top[0].toLowerCase()}` : '';
+  })();
 
   // Old filter links (/tasks?area=work) open the area's own page.
   const legacy = params.get('area');
@@ -58,6 +73,14 @@ export function TasksPage() {
             <span className="view-note">{waiting ? `${waiting} waiting` : 'All caught up'}</span>
             <Icon name="chevron" size={14} />
           </Link>
+          {opts.statuses && (
+            <Link to="/tasks/view/status" className="view-row">
+              <Icon name="tag" size={18} />
+              <span>By status</span>
+              <span className="view-note">{statusNote}</span>
+              <Icon name="chevron" size={14} />
+            </Link>
+          )}
           <Link to="/tasks/view/no-date" className="view-row">
             <Icon name="calendarOff" size={18} />
             <span>No date</span>

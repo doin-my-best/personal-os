@@ -2,6 +2,8 @@ import { type CSSProperties, type ChangeEvent, type ReactNode, useCallback, useE
 import { growFrom, pressedOrigin, stillMotion } from '../lib/grow';
 import { useFeatures } from '../features/registry';
 import { rhythm } from '../lib/repeat';
+import { type TaskStatus, statusOf } from '../lib/taskOptions';
+import { useTaskOptions } from '../settings';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type Status,
@@ -141,6 +143,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const ui = useUI();
   const nav = useNavigate();
   const startsOn = useFeatures().on('startdates');
+  const opts = useTaskOptions();
   // The Start switch: on when there's a start date, or while you're picking one.
   const [startOn, setStartOn] = useState(false);
   const [pendingStart, setPendingStart] = useState<string | null>(null);
@@ -196,7 +199,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           ? 'Pick a start on or before the due date, and it’ll show on Today from then until it’s due.'
           : null;
 
-  // A step carries its task's area along with it.
+  // A sub-task carries its task's area along with it.
   const shownArea = (isSub ? (t.parentArea ?? t.area) : t.area) ?? null;
 
   const switchStart = () => {
@@ -278,8 +281,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
 
         <Prop icon={shownArea ? areas.icon(shownArea) : 'folder'} label="Area">
           {isSub ? (
-            // A step goes wherever its task goes, so its area shows here without being changeable.
-            <div className="td-field read" title="Steps take the area of the task they belong to">
+            // A sub-task goes wherever its task goes, so its area shows here without being changeable.
+            <div className="td-field read" title="Sub-tasks take the area of the task they belong to">
               <span className="td-field-text">
                 {shownArea ? (
                   <>
@@ -296,6 +299,13 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           )}
         </Prop>
 
+        {opts.statuses && (
+          <Prop icon="tag" label="Status" htmlFor={`st-${t.id}`}>
+            <StatusField id={`st-${t.id}`} task={t} list={opts.statusList} onChange={(stage) => save({ stage })} />
+          </Prop>
+        )}
+
+        {(opts.repeat || !!t.recurrence) && (
         <Prop icon="repeat" label="Repeat" htmlFor={`rep-${t.id}`}>
           <div className="td-field td-field-select">
             <select id={`rep-${t.id}`} value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
@@ -310,7 +320,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
             <Icon name="chevron" size={13} />
           </div>
         </Prop>
+        )}
 
+        {(opts.priority || !!t.flagged) && (
         <Prop icon="flag" label="Priority">
           <div className="td-field">
             <span className={`td-field-text${t.flagged ? '' : ' muted'}`}>{t.flagged ? 'On' : 'Off'}</span>
@@ -326,8 +338,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
             </button>
           </div>
         </Prop>
+        )}
 
-        {(canNest || isSub) && (
+        {opts.subtasks && (canNest || isSub) && (
           <Prop icon="corner" label="Part of">
             <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
           </Prop>
@@ -341,13 +354,13 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         </div>
       </section>
 
-      {!isSub && (
+      {!isSub && (opts.subtasks || subs.length > 0) && (
         <section className="td-section">
           <h3 className="td-head">
-            Steps {subs.length > 0 && <span className="td-count">{subs.filter((s) => s.status === 'done').length} of {subs.length}</span>}
+            Sub-tasks {subs.length > 0 && <span className="td-count">{subs.filter((s) => s.status === 'done').length} of {subs.length}</span>}
           </h3>
           <ItemList items={subs} showParent={false} showArea={false} reorderable />
-          <AddTask defaults={{ parentId: t.id }} placeholder="Add a step" dueChips={{ parentDue: t.dueDate }} />
+          <AddTask defaults={{ parentId: t.id }} placeholder="Add a sub-task" dueChips={{ parentDue: t.dueDate }} />
         </section>
       )}
 
@@ -397,7 +410,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           onClick={async () => {
             if (onClose) onClose();
             else nav(-1);
-            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} step${subs.length === 1 ? '' : 's'}` : 'Task deleted').catch(() =>
+            remove(`/api/tasks/${t.id}`, t.id, subs.length ? `Deleted with ${subs.length} sub-task${subs.length === 1 ? '' : 's'}` : 'Task deleted').catch(() =>
               ui.toast("Couldn't delete that task. Try again."),
             );
           }}
@@ -664,3 +677,21 @@ export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => v
 
 /** The sheet's own corners: rounded on top on a phone, square at the side on a wider screen. */
 const drawerRadius = () => (window.matchMedia('(max-width: 819px)').matches ? '18px 18px 0 0' : '0px');
+
+/** Your status labels, as a dropdown with the current one's color. A task with none yet reads as where it would be. */
+function StatusField({ id, task, list, onChange }: { id: string; task: TaskItem; list: TaskStatus[]; onChange: (stage: string) => void }) {
+  const current = statusOf(task, list);
+  return (
+    <div className="td-field td-field-select">
+      <span className="td-status-dot" style={{ background: current?.color ?? 'var(--text-3)' }} aria-hidden="true" />
+      <select id={id} value={current?.id ?? ''} onChange={(e) => onChange(e.target.value)}>
+        {list.map((x) => (
+          <option key={x.id} value={x.id}>
+            {x.label}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevron" size={13} />
+    </div>
+  );
+}

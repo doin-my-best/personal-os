@@ -175,3 +175,29 @@
   width: auto;
   min-width: 130px;
 }
+
+/* By status */
+.status-filter {
+  flex-wrap: wrap;
+  margin: 12px 0 4px;
+}
+.status-filter .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-filter .pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.status-h::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--st);
+  vertical-align: 1px;
+}

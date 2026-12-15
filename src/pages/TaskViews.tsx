@@ -6,6 +6,9 @@ import { PageHeader } from '../components/PageHeader';
 import { Check, ItemList, TitleText } from '../components/Items';
 import { rhythm } from '../lib/repeat';
 import { useUI } from '../ui';
+import { Navigate } from 'react-router-dom';
+import { statusOf } from '../lib/taskOptions';
+import { useTaskOptions } from '../settings';
 import './task-views.css';
 
 type TasksData = { tasks: TaskItem[] };
@@ -52,6 +55,47 @@ export function RepeatingPage() {
           <ItemList items={g.items} />
         </section>
       ))}
+    </div>
+  );
+}
+
+/* ---------- By status: open tasks, grouped by your status labels, with a chip to show just one ---------- */
+
+export function StatusPage() {
+  const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const opts = useTaskOptions();
+  const [only, setOnly] = useState<string | null>(null);
+  const open = (data?.tasks ?? []).filter(active);
+  const groups = opts.statusList
+    .filter((x) => !x.done)
+    .map((x) => ({ ...x, items: open.filter((t) => statusOf(t, opts.statusList)?.id === x.id) }));
+  const shown = groups.filter((g) => (only ? g.id === only : g.items.length));
+  if (!opts.statuses) return <Navigate to="/tasks" replace />;
+  return (
+    <div className="page narrow">
+      <PageHeader title="By status" back={{ to: '/tasks', label: 'Tasks' }} />
+      <p className="small muted">Open tasks by where they stand. Change a task’s status from its sheet or with a right-click.</p>
+      <div className="chip-row status-filter" role="group" aria-label="Show one status">
+        <button type="button" className={`pill${only ? '' : ' on'}`} aria-pressed={!only} onClick={() => setOnly(null)}>
+          All
+        </button>
+        {groups.map((g) => (
+          <button key={g.id} type="button" className={`pill${only === g.id ? ' on' : ''}`} aria-pressed={only === g.id} onClick={() => setOnly(only === g.id ? null : g.id)}>
+            <i style={{ background: g.color }} /> {g.label} <span className="faint">{g.items.length}</span>
+          </button>
+        ))}
+      </div>
+      {data && !shown.some((g) => g.items.length) && <p className="empty">{only ? 'Nothing here right now.' : 'No open tasks. Enjoy it.'}</p>}
+      {shown.map((g) =>
+        g.items.length ? (
+          <section className="section" key={g.id}>
+            <h2 className="h2 status-h" style={{ '--st': g.color } as CSSProperties}>
+              {g.label} <span className="count">{g.items.length}</span>
+            </h2>
+            <ItemList items={g.items} />
+          </section>
+        ) : null,
+      )}
     </div>
   );
 }

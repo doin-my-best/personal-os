@@ -48,3 +48,4 @@ import './features/features.css';
 import './features/events.css';
 import './press.css';
 import './pages/settings-tabs.css';
+import './pages/settings-tasks.css';

@@ -310,12 +310,12 @@ function CardFace({ item, t }: { item: TaskItem; t: string }) {
       <h2 className="deck-title">{item.title}</h2>
       {item.parentId && item.parentTitle && (
         <p className="small muted deck-line">
-          <Icon name="corner" size={12} stroke={2} /> A step of {item.parentTitle}
+          <Icon name="corner" size={12} stroke={2} /> A sub-task of {item.parentTitle}
         </p>
       )}
       {item.subTotal > 0 && (
         <p className="small muted deck-line">
-          {item.subTotal - item.subOpen} of {item.subTotal} steps done
+          {item.subTotal - item.subOpen} of {item.subTotal} sub-tasks done
         </p>
       )}
       {notes && <p className="deck-notes small">{notes}</p>}

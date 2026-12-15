@@ -70,6 +70,7 @@ const loadTaskViews = () => import('./pages/TaskViews');
 const AllTasksPage = lazy(() => loadTaskViews().then((m) => ({ default: m.AllTasksPage })));
 const NoDatePage = lazy(() => loadTaskViews().then((m) => ({ default: m.NoDatePage })));
 const RepeatingPage = lazy(() => loadTaskViews().then((m) => ({ default: m.RepeatingPage })));
+const StatusPage = lazy(() => loadTaskViews().then((m) => ({ default: m.StatusPage })));
 const loadWeatherPage = () => import('./features/weather/WeatherPage');
 const WeatherPage = lazy(() => loadWeatherPage().then((m) => ({ default: m.WeatherPage })));
 const loadHabitsPage = () => import('./features/habits/HabitsPage');
@@ -356,6 +357,7 @@ function Shell() {
             <Route path="/tasks/view/no-date" element={<NoDatePage />} />
             <Route path="/tasks/view/all" element={<AllTasksPage />} />
             <Route path="/tasks/view/repeating" element={<RepeatingPage />} />
+            <Route path="/tasks/view/status" element={<StatusPage />} />
             <Route path="/tasks/:area" element={<AreaTasksPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />

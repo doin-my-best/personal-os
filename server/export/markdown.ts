@@ -30,7 +30,7 @@ import { startDates } from '../lib/events.js';
 export const VAULT_FOLDERS = ['Tasks/', 'Events/', 'Daily/', 'Notes/', 'Meetings/', 'People/', 'Lists/', 'Habits/'] as const;
 
 const FOLDER_NOTES: Record<(typeof VAULT_FOLDERS)[number], string> = {
-  'Tasks/': 'one list per area, with due dates, times, steps, and what’s done. A task with notes, steps, or links gets its own page in its area’s folder.',
+  'Tasks/': 'one list per area, with due dates, times, sub-tasks, and what’s done. A task with notes, sub-tasks, or links gets its own page in its area’s folder.',
   'Events/': 'your own calendar events, one page each, with when, where, who, and their notes.',
   'Daily/': 'your daily notes, with that day’s schedule, what got done, and what went well.',
   'Notes/': 'your notes, one page each.',
@@ -345,7 +345,7 @@ export async function renderVault(opts: { madeAt?: Date } = {}): Promise<Map<str
           fm,
           `# ${t.title}`,
           body(t.body),
-          section('Steps', steps),
+          section('Sub-tasks', steps),
           section('Notes', attached.map((n) => `- ${link(n.id)}`)),
           mentionedIn(
             t.id,

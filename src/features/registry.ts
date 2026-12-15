@@ -154,21 +154,6 @@ export const FEATURES: Feature[] = [
     ],
     tiles: [],
   },
-  {
-    id: 'startdates',
-    short: 'Start early on things with a deadline',
-    name: 'Start dates',
-    icon: 'calendar',
-    // No page of its own; it lives in each task. Its card opens its Settings page.
-    route: '/settings/features/startdates',
-    blurb: 'Give a task a start date as well as a due date, and it shows on Today each day in between, so big things get worked on before the deadline.',
-    perks: [
-      { icon: 'calendar', text: 'A Start box beside Due, off until you switch it on' },
-      { icon: 'sun', text: 'On Today every day until it’s due' },
-      { icon: 'clock', text: 'A gentle “3 days left” instead of a surprise' },
-    ],
-    tiles: [],
-  },
 ];
 
 export const featureById = (id: string) => FEATURES.find((f) => f.id === id);

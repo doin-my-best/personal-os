@@ -20,6 +20,7 @@ import { syncVault, vaultStatus } from '../export/vault.js';
 import { createTask } from './items.js';
 import { APP_ICON_IDS } from '../../src/features/looks/icons.js';
 import { TAB_IDS } from '../../src/features/tabIds.js';
+import { STATUS_LABEL_MAX, STATUS_MAX, taskOptions } from '../../src/lib/taskOptions.js';
 import { appendJot } from './notes.js';
 
 export const misc = new Hono();
@@ -376,7 +377,11 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       title: parsed.title,
       parentId: body.parentId ?? null,
       area: body.area !== undefined ? body.area : parsed.area,
-      dueDate: body.dueDate !== undefined ? body.dueDate : parsed.dueDate,
+      // No date anywhere: Settings › Tasks › New tasks says whether it lands on today.
+      dueDate:
+        body.dueDate !== undefined
+          ? body.dueDate
+          : (parsed.dueDate ?? (!body.parentId && taskOptions(await getSetting('tasks', null)).newTaskDate === 'today' ? today : null)),
       dueTime: parsed.dueTime,
       flagged: parsed.flagged,
     },
@@ -470,6 +475,7 @@ export const FINISH_IDS = ['pop', 'confetti', 'ripple', 'bloom', 'sparkle', 'sta
 
 const SETTINGS_READ = [
   'customTheme',
+  'tasks',
   'appIcon',
   'tabs',
   'accent',
@@ -582,6 +588,7 @@ misc.get('/settings', requireAuth, (c) =>
       customTheme: await getSetting('customTheme', null),
       appIcon: await getSetting('appIcon', 'classic'),
       tabs: await getSetting('tabs', null),
+      taskOptions: taskOptions(await getSetting('tasks', null)),
       counters,
       daybreak,
       // Your time zone: the one you picked, or the app's default.
@@ -667,6 +674,29 @@ misc.patch('/settings', requireAuth, async (c) => {
       // The Home Screen icon, and the three tabs after Today.
       appIcon: z.enum(APP_ICON_IDS).optional(),
       tabs: z.array(z.enum(TAB_IDS)).max(3).optional(),
+      // How tasks behave (Settings › Organize › Tasks). Saved whole.
+      tasks: z
+        .object({
+          subtasks: z.boolean(),
+          priority: z.boolean(),
+          repeat: z.boolean(),
+          statuses: z.boolean(),
+          statusList: z
+            .array(
+              z.object({
+                id: z.string().regex(/^[a-z0-9-]{1,40}$/),
+                label: z.string().trim().min(1, 'Give each status a name').max(STATUS_LABEL_MAX, `Keep status names to ${STATUS_LABEL_MAX} characters`),
+                color: HEX,
+                done: z.boolean(),
+              }),
+            )
+            .min(1)
+            .max(STATUS_MAX, `Up to ${STATUS_MAX} statuses`)
+            .refine((l) => new Set(l.map((x) => x.id)).size === l.length, 'Each status once')
+            .refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), 'Keep at least one done status and one that isn’t'),
+          newTaskDate: z.enum(['none', 'today']),
+        })
+        .optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
       peopleFields: z.record(z.string().max(60), z.array(z.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
       // Which optional features are on (a feature not listed is on).

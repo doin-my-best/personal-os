@@ -12,9 +12,10 @@ import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
 import { menuProps } from './ContextMenu';
 import { useTaskMenu } from './TaskMenu';
+import { defaultOpen, statusOf } from '../lib/taskOptions';
 import { ReorderList, SwipeRow } from './Swipe';
 import { TimeInput } from './TimeInput';
-import { useSettings } from '../settings';
+import { useSettings, useTaskOptions } from '../settings';
 
 /** A task title, as typed. */
 export function TitleText({ text }: { text: string }) {
@@ -69,6 +70,10 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   const late = item.dueDate && item.dueDate < today() && !done;
   const [openSteps, setOpenSteps] = useState(() => stepsOpen().has(item.id));
   const taskMenu = useTaskMenu();
+  const opts = useTaskOptions();
+  // A status shows when it says something: not on finished tasks, and not the plain starting one.
+  const st = opts.statuses && !done ? statusOf(item, opts.statusList) : null;
+  const showStatus = st && st.id !== defaultOpen(opts.statusList)?.id ? st : null;
   const toggleSteps = () => {
     const next = !openSteps;
     setOpenSteps(next);
@@ -156,9 +161,14 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
             </span>
           )}
           {showArea && !item.parentId && item.area && <AreaTag id={item.area} />}
+          {showStatus && (
+            <span className="status-tag" style={{ '--st': showStatus.color } as CSSProperties}>
+              {showStatus.label}
+            </span>
+          )}
           {item.subTotal > 0 &&
             (item.parentId ? (
-              <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done`}>
+              <span className="subcount" aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} sub-tasks done`}>
                 <Icon name="list" size={12} /> {item.subTotal - item.subOpen}/{item.subTotal}
               </span>
             ) : (
@@ -168,7 +178,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
                 tabIndex={0}
                 className={`subcount steps-toggle${openSteps ? ' on' : ''}`}
                 aria-expanded={openSteps}
-                aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} steps done. ${openSteps ? 'Hide' : 'Show'} steps`}
+                aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} sub-tasks done. ${openSteps ? 'Hide' : 'Show'} sub-tasks`}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleSteps();
@@ -359,6 +369,8 @@ export function AddTask({
   const [allDay, setAllDay] = useState(false);
   /** A due date chosen from the chips; a date in the words still wins. */
   const [due, setDue] = useState<string | null>(null);
+  const newOnToday = useRef(false);
+  newOnToday.current = useTaskOptions().newTaskDate === 'today';
   const dueRef = useRef(due);
   dueRef.current = due;
   const input = useRef<HTMLInputElement>(null);
@@ -434,6 +446,8 @@ export function AddTask({
     // A day in the words ("friday", "dec 12", "in 3 days") becomes the task's date.
     const when = parseTaskWhen(t.title, today());
     if (!when.date && dueRef.current) when.date = dueRef.current;
+    // Settings › Tasks › New tasks: with no date given anywhere, it can land on today.
+    if (!when.date && !defaults.dueDate && !defaults.parentId && newOnToday.current) when.date = today();
     const title = when.title.trim().slice(0, 200);
     if (!title) return;
     const where = pick ?? t.area ?? area;
@@ -612,7 +626,7 @@ function DueChips({ value, parentDue, onPick }: { value: string | null; parentDu
   const custom = value && !quick.some(([, d]) => d === value) ? value : null;
   const picker = useRef<HTMLInputElement>(null);
   return (
-    <div className="chip-row add-due" aria-label="Due date for the new step">
+    <div className="chip-row add-due" aria-label="Due date for the new sub-task">
       {quick.map(([label, d]) => (
         <button key={label} type="button" className={`pill${value === d ? ' on' : ''}`} aria-pressed={value === d} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(value === d ? null : d)}>
           {label}

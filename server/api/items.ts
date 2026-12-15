@@ -13,6 +13,8 @@ import { requireArea } from '../lib/areas.js';
 import { dailyTemplate } from '../lib/daily.js';
 import { habitViews } from '../lib/habits.js';
 import { isValidRule, nextOccurrence } from '../lib/recurrence.js';
+import { getSetting } from '../lib/settings.js';
+import { defaultDone, defaultOpen, taskOptions } from '../../src/lib/taskOptions.js';
 
 export const items = new Hono();
 
@@ -326,7 +328,14 @@ const TaskInput = z.object({
   recurrence: rule.nullable().optional(),
   body: z.string().max(500_000).optional(),
   sort: z.number().int().optional(),
+  stage: z.string().max(40).nullable().optional(),
 });
+
+/** Your status labels, when they're on; null when they're off. */
+async function statusList() {
+  const o = taskOptions(await getSetting('tasks', null));
+  return o.statuses ? o.statusList : null;
+}
 
 class Bad extends HTTPException {
   constructor(message: string) {
@@ -355,6 +364,11 @@ export async function createTask(input: z.infer<typeof TaskInput>, today?: strin
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
   if (!values.dueDate) values.dueTime = null;
   values.startDate = keepStart(values.startDate, values.dueDate);
+  // With statuses on, a new task starts at the first open one (or the done one, if it's born finished).
+  if (values.stage === undefined) {
+    const list = await statusList();
+    if (list) values.stage = (input.status === 'done' ? defaultDone(list) : defaultOpen(list))?.id ?? null;
+  }
   if (input.area && !input.parentId) await requireArea(input.area);
   if (input.parentId) {
     await checkParent(input.parentId);
@@ -429,6 +443,19 @@ items.patch('/tasks/:id', async (c) => {
   if (!cur) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
   const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
 
+  // Statuses and done move together: a done status checks the task off, checking it off sets the done
+  // status, and reopening (or an open status on a finished task) puts it back to an open one.
+  const list = input.stage !== undefined || input.status ? await statusList() : null;
+  if (list) {
+    const label = input.stage ? list.find((x) => x.id === input.stage) : undefined;
+    if (input.stage !== undefined && !input.status) {
+      if (label?.done && cur.status !== 'done') input.status = 'done';
+      else if (label && !label.done && cur.status === 'done') input.status = 'open';
+    } else if (input.status === 'done' && input.stage === undefined) set.stage = defaultDone(list)?.id ?? null;
+    else if (input.status === 'open' && input.stage === undefined && cur.status === 'done') set.stage = defaultOpen(list)?.id ?? null;
+    if (input.status) set.status = input.status;
+  }
+
   if (input.area) await requireArea(input.area);
   // A time needs a day, and clearing the day clears the time.
   if (input.dueDate === null) set.dueTime = null;
@@ -459,12 +486,14 @@ items.patch('/tasks/:id', async (c) => {
         set.startDate = addDays(set.dueDate, -lead);
       }
       set.completedAt = new Date();
+      // Back to the start for the next one.
+      if (list) set.stage = defaultOpen(list)?.id ?? null;
     } else if (input.status === 'done' || input.status === 'dropped') {
       set.completedAt = new Date();
       if (input.status === 'done')
         await db
           .update(tasks)
-          .set({ status: 'done', completedAt: new Date(), updatedAt: new Date() })
+          .set({ status: 'done', completedAt: new Date(), updatedAt: new Date(), ...(list ? { stage: defaultDone(list)?.id ?? null } : {}) })
           .where(and(eq(tasks.parentId, id), inArray(tasks.status, ['open', 'waiting', 'someday'])));
     } else set.completedAt = null;
   }

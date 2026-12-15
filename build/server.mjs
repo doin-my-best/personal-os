@@ -67970,6 +67970,8 @@ var tasks = pgTable(
     body: text("body").notNull().default(""),
     sort: integer2("sort").notNull().default(0),
     completedAt: timestamp("completed_at", { withTimezone: true }),
+    /** One of your own status labels (Settings › Organize › Tasks), by its id; none until you use them. */
+    stage: text("stage"),
     ...stamps
   },
   (t) => [index("tasks_status_due").on(t.status, t.dueDate), index("tasks_parent").on(t.parentId)]
@@ -68931,7 +68933,7 @@ var byStart = (a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCom
 // server/export/markdown.ts
 var VAULT_FOLDERS = ["Tasks/", "Events/", "Daily/", "Notes/", "Meetings/", "People/", "Lists/", "Habits/"];
 var FOLDER_NOTES = {
-  "Tasks/": "one list per area, with due dates, times, steps, and what\u2019s done. A task with notes, steps, or links gets its own page in its area\u2019s folder.",
+  "Tasks/": "one list per area, with due dates, times, sub-tasks, and what\u2019s done. A task with notes, sub-tasks, or links gets its own page in its area\u2019s folder.",
   "Events/": "your own calendar events, one page each, with when, where, who, and their notes.",
   "Daily/": "your daily notes, with that day\u2019s schedule, what got done, and what went well.",
   "Notes/": "your notes, one page each.",
@@ -69163,7 +69165,7 @@ async function renderVault(opts = {}) {
           fm,
           `# ${t.title}`,
           body(t.body),
-          section("Steps", steps),
+          section("Sub-tasks", steps),
           section("Notes", attached.map((n) => `- ${link(n.id)}`)),
           mentionedIn(
             t.id,
@@ -70061,6 +70063,30 @@ async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
   });
 }
 
+// src/lib/taskOptions.ts
+var STATUS_MAX = 10;
+var STATUS_LABEL_MAX = 20;
+var DEFAULT_STATUSES = [
+  { id: "pending", label: "Pending", color: "#8A8F98", done: false },
+  { id: "waiting", label: "Waiting", color: "#C08A1E", done: false },
+  { id: "complete", label: "Complete", color: "#2F7D32", done: true }
+];
+var DEFAULT_TASK_OPTIONS = {
+  subtasks: true,
+  priority: true,
+  repeat: true,
+  statuses: false,
+  statusList: DEFAULT_STATUSES,
+  newTaskDate: "none"
+};
+function taskOptions(saved) {
+  const o = { ...DEFAULT_TASK_OPTIONS, ...saved ?? {} };
+  if (!o.statusList?.length) o.statusList = DEFAULT_STATUSES;
+  return o;
+}
+var defaultDone = (list) => list.find((s) => s.done) ?? null;
+var defaultOpen = (list) => list.find((s) => !s.done) ?? null;
+
 // server/api/items.ts
 var items = new Hono3();
 var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
@@ -70248,8 +70274,13 @@ var TaskInput = external_exports.object({
   flagged: external_exports.boolean().optional(),
   recurrence: rule.nullable().optional(),
   body: external_exports.string().max(5e5).optional(),
-  sort: external_exports.number().int().optional()
+  sort: external_exports.number().int().optional(),
+  stage: external_exports.string().max(40).nullable().optional()
 });
+async function statusList() {
+  const o = taskOptions(await getSetting("tasks", null));
+  return o.statuses ? o.statusList : null;
+}
 var Bad = class extends HTTPException {
   constructor(message) {
     super(400, { message });
@@ -70271,6 +70302,10 @@ async function createTask(input2, today, id) {
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
   if (!values.dueDate) values.dueTime = null;
   values.startDate = keepStart(values.startDate, values.dueDate);
+  if (values.stage === void 0) {
+    const list = await statusList();
+    if (list) values.stage = (input2.status === "done" ? defaultDone(list) : defaultOpen(list))?.id ?? null;
+  }
   if (input2.area && !input2.parentId) await requireArea(input2.area);
   if (input2.parentId) {
     await checkParent(input2.parentId);
@@ -70325,6 +70360,16 @@ items.patch("/tasks/:id", async (c) => {
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
   if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
   const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
+  const list = input2.stage !== void 0 || input2.status ? await statusList() : null;
+  if (list) {
+    const label = input2.stage ? list.find((x) => x.id === input2.stage) : void 0;
+    if (input2.stage !== void 0 && !input2.status) {
+      if (label?.done && cur.status !== "done") input2.status = "done";
+      else if (label && !label.done && cur.status === "done") input2.status = "open";
+    } else if (input2.status === "done" && input2.stage === void 0) set2.stage = defaultDone(list)?.id ?? null;
+    else if (input2.status === "open" && input2.stage === void 0 && cur.status === "done") set2.stage = defaultOpen(list)?.id ?? null;
+    if (input2.status) set2.status = input2.status;
+  }
   if (input2.area) await requireArea(input2.area);
   if (input2.dueDate === null) set2.dueTime = null;
   else if (input2.dueTime && !(input2.dueDate ?? cur.dueDate)) set2.dueDate = today;
@@ -70348,10 +70393,11 @@ items.patch("/tasks/:id", async (c) => {
         set2.startDate = addDays(set2.dueDate, -lead);
       }
       set2.completedAt = /* @__PURE__ */ new Date();
+      if (list) set2.stage = defaultOpen(list)?.id ?? null;
     } else if (input2.status === "done" || input2.status === "dropped") {
       set2.completedAt = /* @__PURE__ */ new Date();
       if (input2.status === "done")
-        await db.update(tasks).set({ status: "done", completedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(and(eq(tasks.parentId, id), inArray(tasks.status, ["open", "waiting", "someday"])));
+        await db.update(tasks).set({ status: "done", completedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date(), ...list ? { stage: defaultDone(list)?.id ?? null } : {} }).where(and(eq(tasks.parentId, id), inArray(tasks.status, ["open", "waiting", "someday"])));
     } else set2.completedAt = null;
   }
   const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
@@ -71088,7 +71134,8 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
       title: parsed2.title,
       parentId: body.parentId ?? null,
       area: body.area !== void 0 ? body.area : parsed2.area,
-      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate,
+      // No date anywhere: Settings › Tasks › New tasks says whether it lands on today.
+      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate ?? (!body.parentId && taskOptions(await getSetting("tasks", null)).newTaskDate === "today" ? today : null),
       dueTime: parsed2.dueTime,
       flagged: parsed2.flagged
     },
@@ -71168,6 +71215,7 @@ var HEX = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
 var FINISH_IDS = ["pop", "confetti", "ripple", "bloom", "sparkle", "stamp", "wave", "firework"];
 var SETTINGS_READ = [
   "customTheme",
+  "tasks",
   "appIcon",
   "tabs",
   "accent",
@@ -71279,6 +71327,7 @@ misc.get(
       customTheme: await getSetting("customTheme", null),
       appIcon: await getSetting("appIcon", "classic"),
       tabs: await getSetting("tabs", null),
+      taskOptions: taskOptions(await getSetting("tasks", null)),
       counters: counters2,
       daybreak,
       // Your time zone: the one you picked, or the app's default.
@@ -71347,6 +71396,22 @@ misc.patch("/settings", requireAuth, async (c) => {
     // The Home Screen icon, and the three tabs after Today.
     appIcon: external_exports.enum(APP_ICON_IDS).optional(),
     tabs: external_exports.array(external_exports.enum(TAB_IDS)).max(3).optional(),
+    // How tasks behave (Settings › Organize › Tasks). Saved whole.
+    tasks: external_exports.object({
+      subtasks: external_exports.boolean(),
+      priority: external_exports.boolean(),
+      repeat: external_exports.boolean(),
+      statuses: external_exports.boolean(),
+      statusList: external_exports.array(
+        external_exports.object({
+          id: external_exports.string().regex(/^[a-z0-9-]{1,40}$/),
+          label: external_exports.string().trim().min(1, "Give each status a name").max(STATUS_LABEL_MAX, `Keep status names to ${STATUS_LABEL_MAX} characters`),
+          color: HEX,
+          done: external_exports.boolean()
+        })
+      ).min(1).max(STATUS_MAX, `Up to ${STATUS_MAX} statuses`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Each status once").refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), "Keep at least one done status and one that isn\u2019t"),
+      newTaskDate: external_exports.enum(["none", "today"])
+    }).optional(),
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
     peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
     // Which optional features are on (a feature not listed is on).

@@ -39,6 +39,7 @@ import { useUnread } from '../features/messages';
 import { setDevMode, useDevMode } from '../features/collection/useUnlocked';
 import { useSupporter } from '../lib/supporter';
 import { TabsSection } from './SettingsTabs';
+import { TasksSection } from './SettingsTasks';
 import { playOnboarding } from '../features/onboarding/Onboarding';
 
 /** Teal, blue, and ink are yours from the start; the rest unlock in your Collection. */
@@ -51,7 +52,8 @@ const SECTION_FEATURE: Record<string, FeatureId> = { weather: 'weather', people:
 const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = [
   { id: 'appearance', label: 'Appearance', icon: 'palette', hint: 'Themes, colors, fonts, the timeline, and more' },
   { id: 'today', label: 'Today', icon: 'today', hint: 'Sections, sizes, and the daily note template' },
-  { id: 'dates', label: 'Dates and times', icon: 'clock', hint: 'Time zone, date format, 12 or 24 hour, and start dates' },
+  { id: 'dates', label: 'Date & Time', icon: 'clock', hint: 'Time zone, date format, and 12 or 24 hour' },
+  { id: 'tasks', label: 'Tasks', icon: 'tasks', hint: 'Start dates, sub-tasks, statuses, and where new tasks land' },
   { id: 'weather', label: 'Weather', icon: 'cloudSun', hint: 'Your town, units, and how much to show' },
   { id: 'areas', label: 'Areas', icon: 'folder', hint: 'Colored labels for tasks and notes, up to 10' },
   { id: 'people', label: 'People', icon: 'people', hint: 'Which details to keep for each area' },
@@ -140,7 +142,7 @@ const GROUPS: Group[] = [
     items: [
       { id: 'accessibility', label: 'Accessibility', icon: 'user', to: '/settings/accessibility' },
       { id: 'language', label: 'Language and region', icon: 'globe', to: '/settings/language' },
-      { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
+      { id: 'dates', label: 'Date & Time', icon: 'clock', to: '/settings/dates' },
       { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
       { id: 'tabs', label: 'Tab bar', icon: 'phone', to: '/settings/tabs' },
     ],
@@ -189,9 +191,10 @@ const GROUPS: Group[] = [
     label: 'Organize',
     icon: 'folder',
     color: '#1F6F68',
-    blurb: 'Areas, hobbies, people, and defaults',
+    blurb: 'Areas, tasks, hobbies, and defaults',
     items: [
       { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
+      { id: 'tasks', label: 'Tasks', icon: 'tasks', to: '/settings/tasks' },
       { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
       { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
       { id: 'defaults', label: 'Defaults', icon: 'flag', to: '/settings/defaults' },
@@ -256,6 +259,8 @@ export function SettingsPage() {
   const home = section === 'features' ? GROUPS.find((g) => g.id === (from ?? 'features')) : groupOf(here, from);
   const tint = (home ?? GROUPS.find((g) => g.id === 'stuff'))!;
   const back = home ? { to: `/settings/${home.id}`, label: home.label } : { to: '/settings', label: 'Settings' };
+  // Start dates moved from Features to Settings › Organize › Tasks.
+  if (section === 'features' && rawSub === 'startdates') return <Navigate to="/settings/tasks" replace />;
   if (section === 'features') {
     const f = rawSub ? featureById(rawSub) : undefined;
     return (
@@ -621,6 +626,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('calendars') && <CalendarsSection />}
       {show('dates') && <DatesSection data={data} set={set} />}
+      {show('tasks') && <TasksSection data={data} set={set} />}
       {['accessibility', 'language', 'sound', 'defaults', 'privacy', 'devices'].includes(id) && <PrefsSection id={id} />}
       {show('notifications') && <NotificationsSection />}
 
@@ -1072,7 +1078,7 @@ function CalendarsSection() {
 
 
 /** Appearance as a short menu: each row says what you've got now. */
-/** Dates and times: how dates and times are written, and whether tasks can have a start date. */
+/** Date & Time: how dates and times are written, and your time zone. */
 /**
  * Settings that live on this device (see lib/prefs), plus rows that are planned but not built yet ("Soon").
  * Each page is a list of groups; each row either changes a preference right away or says what's coming.
@@ -1501,7 +1507,6 @@ function PushSwitch({ label, note, on, set, children }: { label: string; note: s
 }
 
 function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings>) => Promise<unknown> }) {
-  const feats = useFeatures();
   // A sample a couple of weeks out, so the choices show real dates rather than "Today".
   const sample = addDays(today(), 14);
   const ymd = sample.split('-').map(Number);
@@ -1511,7 +1516,6 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
     eu: `${ymd[2]}/${ymd[1]}`,
     iso: sample,
   };
-  const startsOn = feats.on('startdates');
   return (
     <section className="section">
       <div className="dates-pick">
@@ -1536,24 +1540,6 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
         </div>
       </div>
       <TimeZonePick value={data.tz} onPick={(tz) => set({ tz })} />
-      <ul className="rows" style={{ marginTop: 8 }}>
-        <li className="row">
-          <span className="person-main">
-            <span className="row-title">Start dates</span>
-            <span className="small faint">A Start box beside Due on every task, off until you switch it on. Started tasks show on Today until they’re due.</span>
-          </span>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={startsOn}
-            aria-label="Start dates"
-            className={`switch${startsOn ? ' on' : ''}`}
-            onClick={() => set({ features: { ...(data.features ?? {}), startdates: !startsOn } } as Partial<Settings>)}
-          >
-            <span />
-          </button>
-        </li>
-      </ul>
     </section>
   );
 }

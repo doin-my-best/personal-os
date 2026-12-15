@@ -88,7 +88,7 @@ test('the vault has timed tasks with steps, events, notes, and people, all linke
   assert.match(page, /time: "14:30"/);
   assert.match(page, /flagged: true/);
   assert.match(page, /area: "Work"/);
-  assert.match(page, /## Steps\n\n- \[ \] Draft outline/);
+  assert.match(page, /## Sub-tasks\n\n- \[ \] Draft outline/);
   assert.match(page, /## Notes\n\n- \[\[Bid strategy\]\]/);
   assert.match(page, /\[\[2026-12-08 Dentist\]\]/, 'the event that mentions it');
 
