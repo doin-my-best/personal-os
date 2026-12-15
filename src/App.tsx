@@ -26,7 +26,7 @@ import { RainWatch } from './features/weather/Weather';
 import { RecapPage } from './features/recap';
 import { UnlockMoment } from './features/collection/UnlockMoment';
 import { heroActive, landOn, listenForGrowLinks, useHeroTarget } from './lib/grow';
-import { chosenTabs } from './features/tabs';
+import { DEFAULT_TABS, TAB_CHOICES, chosenTabs } from './features/tabs';
 import { getPrefs } from './lib/prefs';
 
 /*
@@ -215,7 +215,10 @@ function Shell() {
   const { data: shellSettings } = useSettings();
   // Today, then the three places you chose (Settings › Experience › Tab bar).
   const tabs = chosenTabs(shellSettings?.tabs ?? undefined, feats.on);
-  const navLinks: { to: string; label: string; icon: IconName }[] = [NAV[0], ...tabs];
+  // The sidebar has room for more than the tab bar: Tasks, Calendar, and Notes always, plus any other tab you chose.
+  const sideTabs = [...DEFAULT_TABS.map((id) => TAB_CHOICES.find((t) => t.id === id)!), ...tabs.filter((t) => !DEFAULT_TABS.includes(t.id))];
+  const navLinks: { to: string; label: string; icon: IconName }[] = [NAV[0], ...sideTabs];
+  const ownLink = (route: string) => sideTabs.some((t) => t.to === route);
   TAB_ORDER.splice(1, 3, ...tabs.map((t) => t.to));
   // Every time label reads this as it renders, so set it before anything below draws.
   if (shellSettings && is24() !== (shellSettings.clock === '24')) setClock24(shellSettings.clock === '24');
@@ -318,8 +321,8 @@ function Shell() {
               <span className="label">{n.label}</span>
             </NavLink>
           ))}
-          {/* Five places and no more: the four sections, then one Features link for everything that's turned on. */}
-          <NavLink to="/features" className={`nav-link${isActive('/features') || FEATURES.some((f) => feats.on(f.id) && isActive(f.route)) ? ' active' : ''}`}>
+          {/* Today, Tasks, Calendar, Notes, and any extra tab you chose; then one Features link for everything else that's turned on. */}
+          <NavLink to="/features" className={`nav-link${isActive('/features') || FEATURES.some((f) => feats.on(f.id) && !ownLink(f.route) && isActive(f.route)) ? ' active' : ''}`}>
             <Icon name="box" />
             <span className="label">Features</span>
           </NavLink>
