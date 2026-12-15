@@ -304,16 +304,18 @@ function TasksArt() {
   );
 }
 
-/* A little Catch up deck: cards from earlier swipe off to Today, Later, and Nevermind, on a loop. */
-const DECK: { title: string; area: string; color: string; when: string; go: 'today' | 'later' | 'never' }[] = [
+/* A little Catch up deck: cards from earlier swipe off to Today, Done, Later, and Nevermind, on a loop. */
+const DECK: { title: string; area: string; color: string; when: string; go: 'today' | 'done' | 'later' | 'never' }[] = [
   { title: 'Order the banner', area: 'Work', color: C[0], when: 'Planned for yesterday', go: 'today' },
+  { title: 'Send the site photos', area: 'Work', color: C[0], when: 'Planned for yesterday', go: 'done' },
   { title: 'Patch the guest room walls', area: 'Home', color: C[2], when: 'Planned for last Friday', go: 'later' },
   { title: 'Return the old router', area: 'Home', color: C[2], when: 'Planned about a week ago', go: 'never' },
 ];
 const GO = {
   today: { x: 1, y: 0, r: 12, label: 'Today' },
+  done: { x: -1, y: 0, r: -12, label: 'Done' },
   later: { x: 0, y: -1, r: 0, label: 'Later' },
-  never: { x: -1, y: 0, r: -12, label: 'Nevermind' },
+  never: { x: 0, y: 1, r: 0, label: 'Nevermind' },
 } as const;
 const PER = 2.2;
 const LOOP = PER * DECK.length + 0.5;
@@ -357,7 +359,10 @@ function CatchUpDeck() {
     <div className="ob-cu" ref={stage}>
       {/* Faint directions behind the deck: where a card can go. */}
       <span className="ob-cu-dir left">
-        <Icon name="chevronLeft" size={13} /> Nevermind
+        <Icon name="chevronLeft" size={13} /> Done
+      </span>
+      <span className="ob-cu-dir down">
+        <Icon name="arrowDown" size={13} /> Nevermind
       </span>
       <span className="ob-cu-dir up">
         <Icon name="arrowUp" size={13} /> Later
@@ -622,7 +627,7 @@ const slides = (still: boolean, setup?: Slide): Slide[] => [
     icon: 'tasks',
     where: 'Tasks tab',
     title: 'Catch up',
-    text: <>Tasks live in the areas of your life. When some slip by, swipe through them: today, later, or nevermind. Nothing is ever overdue.</>,
+    text: <>Tasks live in the areas of your life. When some slip by, swipe through them: today, done, later, or nevermind. Nothing is ever overdue.</>,
     art: <TasksArt />,
   },
   {

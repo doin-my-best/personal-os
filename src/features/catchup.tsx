@@ -1,7 +1,7 @@
 /**
  * Catch up: actions whose day has passed leave Today and wait here as a deck of cards, with no
- * "overdue" anywhere. Swipe right for today, left to let it go, or up for later: the farther up,
- * the later it goes.
+ * "overdue" anywhere. Swipe right for today, left when it's already done, up for later (the farther up,
+ * the later it goes), or down to let it go.
  */
 import { reducedMotion } from '../lib/prefs';
 import { useQueryClient } from '@tanstack/react-query';
@@ -18,7 +18,7 @@ import './catchup.css';
 /* ---------- where a card can go ---------- */
 
 type Tier = { label: string; date: string };
-type Dest = { to: 'today' } | { to: 'never' } | { to: 'later'; tier: number };
+type Dest = { to: 'today' } | { to: 'done' } | { to: 'never' } | { to: 'later'; tier: number };
 
 function tiersFrom(t: string): Tier[] {
   const d = parseDate(t);
@@ -148,6 +148,26 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
       buzz();
       const tier = dest.to === 'later' ? tiers[dest.tier] : null;
       const body = dest.to === 'later' ? { to: 'later', date: tier!.date } : { to: dest.to };
+      // Done: finished, just never checked off. It goes through the usual check-off, so repeats roll on.
+      if (dest.to === 'done') {
+        try {
+          await api(`/api/tasks/${item.id}`, { method: 'PATCH', body: { status: 'done' } });
+          ui.toast('Marked done', {
+            label: 'Undo',
+            run: () =>
+              void api(`/api/tasks/${item.id}`, { method: 'PATCH', body: { status: 'open', dueDate: item.dueDate } }).then(() => {
+                hide([item.id], false);
+                scheduleRefresh(0);
+              }),
+          });
+        } catch {
+          hide([item.id], false);
+          ui.toast('That didn’t save. Try again.');
+        } finally {
+          scheduleRefresh();
+        }
+        return;
+      }
       try {
         const res = await api<{ was: Was }>(`/api/catchup/${item.id}`, {
           method: 'POST',
@@ -213,11 +233,14 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
         <>
           <p className="catchup-hint muted small">These slipped past their day. It happens. Swipe each card to give it a new home.</p>
           <div className="swipe-guide" aria-hidden>
-            <span className="sg never">
-              <Icon name="arrowLeft" size={14} stroke={2} /> Nevermind
+            <span className="sg done">
+              <Icon name="arrowLeft" size={14} stroke={2} /> Done
             </span>
             <span className="sg to-later">
               <Icon name="arrowUp" size={14} stroke={2} /> Later
+            </span>
+            <span className="sg never">
+              <Icon name="arrowDown" size={14} stroke={2} /> Nevermind
             </span>
             <span className="sg today">
               Today <Icon name="arrowRight" size={14} stroke={2} />
@@ -253,7 +276,7 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
             </div>
           ) : null}
 
-          <p className="catchup-keys small faint">← nevermind · → today · ↑ later (↑ ↓ to pick, return to send)</p>
+          <p className="catchup-keys small faint">← done · → today · ↑ later (↑ ↓ to pick, return to send) · ↓ nevermind</p>
           {deck.length > 1 && (
             <button className="btn ghost sm catchup-all" onClick={allToToday}>
               Bring all {deck.length} to today
@@ -291,8 +314,9 @@ function CardFace({ item, t }: { item: TaskItem; t: string }) {
 
 /* ---------- the top card, which you can throw ---------- */
 
-const SIDE = 110; // px sideways to commit to today or nevermind
+const SIDE = 110; // px sideways to commit to today or done
 const UP = 56; // px up before "later" starts
+const DOWN = 110; // px down to commit to nevermind
 const STEP = 64; // px per later tier
 
 function intent(dx: number, dy: number, tierCount: number): Dest | null {
@@ -302,8 +326,9 @@ function intent(dx: number, dy: number, tierCount: number): Dest | null {
       to: 'later',
       tier: Math.min(tierCount - 1, Math.floor((up - UP) / STEP)),
     };
+  if (dy > DOWN && dy > Math.abs(dx)) return { to: 'never' };
   if (dx > SIDE) return { to: 'today' };
-  if (dx < -SIDE) return { to: 'never' };
+  if (dx < -SIDE) return { to: 'done' };
   return null;
 }
 
@@ -344,6 +369,8 @@ function Card({
       [2250, 0, 0],
       [2600, 0, -46],
       [3200, 0, 0],
+      [3550, 0, 46],
+      [4150, 0, 0],
     ];
     peeking.current = steps.map(([at, x, y]) => window.setTimeout(() => setDrag({ x, y, active: false }), at));
     return stopPeek;
@@ -356,7 +383,16 @@ function Card({
   const dest = intent(drag.x, drag.y, tiers.length);
   // Hints show before the commit point, so you can see where it would go.
   const lean =
-    dest ?? (drag.x > 30 ? { to: 'today' as const } : drag.x < -30 ? { to: 'never' as const } : -drag.y > 24 ? { to: 'later' as const, tier: 0 } : null);
+    dest ??
+    (drag.y > 30 && drag.y > Math.abs(drag.x)
+      ? { to: 'never' as const }
+      : drag.x > 30
+        ? { to: 'today' as const }
+        : drag.x < -30
+          ? { to: 'done' as const }
+          : -drag.y > 24
+            ? { to: 'later' as const, tier: 0 }
+            : null);
   const strength = dest ? 1 : lean ? 0.45 : 0;
 
   const down = (e: PointerEvent) => {
@@ -371,7 +407,7 @@ function Card({
     const s = start.current;
     if (!s || s.id !== e.pointerId) return;
     const x = e.clientX - s.x;
-    const y = Math.min(e.clientY - s.y, 40);
+    const y = e.clientY - s.y;
     if (Math.hypot(x, y) > 6) moved.current = true;
     setDrag({ x, y, active: true });
     const d = intent(x, y, tiers.length);
@@ -401,7 +437,9 @@ function Card({
   // Off the screen in the direction it's headed, then it's sent.
   const throwTo = (d: Dest, from: { x: number; y: number }) => {
     const w = window.innerWidth;
-    const target = d.to === 'today' ? { x: w, y: from.y } : d.to === 'never' ? { x: -w, y: from.y } : { x: from.x, y: -window.innerHeight };
+    const h = window.innerHeight;
+    const target =
+      d.to === 'today' ? { x: w, y: from.y } : d.to === 'done' ? { x: -w, y: from.y } : d.to === 'never' ? { x: from.x, y: h } : { x: from.x, y: -h };
     if (reducedMotion()) return onSend(item, d);
     setFly(target);
     window.setTimeout(() => onSend(item, d), 200);
@@ -422,7 +460,8 @@ function Card({
       const el = e.target as HTMLElement;
       if (fly || /input|textarea|select/i.test(el.tagName) || el.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'ArrowRight') lean({ to: 'today' }, { x: SIDE + 24, y: 0, active: false });
-      else if (e.key === 'ArrowLeft') lean({ to: 'never' }, { x: -SIDE - 24, y: 0, active: false });
+      else if (e.key === 'ArrowLeft') lean({ to: 'done' }, { x: -SIDE - 24, y: 0, active: false });
+      else if (e.key === 'ArrowDown' && kTier === null) lean({ to: 'never' }, { x: 0, y: DOWN + 24, active: false });
       else if (e.key === 'ArrowUp') {
         stopPeek();
         const next = kTier === null ? 0 : Math.min(tiers.length - 1, kTier + 1);
@@ -460,9 +499,19 @@ function Card({
     '--lean': strength,
   } as CSSProperties;
 
-  const label = lean ? (lean.to === 'today' ? 'Today' : lean.to === 'never' ? 'Nevermind' : dest?.to === 'later' ? tiers[dest.tier].label : 'Later') : null;
+  const label = lean
+    ? lean.to === 'today'
+      ? 'Today'
+      : lean.to === 'done'
+        ? 'Done'
+        : lean.to === 'never'
+          ? 'Nevermind'
+          : dest?.to === 'later'
+            ? tiers[dest.tier].label
+            : 'Later'
+    : null;
   const sub = dest?.to === 'later' ? shortDate(tiers[dest.tier].date) : lean?.to === 'never' ? 'This task will be deleted' : null;
-  const stampIcon = lean ? (lean.to === 'never' ? 'x' : lean.to === 'today' ? 'today' : 'arrowUp') : null;
+  const stampIcon = lean ? (lean.to === 'never' ? 'x' : lean.to === 'done' ? 'check' : lean.to === 'today' ? 'today' : 'arrowUp') : null;
 
   return (
     <div
@@ -474,7 +523,7 @@ function Card({
       onPointerCancel={cancel}
       role="button"
       tabIndex={0}
-      aria-label={`${item.title}. ${plannedFor(item.dueDate, t)}. Swipe right for today, up for later, or left for nevermind, which deletes it.`}
+      aria-label={`${item.title}. ${plannedFor(item.dueDate, t)}. Swipe right for today, left if it’s already done, up for later, or down for nevermind, which deletes it.`}
       onKeyDown={(e) => e.key === 'Enter' && kTier === null && onOpen()}
     >
       <CardFace item={item} t={t} />

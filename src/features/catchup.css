@@ -114,6 +114,9 @@
 .deck-card.lean-later {
   --tint: #3e5fcb;
 }
+.deck-card.lean-done {
+  --tint: #2f7d32;
+}
 .deck-card.top::after {
   content: '';
   position: absolute;
@@ -301,6 +304,12 @@
 }
 .swipe-guide .sg.today {
   color: var(--accent-text);
+}
+.swipe-guide .sg.done {
+  color: #2f7d32;
+}
+:root[data-theme='dark'] .swipe-guide .sg.done {
+  color: #7cc47f;
 }
 
 /* Nevermind deletes, so it reads red while you drag. */

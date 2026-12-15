@@ -277,7 +277,7 @@
 }
 .ob-cu {
   position: relative;
-  height: 144px;
+  height: 162px;
   display: flex;
   justify-content: center;
 }
@@ -302,6 +302,11 @@
 }
 .ob-cu-dir.up {
   top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.ob-cu-dir.down {
+  bottom: 0;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -340,6 +345,9 @@
 }
 .go-never .ob-cu-tag {
   color: #b0442f;
+}
+.go-done .ob-cu-tag {
+  color: #2f7d32;
 }
 .ob-cu-meta {
   display: flex;
