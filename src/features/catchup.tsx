@@ -112,7 +112,16 @@ export function CatchUpPage() {
  * The swipe deck itself, on its own page or inside Daybreak. `header` gets how many are left; `doneAction` replaces
  * the Back to Today button once the deck is empty.
  */
-export function CatchUpDeck({ header, doneAction }: { header?: (left: number) => ReactNode; doneAction?: ReactNode }) {
+export function CatchUpDeck({
+  header,
+  doneAction,
+  onLeft,
+}: {
+  header?: (left: number) => ReactNode;
+  doneAction?: ReactNode;
+  /** Hears how many cards are left, so a page around the deck can change with it (Daybreak's Next button). */
+  onLeft?: (left: number | null) => void;
+}) {
   // A new visit to the page gets the peek demo again.
   useEffect(() => () => void (peeked = false), []);
   const t = today();
@@ -124,6 +133,8 @@ export function CatchUpDeck({ header, doneAction }: { header?: (left: number) =>
   const tiers = useMemo(() => tiersFrom(t), [t]);
   const deck = (data ?? []).filter((i) => !gone.has(i.id));
   const top = deck[0];
+  const leftNow = data ? deck.length : null;
+  useEffect(() => onLeft?.(leftNow), [leftNow, onLeft]);
 
   const hide = (ids: string[], on: boolean) =>
     setGone((g) => {

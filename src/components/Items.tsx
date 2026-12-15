@@ -1,6 +1,6 @@
 import { eventStart, fmtHHMM, plus30, toHHMM, toMin } from '../lib/clock';
 import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
 import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
@@ -314,6 +314,8 @@ export function AddTask({
   requireArea,
   events,
   startAs,
+  confirm,
+  onAdded,
 }: {
   defaults: Record<string, unknown>;
   placeholder?: string;
@@ -321,6 +323,10 @@ export function AddTask({
   events?: { date: string };
   /** Start in event mode (Daybreak's add row is for events). */
   startAs?: 'event';
+  /** Daybreak: an area tap only chooses, an Add button at the end does the adding, and a moment of "Added" follows. */
+  confirm?: boolean;
+  /** Told about each thing added, so the page can list them. */
+  onAdded?: (x: { kind: 'task' | 'event'; title: string; area: string | null; when?: string }) => void;
 }) {
   const act = useAct();
   const ui = useUI();
@@ -336,6 +342,16 @@ export function AddTask({
   const [evStart, setEvStart] = useState<string | null>(null);
   const [evEnd, setEvEnd] = useState<string | null>(null);
   const [allDay, setAllDay] = useState(false);
+  /** The moment after an add (confirm mode): the row softens and says so. */
+  const [added, setAdded] = useState<string | null>(null);
+  const addedTimer = useRef<number | undefined>(undefined);
+  const celebrate = (msg: string) => {
+    if (!confirm) return;
+    window.clearTimeout(addedTimer.current);
+    setAdded(msg);
+    addedTimer.current = window.setTimeout(() => setAdded(null), 1400);
+  };
+  useEffect(() => () => window.clearTimeout(addedTimer.current), []);
   const wrap = useRef<HTMLDivElement>(null);
   // The latest text, read by blur and chip taps so a commit never sees a stale value or adds twice.
   const text = useRef('');
@@ -377,10 +393,16 @@ export function AddTask({
     }
     const timed = q.startTime ? { startTime: q.startTime, endTime: q.endTime } : allDay ? { startTime: null, endTime: null } : { startTime: start, endTime: end };
     clear();
+    const title = q.title.trim();
     act({
       path: '/api/events',
-      body: { id: newId(), title: q.title.trim(), date: q.found.date ? q.date : events.date, ...timed, area: where },
-    }).catch((err) => ui.toast((err as Error).message));
+      body: { id: newId(), title, date: q.found.date ? q.date : events.date, ...timed, area: where },
+    })
+      .then(() => {
+        celebrate('Event added');
+        onAdded?.({ kind: 'event', title, area: where, when: timed.startTime ? `${timeLabel(timed.startTime)}${timed.endTime ? ` to ${timeLabel(timed.endTime)}` : ''}` : 'All day' });
+      })
+      .catch((err) => ui.toast((err as Error).message));
   };
 
   /** Adds what's typed. On Today an area is needed first: without one, nothing is lost and the chips ask for it. */
@@ -409,6 +431,8 @@ export function AddTask({
           ...(when.flagged ? { flagged: true } : {}),
         },
       });
+      celebrate('Task added');
+      onAdded?.({ kind: 'task', title, area: requireArea ? where : null, when: when.date && when.date !== today() ? friendlyDate(when.date) : undefined });
     } catch (err) {
       ui.toast((err as Error).message);
     }
@@ -417,7 +441,7 @@ export function AddTask({
   const open = requireArea && (focused || !!v.trim());
   const kindSwitch = (
     <span className="add-kind" role="group" aria-label="Add as">
-              {(['task', 'event'] as const).map((k) => (
+              {(startAs === 'event' ? (['event', 'task'] as const) : (['task', 'event'] as const)).map((k) => (
                 <button
                   key={k}
                   type="button"
@@ -434,7 +458,12 @@ export function AddTask({
             </span>
   );
   return (
-    <div ref={wrap} className={`add-wrap${open ? ' open' : ''}`}>
+    <div ref={wrap} className={`add-wrap${open ? ' open' : ''}${confirm ? ' confirm' : ''}${added ? ' added' : ''}`}>
+      {added && (
+        <div className="add-done" role="status">
+          <Icon name="check" size={18} /> {added}
+        </div>
+      )}
       <form
         className="add-row"
         onSubmit={(e) => {
@@ -454,8 +483,8 @@ export function AddTask({
             // Moving to the time fields (or anything else in this row) isn't leaving it.
             if (wrap.current?.contains(e.relatedTarget as Node | null)) return;
             setFocused(false);
-            // Leaving the row keeps what you typed: it's added, never left half-done.
-            void add();
+            // Leaving the row keeps what you typed: it's added, never left half-done. (In Daybreak the Add button does it.)
+            if (!confirm) void add();
           }}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -466,7 +495,7 @@ export function AddTask({
           placeholder={placeholder}
           aria-label={placeholder}
         />
-        {open && !!v.trim() && (
+        {open && !confirm && !!v.trim() && (
           <button type="submit" className={`btn sm add-go${chosen || !requireArea ? ' primary' : ''}`} onMouseDown={(e) => e.preventDefault()}>
             {chosen || !requireArea ? 'Add' : 'Pick an area'}
           </button>
@@ -514,13 +543,25 @@ export function AddTask({
             value={chosen}
             onPick={(id) => {
               setNudge(false);
-              // With something typed, a tap on an area adds it right away.
-              if (text.current.trim()) void add(id);
+              // With something typed, a tap on an area adds it right away (in Daybreak it just chooses).
+              if (confirm) setArea(id);
+              else if (text.current.trim()) void add(id);
               else setArea(id);
             }}
             label={mode === 'event' ? 'Area for the new event' : 'Area for the new task'}
           />
         </div>
+      )}
+      {confirm && open && (
+        <button
+          type="button"
+          className="btn primary add-confirm"
+          disabled={!v.trim() || (requireArea && !chosen)}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => void add()}
+        >
+          {!v.trim() ? `Type ${mode === 'event' ? 'an event' : 'a task'} to add` : requireArea && !chosen ? 'Pick an area' : `Add ${mode === 'event' ? 'event' : 'task'}`}
+        </button>
       )}
     </div>
   );

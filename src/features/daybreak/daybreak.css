@@ -83,7 +83,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  /* "safe" so a tall step starts at the top instead of being cut off above it. */
+  justify-content: safe center;
   width: 100%;
   max-width: 520px;
   margin: 0 auto;
@@ -319,4 +320,51 @@
 
 .db-ag-row.past {
   opacity: 0.5;
+}
+
+/* What was added on the shape step, so each add shows up somewhere. */
+.db-added {
+  margin-top: 14px;
+}
+.db-added ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.db-added li {
+  display: grid;
+  grid-template-columns: 8px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--card);
+}
+.db-added li i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.db-added-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Picks: the heading and the add row stay put; a long list scrolls inside its own box. */
+.db-picks-step {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.db-picks-step .db-picks {
+  flex: 0 1 auto;
+  min-height: 96px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.db-picks-step .db-add {
+  flex: none;
 }

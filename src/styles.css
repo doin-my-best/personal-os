@@ -5559,3 +5559,41 @@ button.td-field:hover,
     height: 32px;
   }
 }
+
+/* Daybreak's add row: an Add button at the end, and a short "Added" moment over the row afterward. */
+.add-wrap.confirm {
+  position: relative;
+}
+.add-confirm {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 4px 0 10px 32px;
+}
+.add-confirm:disabled {
+  opacity: 0.55;
+}
+.add-wrap.added > :not(.add-done) {
+  filter: blur(3px);
+  opacity: 0.4;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+}
+.add-done {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--accent);
+  animation: add-done-in 0.25s ease;
+  pointer-events: none;
+}
+@keyframes add-done-in {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .add-done { animation: none; }
+  .add-wrap.added > :not(.add-done) { transition: none; }
+}

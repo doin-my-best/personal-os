@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { type Occurrence, type TaskItem, type TodayData, addDays, today, useAct, useApi } from '../../api';
+import { type Occurrence, type TaskItem, type TodayData, addDays, api, today, useAct, useApi } from '../../api';
 import { useAreas } from '../../areas';
 import { Icon } from '../../components/Icon';
 import { AddTask } from '../../components/Items';
@@ -58,15 +59,18 @@ export function DaybreakPage() {
   const nav = useNavigate();
   const act = useAct();
   const { data: settings } = useSettings();
-  const { data } = useApi<TodayData>('/api/today', ['today', d]);
+  // Fetched fresh on open: a saved copy from yesterday could say nothing slipped when something did.
+  const { data, isFetchedAfterMount } = useQuery<TodayData>({ queryKey: ['today', d], queryFn: () => api<TodayData>('/api/today'), refetchOnMount: 'always' });
   const [picks, setPicks] = useState<string[]>(() => (settings?.daybreak?.date === d ? settings.daybreak.picks : []));
   // Catch up only shows up when something slipped (decided once, so the step doesn't vanish mid-swipe).
   const [slipped, setSlipped] = useState<boolean | null>(null);
   useEffect(() => {
-    if (data && slipped === null) setSlipped((data.counts.catchup ?? 0) > 0);
-  }, [data, slipped]);
+    if (data && isFetchedAfterMount && slipped === null) setSlipped((data.counts.catchup ?? 0) > 0);
+  }, [data, isFetchedAfterMount, slipped]);
   const steps: Step[] = slipped ? ['back', 'catchup', 'shape', 'picks', 'set'] : ['back', 'shape', 'picks', 'set'];
   const [at, setAt] = useState(0);
+  // How many Catch up cards are still waiting; once it's none, the button just moves on.
+  const [cardsLeft, setCardsLeft] = useState<number | null>(null);
   const step = steps[Math.min(at, steps.length - 1)];
 
   const finish = (state: 'done' | 'skipped') => {
@@ -108,13 +112,8 @@ export function DaybreakPage() {
             <p className="db-kicker">Catch up</p>
             <h1 className="db-h">A few things from earlier</h1>
             <div className="catchup db-catchup">
-              <CatchUpDeck
-                doneAction={
-                  <button type="button" className="btn primary" onClick={() => setAt(at + 1)}>
-                    On to today
-                  </button>
-                }
-              />
+              {/* When the deck's empty, the Next button below is the way on, so no second button here. */}
+              <CatchUpDeck doneAction={<></>} onLeft={setCardsLeft} />
             </div>
           </div>
         )}
@@ -141,7 +140,7 @@ export function DaybreakPage() {
           </button>
         ) : (
           <button type="button" className="btn primary" onClick={() => setAt(at + 1)}>
-            {step === 'catchup' ? 'Skip the rest' : 'Next'}
+            {step === 'catchup' && cardsLeft !== 0 ? 'Skip the rest' : 'Next'}
           </button>
         )}
       </div>
@@ -182,6 +181,9 @@ function Shape() {
   const { data } = useApi<{ events: Occurrence[] }>(`/api/events?from=${d}&to=${d}`, ['db-events', d]);
   const span = useDaySpan();
   const areas = useAreas();
+  // What's been added on this step, so each add has somewhere to show up (events first, then tasks).
+  const [added, setAdded] = useState<{ key: number; kind: 'task' | 'event'; title: string; area: string | null; when?: string }[]>([]);
+  const addedSorted = [...added].sort((a, b) => (a.kind === b.kind ? a.key - b.key : a.kind === 'event' ? -1 : 1));
   const events = (data?.events ?? []).filter((e) => e.allDay || e.start.slice(0, 10) <= d);
   const allDay = events.filter((e) => e.allDay);
   const mins = (iso: string) => {
@@ -252,8 +254,30 @@ function Shape() {
         <div className="db-shape-side">
           <p className="small muted">Something else happening today?</p>
           <div className="db-add">
-            <AddTask defaults={{ dueDate: d }} placeholder="Add an event" requireArea events={{ date: d }} startAs="event" />
+            <AddTask
+              defaults={{ dueDate: d }}
+              placeholder="Add an event"
+              requireArea
+              events={{ date: d }}
+              startAs="event"
+              confirm
+              onAdded={(x) => setAdded((l) => [...l, { ...x, key: Date.now() + l.length }])}
+            />
           </div>
+          {added.length > 0 && (
+            <div className="db-added">
+              <p className="small muted">Added just now</p>
+              <ul>
+                {addedSorted.map((x) => (
+                  <li key={x.key}>
+                    <i style={{ background: x.area ? areas.color(x.area) : 'var(--text-3)' }} />
+                    <span className="db-added-title">{x.title}</span>
+                    <span className="small muted">{x.kind === 'event' ? `Event${x.when ? ` · ${x.when}` : ''}` : `Task${x.when ? ` · ${x.when}` : ' · Today'}`}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -266,7 +290,7 @@ function Picks({ items, picks, setPicks }: { items: TaskItem[] | TodayData['item
   const open = (items as TaskItem[]).filter((i) => i.status !== 'done');
   const toggle = (id: string) => setPicks(picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < 3 ? [...picks, id] : picks);
   return (
-    <div className="db-step">
+    <div className="db-step db-picks-step">
       <p className="db-kicker">What matters most</p>
       <h1 className="db-h">Pick up to three</h1>
       <p className="muted">{picks.length < 3 ? 'They get a star at the top of Today. The rest can wait if they need to.' : 'That’s three. Tap one to swap it out.'}</p>
