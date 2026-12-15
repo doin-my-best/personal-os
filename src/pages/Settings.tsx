@@ -155,7 +155,6 @@ const GROUPS: Group[] = [
     color: '#2C8C99',
     blurb: 'Turn on the extras you want',
     items: [
-      { id: 'allfeatures', label: 'All features', icon: 'box', to: '/settings/features/all' },
       ...FEATURES.map((f) => ({ id: `feature-${f.id}`, label: f.name, icon: f.icon as IconName, to: `/settings/features/${f.id}?from=features` })),
     ],
   },
@@ -395,7 +394,6 @@ function GroupPage({ group }: { group: Group }) {
   }, [group.id]);
   const hints: Record<string, string | undefined> = {
     ...(data ? lookHints(data) : {}),
-    allfeatures: `${FEATURES.filter((f) => on(f.id)).length} of ${FEATURES.length} on`,
     ...Object.fromEntries(FEATURES.map((f) => [`feature-${f.id}`, on(f.id) ? 'On' : 'Off'])),
     messages: unread ? `${unread} new` : undefined,
     dates: data ? DATE_HINT[data.dateFormat ?? 'short'] : undefined,
