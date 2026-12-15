@@ -7,6 +7,8 @@ import { useAreas } from '../../areas';
 import { useNow } from '../../components/DayLine';
 import { AddEventLink, AddEventPanel, type EventDraft } from '../../components/AddEvent';
 import { Icon } from '../../components/Icon';
+import { menuProps } from '../../components/ContextMenu';
+import { useTaskMenu } from '../../components/TaskMenu';
 import { AddTask, Check, TitleText } from '../../components/Items';
 import { MonthCalendar, monthOf } from '../../components/MonthCalendar';
 import { NoteEditor } from '../../components/NoteEditor';
@@ -502,8 +504,9 @@ function PlanRow({ item, leaving, onDone }: { item: Item; leaving: boolean; onDo
   const ui = useUI();
   const areas = useAreas();
   const style = leaving && item.area ? ({ '--area-c': areas.color(item.area) } as CSSProperties) : undefined;
+  const taskMenu = useTaskMenu();
   return (
-    <li className={`dv-row${leaving ? ' leaving' : ''}`} style={style}>
+    <li {...menuProps(() => taskMenu(item, { toggle: onDone, isPick: false }), `Actions for ${item.title}`)} className={`dv-row${leaving ? ' leaving' : ''}`} style={style}>
       <Check on={leaving} onClick={onDone} label={`Complete ${item.title}`} />
       <button type="button" className="dv-row-main" onClick={() => ui.openItem(item)}>
         <span className="dv-row-title">

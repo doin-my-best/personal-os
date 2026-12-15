@@ -10,6 +10,8 @@ import { useUI } from '../ui';
 import { AreaChips, matchAreaTag } from './AreaPick';
 import { AreaTag } from './AreaTag';
 import { Icon } from './Icon';
+import { menuProps } from './ContextMenu';
+import { useTaskMenu } from './TaskMenu';
 import { ReorderList, SwipeRow } from './Swipe';
 import { TimeInput } from './TimeInput';
 import { useSettings } from '../settings';
@@ -66,6 +68,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
   const needsArea = !!requireArea && !item.area && !item.parentId;
   const late = item.dueDate && item.dueDate < today() && !done;
   const [openSteps, setOpenSteps] = useState(() => stepsOpen().has(item.id));
+  const taskMenu = useTaskMenu();
   const toggleSteps = () => {
     const next = !openSteps;
     setOpenSteps(next);
@@ -125,6 +128,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     <>
     <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
     <div
+      {...menuProps(() => taskMenu(item, { toggle: () => void toggle(), isPick }), `Actions for ${item.title}`)}
       className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}
       style={completing && finishArea ? ({ '--area-c': areas.color(finishArea) } as CSSProperties) : undefined}
     >

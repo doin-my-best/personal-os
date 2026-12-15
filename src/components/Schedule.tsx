@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { type Meeting, api, parseDate, today, useAct } from '../api';
 import { AddEventLink, AddEventPanel, type EventDraft, draftFor, howLong } from './AddEvent';
 import { Icon } from './Icon';
+import { menuProps } from './ContextMenu';
+import { useEventMenu } from './EventMenu';
 
 /* The day's schedule: your own events, events from connected calendars, and older meeting notes, as one list of slots. */
 
@@ -149,6 +151,8 @@ function columns(timed: Slot[]) {
 export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string }) {
   const nav = useNavigate();
   const open = useOpenSlot();
+  const eventMenu = useEventMenu();
+  const menu = (s: Slot) => menuProps(() => eventMenu(s, () => void open(s)), `Actions for ${s.title}`);
   const now = useNow();
   const { data } = useDayEvents(date);
   const slots = slotsFor(meetings, data?.events ?? [], date);
@@ -186,7 +190,7 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
         <div className="allday">
           <span className="allday-label">All day</span>
           {allDay.map((s) => (
-            <button key={s.key} className={`event-chip${s.color ? ' cal' : ''}`} style={tint(s)} onClick={() => void open(s)}>
+            <button key={s.key} {...menu(s)} className={`event-chip${s.color ? ' cal' : ''}`} style={tint(s)} onClick={() => void open(s)}>
               {s.title}
             </button>
           ))}
@@ -226,6 +230,7 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
           return (
             <button
               key={s.key}
+              {...menu(s)}
               className={`event${s.color ? ' cal' : ''}${height < 34 ? ' short' : ''}`}
               title={[s.title, s.event?.calendar, s.location].filter(Boolean).join(' · ')}
               style={{

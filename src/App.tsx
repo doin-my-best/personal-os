@@ -15,6 +15,7 @@ import { TodayPage } from './pages/Today';
 import { DaybreakPage } from './features/daybreak/Daybreak';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
+import { ContextMenuHost } from './components/ContextMenu';
 import { applyPreset, presetBg, presetById, setCustomTheme } from './features/looks/themes';
 import { SUPPORTER_FINISHES } from './features/looks/finishIds';
 import { useSupporter } from './lib/supporter';
@@ -410,6 +411,7 @@ function Shell() {
         </nav>
       </div>
 
+      <ContextMenuHost />
       <CaptureSheet ref={sheetInput} open={mobile && capture} kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />
       {!mobile && capture && <CaptureModal kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />}
       {newMenu && <NewMenu onChoose={choose} onClose={() => setNewMenu(false)} />}
