@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
+import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, parseDate, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishBuzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -323,6 +323,7 @@ export function AddTask({
   eventOnly,
   times,
   autoFocus,
+  dueChips,
 }: {
   defaults: Record<string, unknown>;
   placeholder?: string;
@@ -339,6 +340,8 @@ export function AddTask({
   /** Start and end ("HH:MM") to begin with, such as a free gap that was tapped. */
   times?: { start: string; end: string };
   autoFocus?: boolean;
+  /** Steps: due-date chips under the row (Today, Tomorrow, Next week, its task's date, or any date). */
+  dueChips?: { parentDue?: string | null };
 }) {
   const act = useAct();
   const ui = useUI();
@@ -354,6 +357,11 @@ export function AddTask({
   const [evStart, setEvStart] = useState<string | null>(times?.start ?? null);
   const [evEnd, setEvEnd] = useState<string | null>(times?.end ?? null);
   const [allDay, setAllDay] = useState(false);
+  /** A due date chosen from the chips; a date in the words still wins. */
+  const [due, setDue] = useState<string | null>(null);
+  const dueRef = useRef(due);
+  dueRef.current = due;
+  const input = useRef<HTMLInputElement>(null);
   /** The moment after an add (confirm mode): the row softens and says so. */
   const [added, setAdded] = useState<string | null>(null);
   const addedTimer = useRef<number | undefined>(undefined);
@@ -387,6 +395,7 @@ export function AddTask({
     setEvStart(null);
     setEvEnd(null);
     setAllDay(false);
+    setDue(null);
   };
   // Today, the next whole hour; any other day, the morning.
   const start = evStart ?? eventStart(events?.date ?? today(), today());
@@ -424,6 +433,7 @@ export function AddTask({
     const t = requireArea ? matchAreaTag(raw, areas.areas) : { title: raw.trim(), area: null };
     // A day in the words ("friday", "dec 12", "in 3 days") becomes the task's date.
     const when = parseTaskWhen(t.title, today());
+    if (!when.date && dueRef.current) when.date = dueRef.current;
     const title = when.title.trim().slice(0, 200);
     if (!title) return;
     const where = pick ?? t.area ?? area;
@@ -485,6 +495,7 @@ export function AddTask({
       >
         <Icon name="plus" size={18} />
         <input
+          ref={input}
           autoFocus={autoFocus}
           value={v}
           onChange={(e) => {
@@ -549,6 +560,7 @@ export function AddTask({
           )}
         </div>
       )}
+      {dueChips && (focused || !!v || !!due) && <DueChips value={due} parentDue={dueChips.parentDue ?? null} onPick={(d) => (setDue(d), input.current?.focus())} />}
       {open && (
         <div className={`add-areas${nudge ? ' nudge' : ''}`}>
           {nudge && !focused && <p className="add-hint">Pick an area to add this.</p>}
@@ -585,4 +597,50 @@ function todayLeftAfter(qc: ReturnType<typeof useQueryClient>, id: string): numb
   const t = qc.getQueryData<{ items?: { id: string; status?: string; kind?: string }[] }>(['today', today()]);
   if (!t?.items) return null;
   return t.items.filter((i) => i.id !== id && i.status !== 'done' && i.kind !== 'event').length;
+}
+
+/** Due-date chips for a new step: the quick days, its task's date, or any date from the picker. */
+function DueChips({ value, parentDue, onPick }: { value: string | null; parentDue: string | null; onPick: (d: string | null) => void }) {
+  const t = today();
+  const dow = parseDate(t).getDay();
+  const quick: [string, string][] = [
+    ['Today', t],
+    ['Tomorrow', addDays(t, 1)],
+    ['Next week', addDays(t, (8 - dow) % 7 || 7)],
+  ];
+  if (parentDue && !quick.some(([, d]) => d === parentDue)) quick.push([`With its task · ${friendlyDate(parentDue)}`, parentDue]);
+  const custom = value && !quick.some(([, d]) => d === value) ? value : null;
+  const picker = useRef<HTMLInputElement>(null);
+  return (
+    <div className="chip-row add-due" aria-label="Due date for the new step">
+      {quick.map(([label, d]) => (
+        <button key={label} type="button" className={`pill${value === d ? ' on' : ''}`} aria-pressed={value === d} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(value === d ? null : d)}>
+          {label}
+        </button>
+      ))}
+      {custom ? (
+        <button type="button" className="pill on" onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(null)} aria-label={`Due ${friendlyDate(custom)}, tap to clear`}>
+          {friendlyDate(custom)} <Icon name="x" size={12} />
+        </button>
+      ) : (
+        <label className="pill add-due-pick">
+          <Icon name="calendar" size={13} /> Pick a date
+          <input
+            ref={picker}
+            type="date"
+            value=""
+            tabIndex={-1}
+            onClick={(e) => {
+              try {
+                e.currentTarget.showPicker();
+              } catch {
+                /* older browsers open it on their own */
+              }
+            }}
+            onChange={(e) => e.target.value && onPick(e.target.value)}
+          />
+        </label>
+      )}
+    </div>
+  );
 }

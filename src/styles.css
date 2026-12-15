@@ -5808,3 +5808,26 @@ button.td-field:hover,
   align-items: center;
   gap: 6px;
 }
+
+/* Due chips under "Add a step". */
+.add-due {
+  margin: 2px 0 10px 32px;
+  flex-wrap: wrap;
+}
+.add-due .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.add-due-pick {
+  position: relative;
+  cursor: pointer;
+}
+.add-due-pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}

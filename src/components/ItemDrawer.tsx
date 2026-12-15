@@ -347,7 +347,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
             Steps {subs.length > 0 && <span className="td-count">{subs.filter((s) => s.status === 'done').length} of {subs.length}</span>}
           </h3>
           <ItemList items={subs} showParent={false} showArea={false} reorderable />
-          <AddTask defaults={{ parentId: t.id }} placeholder="Add a step" />
+          <AddTask defaults={{ parentId: t.id }} placeholder="Add a step" dueChips={{ parentDue: t.dueDate }} />
         </section>
       )}
 

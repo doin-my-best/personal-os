@@ -237,8 +237,22 @@ function Panel({ anchor, onBack, grab, children }: { anchor: DOMRect; onBack: ()
   );
 }
 
+/** Where the browser's own menu still earns its place: typing (spellcheck, paste), links (new tab), pictures, and selected text. */
+const keepsBrowserMenu = (el: Element | null) =>
+  !!el?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], a[href], img, video, .cm, [data-browser-menu]') ||
+  !!window.getSelection()?.toString().trim();
+
 /** Mounted once, in the app shell. */
 export function ContextMenuHost() {
+  // Plain app surfaces get no menu at all rather than the browser's (Shift+right-click still opens it).
+  useEffect(() => {
+    const quiet = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.shiftKey || !hasMouse()) return;
+      if (!keepsBrowserMenu(e.target as Element)) e.preventDefault();
+    };
+    window.addEventListener('contextmenu', quiet);
+    return () => window.removeEventListener('contextmenu', quiet);
+  }, []);
   const open = useSyncExternalStore(
     (f) => (subs.add(f), () => void subs.delete(f)),
     () => state,
