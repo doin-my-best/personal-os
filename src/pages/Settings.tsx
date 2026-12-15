@@ -120,7 +120,7 @@ const GROUPS: Group[] = [
     label: 'Appearance',
     icon: 'palette',
     color: '#7A4FB5',
-    blurb: 'Theme, fonts, the day line, and finishing touches',
+    blurb: 'Theme, fonts, and the day line',
     items: [
       { id: 'theme', label: 'Theme and colors', icon: 'palette', to: '/settings/appearance/theme' },
       { id: 'fonts', label: 'Fonts', icon: 'pen', to: '/settings/appearance/fonts' },
@@ -143,6 +143,18 @@ const GROUPS: Group[] = [
       { id: 'dates', label: 'Dates and times', icon: 'clock', to: '/settings/dates' },
       { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
       { id: 'tabs', label: 'Tab bar', icon: 'phone', to: '/settings/tabs' },
+    ],
+  },
+  {
+    // Every optional part of the app gets its own tile: what it is, and a switch to turn it on or off.
+    id: 'features',
+    label: 'Features',
+    icon: 'box',
+    color: '#2C8C99',
+    blurb: 'Turn on the extras you want',
+    items: [
+      { id: 'allfeatures', label: 'All features', icon: 'box', to: '/settings/features/all' },
+      ...FEATURES.map((f) => ({ id: `feature-${f.id}`, label: f.name, icon: f.icon as IconName, to: `/settings/features/${f.id}?from=features` })),
     ],
   },
   {
@@ -177,12 +189,11 @@ const GROUPS: Group[] = [
     label: 'Organize',
     icon: 'folder',
     color: '#1F6F68',
-    blurb: 'Areas, hobbies, people, features, and defaults',
+    blurb: 'Areas, hobbies, people, and defaults',
     items: [
       { id: 'areas', label: 'Areas', icon: 'folder', to: '/settings/areas' },
       { id: 'lists', label: 'Hobbies', icon: 'hobbies', to: '/settings/lists', feature: 'hobbies' },
       { id: 'people', label: 'People', icon: 'people', to: '/settings/people', feature: 'people' },
-      { id: 'features', label: 'Features', icon: 'box', to: '/settings/features' },
       { id: 'defaults', label: 'Defaults', icon: 'flag', to: '/settings/defaults' },
     ],
   },
@@ -239,10 +250,10 @@ export function SettingsPage() {
 
   if (!section) return <SettingsHome />;
   if (section === 'more') return <DoinMorePage />;
-  if (group) return <GroupPage group={group} />;
+  if (group && !rawSub) return <GroupPage group={group} />;
 
   // Step 3: a settings page, wearing its group's color, with the way back to that group.
-  const home = section === 'features' && rawSub && !from ? undefined : groupOf(here, from);
+  const home = section === 'features' ? GROUPS.find((g) => g.id === (from ?? 'features')) : groupOf(here, from);
   const tint = (home ?? GROUPS.find((g) => g.id === 'stuff'))!;
   const back = home ? { to: `/settings/${home.id}`, label: home.label } : { to: '/settings', label: 'Settings' };
   if (section === 'features') {
@@ -250,11 +261,11 @@ export function SettingsPage() {
     return (
       <div className="page narrow settings-tier" style={{ '--group': tint.color } as CSSProperties}>
         {f ? (
-          <PageHeader back={from && home ? back : { to: '/settings/features', label: 'Features' }} title={<TierTitle icon={f.icon as IconName} label={f.name} />} />
+          <PageHeader back={back} title={<TierTitle icon={f.icon as IconName} label={f.name} />} />
         ) : (
-          <PageHeader back={back} title={<TierTitle icon="box" label="Features" />} />
+          <PageHeader back={back} title={<TierTitle icon="box" label="All features" />} />
         )}
-        {rawSub ? <FeaturePage id={rawSub} /> : <FeaturesIndex />}
+        {f ? <FeaturePage id={rawSub!} /> : <FeaturesIndex />}
       </div>
     );
   }
@@ -316,7 +327,8 @@ function SettingsHome() {
                 <span className="set-hint">{g.blurb}</span>
                 {/* A little map of what's inside: one rectangle per setting, laid out like the page it opens. */}
                 <span className="set-mini" aria-label={`${items.length} settings`}>
-                  {items.map((x) => (
+                  {/* Four rows at most, so a big group's map still fits its corner. */}
+                  {items.slice(0, 8).map((x) => (
                     <i key={x.id} />
                   ))}
                 </span>
@@ -378,7 +390,8 @@ function GroupPage({ group }: { group: Group }) {
   }, [group.id]);
   const hints: Record<string, string | undefined> = {
     ...(data ? lookHints(data) : {}),
-    features: `${FEATURES.filter((f) => on(f.id)).length} of ${FEATURES.length} on`,
+    allfeatures: `${FEATURES.filter((f) => on(f.id)).length} of ${FEATURES.length} on`,
+    ...Object.fromEntries(FEATURES.map((f) => [`feature-${f.id}`, on(f.id) ? 'On' : 'Off'])),
     messages: unread ? `${unread} new` : undefined,
     dates: data ? DATE_HINT[data.dateFormat ?? 'short'] : undefined,
   };
