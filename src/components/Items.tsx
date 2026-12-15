@@ -316,6 +316,9 @@ export function AddTask({
   startAs,
   confirm,
   onAdded,
+  eventOnly,
+  times,
+  autoFocus,
 }: {
   defaults: Record<string, unknown>;
   placeholder?: string;
@@ -327,6 +330,11 @@ export function AddTask({
   confirm?: boolean;
   /** Told about each thing added, so the page can list them. */
   onAdded?: (x: { kind: 'task' | 'event'; title: string; area: string | null; when?: string }) => void;
+  /** The agenda's add row: events only, no Task/Event switch. */
+  eventOnly?: boolean;
+  /** Start and end ("HH:MM") to begin with, such as a free gap that was tapped. */
+  times?: { start: string; end: string };
+  autoFocus?: boolean;
 }) {
   const act = useAct();
   const ui = useUI();
@@ -336,11 +344,11 @@ export function AddTask({
   const [focused, setFocused] = useState(false);
   const [nudge, setNudge] = useState(false);
   /** The pill the person tapped, if any; otherwise the words decide. */
-  const [forced, setForced] = useState<'task' | 'event' | null>(startAs ?? null);
+  const [forced, setForced] = useState<'task' | 'event' | null>(eventOnly ? 'event' : (startAs ?? null));
   // An event without a time in the words starts at the next whole hour and runs 30 minutes, unless you change it
   // here or switch it to all day.
-  const [evStart, setEvStart] = useState<string | null>(null);
-  const [evEnd, setEvEnd] = useState<string | null>(null);
+  const [evStart, setEvStart] = useState<string | null>(times?.start ?? null);
+  const [evEnd, setEvEnd] = useState<string | null>(times?.end ?? null);
   const [allDay, setAllDay] = useState(false);
   /** The moment after an add (confirm mode): the row softens and says so. */
   const [added, setAdded] = useState<string | null>(null);
@@ -371,7 +379,7 @@ export function AddTask({
     setV('');
     setArea(null);
     setNudge(false);
-    setForced(startAs ?? null);
+    setForced(eventOnly ? 'event' : (startAs ?? null));
     setEvStart(null);
     setEvEnd(null);
     setAllDay(false);
@@ -473,6 +481,7 @@ export function AddTask({
       >
         <Icon name="plus" size={18} />
         <input
+          autoFocus={autoFocus}
           value={v}
           onChange={(e) => {
             setV(e.target.value);
@@ -500,11 +509,11 @@ export function AddTask({
             {chosen || !requireArea ? 'Add' : 'Pick an area'}
           </button>
         )}
-        {events && !open && kindSwitch}
+        {events && !eventOnly && !open && kindSwitch}
       </form>
       {events && open && (
         <div className="add-kind-line">
-          {kindSwitch}
+          {!eventOnly && kindSwitch}
           {mode === 'event' && !!v.trim() && quick?.startTime && (
             <span className="add-preview small muted" aria-live="polite">
               Event · {quick.found.date && quick.date !== events.date ? `${friendlyDate(quick.date)} · ` : ''}

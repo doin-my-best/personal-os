@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Meeting, api, parseDate, today, useAct } from '../api';
+import { AddEventLink, AddEventPanel, type EventDraft, draftFor, howLong } from './AddEvent';
 import { Icon } from './Icon';
 
 /* The day's schedule: your own events, events from connected calendars, and older meeting notes, as one list of slots. */
@@ -159,12 +160,27 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
   const hours = Array.from({ length: last - first }, (_, i) => first + i);
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const lanes = columns(timed);
+  const [adding, setAdding] = useState<EventDraft | null>(null);
+  /** Where the pointer is over open time (snapped to the half hour), for the "+" ghost; null over an event. */
+  const [hover, setHover] = useState<number | null>(null);
+  const minuteAt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+    return Math.max(first * 60, Math.min(last * 60 - 30, first * 60 + Math.floor((y / PX) * 2) * 30));
+  };
+  const busy = (m: number) => timed.some((s) => s.start! < m + 30 && s.end! > m);
+  /** The open stretch a tap lands in: from there to the next event, or to the end of the timeline. */
+  const gapFrom = (m: number) => {
+    const next = timed.filter((s) => s.start! >= m + 1).map((s) => s.start!);
+    return draftFor(m, Math.max(m + 15, Math.min(last * 60, ...next)));
+  };
 
   return (
     <section className="section">
-      <h2 className="h2" style={{ marginBottom: 14 }}>
-        Schedule
-      </h2>
+      <div className="ag-head" style={{ marginBottom: 14 }}>
+        <h2 className="h2">Schedule</h2>
+        {!adding && <AddEventLink onClick={() => setAdding('blank')} />}
+      </div>
+      {adding && <AddEventPanel date={date} draft={adding} onClose={() => setAdding(null)} />}
       <Problems data={data} />
       {allDay.length > 0 && (
         <div className="allday">
@@ -176,7 +192,27 @@ export function Schedule({ meetings, date }: { meetings: Meeting[]; date: string
           ))}
         </div>
       )}
-      <div className="timeline" style={{ height: hours.length * PX }}>
+      <div
+        className="timeline"
+        style={{ height: hours.length * PX }}
+        onMouseMove={(e) => {
+          if ((e.target as HTMLElement).closest('.event')) return setHover(null);
+          const m = minuteAt(e);
+          setHover(busy(m) ? null : m);
+        }}
+        onMouseLeave={() => setHover(null)}
+        onClick={(e) => {
+          // A tap on open time starts an event there, with the times filled in.
+          if ((e.target as HTMLElement).closest('.event')) return;
+          const m = minuteAt(e);
+          if (!busy(m)) setAdding(gapFrom(m));
+        }}
+      >
+        {hover !== null && (
+          <div className="tl-ghost" style={{ top: ((hover - first * 60) / 60) * PX + 1, height: PX / 2 - 2 }} aria-hidden="true">
+            <Icon name="plus" size={12} /> {clock(hover)}
+          </div>
+        )}
         {hours.map((h) => (
           <div className="hour" key={h}>
             <span>{clock(h * 60).replace(':00', '')}</span>
@@ -225,11 +261,21 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
   const allDay = slots.filter((s) => s.start === null);
   const upcoming = slots.filter((s) => s.start !== null && s.end! > nowMin);
   const [next, ...later] = upcoming;
-  if (!slots.length && !data?.connected) return null;
+  const [adding, setAdding] = useState<EventDraft | null>(null);
+  /** Open time between one event and the next, when there's half an hour or more of it. */
+  const gapBefore = (i: number) => {
+    const prevEnd = Math.max(nowMin, ...upcoming.slice(0, i + 1).map((s) => s.end!));
+    const start = later[i].start!;
+    return start - prevEnd >= 30 ? { a: prevEnd, b: start } : null;
+  };
 
   return (
     <div className="up-next-card">
-      <h2 className="h2 up-next-h">Schedule</h2>
+      <div className="ag-head">
+        <h2 className="h2 up-next-h">Schedule</h2>
+        <AddEventLink onClick={() => setAdding('blank')} />
+      </div>
+      {adding && <AddEventPanel sheet date={date} draft={adding} onClose={() => setAdding(null)} />}
       <Problems data={data} />
       {allDay.length > 0 && (
         <div className="allday">
@@ -252,20 +298,30 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
         </button>
       ) : (
         <p className="small muted" style={{ padding: '4px 2px' }}>
-          That’s it for today’s calendar.
+          {slots.length ? 'That’s it for today’s calendar.' : 'Nothing on the calendar today.'}
         </p>
       )}
       {later.length > 0 && (
         <ul className="later">
-          {later.map((s) => (
-            <li key={s.key}>
-              <button onClick={() => void open(s)}>
-                <span className="dot" style={{ background: s.color ?? 'var(--work)' }} />
-                <span className="later-time">{clock(s.start!)}</span>
-                <span className="later-title">{s.title}</span>
-              </button>
-            </li>
-          ))}
+          {later.map((s, i) => {
+            const gap = gapBefore(i);
+            return (
+              <li key={s.key}>
+                {gap && (
+                  <button className="later-free" onClick={() => setAdding(draftFor(gap.a, gap.b))}>
+                    <Icon name="plus" size={12} />
+                    <span className="later-time">{clock(gap.a)}</span>
+                    <span className="later-title">Free · {howLong(gap.b - gap.a)}</span>
+                  </button>
+                )}
+                <button onClick={() => void open(s)}>
+                  <span className="dot" style={{ background: s.color ?? 'var(--work)' }} />
+                  <span className="later-time">{clock(s.start!)}</span>
+                  <span className="later-title">{s.title}</span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

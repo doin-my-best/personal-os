@@ -5,6 +5,7 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { type Habit, type Item, type TodayData, addDays, api, clockLabel, friendlyDate, holdRefresh, localDate, parseDate, patchItem, today, useAct } from '../../api';
 import { useAreas } from '../../areas';
 import { useNow } from '../../components/DayLine';
+import { AddEventLink, AddEventPanel, type EventDraft } from '../../components/AddEvent';
 import { Icon } from '../../components/Icon';
 import { AddTask, Check, TitleText } from '../../components/Items';
 import { MonthCalendar, monthOf } from '../../components/MonthCalendar';
@@ -374,6 +375,8 @@ function useDaySwipe(ref: React.RefObject<HTMLDivElement | null>, onStep: (step:
 /* ---------- What's in a day ---------- */
 
 function DayContent({ date, kind, data, slots }: { date: string; kind: Kind; data: TodayData; slots: Slot[] }) {
+  const mobile = useIsMobile();
+  const [adding, setAdding] = useState<EventDraft | null>(null);
   const done = useMemo(() => [...data.done].sort((a, b) => (a.completedAt ?? '').localeCompare(b.completedAt ?? '')), [data.done]);
   const met = data.habits.filter((h) => h.today >= h.target);
   const n = done.length;
@@ -421,7 +424,11 @@ function DayContent({ date, kind, data, slots }: { date: string; kind: Kind; dat
         </section>
       )}
       <section className="section panel">
-        <h2 className="h2">On the calendar</h2>
+        <div className="ag-head">
+          <h2 className="h2">On the calendar</h2>
+          {!(adding && !mobile) && <AddEventLink onClick={() => setAdding('blank')} />}
+        </div>
+        {adding && <AddEventPanel sheet={mobile} date={date} draft={adding} onClose={() => setAdding(null)} />}
         {slots.length ? <EventList slots={slots} /> : <p className="dv-empty">{kind === 'today' ? 'Nothing else on the calendar.' : 'A clear calendar so far.'}</p>}
       </section>
       <DailyNote date={date} body={data.daily.body} />
@@ -486,7 +493,7 @@ function Planned({ date, kind, items }: { date: string; kind: Kind; items: Item[
       ) : (
         <p className="dv-empty">{kind === 'today' ? 'Nothing left on today. Enjoy the room to breathe.' : 'Nothing planned yet.'}</p>
       )}
-      <AddTask defaults={{ dueDate: date }} placeholder="Add a task or event" requireArea events={{ date }} />
+      <AddTask defaults={{ dueDate: date }} placeholder="Add a task" requireArea />
     </section>
   );
 }

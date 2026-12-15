@@ -5597,3 +5597,104 @@ button.td-field:hover,
   .add-done { animation: none; }
   .add-wrap.added > :not(.add-done) { transition: none; }
 }
+
+/* Adding an event lives with the agenda: a link in its header, a "+" over open time, and free rows on phones. */
+.ag-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ag-head .h2 {
+  margin-bottom: 0;
+}
+.ag-add-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-ink);
+  white-space: nowrap;
+}
+.ag-add {
+  margin: 0 0 14px;
+  padding: 4px 12px 2px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.ag-add-cancel {
+  display: block;
+  margin: 0 0 8px auto;
+  color: var(--text-2);
+}
+.timeline {
+  cursor: copy;
+}
+.timeline .event {
+  cursor: pointer;
+}
+.tl-ghost {
+  position: absolute;
+  left: 62px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--accent-ink);
+  font-size: 12px;
+  pointer-events: none;
+}
+.later .later-free {
+  color: var(--text-2);
+  min-height: 36px;
+}
+.later-free svg {
+  flex: none;
+  width: 8px;
+  color: var(--accent-ink);
+}
+.later-free .later-title {
+  font-size: 13px;
+}
+.ev-sheet {
+  position: fixed;
+  z-index: 81;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgb(0 0 0 / 0.12);
+  animation: ev-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ev-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ev-sheet-head .h2 {
+  margin: 0;
+}
+@keyframes ev-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ev-sheet {
+    animation: none;
+  }
+}
