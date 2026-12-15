@@ -164,7 +164,20 @@ export function TodayPage() {
             <h2 className="h2">
               Today <span className="count">{data.items.length}</span>
             </h2>
-            <ItemList items={picksFirst} stars={stars} showDate={false} reorderable requireArea />
+            {(() => {
+              // Two quiet groups when there are both: what's due today, then what you've started ahead of its due date.
+              const ahead = picksFirst.filter((t) => t.startDate && t.dueDate && t.dueDate > d);
+              const due = picksFirst.filter((t) => !ahead.includes(t));
+              if (!ahead.length || !due.length) return <ItemList items={picksFirst} stars={stars} showDate={false} reorderable requireArea />;
+              return (
+                <>
+                  <h3 className="today-group">Due today</h3>
+                  <ItemList items={due} stars={stars} showDate={false} reorderable requireArea />
+                  <h3 className="today-group">In progress</h3>
+                  <ItemList items={ahead} stars={stars} showDate={false} reorderable requireArea />
+                </>
+              );
+            })()}
             {!data.items.length && <p className="empty">Nothing on today. Enjoy the room to breathe, or add something below.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add a task" requireArea />
           </section>

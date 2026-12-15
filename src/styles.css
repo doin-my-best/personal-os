@@ -5852,3 +5852,25 @@ button.td-field:hover,
   color: color-mix(in srgb, var(--st) 80%, var(--text));
   background: color-mix(in srgb, var(--st) 13%, transparent);
 }
+
+/* Today's tasks, when some are due and some are started early: a faint line and a small label for each. */
+.today-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.today-group::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.today-group:first-of-type {
+  margin-top: 2px;
+}
