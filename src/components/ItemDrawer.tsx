@@ -1,4 +1,4 @@
-import { type CSSProperties, type ChangeEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type ChangeEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { growFrom, pressedOrigin, stillMotion } from '../lib/grow';
 import { useFeatures } from '../features/registry';
 import { rhythm } from '../lib/repeat';
@@ -20,7 +20,7 @@ import {
 import { useAreas } from '../areas';
 import { useDismiss, useUI } from '../ui';
 import { TimeInput } from './TimeInput';
-import { Icon } from './Icon';
+import { Icon, type IconName } from './Icon';
 import { PageHeader } from './PageHeader';
 import { AddTask, ItemList } from './Items';
 import { ParentPicker } from './ParentPicker';
@@ -196,6 +196,9 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           ? 'Pick a start on or before the due date, and it’ll show on Today from then until it’s due.'
           : null;
 
+  // A step carries its task's area along with it.
+  const shownArea = (isSub ? (t.parentArea ?? t.area) : t.area) ?? null;
+
   const switchStart = () => {
     if (startOn) {
       setStartOn(false);
@@ -212,28 +215,24 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
 
   const fields = (
     <>
-      {/* The details, one row each: when it's due, when to start, a time, its area, how it repeats, and so on. */}
+      {/* The details, one row each, all built the same way: an icon and a label, then one field box. */}
       <div className="td-props" role="group" aria-label="Details">
-        <div className="td-prop">
-          <Icon name="calendar" size={17} />
-          <span className="td-prop-label">Due</span>
-          <div className="td-prop-value td-due">
+        <Prop icon="calendar" label="Due">
+          <div className="td-field td-field-date">
             <DateInput value={t.dueDate ?? ''} onChange={(e) => setDue(e.target.value || null)} label="Due date" />
-            <QuickDue value={t.dueDate} onChange={setDue} />
             {t.dueDate && (
-              <button type="button" className="icon-btn sm td-clear" aria-label="Clear the due date" onClick={() => save({ dueDate: null, dueTime: null, startDate: null })}>
+              <button type="button" className="td-field-x" aria-label="Clear the due date" onClick={() => save({ dueDate: null, dueTime: null, startDate: null })}>
                 <Icon name="x" size={14} />
               </button>
             )}
           </div>
-        </div>
+          <QuickDue value={t.dueDate} onChange={setDue} />
+        </Prop>
 
         {startsOn && (
-          <div className="td-prop">
-            <Icon name="arrowRight" size={17} />
-            <span className="td-prop-label">Start early</span>
-            <div className="td-prop-value">
-              {startOn && (
+          <Prop icon="arrowRight" label="Start early" hint={startHint}>
+            <div className={`td-field td-field-date${startOn ? '' : ' off'}`}>
+              {startOn ? (
                 <DateInput
                   value={t.startDate ?? pendingStart ?? ''}
                   max={t.dueDate ?? undefined}
@@ -254,49 +253,52 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                   }}
                   label="Start date"
                 />
+              ) : (
+                <span className="td-field-text muted">Off</span>
               )}
               <button
                 type="button"
                 role="switch"
                 aria-checked={startOn}
                 aria-label="Start working on it early"
-                className={`switch sm td-switch${startOn ? ' on' : ''}`}
+                className={`switch sm${startOn ? ' on' : ''}`}
                 onClick={switchStart}
               >
                 <span />
               </button>
             </div>
-            {startHint && <span className="td-prop-hint small muted">{startHint}</span>}
-          </div>
+          </Prop>
         )}
 
         {t.dueDate && (
-          <div className="td-prop">
-            <Icon name="clock" size={17} />
-            <span className="td-prop-label">Time</span>
-            <div className="td-prop-value">
-              <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />
-            </div>
-          </div>
+          <Prop icon="clock" label="Time">
+            <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />
+          </Prop>
         )}
 
-        {!isSub && (
-          <div className="td-prop">
-            <Icon name={t.area ? areas.icon(t.area) : 'folder'} size={17} />
-            <span className="td-prop-label">Area</span>
-            <div className="td-prop-value">
-              <AreaPicker value={t.area ?? null} onChange={(area) => save({ area })} />
+        <Prop icon={shownArea ? areas.icon(shownArea) : 'folder'} label="Area">
+          {isSub ? (
+            // A step goes wherever its task goes, so its area shows here without being changeable.
+            <div className="td-field read" title="Steps take the area of the task they belong to">
+              <span className="td-field-text">
+                {shownArea ? (
+                  <>
+                    <span className="td-area-dot" style={{ '--area': areas.color(shownArea) } as CSSProperties} /> {areas.name(shownArea)}
+                  </>
+                ) : (
+                  <span className="muted">None</span>
+                )}
+              </span>
+              <span className="small faint">From its task</span>
             </div>
-          </div>
-        )}
+          ) : (
+            <AreaPicker value={t.area ?? null} onChange={(area) => save({ area })} />
+          )}
+        </Prop>
 
-        <div className="td-prop">
-          <Icon name="repeat" size={17} />
-          <label className="td-prop-label" htmlFor={`rep-${t.id}`}>
-            Repeat
-          </label>
-          <div className="td-prop-value">
-            <select id={`rep-${t.id}`} className="td-select" value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
+        <Prop icon="repeat" label="Repeat" htmlFor={`rep-${t.id}`}>
+          <div className="td-field td-field-select">
+            <select id={`rep-${t.id}`} value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
               {/* A rule set some other way (like Mon and Thu) still shows as itself. */}
               {t.recurrence && !REPEATS.some(([v]) => v === t.recurrence) && <option value={t.recurrence}>{rhythm(t.recurrence).label}</option>}
               {REPEATS.map(([v, l]) => (
@@ -305,34 +307,30 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
                 </option>
               ))}
             </select>
+            <Icon name="chevron" size={13} />
           </div>
-        </div>
+        </Prop>
 
-        <div className="td-prop">
-          <Icon name="flag" size={17} />
-          <span className="td-prop-label">Priority</span>
-          <div className="td-prop-value">
+        <Prop icon="flag" label="Priority">
+          <div className="td-field">
+            <span className={`td-field-text${t.flagged ? '' : ' muted'}`}>{t.flagged ? 'On' : 'Off'}</span>
             <button
               type="button"
               role="switch"
               aria-checked={!!t.flagged}
               aria-label="Priority"
-              className={`switch sm td-switch${t.flagged ? ' on' : ''}`}
+              className={`switch sm${t.flagged ? ' on' : ''}`}
               onClick={() => save({ flagged: !t.flagged })}
             >
               <span />
             </button>
           </div>
-        </div>
+        </Prop>
 
         {(canNest || isSub) && (
-          <div className="td-prop">
-            <Icon name="corner" size={17} />
-            <span className="td-prop-label">Part of</span>
-            <div className="td-prop-value td-part">
-              <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
-            </div>
-          </div>
+          <Prop icon="corner" label="Part of">
+            <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
+          </Prop>
         )}
       </div>
 
@@ -454,6 +452,28 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   );
 }
 
+/** One row of the details card: an icon and a label, then the field (and anything under it, like a hint). */
+function Prop({ icon, label, htmlFor, hint, children }: { icon: IconName; label: string; htmlFor?: string; hint?: string | null; children: ReactNode }) {
+  return (
+    <div className="td-prop">
+      <span className="td-prop-head">
+        <Icon name={icon} size={17} />
+        {htmlFor ? (
+          <label className="td-prop-label" htmlFor={htmlFor}>
+            {label}
+          </label>
+        ) : (
+          <span className="td-prop-label">{label}</span>
+        )}
+      </span>
+      <div className="td-prop-value">
+        {children}
+        {hint && <span className="td-prop-hint small muted">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
 /** The area, shown as its icon and name; tap to choose another (or none) from a short list. */
 function AreaPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
   const areas = useAreas();
@@ -478,19 +498,21 @@ function AreaPicker({ value, onChange }: { value: string | null; onChange: (id: 
     <div className="td-pick" ref={box}>
       <button
         type="button"
-        className={`td-pick-btn${value ? '' : ' empty'}`}
+        className="td-field td-pick-btn"
         style={value ? ({ '--area': areas.color(value) } as CSSProperties) : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
       >
-        {value ? (
-          <>
-            <span className="td-area-dot" /> {areas.name(value)}
-          </>
-        ) : (
-          'None'
-        )}
+        <span className="td-field-text">
+          {value ? (
+            <>
+              <span className="td-area-dot" /> {areas.name(value)}
+            </>
+          ) : (
+            <span className="muted">None</span>
+          )}
+        </span>
         <Icon name="chevron" size={13} />
       </button>
       {open && (
@@ -579,22 +601,22 @@ function TitleField({ value, onChange, onCommit }: { value: string; onChange: (v
   );
 }
 
-/** A task's optional time: a quiet "Add a time" until one is set, then the time with a way to clear it. */
+/** A task's optional time: a field reading "Add a time" until one is set, then the time with a way to clear it. */
 function TimeField({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
   const [editing, setEditing] = useState(false);
   if (!value && !editing)
     return (
-      <button type="button" className="btn ghost task-time-add" onClick={() => setEditing(true)}>
-        <Icon name="clock" size={15} /> Add a time
+      <button type="button" className="td-field" onClick={() => setEditing(true)}>
+        <span className="td-field-text muted">Add a time</span>
+        <Icon name="clock" size={15} />
       </button>
     );
   return (
-    <div className="task-time">
-      <Icon name="clock" size={15} />
+    <div className="td-field td-field-time">
       <TimeInput value={value ?? ''} aria-label="Time" autoFocus={!value} onChange={(v) => onChange(v || null)} />
       <button
         type="button"
-        className="btn ghost icon"
+        className="td-field-x"
         aria-label="Remove the time"
         onClick={() => {
           setEditing(false);

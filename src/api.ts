@@ -28,6 +28,8 @@ export type TaskItem = {
   parentId: string | null;
   parentNumber: string | null;
   parentTitle: string | null;
+  /** A step's area comes from the task it belongs to. */
+  parentArea?: string | null;
   subOpen: number;
   subTotal: number;
   recurrence: string | null;
