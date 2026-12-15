@@ -51,7 +51,7 @@ export function ParentPicker({
   if (!open)
     return (
       <button type="button" className="select parent-current" aria-haspopup="listbox" onClick={() => setOpen(true)}>
-        <span className={current ? '' : 'muted'}>{current ? current.title : 'Nothing (stands on its own)'}</span>
+        <span className={current ? '' : 'muted'}>{current ? current.title : 'None'}</span>
         <Icon name="chevron" size={14} />
       </button>
     );
@@ -80,7 +80,7 @@ export function ParentPicker({
       <ul className="parent-list" id={listId} role="listbox" aria-label="Parent task">
         <li>
           <button type="button" role="option" aria-selected={!value} className={!value ? 'on' : ''} onClick={() => pick(null)}>
-            Nothing (stands on its own)
+            None
           </button>
         </li>
         {shown.map((x) => (

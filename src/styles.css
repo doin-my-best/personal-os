@@ -5226,3 +5226,276 @@ a.more-cta {
 .more-hint {
   margin: 4px 0 0;
 }
+
+/* ---------- The task sheet ---------- */
+
+.task-detail {
+  gap: 22px;
+}
+.task-detail .detail-title {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+/* A step's parent, above its name, as a quiet way back. */
+.td-crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 10px 4px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.td-crumb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The details card: one row per setting, icon and label on the left, the control on the right. */
+.td-props {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.td-prop {
+  display: grid;
+  grid-template-columns: 18px 92px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-height: 52px;
+  padding: 8px 14px;
+}
+.td-prop + .td-prop {
+  border-top: 1px solid var(--line);
+}
+.td-prop > svg {
+  color: var(--text-3);
+}
+.td-prop-label {
+  color: var(--text-2);
+  font-size: 14px;
+}
+.td-prop-value {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.td-prop-hint {
+  grid-column: 2 / -1;
+  margin: 2px 0 2px;
+}
+/* Due gets its own line under the label: the date box, then the quick picks, then a way to clear it. */
+.td-prop:has(.td-due) {
+  grid-template-columns: 18px minmax(0, 1fr);
+  padding-bottom: 12px;
+}
+.td-due {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+  padding-left: 30px;
+  margin-top: 6px;
+}
+.td-due .date-input {
+  flex: 0 1 190px;
+}
+.td-due .td-clear {
+  margin-left: auto;
+}
+.td-prop .date-input {
+  flex: 0 1 172px;
+  min-width: 140px;
+  padding-block: 7px;
+}
+.td-prop .quick-due {
+  margin: 0;
+}
+.td-clear {
+  color: var(--text-3);
+}
+.td-switch {
+  margin-left: 4px;
+}
+.td-prop .task-time,
+.td-prop .task-time-add {
+  margin: 0;
+}
+
+/* The repeat menu and the area and parent pickers: quiet buttons that read like values. */
+.td-select,
+.td-pick-btn,
+.td-prop .parent-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  width: auto;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.td-select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 28px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-3) 50%), linear-gradient(135deg, var(--text-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 52%,
+    calc(100% - 10px) 52%;
+  background-size:
+    4px 4px,
+    4px 4px;
+  background-repeat: no-repeat;
+  background-color: var(--chip);
+}
+.td-pick-btn.empty,
+.td-prop .parent-current .muted {
+  color: var(--text-3);
+}
+.td-prop .parent-current > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.td-area-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--area);
+}
+.td-pick {
+  position: relative;
+}
+.td-pick-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 20;
+  min-width: 190px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+.td-pick-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.td-pick-list button svg {
+  color: var(--area, var(--text-3));
+}
+.td-pick-list button:hover,
+.td-pick-list button.on {
+  background: var(--hover);
+}
+.td-prop .parent-picker {
+  flex: 1 1 100%;
+}
+
+/* Notes, steps, and linked notes: light headings, no boxes inside boxes. */
+.td-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.td-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.td-count {
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.td-head-actions {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  font-family: var(--body, inherit);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.td-notes {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.td-empty {
+  margin: 0;
+}
+.td-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* On a phone, the label sits over a full-width row of controls when space runs short. */
+@media (max-width: 520px) {
+  .td-prop:not(:has(.td-due, .td-part)) {
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+  }
+  .td-prop:not(:has(.td-due, .td-part)) .td-prop-value {
+    grid-column: 3;
+  }
+  /* A long parent name gets its own line under the label. */
+  .td-prop:has(.td-part) {
+    grid-template-columns: 18px minmax(0, 1fr);
+    padding-bottom: 12px;
+  }
+  .td-part {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-left: 30px;
+    margin-top: 6px;
+  }
+  .td-due .date-input {
+    flex: 1 1 150px;
+  }
+}
+/* Menus open downward, so their arrows point down. */
+.td-pick-btn > svg:last-child,
+.td-prop .parent-current > svg:last-child {
+  transform: rotate(90deg);
+  color: var(--text-3);
+}

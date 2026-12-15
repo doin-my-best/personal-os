@@ -185,185 +185,206 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     save({ dueDate: d });
   };
 
+  // The hint under the dates: what Start does, in plain words, only when it has something to say.
+  const startHint = t.startDate
+    ? `On Today from ${t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.`
+    : startOn && t.dueDate && t.dueDate < today()
+      ? 'It’s past due, so it’s on Today already. Pick a start if you’d like to note when you began.'
+      : startOn && pendingStart && !t.dueDate
+        ? `Starts ${pendingStart === today() ? 'today' : friendlyDate(pendingStart)} once you pick a due date.`
+        : startOn
+          ? 'Pick a start on or before the due date, and it’ll show on Today from then until it’s due.'
+          : null;
+
+  const switchStart = () => {
+    if (startOn) {
+      setStartOn(false);
+      setPendingStart(null);
+      if (t.startDate) save({ startDate: null });
+      return;
+    }
+    // Switching it on never moves the due date. It starts today: saved now when it's due today or later, or held
+    // until you pick a due date. Past due, the box opens for you to pick a day.
+    setStartOn(true);
+    if (t.dueDate && t.dueDate >= today()) save({ startDate: today() });
+    else if (!t.dueDate) setPendingStart(today());
+  };
+
   const fields = (
     <>
-      <div className="field">
-        <span className="label">When</span>
-        {/* Two boxes: an optional start (off unless you switch it on) and the due date. */}
-        <div className="date-pair">
-          {startsOn && (
-            <div className={`date-box${startOn ? '' : ' off'}`}>
-              <div className="date-box-head">
-                <span>Start</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={startOn}
-                  aria-label="Start working on it early"
-                  className={`switch sm${startOn ? ' on' : ''}`}
-                  onClick={() => {
-                    if (startOn) {
-                      setStartOn(false);
-                      setPendingStart(null);
-                      if (t.startDate) save({ startDate: null });
+      {/* The details, one row each: when it's due, when to start, a time, its area, how it repeats, and so on. */}
+      <div className="td-props" role="group" aria-label="Details">
+        <div className="td-prop">
+          <Icon name="calendar" size={17} />
+          <span className="td-prop-label">Due</span>
+          <div className="td-prop-value td-due">
+            <DateInput value={t.dueDate ?? ''} onChange={(e) => setDue(e.target.value || null)} label="Due date" />
+            <QuickDue value={t.dueDate} onChange={setDue} />
+            {t.dueDate && (
+              <button type="button" className="icon-btn sm td-clear" aria-label="Clear the due date" onClick={() => save({ dueDate: null, dueTime: null, startDate: null })}>
+                <Icon name="x" size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {startsOn && (
+          <div className="td-prop">
+            <Icon name="arrowRight" size={17} />
+            <span className="td-prop-label">Start early</span>
+            <div className="td-prop-value">
+              {startOn && (
+                <DateInput
+                  value={t.startDate ?? pendingStart ?? ''}
+                  max={t.dueDate ?? undefined}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    if (!v) return;
+                    // A start after the due date isn't kept. The same day, or any earlier day, is fine.
+                    if (t.dueDate && v > t.dueDate) {
+                      ui.toast(`Pick a start on or before the due date, ${friendlyDate(t.dueDate).toLowerCase()}.`);
+                      e.target.value = t.startDate ?? '';
                       return;
                     }
-                    // Switching it on never moves the due date. It starts today: saved now when it's due today or
-                    // later, or held until you pick a due date. Past due, the box opens for you to pick a day.
-                    setStartOn(true);
-                    if (t.dueDate && t.dueDate >= today()) save({ startDate: today() });
-                    else if (!t.dueDate) setPendingStart(today());
+                    // With a due date it saves now; without one it waits here until you pick one.
+                    if (t.dueDate) {
+                      setPendingStart(null);
+                      save({ startDate: v });
+                    } else setPendingStart(v);
                   }}
-                >
-                  <span />
-                </button>
-              </div>
-              <DateInput
-                disabled={!startOn}
-                value={t.startDate ?? pendingStart ?? ''}
-                max={t.dueDate ?? undefined}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (!v) return;
-                  // A start after the due date isn't kept. The same day, or any earlier day, is fine.
-                  if (t.dueDate && v > t.dueDate) {
-                    ui.toast(`Pick a start on or before the due date, ${friendlyDate(t.dueDate).toLowerCase()}.`);
-                    e.target.value = t.startDate ?? '';
-                    return;
-                  }
-                  // With a due date it saves now; without one it waits here until you pick one.
-                  if (t.dueDate) {
-                    setPendingStart(null);
-                    save({ startDate: v });
-                  } else setPendingStart(v);
-                }}
-                label="Start date"
-              />
-            </div>
-          )}
-          <div className="date-box">
-            <div className="date-box-head">
-              <span>Due</span>
-              {t.dueDate && (
-                <button type="button" className="link-btn small muted" onClick={() => save({ dueDate: null, dueTime: null, startDate: null })}>
-                  Clear
-                </button>
+                  label="Start date"
+                />
               )}
-            </div>
-            <DateInput value={t.dueDate ?? ''} onChange={(e) => setDue(e.target.value || null)} label="Due date" />
-            {/* Quick picks live right under the due box, so it's clear which date they set. */}
-            <QuickDue value={t.dueDate} onChange={setDue} />
-          </div>
-        </div>
-        {t.startDate ? (
-          <span className="small muted">On Today from {t.startDate === today() ? 'today' : friendlyDate(t.startDate)} until it’s due.</span>
-        ) : startOn && t.dueDate && t.dueDate < today() ? (
-          <span className="small muted">It’s past due, so it’s on Today already. Pick a start if you’d like to note when you began.</span>
-        ) : startOn && pendingStart && !t.dueDate ? (
-          <span className="small muted">Starts {pendingStart === today() ? 'today' : friendlyDate(pendingStart)} once you pick a due date.</span>
-        ) : startOn ? (
-          <span className="small muted">Pick a start on or before the due date, and it’ll show on Today from then until it’s due.</span>
-        ) : null}
-        {/* An optional time, once there's a day. */}
-        {t.dueDate && <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />}
-      </div>
-
-      {!isSub && (
-        <div className="field">
-          <span className="label">Area</span>
-          <div className="chip-row wrap" role="group" aria-label="Area">
-            {areas.areas.map((a) => (
               <button
-                key={a.id}
                 type="button"
-                className={`pill area-pill${t.area === a.id ? ' on' : ''}`}
-                style={{ '--area': a.color } as CSSProperties}
-                aria-pressed={t.area === a.id}
-                onClick={() => save({ area: t.area === a.id ? null : a.id })}
+                role="switch"
+                aria-checked={startOn}
+                aria-label="Start working on it early"
+                className={`switch sm td-switch${startOn ? ' on' : ''}`}
+                onClick={switchStart}
               >
-                <Icon name={areas.icon(a.id)} size={14} /> {a.name}
+                <span />
               </button>
-            ))}
+            </div>
+            {startHint && <span className="td-prop-hint small muted">{startHint}</span>}
+          </div>
+        )}
+
+        {t.dueDate && (
+          <div className="td-prop">
+            <Icon name="clock" size={17} />
+            <span className="td-prop-label">Time</span>
+            <div className="td-prop-value">
+              <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />
+            </div>
+          </div>
+        )}
+
+        {!isSub && (
+          <div className="td-prop">
+            <Icon name={t.area ? areas.icon(t.area) : 'folder'} size={17} />
+            <span className="td-prop-label">Area</span>
+            <div className="td-prop-value">
+              <AreaPicker value={t.area ?? null} onChange={(area) => save({ area })} />
+            </div>
+          </div>
+        )}
+
+        <div className="td-prop">
+          <Icon name="repeat" size={17} />
+          <label className="td-prop-label" htmlFor={`rep-${t.id}`}>
+            Repeat
+          </label>
+          <div className="td-prop-value">
+            <select id={`rep-${t.id}`} className="td-select" value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
+              {/* A rule set some other way (like Mon and Thu) still shows as itself. */}
+              {t.recurrence && !REPEATS.some(([v]) => v === t.recurrence) && <option value={t.recurrence}>{rhythm(t.recurrence).label}</option>}
+              {REPEATS.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-      )}
 
-      {(canNest || isSub) && (
-        <div className="field">
-          <span className="label">Parent task</span>
-          <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
+        <div className="td-prop">
+          <Icon name="flag" size={17} />
+          <span className="td-prop-label">Priority</span>
+          <div className="td-prop-value">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={!!t.flagged}
+              aria-label="Priority"
+              className={`switch sm td-switch${t.flagged ? ' on' : ''}`}
+              onClick={() => save({ flagged: !t.flagged })}
+            >
+              <span />
+            </button>
+          </div>
         </div>
-      )}
 
-      <div className="field-row">
-        <div className="field" style={{ flex: '1 1 180px' }}>
-          <label htmlFor={`rep-${t.id}`}>Repeat</label>
-          <select id={`rep-${t.id}`} className="select" value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
-            {/* A rule set some other way (like Mon and Thu) still shows as itself. */}
-            {t.recurrence && !REPEATS.some(([v]) => v === t.recurrence) && <option value={t.recurrence}>{rhythm(t.recurrence).label}</option>}
-            {REPEATS.map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="button"
-          className={`btn${t.flagged ? ' primary' : ''}`}
-          style={{ alignSelf: 'flex-end' }}
-          onClick={() => save({ flagged: !t.flagged })}
-          aria-pressed={t.flagged}
-        >
-          <Icon name="flag" size={16} /> Priority
-        </button>
+        {(canNest || isSub) && (
+          <div className="td-prop">
+            <Icon name="corner" size={17} />
+            <span className="td-prop-label">Part of</span>
+            <div className="td-prop-value td-part">
+              <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="field">
-        <span className="label">Notes</span>
-        <div className="card" style={{ padding: '10px 12px' }}>
-          <NoteEditor key={t.id} value={t.body} onSave={(body) => save({ body })} foldKey={`task:${t.id}`} placeholder="Add notes" minHeight={90} area={t.area ?? null} />
+      <section className="td-section">
+        <h3 className="td-head">Notes</h3>
+        <div className="td-notes">
+          <NoteEditor key={t.id} value={t.body} onSave={(body) => save({ body })} foldKey={`task:${t.id}`} placeholder="Add notes" minHeight={70} area={t.area ?? null} />
         </div>
-      </div>
+      </section>
 
       {!isSub && (
-        <div className="field">
-          <span className="label">
-            Steps {subs.length > 0 && <span className="faint">{subs.filter((s) => s.status === 'done').length}/{subs.length}</span>}
-          </span>
+        <section className="td-section">
+          <h3 className="td-head">
+            Steps {subs.length > 0 && <span className="td-count">{subs.filter((s) => s.status === 'done').length} of {subs.length}</span>}
+          </h3>
           <ItemList items={subs} showParent={false} showArea={false} reorderable />
           <AddTask defaults={{ parentId: t.id }} placeholder="Add a step" />
-        </div>
+        </section>
       )}
 
       {!isSub && (
-        <div className="field">
-          <span className="label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+        <section className="td-section">
+          <h3 className="td-head">
             Linked notes
-            <span style={{ flex: 1 }} />
-            <button className="btn ghost sm" onClick={() => nav(`/notes/new?taskId=${t.id}`)}>
-              <Icon name="plus" size={14} /> Note
-            </button>
-            <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&taskId=${t.id}`)}>
-              <Icon name="plus" size={14} /> Meeting
-            </button>
-          </span>
-          {data && !data.notes.length && <p className="empty" style={{ padding: '4px 2px' }}>Nothing linked yet.</p>}
-          <ul className="rows">
-            {(data?.notes ?? []).map((n) => (
-              <li key={n.id}>
-                <Link to={`/notes/${n.id}`} className="row" onClick={onClose}>
-                  <Icon name={n.kind === 'meeting' ? 'calendar' : 'notes'} size={16} />
-                  <span className="row-title">{n.title || n.date || 'Untitled'}</span>
-                  {n.date && <span className="small muted">{friendlyDate(n.date)}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+            <span className="td-head-actions">
+              <button className="btn ghost sm" onClick={() => nav(`/notes/new?taskId=${t.id}`)}>
+                <Icon name="plus" size={14} /> Note
+              </button>
+              <button className="btn ghost sm" onClick={() => nav(`/notes/new?kind=meeting&taskId=${t.id}`)}>
+                <Icon name="plus" size={14} /> Meeting
+              </button>
+            </span>
+          </h3>
+          {data && !data.notes.length ? (
+            <p className="small faint td-empty">Notes and meetings you link to this task show up here.</p>
+          ) : (
+            <ul className="rows">
+              {(data?.notes ?? []).map((n) => (
+                <li key={n.id}>
+                  <Link to={`/notes/${n.id}`} className="row" onClick={onClose}>
+                    <Icon name={n.kind === 'meeting' ? 'calendar' : 'notes'} size={16} />
+                    <span className="row-title">{n.title || n.date || 'Untitled'}</span>
+                    {n.date && <span className="small muted">{friendlyDate(n.date)}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
-      <div className="field-row" style={{ marginTop: 'auto', justifyContent: 'space-between', paddingTop: 8 }}>
+      <div className="td-foot">
         <button
           className="btn primary"
           onClick={async () => {
@@ -389,15 +410,16 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     </>
   );
 
+  // A step shows the task it belongs to above its name, as a way back there.
   const chip = isSub ? (
-    <button className="chip" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
-      <Icon name="corner" size={11} stroke={2} /> Part of {t.parentTitle}
+    <button className="td-crumb" onClick={() => ui.openItem({ id: t.parentId! } as TaskItem)}>
+      <Icon name="corner" size={12} stroke={2} /> <span>{t.parentTitle}</span>
     </button>
   ) : null;
 
   if (asPage) {
     return (
-      <div className="detail">
+      <div className="detail task-detail">
         <PageHeader
           back={t.area ? { to: `/tasks/${t.area}`, label: areas.name(t.area) } : { to: '/tasks', label: 'Tasks' }}
           title={
@@ -411,7 +433,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   }
 
   return (
-    <div className="detail">
+    <div className="detail task-detail">
       <div className="detail-top">
         {chip ?? <span />}
         <span style={{ flex: 1 }} />
@@ -428,6 +450,72 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       <TitleField value={title} onChange={setTitle} onCommit={() => title.trim() && title !== t.title && save({ title: title.trim() })} />
 
       {fields}
+    </div>
+  );
+}
+
+/** The area, shown as its icon and name; tap to choose another (or none) from a short list. */
+function AreaPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+  const areas = useAreas();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', key);
+    };
+  }, [open]);
+  const pick = (id: string | null) => {
+    onChange(id);
+    setOpen(false);
+  };
+  return (
+    <div className="td-pick" ref={box}>
+      <button
+        type="button"
+        className={`td-pick-btn${value ? '' : ' empty'}`}
+        style={value ? ({ '--area': areas.color(value) } as CSSProperties) : undefined}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {value ? (
+          <>
+            <span className="td-area-dot" /> {areas.name(value)}
+          </>
+        ) : (
+          'None'
+        )}
+        <Icon name="chevron" size={13} />
+      </button>
+      {open && (
+        <ul className="td-pick-list" role="listbox" aria-label="Area">
+          {areas.areas.map((a) => (
+            <li key={a.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={value === a.id}
+                className={value === a.id ? 'on' : ''}
+                style={{ '--area': a.color } as CSSProperties}
+                onClick={() => pick(a.id)}
+              >
+                <Icon name={areas.icon(a.id)} size={15} /> {a.name}
+              </button>
+            </li>
+          ))}
+          <li>
+            <button type="button" role="option" aria-selected={!value} className={!value ? 'on' : ''} onClick={() => pick(null)}>
+              <Icon name="x" size={15} /> No area
+            </button>
+          </li>
+        </ul>
+      )}
     </div>
   );
 }
