@@ -105,6 +105,7 @@ export function DaybreakPage() {
         )}
       </div>
 
+      <div className="db-frame">
       <div className="db-body" key={step}>
         {step === 'back' && <LookBack />}
         {step === 'catchup' && (
@@ -131,9 +132,14 @@ export function DaybreakPage() {
       </div>
 
       <div className="db-foot">
-        <button type="button" className="btn ghost" onClick={() => (at ? setAt(at - 1) : nav('/'))}>
-          {at ? 'Back' : 'Not now'}
-        </button>
+        {/* One way out, at the top ("Skip for today"); down here it's only Back. */}
+        {at ? (
+          <button type="button" className="btn ghost" onClick={() => setAt(at - 1)}>
+            Back
+          </button>
+        ) : (
+          <span />
+        )}
         {step === 'set' ? (
           <button type="button" className="btn primary" onClick={() => finish('done')}>
             Let’s go
@@ -143,6 +149,7 @@ export function DaybreakPage() {
             {step === 'catchup' && cardsLeft !== 0 ? 'Skip the rest' : 'Next'}
           </button>
         )}
+      </div>
       </div>
     </div>,
     document.body,

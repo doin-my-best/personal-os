@@ -69,6 +69,20 @@ export function TasksSection({ data, set }: { data: Settings; set: (b: Partial<S
       </section>
 
       <section className="section">
+        <h2 className="h2">A full day</h2>
+        <p className="small muted">
+          When Today has more than this many tasks, it offers to move the unstarred ones to tomorrow, and the list folds after that many.
+        </p>
+        <div className="seg" role="group" aria-label="Tasks for a full day">
+          {[0, 6, 8, 10, 12].map((n) => (
+            <button key={n} className={opts.fullDay === n ? 'on' : ''} onClick={() => void save({ fullDay: n })}>
+              {n ? n : 'Off'}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
         <ul className="rows">
           <Toggle
             label="Statuses"

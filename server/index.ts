@@ -23,6 +23,7 @@ import { collectionApi } from './api/collection.js';
 import { recapApi } from './api/recap.js';
 import { backfillPeople, mergePlayLists, seed } from './lib/seed.js';
 import { dataApi } from './api/data.js';
+import { emailBackupApi, startEmailBackups } from './export/emailBackup.js';
 import { graphApi } from './api/graph.js';
 import { planApi } from './api/plan.js';
 import { billingApi, stripeWebhook } from './api/billing.js';
@@ -61,6 +62,7 @@ app.route('/api', recapApi);
 app.route('/api', messagesApi);
 app.route('/api', collectionApi);
 app.route('/api', dataApi);
+app.route('/api', emailBackupApi);
 app.route('/api', graphApi);
 app.route('/api', pushApi);
 app.route('/api', planApi);
@@ -168,5 +170,6 @@ if (process.env.NO_LISTEN !== '1') {
   serve({ fetch: server.fetch, port, hostname: '0.0.0.0' }, () => console.log(`Doin’ My Best listening on :${port}/os`));
   startVaultSchedule();
   startPushClock();
+  startEmailBackups();
   setInterval(() => void tidyAuth().catch((e) => console.warn('auth tidy-up failed:', (e as Error)?.message ?? e)), 60 * 60_000).unref?.();
 }

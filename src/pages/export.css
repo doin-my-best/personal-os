@@ -81,3 +81,47 @@
 .export-foot .faint {
   padding-left: 26px;
 }
+
+/* Email backup and Import, under the two downloads. */
+.export-more {
+  margin-top: 8px;
+}
+.import-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+}
+.import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.link-btn {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font: inherit;
+}
+
+/* Email backup and Import, under the two downloads. */
+.export-more {
+  margin-top: 8px;
+}
+.import-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 420px;
+}
+.import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.link-btn {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font: inherit;
+}

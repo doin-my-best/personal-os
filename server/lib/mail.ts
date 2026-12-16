@@ -1,10 +1,10 @@
 /**
- * Sending email, through Resend. Only sign-in codes for now. The key lives in the server's secrets
+ * Sending email, through Resend: sign-in codes, and the backup email if you've turned it on. The key lives in the server's secrets
  * (RESEND_API_KEY); without it (tests, local work), the email is printed to the log instead of sent.
  */
 const FROM = process.env.MAIL_FROM || 'Doin’ My Best <hello@doinmybest.com>';
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Mail = { to: string; subject: string; text: string; html: string; attachments?: { filename: string; content: string }[] };
 
 /** Tests can look at what would have gone out. */
 export const outbox: Mail[] = [];
@@ -19,8 +19,8 @@ export async function sendMail(m: Mail) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html }),
-    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({ from: FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html, ...(m.attachments ? { attachments: m.attachments } : {}) }),
+    signal: AbortSignal.timeout(m.attachments ? 60_000 : 15_000),
   });
   if (!res.ok) throw new Error(`Email didn’t send (${res.status})`);
 }

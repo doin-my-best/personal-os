@@ -12,6 +12,8 @@ export type TaskOptions = {
   statusList: TaskStatus[];
   /** Where a new task with no date in its words lands. */
   newTaskDate: 'none' | 'today';
+  /** How many open tasks on Today count as a full day (the nudge and the fold); 0 turns both off. */
+  fullDay: number;
 };
 
 export const STATUS_MAX = 10;
@@ -31,6 +33,7 @@ export const DEFAULT_TASK_OPTIONS: TaskOptions = {
   statuses: false,
   statusList: DEFAULT_STATUSES,
   newTaskDate: 'none',
+  fullDay: 8,
 };
 
 /** Stored options, filled in with defaults for anything missing. */

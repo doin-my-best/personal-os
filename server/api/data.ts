@@ -24,6 +24,7 @@ import { renderVault } from '../export/markdown.js';
 import { zipFiles } from '../export/zip.js';
 import { appTz, todayIn } from '../lib/dates.js';
 import { seed, seedAreas } from '../lib/seed.js';
+import { RestoreError, restoreAll } from '../export/restore.js';
 
 /**
  * Settings that belong to the sign-in and the plumbing, not to your stuff. Export leaves them out (some are
@@ -134,3 +135,18 @@ dataApi.post('/reset', async (c) => {
   return c.json({ ok: true });
 });
 
+
+/** Import: puts everything back from a full backup (.json), replacing what's here. Typing "replace" confirms. */
+dataApi.post('/import', async (c) => {
+  const body = await c.req.json<{ confirm?: string; backup?: unknown }>().catch(() => null);
+  if (!body) throw new HTTPException(400, { message: 'That file couldn’t be read.' });
+  if ((body.confirm ?? '').trim().toLowerCase() !== 'replace') throw new HTTPException(400, { message: 'Type “replace” to confirm.' });
+  try {
+    const r = await restoreAll(body.backup);
+    return c.json({ ok: true, ...r });
+  } catch (e) {
+    if (e instanceof RestoreError) throw new HTTPException(400, { message: e.message });
+    console.error('import failed', e);
+    throw new HTTPException(400, { message: 'That backup couldn’t be brought in, so nothing changed. It may be from a newer version, or damaged.' });
+  }
+});

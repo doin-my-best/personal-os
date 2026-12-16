@@ -68455,8 +68455,8 @@ async function sendMail(m) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html }),
-    signal: AbortSignal.timeout(15e3)
+    body: JSON.stringify({ from: FROM, to: [m.to], subject: m.subject, text: m.text, html: m.html, ...m.attachments ? { attachments: m.attachments } : {} }),
+    signal: AbortSignal.timeout(m.attachments ? 6e4 : 15e3)
   });
   if (!res.ok) throw new Error(`Email didn\u2019t send (${res.status})`);
 }
@@ -89821,7 +89821,8 @@ var DEFAULT_TASK_OPTIONS = {
   repeat: true,
   statuses: false,
   statusList: DEFAULT_STATUSES,
-  newTaskDate: "none"
+  newTaskDate: "none",
+  fullDay: 8
 };
 function taskOptions(saved) {
   const o = { ...DEFAULT_TASK_OPTIONS, ...saved ?? {} };
@@ -91155,7 +91156,8 @@ misc.patch("/settings", requireAuth, async (c) => {
           done: external_exports.boolean()
         })
       ).min(1).max(STATUS_MAX, `Up to ${STATUS_MAX} statuses`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Each status once").refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), "Keep at least one done status and one that isn\u2019t"),
-      newTaskDate: external_exports.enum(["none", "today"])
+      newTaskDate: external_exports.enum(["none", "today"]),
+      fullDay: external_exports.number().int().min(0).max(30).optional()
     }).optional(),
     recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
     peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
@@ -99742,6 +99744,84 @@ function zipFiles(files, opts = {}) {
   return out;
 }
 
+// server/export/restore.ts
+var NEVER2 = [
+  "ownerId",
+  "captureToken",
+  "vaultDirty",
+  "vaultLastSync",
+  "vaultLastError",
+  "tz",
+  "billing",
+  "billing:customerKey",
+  "billing:events",
+  "plan",
+  "push:last",
+  "push:prefs",
+  "push:sent",
+  "push:subs",
+  "push:tick",
+  "push:vapid",
+  "collection",
+  "seeded",
+  "startupTidy",
+  "backup:email"
+];
+var ORDER = [
+  ["areas", areas],
+  ["people", people],
+  ["tasks", tasks],
+  ["notes", notes],
+  ["events", events],
+  ["eventPeople", eventPeople],
+  ["notePeople", meetingPeople],
+  ["links", links],
+  ["lists", lists],
+  ["listItems", listItems],
+  ["habits", habits],
+  ["habitLogs", habitLogs],
+  ["days", days],
+  ["messages", messages]
+];
+var RestoreError = class extends Error {
+};
+function rowFor(table, raw2) {
+  if (!raw2 || typeof raw2 !== "object") throw new RestoreError("Part of that file isn\u2019t a backup row.");
+  const cols2 = getTableColumns(table);
+  const out = {};
+  for (const [key, col] of Object.entries(cols2)) {
+    if (!(key in raw2)) continue;
+    let v = raw2[key];
+    if (v != null && col.columnType === "PgTimestamp" && typeof v === "string") v = new Date(v);
+    out[key] = v;
+  }
+  return out;
+}
+async function restoreAll(file2) {
+  const f = file2;
+  if (!f || f.app !== "Doin\u2019 My Best" || f.version !== 1) throw new RestoreError("That doesn\u2019t look like a Doin\u2019 My Best backup (.json from Export).");
+  for (const [key] of ORDER) if (f[key] !== void 0 && !Array.isArray(f[key])) throw new RestoreError(`The \u201C${key}\u201D part of that file is damaged.`);
+  const prefs2 = f.settings && typeof f.settings === "object" ? f.settings : {};
+  let count3 = 0;
+  await db.transaction(async (tx) => {
+    for (const [, t] of [...ORDER].reverse()) await tx.delete(t);
+    await tx.delete(counters);
+    await tx.delete(settings).where(notInArray(settings.key, NEVER2));
+    for (const [key, t] of ORDER) {
+      let rows = (f[key] ?? []).map((r) => rowFor(t, r));
+      if (key === "tasks") rows = [...rows.filter((r) => !r.parentId), ...rows.filter((r) => !!r.parentId)];
+      for (let i = 0; i < rows.length; i += 200) {
+        const batch = rows.slice(i, i + 200);
+        if (batch.length) await tx.insert(t).values(batch);
+      }
+      count3 += rows.length;
+    }
+    const keep = Object.entries(prefs2).filter(([k]) => !NEVER2.includes(k));
+    for (const [key, value] of keep) await tx.insert(settings).values({ key, value });
+  });
+  return { rows: count3 };
+}
+
 // server/api/data.ts
 var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError", "tz"];
 function scrub(key, value) {
@@ -99833,6 +99913,96 @@ dataApi.post("/reset", async (c) => {
   const { confirm } = await c.req.json().catch(() => ({ confirm: void 0 }));
   if ((confirm ?? "").trim().toLowerCase() !== "start fresh") throw new HTTPException(400, { message: "Type \u201Cstart fresh\u201D to confirm." });
   await resetAll();
+  return c.json({ ok: true });
+});
+dataApi.post("/import", async (c) => {
+  const body = await c.req.json().catch(() => null);
+  if (!body) throw new HTTPException(400, { message: "That file couldn\u2019t be read." });
+  if ((body.confirm ?? "").trim().toLowerCase() !== "replace") throw new HTTPException(400, { message: "Type \u201Creplace\u201D to confirm." });
+  try {
+    const r = await restoreAll(body.backup);
+    return c.json({ ok: true, ...r });
+  } catch (e) {
+    if (e instanceof RestoreError) throw new HTTPException(400, { message: e.message });
+    console.error("import failed", e);
+    throw new HTTPException(400, { message: "That backup couldn\u2019t be brought in, so nothing changed. It may be from a newer version, or damaged." });
+  }
+});
+
+// server/export/emailBackup.ts
+var KEY = "backup:email";
+var DAYS = { week: 7, month: 30 };
+var MAX = 30 * 1024 * 1024;
+var prefs = async () => ({ every: "off", last: null, ...await getSetting(KEY, null) });
+var esc3 = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+async function sendBackup() {
+  const t = currentTenant();
+  if (!t) throw new Error("No account to back up.");
+  const [u] = await shared.select({ email: users.email }).from(users).where(eq(users.id, t.userId));
+  if (!u?.email) throw new Error("This account has no email address to send to.");
+  const day2 = todayIn();
+  const at = /* @__PURE__ */ new Date();
+  const zip = Buffer.from(zipFiles(await renderVault({ madeAt: at }), { at, timeZone: appTz() }));
+  const json4 = Buffer.from(JSON.stringify(await exportAll(), null, 2));
+  const both = zip.length + json4.length < MAX;
+  const attachments = [
+    { filename: `doin-my-best-${day2}.zip`, content: zip.toString("base64") },
+    ...both ? [{ filename: `doin-my-best-${day2}.json`, content: json4.toString("base64") }] : []
+  ];
+  const lead = both ? "Here\u2019s your backup. The .zip is the readable copy (it opens in Obsidian or any notes app). The .json is the full backup: Settings \u203A Data \u203A Import puts everything back from it." : "Here\u2019s your readable backup (.zip). Your full backup was too big to email this time, so download it from Settings \u203A Data \u203A Export.";
+  await sendMail({
+    to: u.email,
+    subject: `Your Doin\u2019 My Best backup, ${day2}`,
+    text: `${lead}
+
+To stop these, go to Settings \u203A Data \u203A Export and turn off the email backup.
+
+Doin\u2019 My Best`,
+    html: `<!doctype html><html><body style="margin:0;background:#fbfaf8;font-family:-apple-system,Segoe UI,Inter,sans-serif;color:#1c1c1e">
+<div style="max-width:480px;margin:0 auto;padding:40px 24px">
+<p style="font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#1f6f68;margin:0 0 24px">Doin\u2019 My Best</p>
+<p style="font-size:16px;line-height:1.55;margin:0 0 18px">${esc3(lead)}</p>
+<p style="font-size:14px;line-height:1.5;color:#64646a;margin:0">To stop these, go to Settings \u203A Data \u203A Export and turn off the email backup.</p>
+</div></body></html>`,
+    attachments
+  });
+}
+async function runEmailBackups() {
+  await forEachTenant("email backup", async () => {
+    const p = await prefs();
+    if (p.every === "off") return;
+    const due = !p.last || Date.now() - new Date(p.last).getTime() >= DAYS[p.every] * 864e5 - 36e5;
+    if (!due) return;
+    try {
+      await sendBackup();
+      await setSetting(KEY, { ...p, last: (/* @__PURE__ */ new Date()).toISOString(), lastError: null });
+    } catch (e) {
+      await setSetting(KEY, { ...p, lastError: e.message });
+    }
+  });
+}
+function startEmailBackups() {
+  setTimeout(() => void runEmailBackups().catch(() => {
+  }), 2 * 6e4).unref?.();
+  setInterval(() => void runEmailBackups().catch(() => {
+  }), 3 * 60 * 6e4).unref?.();
+}
+var emailBackupApi = new Hono3();
+emailBackupApi.get("/backup/email", async (c) => c.json(await prefs()));
+emailBackupApi.patch("/backup/email", async (c) => {
+  const body = external_exports.object({ every: external_exports.enum(["off", "week", "month"]) }).safeParse(await c.req.json().catch(() => null));
+  if (!body.success) throw new HTTPException(400, { message: "Choose off, weekly, or monthly." });
+  const next = { ...await prefs(), every: body.data.every };
+  await setSetting(KEY, next);
+  return c.json(next);
+});
+emailBackupApi.post("/backup/email/now", async (c) => {
+  const p = await prefs();
+  const recent = await getSetting("backup:emailNow", null);
+  if (recent && Date.now() - new Date(recent).getTime() < 10 * 6e4) throw new HTTPException(429, { message: "One just went out. Give it a few minutes." });
+  await setSetting("backup:emailNow", (/* @__PURE__ */ new Date()).toISOString());
+  await sendBackup();
+  await setSetting(KEY, { ...p, last: (/* @__PURE__ */ new Date()).toISOString(), lastError: null });
   return c.json({ ok: true });
 });
 
@@ -101104,6 +101274,7 @@ app.route("/api", recapApi);
 app.route("/api", messagesApi);
 app.route("/api", collectionApi);
 app.route("/api", dataApi);
+app.route("/api", emailBackupApi);
 app.route("/api", graphApi);
 app.route("/api", pushApi);
 app.route("/api", planApi);
@@ -101194,6 +101365,7 @@ if (process.env.NO_LISTEN !== "1") {
   serve({ fetch: server.fetch, port, hostname: "0.0.0.0" }, () => console.log(`Doin\u2019 My Best listening on :${port}/os`));
   startVaultSchedule();
   startPushClock();
+  startEmailBackups();
   setInterval(() => void tidyAuth().catch((e) => console.warn("auth tidy-up failed:", e?.message ?? e)), 60 * 6e4).unref?.();
 }
 export {

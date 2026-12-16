@@ -2,14 +2,14 @@ import { NoteTips } from '../components/NoteTips';
 import { GettingStarted } from '../features/gettingstarted/GettingStarted';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { type TodayData, api, parseDate, today, useAct, useApi } from '../api';
+import { type TodayData, addDays, api, parseDate, patchItem, today, useAct, useApi } from '../api';
 import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { AddTask, ItemList } from '../components/Items';
 import { NoteEditor } from '../components/NoteEditor';
 import { Schedule, UpNext } from '../components/Schedule';
-import { type ModuleSize, TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, type Settings, SIZED_MODULES, sizeOf, todayLayout, useSettings, widthOf } from '../settings';
+import { type ModuleSize, TILE_WIDTH, TODAY_MODULES, type TodayModule, type TodaySlot, type Settings, SIZED_MODULES, sizeOf, todayLayout, useSettings, useTaskOptions, widthOf } from '../settings';
 import { FEATURES, featureOfTile, useFeatures } from '../features/registry';
 import type { IconName } from '../components/Icon';
 import '../features/widgets/tiles.css';
@@ -115,6 +115,38 @@ export function TodayPage() {
   const picks = settings?.daybreak?.date === d ? settings.daybreak.picks : [];
   const stars = picks.length ? new Set(picks) : undefined;
   const picksFirst = stars && data ? [...data.items.filter((i) => stars.has(i.id)), ...data.items.filter((i) => !stars.has(i.id))] : (data?.items ?? []);
+  // A full day (Settings › Tasks): past the limit, a quiet offer to move the unstarred ones along, and the list folds.
+  const fullAt = useTaskOptions().fullDay;
+  const [showAll, setShowAll] = useState(false);
+  const [kept, setKept] = useState(() => {
+    try {
+      return localStorage.getItem('dmb-full-kept') === d;
+    } catch {
+      return false;
+    }
+  });
+  const full = !!fullAt && picksFirst.length > fullAt;
+  const visible = full && !showAll ? picksFirst.slice(0, fullAt) : picksFirst;
+  // What the offer would move: due today, not starred, and not something you've started ahead of its date.
+  const movable = picksFirst.filter((t) => !stars?.has(t.id) && t.dueDate === d && !t.parentId);
+  const moveAlong = async () => {
+    const list = movable;
+    const tmw = addDays(d, 1);
+    try {
+      await Promise.all(list.map((t) => act(patchItem(t, { dueDate: tmw }))));
+      ui.toast(`Moved ${list.length} to tomorrow`, { label: 'Undo', run: () => void Promise.all(list.map((t) => act(patchItem(t, { dueDate: d })))) });
+    } catch (e) {
+      ui.toast((e as Error).message);
+    }
+  };
+  const keep = () => {
+    setKept(true);
+    try {
+      localStorage.setItem('dmb-full-kept', d);
+    } catch {
+      /* the choice still holds for this visit */
+    }
+  };
   // Each tile reports how tall its content is (0 when it has nothing to show today).
   const [rows, setRows] = useState<Partial<Record<TodayModule, number>>>({});
   const report = useCallback((id: TodayModule, n: number) => setRows((p) => (p[id] === n ? p : { ...p, [id]: n })), []);
@@ -164,11 +196,26 @@ export function TodayPage() {
             <h2 className="h2">
               Today <span className="count">{data.items.length}</span>
             </h2>
+            {full && !kept && movable.length > 0 && (
+              <div className="full-day" role="status">
+                <span>
+                  That’s a full day: {picksFirst.length} things. Move the {movable.length} unstarred one{movable.length === 1 ? '' : 's'} due today to tomorrow?
+                </span>
+                <span className="full-day-actions">
+                  <button type="button" className="btn sm" onClick={() => void moveAlong()}>
+                    Move to tomorrow
+                  </button>
+                  <button type="button" className="btn ghost sm" onClick={keep}>
+                    Keep them
+                  </button>
+                </span>
+              </div>
+            )}
             {(() => {
               // Two quiet groups when there are both: what's due today, then what you've started ahead of its due date.
-              const ahead = picksFirst.filter((t) => t.startDate && t.dueDate && t.dueDate > d);
-              const due = picksFirst.filter((t) => !ahead.includes(t));
-              if (!ahead.length || !due.length) return <ItemList items={picksFirst} stars={stars} showDate={false} reorderable requireArea />;
+              const ahead = visible.filter((t) => t.startDate && t.dueDate && t.dueDate > d);
+              const due = visible.filter((t) => !ahead.includes(t));
+              if (!ahead.length || !due.length) return <ItemList items={visible} stars={stars} showDate={false} reorderable requireArea />;
               return (
                 <>
                   <h3 className="today-group">Due today</h3>
@@ -178,6 +225,11 @@ export function TodayPage() {
                 </>
               );
             })()}
+            {full && (
+              <button type="button" className="show-more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show fewer' : `Show ${picksFirst.length - fullAt} more`}
+              </button>
+            )}
             {!data.items.length && <p className="empty">Nothing on today. Enjoy the room to breathe, or add something below.</p>}
             <AddTask defaults={{ dueDate: d }} placeholder="Add a task" requireArea />
           </section>

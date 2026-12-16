@@ -6098,3 +6098,129 @@ button.td-field:hover,
   font-weight: 600;
   font-size: 12.5px;
 }
+
+/* A full day on Today: one quiet line with an offer, and a fold for the rest. */
+.full-day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin: 4px 0 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  font-size: 13.5px;
+  color: var(--text-2);
+}
+.full-day-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+.show-more {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  margin-top: 2px;
+  border-top: 1px dashed var(--line);
+  color: var(--text-2);
+  font-size: 13.5px;
+}
+.show-more:hover {
+  color: var(--text);
+}
+
+/* Settings home: the groups as compact tiles, icon and name on one line. */
+.set-grid.groups.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 820px) {
+  .set-grid.groups.compact {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.set-grid.groups.compact .set-tile {
+  min-height: 0;
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+}
+.set-grid.groups.compact .group-tile .set-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  flex: none;
+}
+.set-grid.groups.compact .set-name {
+  font-size: 15px;
+}
+
+/* Doin' More's plans as one list: pick a row; Yearly holds its own pay-what-feels-right slider. */
+.more-plans.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+  overflow: hidden;
+}
+.more-plan-row + .more-plan-row {
+  border-top: 1px solid var(--line);
+}
+.more-plan-row.on {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.more-plan-pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  text-align: left;
+}
+.more-plan-mark {
+  flex: none;
+  color: var(--text-3);
+}
+.more-plan-row.on .more-plan-mark {
+  color: var(--accent);
+}
+.more-plan-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.more-plan-text .n {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.more-plan-text .s {
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+.more-plan-pick .p {
+  font-size: 19px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.more-plan-pick .p small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-3);
+}
+.more-plans.list .more-tag {
+  position: static;
+}
+.more-plans.list .more-slider {
+  margin: 0 14px 14px 41px;
+}
+.more-plan-note {
+  margin: 0 14px 14px 41px;
+}

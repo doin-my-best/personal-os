@@ -307,40 +307,18 @@ function SettingsHome() {
       <PageHeader title="Settings" />
       {/* Doin' More leads, full width, above the groups. */}
       <MoreTile />
-      <ul className="set-grid groups">
-        {GROUPS.map((g) => {
-          const items = g.items.filter((x) => !x.feature || on(x.feature));
-          return (
-            <li key={g.id}>
-              <Link
-                to={`/settings/${g.id}`}
-                className="set-tile group-tile"
-                data-grow
-                data-no-grow
-                style={{ '--group': g.color } as CSSProperties}
-                onClick={(e) => {
-                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-                  e.preventDefault();
-                  const minis = [...e.currentTarget.querySelectorAll<HTMLElement>('.set-mini i')];
-                  zoomNavigate(g.id, minis, () => navigate(`/settings/${g.id}`), `/settings|${e.currentTarget.getAttribute('href')}`);
-                }}
-              >
-                <span className="set-ic">
-                  <Icon name={g.icon} size={22} />
-                </span>
-                <span className="set-name">{g.label}</span>
-                <span className="set-hint">{g.blurb}</span>
-                {/* A little map of what's inside: one rectangle per setting, laid out like the page it opens. */}
-                <span className="set-mini" aria-label={`${items.length} settings`}>
-                  {/* Four rows at most, so a big group's map still fits its corner. */}
-                  {items.slice(0, 8).map((x) => (
-                    <i key={x.id} />
-                  ))}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
+      {/* The groups as small tiles, so all of them fit on one phone screen. */}
+      <ul className="set-grid groups compact">
+        {GROUPS.map((g) => (
+          <li key={g.id}>
+            <Link to={`/settings/${g.id}`} className="set-tile group-tile" data-grow style={{ '--group': g.color } as CSSProperties} title={g.blurb}>
+              <span className="set-ic">
+                <Icon name={g.icon} size={19} />
+              </span>
+              <span className="set-name">{g.label}</span>
+            </Link>
+          </li>
+        ))}
       </ul>
       {/* For the owner's testing only: everything unlocked on this device. Nobody else sees it. */}
       {settings?.isOwner && (

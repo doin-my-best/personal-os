@@ -116,7 +116,7 @@ const FAQ: [string, string][] = [
   ['Why not make everything paid?', 'Planning your day shouldn’t depend on your budget. The core of the app is yours, free, for good.'],
   ['Can I buy the Collection themes?', 'No. Those are earned by doing your best, and that’s what makes them feel good. Supporters get a separate pack of their own.'],
   ['What does “pay what feels right” mean?', 'Pick any yearly amount from $24 to $72. You get exactly the same features at any amount.'],
-  ['What happens to lifetime if the app ends?', 'You’d get plenty of notice and a full export, and you could keep running your own copy for as long as you like.'],
+  ['What does lifetime cover?', 'Everything in Doin’ More for as long as the app runs, including what’s added later. If it ever shuts down, you get at least 30 days’ notice and a full export of everything you made.'],
 ];
 
 export function DoinMorePage() {
@@ -350,41 +350,53 @@ export function DoinMorePage() {
       ) : (
         <>
           <h2 className="h2">Pick what works</h2>
-          <div className="more-plans" role="radiogroup" aria-label="Plan">
+          {/* One list of three plans. Paying what feels right is a choice inside Yearly, not a fourth plan. */}
+          <div className="more-plans list" role="radiogroup" aria-label="Plan">
             {(
               [
-                ['year', 'Yearly', `$${amount}`, '/yr', amount === 36 ? '$3 a month' : 'Your price', 'Best value'],
-                ['month', 'Monthly', '$4', '/mo', 'Cancel anytime', ''],
-                ['life', 'Lifetime', info?.founding === false ? '$99' : '$79', '', info?.founding === false ? 'Paid once' : 'Founding price, usually $99', 'Once'],
+                ['month', 'Monthly', '$4', 'a month', 'Cancel anytime'],
+                ['year', 'Yearly', `$${amount}`, 'a year', amount === 36 ? 'About $3 a month' : 'Your price, same features'],
+                ['life', 'Lifetime', info?.founding === false ? '$99' : '$79', 'once', info?.founding === false ? 'Everything, for as long as the app runs' : 'Founding price, usually $99'],
               ] as const
-            ).map(([id, n, p, u, s, tag]) => (
-              <button key={id} type="button" role="radio" aria-checked={billing === id} className={`more-plan${billing === id ? ' on' : ''}`} onClick={() => setBilling(id)}>
-                {tag && <span className="more-tag">{tag}</span>}
-                <span className="n">{n}</span>
-                <span className="p">
-                  {p}
-                  <small>{u}</small>
-                </span>
-                <span className="s">{s}</span>
-              </button>
+            ).map(([id, n, p, u, sub]) => (
+              <div key={id} className={`more-plan-row${billing === id ? ' on' : ''}`}>
+                <button type="button" role="radio" aria-checked={billing === id} className="more-plan-pick" onClick={() => setBilling(id)}>
+                  <Icon name={billing === id ? 'check' : 'minus'} size={15} stroke={2.2} className="more-plan-mark" />
+                  <span className="more-plan-text">
+                    <span className="n">
+                      {n}
+                      {id === 'year' && <span className="more-tag">Best value</span>}
+                    </span>
+                    <span className="s">{sub}</span>
+                  </span>
+                  <span className="p">
+                    {p} <small>{u}</small>
+                  </span>
+                </button>
+                {id === 'year' && billing === 'year' && (
+                  <div className="more-slider">
+                    <div>
+                      <span>Pay what feels right, $24 to $72</span>
+                      <b>${amount}</b>
+                    </div>
+                    <input type="range" min={24} max={72} step={6} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Yearly amount" />
+                    <small>
+                      {amount < 36
+                        ? 'Thank you. Same features, at a price that works for you.'
+                        : amount === 36
+                          ? 'The usual yearly price. Same features at any amount.'
+                          : 'Thank you for helping keep it going for everyone.'}
+                    </small>
+                  </div>
+                )}
+                {id === 'life' && billing === 'life' && (
+                  <p className="more-plan-note small muted">
+                    Everything in Doin’ More while the app runs, including what’s added later. If it ever shuts down, you get at least 30 days’ notice and a full export.
+                  </p>
+                )}
+              </div>
             ))}
           </div>
-          {billing === 'year' && (
-            <div className="more-slider">
-              <div>
-                <span>Pay what feels right, each year</span>
-                <b>${amount}</b>
-              </div>
-              <input type="range" min={24} max={72} step={6} value={amount} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Yearly amount" />
-              <small>
-                {amount < 36
-                  ? 'Thank you. Same features, at a price that works for you.'
-                  : amount === 36
-                    ? 'The usual yearly price. Same features at any amount.'
-                    : 'Thank you for helping keep it going for everyone.'}
-              </small>
-            </div>
-          )}
           {!plan?.active && !plan?.trialUsed ? (
             <button type="button" className="more-cta" onClick={startTrial}>
               <Icon name="sparkle" size={17} /> Start 14 free days

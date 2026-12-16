@@ -695,6 +695,7 @@ misc.patch('/settings', requireAuth, async (c) => {
             .refine((l) => new Set(l.map((x) => x.id)).size === l.length, 'Each status once')
             .refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), 'Keep at least one done status and one that isn’t'),
           newTaskDate: z.enum(['none', 'today']),
+          fullDay: z.number().int().min(0).max(30).optional(),
         })
         .optional(),
       recapLook: z.enum(['classic', 'polaroid', 'neon']).optional(),
