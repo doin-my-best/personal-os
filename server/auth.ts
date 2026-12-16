@@ -19,6 +19,7 @@ import { beginGettingStarted } from './api/gettingStarted.js';
 import { getCaptureToken, getSetting, setSetting } from './lib/settings.js';
 import { allTenants, owner } from './lib/accounts.js';
 import { markDirty } from './export/vault.js';
+import { cancelBillingForDeletion } from './api/billing.js';
 
 const SESSION_COOKIE = 'pos_session';
 const CHALLENGE_COOKIE = 'pos_chal';
@@ -432,6 +433,7 @@ auth.post('/account/delete', requireAuth, async (c) => {
   const [u] = await db.select().from(users).where(eq(users.id, me.userId));
   const typed = String((await c.req.json().catch(() => ({}))).confirm ?? '').trim().toLowerCase();
   if (!u?.email || typed !== u.email) return c.json({ error: 'Type your email exactly to confirm.' }, 400);
+  await cancelBillingForDeletion();
   await db.delete(sessions).where(eq(sessions.userId, me.userId));
   await db.delete(credentials).where(eq(credentials.userId, me.userId));
   await db.delete(users).where(eq(users.id, me.userId));

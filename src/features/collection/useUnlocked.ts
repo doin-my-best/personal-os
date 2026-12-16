@@ -128,7 +128,8 @@ export function useUnlocked(): (id: string) => boolean {
   const { data: settings } = useSettings();
   const chosen = chosenIds(settings as Chosen | undefined);
   const id = (x: string) => (x.startsWith('accent:') ? accentId(x.slice(7)) : x);
-  if (devMode()) return () => true;
+  // Dev mode is the owner's testing switch; on anyone else's device it does nothing.
+  if (devMode() && settings?.isOwner) return () => true;
   if (!data) return (x) => FREE.has(id(x)) || chosen.has(id(x));
   const open = new Set(data.items.filter((i) => i.unlocked).map((i) => i.id));
   // Something in use stays usable, even if it was chosen before it had to be earned.

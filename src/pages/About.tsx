@@ -40,6 +40,15 @@ export function AboutPage() {
           </a>
         </p>
         <p>Calm, thoughtful apps for people who do things their own way. Made in Rhode Island.</p>
+        <p className="about-legal">
+          <a href="/privacy" target="_blank" rel="noopener">
+            Privacy Policy
+          </a>
+          {' · '}
+          <a href="/terms" target="_blank" rel="noopener">
+            Terms
+          </a>
+        </p>
       </footer>
     </div>
   );

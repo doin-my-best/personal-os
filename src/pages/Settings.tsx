@@ -12,7 +12,7 @@ import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { NoteEditor } from '../components/NoteEditor';
 import { DEFAULT_DAY, DaySpanSection } from '../features/dayspan/DaySpan';
-import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout } from '../settings';
+import { BODY_FONTS, FONTS, MODULE_SIZES, type ModuleSize, SIZED_MODULES, type Settings, TODAY_MODULES, TODAY_WIDGETS, type TodaySlot, todayLayout, useSettings } from '../settings';
 import { useMedia, useUI } from '../ui';
 import type { IconName } from '../components/Icon';
 import { type Place, searchPlaces } from '../lib/weather';
@@ -71,7 +71,6 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'tabs', label: 'Tab bar', icon: 'phone', hint: 'The three places after Today' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', hint: 'Reminders and nudges' },
   { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens and where new things go' },
-  { id: 'privacy', label: 'Privacy', icon: 'shield', hint: 'App lock and what stays hidden' },
   { id: 'devices', label: 'Devices', icon: 'laptop', hint: 'Where you’re signed in' },
 ];
 
@@ -217,13 +216,14 @@ const GROUPS: Group[] = [
     label: 'Data',
     icon: 'lock',
     color: '#B4532A',
-    blurb: 'Export, account, privacy, and devices',
+    blurb: 'Export, account, devices, and the fine print',
     items: [
       { id: 'export', label: 'Export', icon: 'download', to: '/export' },
       { id: 'signin', label: 'Account', icon: 'lock', to: '/settings/signin' },
-      { id: 'privacy', label: 'Privacy', icon: 'shield', to: '/settings/privacy' },
       { id: 'devices', label: 'Devices', icon: 'laptop', to: '/settings/devices' },
       { id: 'fresh', label: 'Start fresh', icon: 'sync', to: '/settings/fresh' },
+      { id: 'privacy-policy', label: 'Privacy Policy', icon: 'shield', onClick: () => window.open('/privacy', '_blank', 'noopener') },
+      { id: 'terms', label: 'Terms', icon: 'info', onClick: () => window.open('/terms', '_blank', 'noopener') },
     ],
   },
 ];
@@ -301,6 +301,7 @@ function SettingsHome() {
   const { on } = useFeatures();
   const navigate = useNavigate();
   const dev = useDevMode();
+  const { data: settings } = useSettings();
   return (
     <div className="page narrow settings-tier">
       <PageHeader title="Settings" />
@@ -341,13 +342,15 @@ function SettingsHome() {
           );
         })}
       </ul>
-      {/* Temporary, for testing: everything unlocked on this device. */}
+      {/* For the owner's testing only: everything unlocked on this device. Nobody else sees it. */}
+      {settings?.isOwner && (
       <label className="dev-toggle">
         <input type="checkbox" checked={dev} onChange={(e) => setDevMode(e.target.checked)} />
         <span>
           <b>Dev mode</b> <span className="muted">Unlock everything on this device, for testing</span>
         </span>
       </label>
+      )}
     </div>
   );
 }
@@ -1223,22 +1226,24 @@ function PrefsSection({ id }: { id: string }) {
   const [moreHint, setMoreHint] = useState(false);
   const page = PREF_PAGES[id];
   const prefs = usePrefs();
+  // Only what works today gets a row; what's planned gathers into one quiet line at the end.
+  const built = page.groups.map((g) => ({ ...g, rows: g.rows.filter((r) => r.kind !== 'soon') })).filter((g) => g.rows.length);
+  const later = page.groups.flatMap((g) => g.rows.filter((r) => r.kind === 'soon').map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1)));
   return (
     <>
       <p className="rough-lead">
         {page.lead}
         {page.device && <span className="pref-device"> Kept on this device.</span>}
       </p>
-      {page.groups.map((g) => (
+      {built.map((g) => (
         <section className="section" key={g.h}>
           <h2 className="h2">{g.h}</h2>
           <ul className="rows pref-rows" data-no-grow>
             {g.rows.map((r) => (
-              <li key={r.label} className={`pref-row${r.kind === 'soon' ? ' soon' : ''}${r.kind === 'seg' ? ' stack' : ''}`}>
+              <li key={r.label} className={`pref-row${r.kind === 'seg' ? ' stack' : ''}`}>
                 <span className="person-main">
                   <span className="row-title">
                     {r.label}
-                    {r.kind === 'soon' && <span className="rough-tag">Soon</span>}
                   </span>
                   {r.note && <span className="small faint">{r.note}</span>}
                 </span>
@@ -1301,6 +1306,11 @@ function PrefsSection({ id }: { id: string }) {
           )}
         </section>
       ))}
+      {later.length > 0 && (
+        <p className="small faint pref-later">
+          Coming later: {later.length > 1 ? `${later.slice(0, -1).join(', ')}${later.length > 2 ? ',' : ''} and ${later[later.length - 1]}` : later[0]}.
+        </p>
+      )}
     </>
   );
 }

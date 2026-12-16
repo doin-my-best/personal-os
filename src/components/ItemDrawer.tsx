@@ -666,9 +666,10 @@ export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => v
     growFrom(el, from, { back: true, radius: drawerRadius() }).finished.then(onClose, onClose);
   }, [onClose]);
   useDismiss(true, close);
+  useDialogFocus(drawer);
   return (
     <div className="overlay" ref={overlay} onMouseDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="drawer" ref={drawer} role="dialog" aria-label="Task">
+      <div className="drawer" ref={drawer} role="dialog" aria-modal="true" aria-label={`Task: ${task.title}`} tabIndex={-1}>
         <TaskDetail key={task.id} id={task.id} initial={task} onClose={close} />
       </div>
     </div>
@@ -694,4 +695,43 @@ function StatusField({ id, task, list, onChange }: { id: string; task: TaskItem;
       <Icon name="chevron" size={13} />
     </div>
   );
+}
+
+/**
+ * Keyboard and screen readers stay with an open sheet: focus moves into it (the sheet itself, so a phone doesn't
+ * pop its keyboard), Tab cycles inside it, and closing puts focus back on whatever opened it.
+ */
+export function useDialogFocus(ref: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const before = document.activeElement as HTMLElement | null;
+    el.focus({ preventScroll: true });
+    const trap = (e: KeyboardEvent) => {
+      if (e.key !== 'Tab') return;
+      const all = Array.from(
+        el.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'),
+      ).filter((x) => x.offsetParent !== null);
+      if (!all.length) return;
+      const first = all[0];
+      const last = all[all.length - 1];
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === el)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && at === last) {
+        e.preventDefault();
+        first.focus();
+      } else if (!el.contains(at)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', trap);
+    return () => {
+      document.removeEventListener('keydown', trap);
+      // Back to the row (or button) that opened it, when it's still on the page.
+      if (before?.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [ref]);
 }

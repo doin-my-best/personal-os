@@ -31,7 +31,9 @@ export function useMessages() {
 
 /** How many are unread, for the More tab's dot and the Messages card. */
 export function useUnread() {
-  return useMessages().data?.unread ?? 0;
+  // Only news and recaps count. Welcome notes and unlocks are the app talking about itself; a number for those
+  // reads as one more thing you owe, so they wait in Messages quietly.
+  return useMessages().data?.messages.filter((m) => !m.readAt && (m.kind === 'news' || m.kind === 'recap')).length ?? 0;
 }
 
 const ICONS: Record<Message['kind'], IconName> = { recap: 'sparkle', welcome: 'smile', unlock: 'trophy', news: 'bell' };

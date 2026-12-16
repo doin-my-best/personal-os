@@ -26,8 +26,9 @@ export const THINGS: {
   { thing: 'person', label: 'Person', icon: 'user', key: 'p' },
 ];
 
-/** People aren't filed in areas, so they skip that step. */
-const needsArea = (t: NewThing) => t !== 'person';
+/** Tasks go straight to the box you type in (its area chips are right there), and people aren't filed in areas,
+    so only events and notes ask where first. Typing can never land on an area picker by mistake. */
+const needsArea = (t: NewThing) => t === 'event' || t === 'note';
 const thingOf = (t: NewThing) => THINGS.find((x) => x.thing === t)!;
 const buzz = () => {
   try {

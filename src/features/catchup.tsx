@@ -90,7 +90,7 @@ export function CatchUpLine() {
   if (!n) return null;
   return (
     <Link to="/catch-up" className="catchup-line">
-      {n} to catch up on
+      {n} to catch up<span className="cu-on"> on</span>
       <Icon name="chevron" size={13} />
     </Link>
   );

@@ -31,6 +31,8 @@ const set = (s: Open) => {
   state = s;
   subs.forEach((f) => f());
 };
+/** What opened the menu, so focus goes back there when it closes. */
+let opener: HTMLElement | null = null;
 export const closeMenu = () => set(null);
 
 /** Right-click and keyboard menus only on screens with a real pointer. */
@@ -38,6 +40,11 @@ export const hasMouse = () => typeof window !== 'undefined' && window.matchMedia
 
 /** Opens the menu at the pointer (or under the element, from the keyboard). */
 export function openMenu(e: { clientX?: number; clientY?: number; currentTarget: Element }, entries: MenuEntry[], label: string) {
+  const active = document.activeElement as HTMLElement | null;
+  opener =
+    active && active !== document.body && e.currentTarget.contains(active)
+      ? active
+      : (e.currentTarget.querySelector<HTMLElement>('button, a[href], [tabindex]:not([tabindex="-1"])') ?? (e.currentTarget as HTMLElement));
   let x = e.clientX ?? 0;
   let y = e.clientY ?? 0;
   if (!x && !y) {
@@ -263,7 +270,6 @@ export function ContextMenuHost() {
       if (!(e.target as HTMLElement).closest?.('.cm')) closeMenu();
     };
     const back = (e: KeyboardEvent) => e.key === 'Escape' && closeMenu();
-    const prev = document.activeElement as HTMLElement | null;
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('wheel', closeMenu, { passive: true });
     window.addEventListener('resize', closeMenu);
@@ -273,8 +279,9 @@ export function ContextMenuHost() {
       window.removeEventListener('wheel', closeMenu);
       window.removeEventListener('resize', closeMenu);
       window.removeEventListener('keydown', back);
-      // Back to where you were, for keyboard users.
-      if (prev?.isConnected && document.activeElement === document.body) prev.focus();
+      // Back to where you were, for keyboard users (unless the choice moved focus somewhere on purpose).
+      const at = document.activeElement;
+      if (opener?.isConnected && (!at || at === document.body || !at.isConnected || at.closest('.cm'))) opener.focus({ preventScroll: true });
     };
   }, [open]);
   if (!open) return null;

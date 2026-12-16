@@ -63580,7 +63580,7 @@ function date4(params) {
 }
 
 // server/auth.ts
-import { createHash as createHash2, randomBytes as randomBytes2, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash as createHash3, randomBytes as randomBytes3, randomInt, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 
 // node_modules/@simplewebauthn/server/esm/helpers/iso/isoBase64URL.js
 var isoBase64URL_exports = {};
@@ -69468,10683 +69468,8 @@ async function doSync({ force }) {
   }
 }
 
-// server/auth.ts
-var SESSION_COOKIE = "pos_session";
-var CHALLENGE_COOKIE = "pos_chal";
-var SESSION_DAYS = 180;
-var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
-var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
-function publicOrigin(c) {
-  return rp(c).origin;
-}
-function rp(c) {
-  const url2 = new URL(c.req.url);
-  const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
-  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
-  const proto = fronted ? "https" : c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
-  const host = fronted || c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
-  const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
-  return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith("https:") };
-}
-var authPath = (c) => c.req.path.startsWith("/os/") ? "/os/api/auth" : "/api/auth";
-var hash2 = (s) => createHash2("sha256").update(s).digest("hex");
-var userHandle = (id) => new Uint8Array(Buffer.from(id.replaceAll("-", ""), "hex"));
-async function storeChallenge(c, challenge) {
-  const id = randomBytes2(16).toString("base64url");
-  await shared.delete(challenges).where(lt(challenges.expiresAt, /* @__PURE__ */ new Date()));
-  await shared.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 6e4) });
-  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: authPath(c), maxAge: 300 });
-}
-async function takeChallenge(c) {
-  const id = getCookie(c, CHALLENGE_COOKIE);
-  if (!id) return null;
-  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
-  const [row] = await shared.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, /* @__PURE__ */ new Date())));
-  await shared.delete(challenges).where(eq(challenges.id, id));
-  return row?.challenge ?? null;
-}
-async function startSession(c, userId) {
-  const token = randomBytes2(32).toString("base64url");
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
-  await shared.insert(sessions).values({ tokenHash: hash2(token), expiresAt, userId });
-  setCookie(c, SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "Lax",
-    secure: rp(c).secure,
-    path: "/",
-    maxAge: SESSION_DAYS * 86400
-  });
-}
-async function sessionTenant(c) {
-  if (devBypass()) return owner();
-  const token = getCookie(c, SESSION_COOKIE);
-  if (!token) return null;
-  const [row] = await shared.select({ userId: users.id, schema: users.schema }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
-  return row ?? null;
-}
-function safeEqual(a, b) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
-}
-var requireAuth = async (c, next) => {
-  if (currentTenant()) return next();
-  const t = await sessionTenant(c);
-  if (!t) return c.json({ error: "Not signed in" }, 401);
-  await withTenant(t, async () => {
-    await next();
-    await afterChange(c);
-  });
-};
-async function afterChange(c) {
-  const m = c.req.method;
-  const p = c.req.path.replace(/^\/os(?=\/)/, "");
-  if (m === "GET" || c.res.status >= 300) return;
-  if (["/api/auth", "/api/vault", "/api/folds", "/api/push", "/api/stripe"].some((x) => p.startsWith(x))) return;
-  await markDirty().catch(() => {
-  });
-}
-var requireAuthOrCaptureToken = async (c, next) => {
-  if (currentTenant()) return next();
-  const t = await sessionTenant(c);
-  if (t)
-    return withTenant(t, async () => {
-      await next();
-      await afterChange(c);
-    });
-  const header = c.req.header("authorization") ?? "";
-  const given = header.replace(/^Bearer\s+/i, "");
-  if (given) {
-    for (const p of await allTenants()) {
-      const token = await withTenant(p, () => getCaptureToken());
-      if (safeEqual(given, token))
-        return withTenant(p, async () => {
-          await next();
-          await afterChange(c);
-        });
-    }
-  }
-  return c.json({ error: "Not signed in" }, 401);
-};
-var auth = new Hono3();
-auth.get("/state", async (c) => {
-  const [anyCred] = await shared.select({ id: credentials.id }).from(credentials).limit(1);
-  const me = await sessionTenant(c);
-  const tour = me ? await withTenant(me, async () => !await getSetting("onboardingSeen", false)) : false;
-  return c.json({ registered: !!anyCred, authed: !!me, account: me?.userId ?? null, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
-});
-auth.post("/register/options", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
-  const me = await sessionTenant(c);
-  const authed = !!me;
-  let viaSetup = false;
-  if (!authed) {
-    const code = process.env.SETUP_CODE;
-    if (!code) return c.json({ error: "Add a SETUP_CODE secret on the server first." }, 400);
-    if (!body.setupCode || !safeEqual(body.setupCode.trim(), code)) return c.json({ error: "That setup code doesn\u2019t match." }, 403);
-    viaSetup = true;
-  }
-  const who = me ?? await owner();
-  const existing = await shared.select().from(credentials).where(eq(credentials.userId, who.userId));
-  const { rpID } = rp(c);
-  const options = await generateRegistrationOptions({
-    rpName: "Doin\u2019 My Best",
-    rpID,
-    // What a password manager shows for this passkey: your email, or the owner's name.
-    userName: (await shared.select({ email: users.email }).from(users).where(eq(users.id, who.userId)))[0]?.email || process.env.OWNER_NAME || "Steven",
-    userID: userHandle(who.userId),
-    attestationType: "none",
-    excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(",") : void 0 })),
-    authenticatorSelection: { residentKey: "required", userVerification: "preferred" }
-  });
-  await storeChallenge(c, `${viaSetup ? "setup" : "add"}:${who.userId}:${options.challenge}`);
-  return c.json(options);
-});
-auth.post("/register/verify", async (c) => {
-  const body = await c.req.json();
-  const raw2 = await takeChallenge(c);
-  if (!raw2) return c.json({ error: "That took too long. Try again." }, 400);
-  const [how, forUser, expectedChallenge] = raw2.split(":");
-  const viaSetup = how === "setup";
-  const me = await sessionTenant(c);
-  if (!viaSetup && me?.userId !== forUser) return c.json({ error: "Sign in first, then try that again." }, 401);
-  const { origin, rpID } = rp(c);
-  try {
-    const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
-    if (!v.verified) return c.json({ error: "That passkey didn\u2019t check out. Try again." }, 400);
-    const cred = v.registrationInfo.credential;
-    await shared.insert(credentials).values({
-      id: cred.id,
-      publicKey: Buffer.from(cred.publicKey).toString("base64url"),
-      counter: cred.counter,
-      transports: cred.transports?.join(",") ?? null,
-      label: typeof body.label === "string" ? body.label.slice(0, 60) : null,
-      userId: forUser
-    });
-    if (!me) await startSession(c, forUser);
-    return c.json({ ok: true });
-  } catch (e) {
-    return c.json({ error: e.message }, 400);
-  }
-});
-auth.post("/login/options", async (c) => {
-  const options = await generateAuthenticationOptions({ rpID: rp(c).rpID, userVerification: "preferred" });
-  await storeChallenge(c, options.challenge);
-  return c.json(options);
-});
-auth.post("/login/verify", async (c) => {
-  const body = await c.req.json();
-  const expectedChallenge = await takeChallenge(c);
-  if (!expectedChallenge) return c.json({ error: "That took too long. Try again." }, 400);
-  const [cred] = await shared.select().from(credentials).where(eq(credentials.id, body.response?.id ?? ""));
-  if (!cred) return c.json({ error: "This passkey isn\u2019t registered here." }, 400);
-  const { origin, rpID } = rp(c);
-  try {
-    const v = await verifyAuthenticationResponse({
-      response: body.response,
-      expectedChallenge,
-      expectedOrigin: origin,
-      expectedRPID: rpID,
-      credential: {
-        id: cred.id,
-        publicKey: new Uint8Array(Buffer.from(cred.publicKey, "base64url")),
-        counter: cred.counter,
-        transports: cred.transports ? cred.transports.split(",") : void 0
-      }
-    });
-    if (!v.verified) return c.json({ error: "Sign-in didn\u2019t go through. Try again." }, 400);
-    await shared.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
-    if (!cred.userId) return c.json({ error: "This passkey isn\u2019t linked to an account." }, 400);
-    await startSession(c, cred.userId);
-    return c.json({ ok: true });
-  } catch (e) {
-    return c.json({ error: e.message }, 400);
-  }
-});
-auth.post("/logout", async (c) => {
-  const token = getCookie(c, SESSION_COOKIE);
-  if (token) await shared.delete(sessions).where(eq(sessions.tokenHash, hash2(token)));
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
-  return c.json({ ok: true });
-});
-auth.get("/passkeys", requireAuth, async (c) => {
-  const me = currentTenant();
-  const rows = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
-  return c.json(rows);
-});
-var emailSchema = external_exports.string().trim().toLowerCase().email().max(200);
-var CODE_MINUTES = 10;
-var MAX_TRIES = 5;
-var recentByIp = /* @__PURE__ */ new Map();
-async function tidyAuth() {
-  const now = /* @__PURE__ */ new Date();
-  const hourAgo = new Date(now.getTime() - 60 * 6e4);
-  await shared.delete(sessions).where(lt(sessions.expiresAt, now));
-  await shared.delete(challenges).where(lt(challenges.expiresAt, now));
-  await shared.delete(emailCodes).where(and(lt(emailCodes.expiresAt, now), lt(emailCodes.createdAt, hourAgo)));
-  for (const [ip, list] of recentByIp) {
-    const keep = list.filter((t) => now.getTime() - t < 60 * 6e4);
-    if (keep.length) recentByIp.set(ip, keep);
-    else recentByIp.delete(ip);
-  }
-}
-function ipAllowed(c) {
-  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const now = Date.now();
-  const list = (recentByIp.get(ip) ?? []).filter((t) => now - t < 60 * 6e4);
-  if (list.length >= 20) return false;
-  list.push(now);
-  recentByIp.set(ip, list);
-  return true;
-}
-async function sendCode(email3) {
-  const since = new Date(Date.now() - 60 * 6e4);
-  const [{ n }] = await shared.select({ n: sql`count(*)::int` }).from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.createdAt, since)));
-  if (n >= 5) throw new HTTPException(429, { message: "That\u2019s a lot of codes. Try again in a little while." });
-  const code = String(randomInt(0, 1e6)).padStart(6, "0");
-  await shared.delete(emailCodes).where(and(eq(emailCodes.email, email3), lt(emailCodes.expiresAt, /* @__PURE__ */ new Date())));
-  await shared.insert(emailCodes).values({ email: email3, codeHash: hash2(`${email3}:${code}`), expiresAt: new Date(Date.now() + CODE_MINUTES * 6e4) });
-  const [existing] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3));
-  await sendMail(codeEmail(email3, code, !existing));
-}
-async function checkCode(email3, code) {
-  const [row] = await shared.select().from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.expiresAt, /* @__PURE__ */ new Date()))).orderBy(desc(emailCodes.createdAt)).limit(1);
-  if (!row || row.attempts >= MAX_TRIES) throw new HTTPException(400, { message: "That code has expired. Ask for a new one." });
-  if (!safeEqual(row.codeHash, hash2(`${email3}:${code.replace(/\s/g, "")}`))) {
-    await shared.update(emailCodes).set({ attempts: row.attempts + 1 }).where(eq(emailCodes.id, row.id));
-    throw new HTTPException(400, { message: "That code doesn\u2019t match. Check the email and try again." });
-  }
-  await shared.delete(emailCodes).where(eq(emailCodes.email, email3));
-}
-auth.post("/email/start", async (c) => {
-  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
-  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
-  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
-  await sendCode(email3.data);
-  return c.json({ ok: true });
-});
-auth.post("/email/verify", async (c) => {
-  const body = await c.req.json().catch(() => ({}));
-  const email3 = emailSchema.safeParse(body.email);
-  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
-  await checkCode(email3.data, String(body.code));
-  let [u] = await shared.select().from(users).where(eq(users.email, email3.data));
-  let isNew = false;
-  if (!u) {
-    const t = await onOneConnection((exec2) => createUser(exec2, migrationsFolder, email3.data));
-    await withTenant(t, async () => {
-      await seed();
-      if (isTimeZone(body.tz)) await setSetting("tz", body.tz);
-      await beginGettingStarted();
-    });
-    [u] = await shared.select().from(users).where(eq(users.id, t.userId));
-    isNew = true;
-  }
-  await startSession(c, u.id);
-  return c.json({ ok: true, isNew });
-});
-auth.get("/account", requireAuth, async (c) => {
-  const me = currentTenant();
-  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
-  const keys2 = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
-  return c.json({ email: u?.email ?? null, isOwner: (await owner()).userId === me.userId, passkeys: keys2, since: u?.createdAt });
-});
-auth.post("/account/email/start", requireAuth, async (c) => {
-  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
-  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
-  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
-  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
-  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
-  await sendCode(email3.data);
-  return c.json({ ok: true });
-});
-auth.post("/account/email/verify", requireAuth, async (c) => {
-  const body = await c.req.json().catch(() => ({}));
-  const email3 = emailSchema.safeParse(body.email);
-  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
-  await checkCode(email3.data, String(body.code));
-  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
-  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
-  await shared.update(users).set({ email: email3.data }).where(eq(users.id, currentTenant().userId));
-  return c.json({ ok: true, email: email3.data });
-});
-auth.delete("/passkeys/:id", requireAuth, async (c) => {
-  await shared.delete(credentials).where(and(eq(credentials.id, c.req.param("id")), eq(credentials.userId, currentTenant().userId)));
-  return c.json({ ok: true });
-});
-auth.post("/sign-out-others", requireAuth, async (c) => {
-  const token = getCookie(c, SESSION_COOKIE);
-  const me = currentTenant();
-  await shared.delete(sessions).where(and(eq(sessions.userId, me.userId), token ? ne(sessions.tokenHash, hash2(token)) : void 0));
-  return c.json({ ok: true });
-});
-auth.post("/account/delete", requireAuth, async (c) => {
-  const me = currentTenant();
-  if ((await owner()).userId === me.userId) return c.json({ error: "The owner\u2019s account can\u2019t be deleted here." }, 400);
-  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
-  const typed = String((await c.req.json().catch(() => ({}))).confirm ?? "").trim().toLowerCase();
-  if (!u?.email || typed !== u.email) return c.json({ error: "Type your email exactly to confirm." }, 400);
-  await shared.delete(sessions).where(eq(sessions.userId, me.userId));
-  await shared.delete(credentials).where(eq(credentials.userId, me.userId));
-  await shared.delete(users).where(eq(users.id, me.userId));
-  setTimeout(() => void onOneConnection((exec2) => dropSchema(exec2, me.schema)).catch((e) => console.error("drop schema failed", e)), 50);
-  deleteCookie(c, SESSION_COOKIE, { path: "/" });
-  return c.json({ ok: true });
-});
-
-// server/api/plan.ts
-var TRIAL_DAYS = 14;
-async function currentPlan(now = /* @__PURE__ */ new Date()) {
-  const p = await getSetting("plan", { tier: "free" });
-  const ends = p.until ? new Date(p.until) : null;
-  const grace = p.tier === "plus" ? 3 * 864e5 : 0;
-  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends.getTime() + grace <= now.getTime();
-  const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
-  if (lapsed) await setSetting("plan", plan);
-  const active = plan.tier !== "free";
-  const daysLeft = plan.until && active ? Math.max(0, Math.ceil((new Date(plan.until).getTime() - now.getTime()) / 864e5)) : null;
-  return { ...plan, active, daysLeft };
-}
-var planApi = new Hono3();
-planApi.get("/plan", async (c) => c.json(await currentPlan()));
-planApi.post("/plan/trial", async (c) => {
-  const p = await currentPlan();
-  if (p.active) return c.json(p);
-  if (p.trialUsed) return c.json({ error: "Your free trial has already been used. Thanks for trying it!" }, 400);
-  await setSetting("plan", { tier: "trial", until: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), trialUsed: true });
-  return c.json(await currentPlan());
-});
-planApi.post("/plan/end-trial", async (c) => {
-  const p = await currentPlan();
-  if (p.tier === "trial") await setSetting("plan", { tier: "free", trialUsed: true });
-  return c.json(await currentPlan());
-});
-
-// src/features/looks/icons.ts
-var APP_ICONS = [
-  { id: "classic", name: "Classic", bg: "#1c1c1e", fg: "#ffffff" },
-  { id: "paper", name: "Paper", bg: "#f4f1ea", fg: "#1c1c1e" },
-  { id: "teal", name: "Teal", bg: "#1F6F68", fg: "#ffffff" },
-  { id: "night", name: "Night", bg: "#0e1220", fg: "#c7d4ff" },
-  { id: "sunrise", name: "Sunrise", bg: "#F6C08E", bg2: "#E9806B", fg: "#4a1f10" },
-  { id: "forest", name: "Forest", bg: "#1f3a2b", fg: "#efe7cf" },
-  { id: "plum", name: "Plum", bg: "#3a1838", fg: "#f6c9e6" },
-  { id: "gold", name: "Gold", bg: "#D9A53A", fg: "#2a1d08" }
-];
-var APP_ICON_IDS = APP_ICONS.map((x) => x.id);
-
-// server/api/items.ts
-init_pg_core();
-
-// server/lib/clientId.ts
-var ClientId = external_exports.object({ id: external_exports.string().uuid().optional() });
-function clientId(body) {
-  const r = ClientId.safeParse(body);
-  return r.success ? r.data.id : void 0;
-}
-async function already(table, id) {
-  if (!id) return null;
-  const [row] = await db.select().from(table).where(eq(table.id, id));
-  return row ?? null;
-}
-
-// server/lib/links.ts
-function extractWikilinks(body) {
-  const out = /* @__PURE__ */ new Set();
-  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
-  return [...out].filter(Boolean);
-}
-var MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
-async function resolveLink(db2, text2) {
-  const mention = MENTION.exec(text2);
-  if (mention) {
-    const [type, id] = [mention[1].toLowerCase(), mention[2].toLowerCase()];
-    if (type === "task") {
-      const [t2] = await db2.select().from(tasks).where(eq(tasks.id, id)).limit(1);
-      return t2 ? { type, id, label: t2.number ? `${t2.number} ${t2.title}` : t2.title } : null;
-    }
-    if (type === "person") {
-      const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
-      return p ? { type, id, label: p.name } : null;
-    }
-    if (type === "event") {
-      const [e] = await db2.select().from(events).where(eq(events.id, id)).limit(1);
-      return e ? { type, id, label: e.title } : null;
-    }
-    const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
-    return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
-  }
-  const num = text2.match(/^(A\d{6})\b/i);
-  if (num) {
-    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
-    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
-  }
-  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
-  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
-  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
-  if (person) return { type: "person", id: person.id, label: person.name };
-  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
-  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
-  return null;
-}
-async function saveLinks(db2, fromId, body) {
-  await db2.delete(links).where(eq(links.fromId, fromId));
-  const seen = /* @__PURE__ */ new Set();
-  for (const text2 of extractWikilinks(body)) {
-    const t = await resolveLink(db2, text2);
-    if (!t || t.id === fromId || seen.has(t.id)) continue;
-    seen.add(t.id);
-    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
-  }
-}
-async function relabelMentions(db2, type, id, label) {
-  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
-  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
-  const like2 = `%${type}:${id}%`;
-  for (const table of [notes, tasks, people, events]) {
-    await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
-  }
-}
-
-// server/lib/areas.ts
-var AREA_CAP = 10;
-var listAreas = () => db.select().from(areas).orderBy(asc(areas.sort), asc(areas.createdAt));
-async function requireArea(id) {
-  const [a] = await db.select().from(areas).where(eq(areas.id, id));
-  if (!a) throw new HTTPException(400, { message: `There's no area called "${id}"` });
-  return a;
-}
-function slugFor(name2, taken) {
-  const base2 = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
-  let id = base2;
-  for (let n = 2; taken.has(id); n++) id = `${base2}-${n}`;
-  return id;
-}
-async function adoptOldAreaIcons() {
-  const old = await getSetting("areaIcons", null);
-  if (!old) return;
-  for (const [id, icon2] of Object.entries(old)) if (/^[a-zA-Z]{1,30}$/.test(icon2)) await db.update(areas).set({ icon: icon2 }).where(eq(areas.id, id));
-  await setSetting("areaIcons", null);
-}
-
-// server/lib/daily.ts
-var DEFAULT_DAILY_TEMPLATE = "";
-var OWNER_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
-async function dailyTemplate() {
-  return getSetting("dailyTemplate", DEFAULT_DAILY_TEMPLATE);
-}
-var HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
-var TOP_BULLET = /^[-*+][ \t]+(.*)$/;
-var plain = (s) => s.replace(/^\*\*(.*)\*\*$/, "$1").trim().toLowerCase();
-function insertUnderHeading(body, heading, text2) {
-  const item = text2.trim();
-  if (!body.trim()) return `- ${item}
-`;
-  const lines = body.replace(/\s+$/, "").split("\n");
-  const want = heading?.trim().toLowerCase();
-  if (want) {
-    for (let i = 0; i < lines.length; i++) {
-      const b = TOP_BULLET.exec(lines[i]);
-      if (!b || plain(b[1]) !== want) continue;
-      let j = i;
-      while (j + 1 < lines.length && /^[ \t]/.test(lines[j + 1])) j++;
-      lines.splice(j + 1, 0, `	- ${item}`);
-      return `${lines.join("\n")}
-`;
-    }
-    for (let i = 0; i < lines.length; i++) {
-      const h = HEADING.exec(lines[i]);
-      if (!h || plain(h[2]) !== want) continue;
-      const level = h[1].length;
-      let end = lines.length;
-      for (let k = i + 1; k < lines.length; k++) {
-        const m = HEADING.exec(lines[k]);
-        if (m && m[1].length <= level) {
-          end = k;
-          break;
-        }
-      }
-      let last = i;
-      for (let k = i + 1; k < end; k++) if (lines[k].trim()) last = k;
-      lines.splice(last + 1, 0, `- ${item}`);
-      if (last + 2 < lines.length && HEADING.test(lines[last + 2])) lines.splice(last + 2, 0, "");
-      return `${lines.join("\n")}
-`;
-    }
-  }
-  return `${lines.join("\n")}
-- ${item}
-`;
-}
-
-// server/lib/habits.ts
-var EVERY_DAY = 127;
-var weekday2 = (date6) => (/* @__PURE__ */ new Date(`${date6}T12:00:00Z`)).getUTCDay();
-var scheduledOn = (days2, date6) => ((days2 || EVERY_DAY) & 1 << weekday2(date6)) !== 0;
-var shift = (date6, n) => {
-  const d = /* @__PURE__ */ new Date(`${date6}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
-function streakOf(met, days2, today, from) {
-  let current = 0;
-  let d = today;
-  if (scheduledOn(days2, d) && !met.has(d)) d = shift(d, -1);
-  for (; d >= from; d = shift(d, -1)) {
-    if (!scheduledOn(days2, d)) continue;
-    if (!met.has(d)) break;
-    current++;
-  }
-  let best = 0;
-  let run = 0;
-  for (let x = from; x <= today; x = shift(x, 1)) {
-    if (!scheduledOn(days2, x)) continue;
-    if (met.has(x)) best = Math.max(best, ++run);
-    else if (x !== today) run = 0;
-  }
-  const atRisk = scheduledOn(days2, today) && !met.has(today) && current > 0;
-  return { current, best: Math.max(best, current), atRisk };
-}
-var monthOf = (date6) => date6.slice(0, 7);
-var addMonths2 = (month, n) => {
-  const d = /* @__PURE__ */ new Date(`${month}-01T12:00:00Z`);
-  d.setUTCMonth(d.getUTCMonth() + n);
-  return d.toISOString().slice(0, 7);
-};
-var lastDayOf = (month) => shift(`${addMonths2(month, 1)}-01`, -1);
-function summaryOf(met, days2, today, since, allTime) {
-  const share = (month) => {
-    let done = 0;
-    let scheduled = 0;
-    const start = `${month}-01` > since ? `${month}-01` : since;
-    const end = lastDayOf(month) < today ? lastDayOf(month) : today;
-    for (let d = start; d <= end; d = shift(d, 1)) {
-      if (!scheduledOn(days2, d)) continue;
-      scheduled++;
-      if (met.has(d)) done++;
-    }
-    return { month, done, scheduled };
-  };
-  const now = monthOf(today);
-  const months = Array.from({ length: 6 }, (_, i) => share(addMonths2(now, i - 5)));
-  return { month: months[5], months, allTime };
-}
-var HISTORY_DAYS = 400;
-var MAX_HISTORY = HISTORY_DAYS;
-async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
-  const rows = await db.select().from(habits).where(includeArchived ? void 0 : eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
-  if (!rows.length) return [];
-  const from = shift(d, -HISTORY_DAYS);
-  const logs = await db.select().from(habitLogs).where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
-  const totals = await db.select({ habitId: habitLogs.habitId, first: sql`min(${habitLogs.date})`, met: sql`count(*) filter (where ${habitLogs.value} >= ${habits.target})` }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId)).groupBy(habitLogs.habitId);
-  const total = new Map(totals.map((t) => [t.habitId, { first: t.first, met: Number(t.met) }]));
-  const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
-  const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
-  const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
-  const byHabit = /* @__PURE__ */ new Map();
-  for (const l of logs) {
-    const m = byHabit.get(l.habitId) ?? /* @__PURE__ */ new Map();
-    m.set(l.date, l.value);
-    byHabit.set(l.habitId, m);
-  }
-  return rows.map((h) => {
-    const mine = byHabit.get(h.id) ?? /* @__PURE__ */ new Map();
-    const value = (date6) => mine.get(date6) ?? 0;
-    const met = new Set([...mine].filter(([, v]) => v >= h.target).map(([date6]) => date6));
-    return {
-      ...h,
-      today: value(d),
-      scheduledToday: scheduledOn(h.days, d),
-      week: week.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })),
-      streak: streakOf(met, h.days, d, from),
-      summary: summaryOf(met, h.days, d, total.get(h.id)?.first ?? d, total.get(h.id)?.met ?? 0),
-      ...span ? { history: back.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })) } : {}
-    };
-  });
-}
-
-// src/lib/taskOptions.ts
-var STATUS_MAX = 10;
-var STATUS_LABEL_MAX = 20;
-var DEFAULT_STATUSES = [
-  { id: "pending", label: "Pending", color: "#8A8F98", done: false },
-  { id: "waiting", label: "Waiting", color: "#C08A1E", done: false },
-  { id: "complete", label: "Complete", color: "#2F7D32", done: true }
-];
-var DEFAULT_TASK_OPTIONS = {
-  subtasks: true,
-  priority: true,
-  repeat: true,
-  statuses: false,
-  statusList: DEFAULT_STATUSES,
-  newTaskDate: "none"
-};
-function taskOptions(saved) {
-  const o = { ...DEFAULT_TASK_OPTIONS, ...saved ?? {} };
-  if (!o.statusList?.length) o.statusList = DEFAULT_STATUSES;
-  return o;
-}
-var defaultDone = (list) => list.find((s) => s.done) ?? null;
-var defaultOpen = (list) => list.find((s) => !s.done) ?? null;
-
-// server/api/items.ts
-var items = new Hono3();
-var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
-var area = external_exports.string().trim().min(1).max(60);
-var status = external_exports.enum(STATUSES);
-var rule = external_exports.string().refine(isValidRule, "Unknown repeat rule");
-var parent = alias(tasks, "parent");
-var subOpen = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status in ('open', 'waiting'))`;
-var subTotal = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status <> 'dropped')`;
-var cols = {
-  ...getTableColumns(tasks),
-  parentNumber: parent.number,
-  parentTitle: parent.title,
-  parentArea: parent.area,
-  subOpen,
-  subTotal
-};
-function taskItem(r) {
-  const { parentArea, area: own2, ...rest } = r;
-  return { type: "task", ...rest, area: own2 ?? parentArea ?? null };
-}
-var selectTasks = () => db.select(cols).from(tasks).leftJoin(parent, eq(tasks.parentId, parent.id));
-var bySort = (a, b) => Number(b.flagged) - Number(a.flagged) || Number(!!b.number) - Number(!!a.number) || a.sort - b.sort || +new Date(a.createdAt) - +new Date(b.createdAt);
-var placed = (r) => r.sort > 0 ? r.sort : Number.POSITIVE_INFINITY;
-var byManual = (a, b) => {
-  const d = placed(a) - placed(b);
-  return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
-};
-var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${d}::date`;
-var topLevel = isNull(tasks.parentId);
-var carriedOver = (d) => and(eq(tasks.status, "open"), lt(tasks.dueDate, d));
-async function counts(d) {
-  const [inbox] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel));
-  const [carried] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(carriedOver(d));
-  return { inbox: inbox.n, catchup: carried.n, review: carried.n };
-}
-items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("date")))));
-items.get("/today", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own2, countsNow] = await Promise.all([
-    // Due today, plus anything you're working toward: started on or before today and due later.
-    selectTasks().where(and(eq(tasks.status, "open"), or(eq(tasks.dueDate, d), and(lte(tasks.startDate, d), gt(tasks.dueDate, d))))),
-    selectTasks().where(eq(tasks.status, "waiting")),
-    // Done today: finished items, plus repeating ones that rolled forward today.
-    selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
-    db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime)),
-    db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, d))),
-    habitViews(d),
-    ownOccurrences(d, d),
-    counts(d)
-  ]);
-  const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
-  return c.json({
-    date: d,
-    // Tasks with a time come first, in time order; the rest keep their dragged order.
-    // Due today first (timed ones in time order, the rest in their dragged order), then what you're working
-    // toward, soonest deadline first.
-    items: dueRows.sort((a, b) => {
-      const aw = a.dueDate !== d;
-      const bw = b.dueDate !== d;
-      if (aw !== bw) return aw ? 1 : -1;
-      if (aw) return (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || byManual(a, b);
-      return a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b);
-    }).map(taskItem),
-    waiting: waitingRows.sort(byManual).map(taskItem),
-    done: doneRows.map(taskItem),
-    meetings: meetings.map((m) => ({
-      id: m.id,
-      title: m.title,
-      date: m.date,
-      startTime: m.startTime,
-      endTime: m.endTime,
-      taskId: m.taskId,
-      people: attendees.filter((a) => a.noteId === m.id).map(({ id, name: name2 }) => ({ id, name: name2 }))
-    })),
-    // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
-    events: own2.filter((o) => touchesDay(o, d)).sort(byStart),
-    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
-    // Only the habits that apply today, each with its streak.
-    habits: habitAll.filter((h) => h.scheduledToday),
-    counts: countsNow
-  });
-});
-items.get("/review", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const rows = await selectTasks().where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d))).orderBy(asc(tasks.dueDate));
-  return c.json(rows.map(taskItem));
-});
-items.post("/review/move", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const { to } = external_exports.object({ to: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(await c.req.json());
-  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d)));
-  if (rows.length) await db.update(tasks).set({ dueDate: to, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
-  return c.json({ moved: rows });
-});
-items.post("/review/restore", async (c) => {
-  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable() })).max(2e3) }).parse(await c.req.json());
-  for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
-  return c.json({ ok: true });
-});
-items.get("/catchup", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const rows = await selectTasks().where(carriedOver(d)).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
-  return c.json(rows.map(taskItem));
-});
-items.post("/catchup/:id{[0-9a-fA-F-]{36}}", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const body = external_exports.discriminatedUnion("to", [
-    external_exports.object({ to: external_exports.literal("today") }),
-    external_exports.object({ to: external_exports.literal("never") }),
-    external_exports.object({ to: external_exports.literal("later"), date: external_exports.union([dateStr, external_exports.literal("someday")]) })
-  ]).parse(await c.req.json());
-  const [was] = await db.select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, c.req.param("id")));
-  if (!was) throw new HTTPException(404, { message: "We couldn\u2019t find that. It may have been deleted." });
-  const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "open", dueDate: null, dueTime: null } : { status: "open", dueDate: body.date };
-  if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or a day after" });
-  await db.update(tasks).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, was.id));
-  return c.json({ was });
-});
-items.post("/catchup/all", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(carriedOver(d));
-  if (rows.length) await db.update(tasks).set({ dueDate: d, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
-  return c.json({ moved: rows });
-});
-items.post("/catchup/restore", async (c) => {
-  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable(), status: status.optional() })).max(2e3) }).parse(await c.req.json());
-  for (const m of moved)
-    await db.update(tasks).set({ dueDate: m.dueDate, ...m.status ? { status: m.status } : {}, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
-  return c.json({ ok: true });
-});
-items.get("/inbox", async (c) => {
-  const rows = await selectTasks().where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel)).orderBy(desc(tasks.createdAt));
-  return c.json(rows.map(taskItem));
-});
-items.get("/upcoming", async (c) => {
-  const d = clientDate(c.req.query("date"));
-  const rows = await selectTasks().where(and(eq(tasks.status, "open"), sql`${tasks.dueDate} > ${d}::date`)).orderBy(asc(tasks.dueDate));
-  return c.json(rows.map(taskItem));
-});
-async function actionsIn(area2) {
-  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
-  const open2 = await selectTasks().where(and(where, topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
-  const done = await doneIn(area2, null, 10);
-  const [total] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(where, topLevel, eq(tasks.status, "done")));
-  const order2 = (s) => s === "open" ? 0 : s === "waiting" ? 1 : 2;
-  return {
-    area: area2,
-    tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem),
-    done,
-    doneTotal: total.n
-  };
-}
-async function doneIn(area2, before, limit) {
-  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
-  const after = before ? or(lt(tasks.completedAt, before.at), and(eq(tasks.completedAt, before.at), lt(tasks.id, before.id))) : void 0;
-  const rows = await selectTasks().where(and(where, topLevel, eq(tasks.status, "done"), after)).orderBy(desc(tasks.completedAt), desc(tasks.id)).limit(limit);
-  return rows.map(taskItem);
-}
-items.get("/areas/:area", async (c) => c.json(await actionsIn((await requireArea(c.req.param("area"))).id)));
-items.get("/actions", async (c) => {
-  const q = c.req.query("area") || "all";
-  return c.json(await actionsIn(q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id));
-});
-items.get("/actions/:area/done", async (c) => {
-  const q = c.req.param("area");
-  const area2 = q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id;
-  const limit = Math.min(50, Math.max(1, Number(c.req.query("limit")) || 20));
-  const id = c.req.query("before");
-  let before = null;
-  if (id) {
-    const [row] = await db.select({ at: tasks.completedAt }).from(tasks).where(eq(tasks.id, id));
-    if (row?.at) before = { at: row.at, id };
-  }
-  return c.json(await doneIn(area2, before, limit));
-});
-var TaskInput = external_exports.object({
-  title: external_exports.string().trim().min(1).max(200, "Keep task names to 200 characters"),
-  parentId: external_exports.string().uuid().nullable().optional(),
-  area: area.nullable().optional(),
-  status: status.optional(),
-  dueDate: dateStr.nullable().optional(),
-  startDate: dateStr.nullable().optional(),
-  dueTime: external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").nullable().optional(),
-  flagged: external_exports.boolean().optional(),
-  recurrence: rule.nullable().optional(),
-  body: external_exports.string().max(5e5).optional(),
-  sort: external_exports.number().int().optional(),
-  stage: external_exports.string().max(40).nullable().optional()
-});
-async function statusList() {
-  const o = taskOptions(await getSetting("tasks", null));
-  return o.statuses ? o.statusList : null;
-}
-var Bad = class extends HTTPException {
-  constructor(message) {
-    super(400, { message });
-  }
-};
-async function checkParent(parentId, selfId) {
-  if (parentId === selfId) throw new Bad("A task can\u2019t be its own sub-task");
-  const [p] = await db.select().from(tasks).where(eq(tasks.id, parentId));
-  if (!p) throw new Bad("That parent task doesn\u2019t exist");
-  if (p.parentId) throw new Bad("Sub-tasks can\u2019t have sub-tasks of their own");
-  if (selfId) {
-    const [kid] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.parentId, selfId)).limit(1);
-    if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
-  }
-}
-var keepStart = (start, due) => start && due && start <= due ? start : null;
-async function createTask(input2, today, id) {
-  const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
-  if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
-  if (!values.dueDate) values.dueTime = null;
-  values.startDate = keepStart(values.startDate, values.dueDate);
-  if (values.stage === void 0) {
-    const list = await statusList();
-    if (list) values.stage = (input2.status === "done" ? defaultDone(list) : defaultOpen(list))?.id ?? null;
-  }
-  if (input2.area && !input2.parentId) await requireArea(input2.area);
-  if (input2.parentId) {
-    await checkParent(input2.parentId);
-    values.area = null;
-  }
-  const [row] = await db.insert(tasks).values(values).returning();
-  return row;
-}
-items.post("/tasks", async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(tasks, id);
-  if (prev) return c.json(prev);
-  const input2 = TaskInput.parse(raw2);
-  return c.json(await createTask(input2, clientDate(c.req.query("date")), id), 201);
-});
-items.get("/tasks", async (c) => {
-  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.title));
-  return c.json(rows);
-});
-items.get("/tasks/parents", async (c) => {
-  const q = c.req.query("area") || "none";
-  const exclude = c.req.query("exclude");
-  const include = c.req.query("include");
-  const inArea = q === "all" ? void 0 : q === "none" ? isNull(tasks.area) : eq(tasks.area, q);
-  const open2 = and(topLevel, inArea, inArray(tasks.status, ["open", "waiting"]), exclude ? ne(tasks.id, exclude) : void 0);
-  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(include ? or(open2, eq(tasks.id, include)) : open2).orderBy(asc(tasks.title));
-  return c.json(rows);
-});
-items.get("/tasks/:id", async (c) => {
-  const id = c.req.param("id");
-  const [row] = await selectTasks().where(eq(tasks.id, id));
-  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, "dropped")))).sort(
-    (a, b) => Number(a.status === "done") - Number(b.status === "done") || byManual(a, b)
-  );
-  const related = await db.execute(sql`
-    select n.id, n.kind, n.title, n.date, n.start_time as "startTime"
-    from notes n
-    where n.task_id = ${id} or n.id in (select from_id from links where to_id = ${id})
-    order by coalesce(n.date, n.updated_at::date) desc, n.updated_at desc`);
-  return c.json({
-    task: taskItem(row),
-    subtasks: subtasks.map(taskItem),
-    notes: related.rows
-  });
-});
-items.patch("/tasks/:id", async (c) => {
-  const id = c.req.param("id");
-  const today = clientDate(c.req.query("date"));
-  const input2 = TaskInput.partial().parse(await c.req.json());
-  const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
-  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
-  const list = input2.stage !== void 0 || input2.status ? await statusList() : null;
-  if (list) {
-    const label = input2.stage ? list.find((x) => x.id === input2.stage) : void 0;
-    if (input2.stage !== void 0 && !input2.status) {
-      if (label?.done && cur.status !== "done") input2.status = "done";
-      else if (label && !label.done && cur.status === "done") input2.status = "open";
-    } else if (input2.status === "done" && input2.stage === void 0) set2.stage = defaultDone(list)?.id ?? null;
-    else if (input2.status === "open" && input2.stage === void 0 && cur.status === "done") set2.stage = defaultOpen(list)?.id ?? null;
-    if (input2.status) set2.status = input2.status;
-  }
-  if (input2.area) await requireArea(input2.area);
-  if (input2.dueDate === null) set2.dueTime = null;
-  else if (input2.dueTime && !(input2.dueDate ?? cur.dueDate)) set2.dueDate = today;
-  if (input2.startDate !== void 0 || input2.dueDate !== void 0) {
-    const start = keepStart(input2.startDate !== void 0 ? input2.startDate : cur.startDate, set2.dueDate !== void 0 ? set2.dueDate : cur.dueDate);
-    if (start !== cur.startDate || input2.startDate !== void 0) set2.startDate = start;
-  }
-  if (input2.parentId) {
-    await checkParent(input2.parentId, id);
-    set2.area = null;
-  } else if (input2.parentId === null && cur.parentId) {
-    const [p] = await db.select().from(tasks).where(eq(tasks.id, cur.parentId));
-    set2.area = input2.area ?? p?.area ?? null;
-  }
-  if (input2.status && input2.status !== cur.status) {
-    if (input2.status === "done" && cur.recurrence) {
-      set2.status = "open";
-      set2.dueDate = nextOccurrence(cur.recurrence, cur.dueDate, today);
-      if (cur.startDate && cur.dueDate) {
-        const lead = Math.round((Date.parse(cur.dueDate) - Date.parse(cur.startDate)) / 864e5);
-        set2.startDate = addDays(set2.dueDate, -lead);
-      }
-      set2.completedAt = /* @__PURE__ */ new Date();
-      if (list) set2.stage = defaultOpen(list)?.id ?? null;
-    } else if (input2.status === "done" || input2.status === "dropped") {
-      set2.completedAt = /* @__PURE__ */ new Date();
-      if (input2.status === "done")
-        await db.update(tasks).set({ status: "done", completedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date(), ...list ? { stage: defaultDone(list)?.id ?? null } : {} }).where(and(eq(tasks.parentId, id), inArray(tasks.status, ["open", "waiting", "someday"])));
-    } else set2.completedAt = null;
-  }
-  const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
-  if (input2.title !== void 0) await relabelMentions(db, "task", id, row.title);
-  return c.json({ ...row, rolledTo: cur.recurrence && input2.status === "done" ? row.dueDate : void 0 });
-});
-items.post("/tasks/reorder", async (c) => {
-  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).min(1).max(500) }).parse(await c.req.json());
-  if (new Set(ids).size !== ids.length) throw new Bad("Each task once");
-  await db.transaction(async (tx) => {
-    for (const [i, id] of ids.entries()) await tx.update(tasks).set({ sort: (i + 1) * 10 }).where(eq(tasks.id, id));
-  });
-  return c.json({ ok: true });
-});
-items.delete("/tasks/:id", async (c) => {
-  await db.delete(tasks).where(eq(tasks.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-
-// server/lib/quickadd.ts
-var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-var DAY_RE = "(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)";
-var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-var MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
-var toUTC2 = (d) => {
-  const [y, m, day2] = d.split("-").map(Number);
-  return Date.UTC(y, m - 1, day2);
-};
-var fromUTC2 = (ms) => new Date(ms).toISOString().slice(0, 10);
-var plusDays = (d, n) => fromUTC2(toUTC2(d) + n * 864e5);
-var weekday3 = (d) => new Date(toUTC2(d)).getUTCDay();
-var pad = (n) => String(n).padStart(2, "0");
-var realDate = (y, m, d) => {
-  if (m < 1 || m > 12 || d < 1) return null;
-  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return d <= last ? `${y}-${pad(m)}-${pad(d)}` : null;
-};
-var dayIndex = (word) => WEEKDAYS.findIndex((w) => w.startsWith(word.slice(0, 3).toLowerCase()));
-var upcoming = (from, dow) => plusDays(from, (dow - weekday3(from) + 7) % 7);
-function clock2(h, m, mer, guess) {
-  if (h > 23 || m > 59) return null;
-  const ap = mer?.toLowerCase().replace(/\./g, "");
-  if (ap === "am" || ap === "a") return h % 12 * 60 + m;
-  if (ap === "pm" || ap === "p") return (h % 12 + 12) * 60 + m;
-  if (h >= 13 || h === 0) return h * 60 + m;
-  if (guess) return h === 12 ? 720 + m : h <= 7 ? (h + 12) * 60 + m : h * 60 + m;
-  return h * 60 + m;
-}
-var hhmm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
-var T = "(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|a|p)?";
-function take(c, re) {
-  const m = c.text.match(re);
-  if (!m || m.index === void 0) return null;
-  c.text = `${c.text.slice(0, m.index)} ${c.text.slice(m.index + m[0].length)}`;
-  return m;
-}
-function parseTime(c) {
-  const range = take(c, new RegExp(`(?:^|\\s)(?:from\\s+|at\\s+)?${T}\\s*(?:-|\u2013|\u2014|to|until|till)\\s*${T}(?=\\s|$|[,.!?])`, "i"));
-  if (range) {
-    const [, h1, m1, a1, h2, m2, a2] = range;
-    let end = clock2(Number(h2), Number(m2 ?? 0), a2, !a2);
-    let start = clock2(Number(h1), Number(m1 ?? 0), a1 ?? a2, false);
-    if (start === null || end === null) return null;
-    if (!a1 && a2 && start > end) start -= 720;
-    if (!a1 && !a2) start = clock2(Number(h1), Number(m1 ?? 0), void 0, true);
-    if (end <= start && !a2) end += 720;
-    if (end <= start) return null;
-    return { start, end: Math.min(end, 23 * 60 + 59) };
-  }
-  const word = take(c, /(?:^|\s)(?:at\s+)?(noon|midday|midnight)(?=\s|$|[,.!?])/i);
-  if (word) {
-    const start = word[1].toLowerCase() === "midnight" ? 0 : 720;
-    return { start, end: start + 60 };
-  }
-  const one = take(c, new RegExp(`(?:^|\\s)at\\s+${T}(?=\\s|$|[,.!?])`, "i")) ?? take(c, /(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\s|$|[,.!?])/i) ?? take(c, /(?:^|\s)(\d{1,2}):(\d{2})()(?=\s|$|[,.!?])/);
-  if (one) {
-    const [, h, m, a] = one;
-    const start = clock2(Number(h), Number(m ?? 0), a || void 0, !a);
-    if (start === null) return null;
-    return { start, end: Math.min(start + 60, 23 * 60 + 59) };
-  }
-  return null;
-}
-var FULL_DAY_RE = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday)";
-function parseDate(c, today, dayRe = DAY_RE) {
-  if (take(c, /(?:^|\s)(?:the\s+)?day\s+after\s+tomorrow(?=\s|$|[,.!?])/i)) return plusDays(today, 2);
-  if (take(c, /(?:^|\s)(?:tomorrow|tmrw|tmw)(?=\s|$|[,.!?])/i)) return plusDays(today, 1);
-  if (take(c, /(?:^|\s)(?:today|tonight|this\s+evening|this\s+afternoon|this\s+morning)(?=\s|$|[,.!?])/i)) return today;
-  const inN = take(c, /(?:^|\s)in\s+(\d{1,3}|a|an|one|two|three)\s+(day|days|week|weeks)(?=\s|$|[,.!?])/i);
-  if (inN) {
-    const words = { a: 1, an: 1, one: 1, two: 2, three: 3 };
-    const n = words[inN[1].toLowerCase()] ?? Number(inN[1]);
-    return plusDays(today, inN[2].toLowerCase().startsWith("week") ? n * 7 : n);
-  }
-  const next = take(c, new RegExp(`(?:^|\\s)next\\s+${dayRe}(?=\\s|$|[,.!?])`, "i"));
-  if (next) {
-    const d = upcoming(plusDays(today, 1), dayIndex(next[1]));
-    const endOfWeek = plusDays(today, 6 - weekday3(today));
-    return d <= endOfWeek ? plusDays(d, 7) : d;
-  }
-  const dow = take(c, new RegExp(`(?:^|\\s)(?:on\\s+|this\\s+)?${dayRe}(?=\\s|$|[,.!?])`, "i"));
-  if (dow) return upcoming(today, dayIndex(dow[1]));
-  const [ty] = today.split("-").map(Number);
-  const ahead = (m, d, y) => {
-    if (y !== void 0) return realDate(y < 100 ? 2e3 + y : y, m, d);
-    const thisYear = realDate(ty, m, d);
-    if (thisYear && thisYear >= today) return thisYear;
-    return realDate(ty + 1, m, d);
-  };
-  const iso = take(c, /(?:^|\s)(?:on\s+)?(\d{4})-(\d{2})-(\d{2})(?=\s|$|[,.!?])/);
-  if (iso) return realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
-  const md = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
-  if (md) return ahead(MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()) + 1, Number(md[2]), md[3] ? Number(md[3]) : void 0);
-  const dm = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
-  if (dm) return ahead(MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()) + 1, Number(dm[1]), dm[3] ? Number(dm[3]) : void 0);
-  const slash = take(c, /(?:^|\s)(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?=\s|$|[,.!?])/);
-  if (slash) return ahead(Number(slash[1]), Number(slash[2]), slash[3] ? Number(slash[3]) : void 0);
-  return null;
-}
-function parseTaskWhen(input2, today) {
-  let text2 = ` ${input2.replace(/\s+/g, " ").trim()} `;
-  const flagged = /\s!(?=\s)/.test(text2);
-  if (flagged) text2 = text2.replace(/\s!(?=\s)/g, " ");
-  const c = { text: text2 };
-  const t = parseTime(c);
-  let date6 = parseDate(c, today, FULL_DAY_RE);
-  if (t && !date6) date6 = today;
-  const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next|at))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
-  if (!title) return { title: input2.replace(/(^|\s)!(?=\s|$)/g, " ").trim() || input2.trim(), date: null, time: null, flagged };
-  return { title, date: date6, time: t ? hhmm(t.start) : null, flagged };
-}
-
-// server/lib/capture.ts
-var LIST_PREFIXES = {
-  watch: "Watch",
-  read: "Read",
-  listen: "Listen",
-  play: "Play",
-  game: "Games",
-  games: "Games",
-  grocery: "Groceries",
-  groceries: "Groceries",
-  g: "Groceries"
-};
-function parseCapture(raw2, today, areas2 = []) {
-  const text2 = raw2.trim().replace(/\s+/g, " ");
-  const prefix = text2.match(/^([a-z]+):\s*(.+)$/i);
-  if (prefix) {
-    const key = prefix[1].toLowerCase();
-    if (LIST_PREFIXES[key]) return { kind: "list", list: LIST_PREFIXES[key], title: prefix[2].trim() };
-    if (key === "note") return { kind: "note", title: prefix[2].trim() };
-  }
-  let title = text2;
-  let area2 = null;
-  const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const byTag = /* @__PURE__ */ new Map();
-  for (const a of areas2) {
-    byTag.set(squash(a.name), a.id);
-    byTag.set(squash(a.id), a.id);
-  }
-  let dueDate = null;
-  let dueTime = null;
-  let flagged = false;
-  title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
-    const id = byTag.get(squash(tag));
-    if (id && !area2) {
-      area2 = id;
-      return sp;
-    }
-    return m;
-  });
-  if (/(^|\s)!(\s|$)/.test(title)) {
-    flagged = true;
-    title = title.replace(/(^|\s)!(?=\s|$)/g, " ");
-  }
-  const when = parseTaskWhen(title, today);
-  if (when.date) {
-    dueDate = when.date;
-    dueTime = when.time;
-    title = when.title;
-  }
-  title = title.replace(/\s+/g, " ").trim();
-  return { kind: "task", title: (title || text2).slice(0, 200), area: area2, dueDate, dueTime, flagged };
-}
-
-// src/features/tabIds.ts
-var TAB_IDS = ["tasks", "calendar", "notes", "habits", "people", "hobbies", "groceries"];
-
-// server/api/notes.ts
-var notesApi = new Hono3();
-var dateStr2 = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
-var time4 = external_exports.string().regex(/^\d{2}:\d{2}$/);
-function snippet(body) {
-  return body.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target, label) => label ?? target.replace(/^[a-z]+:/, "")).replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/gm, "").replace(/^[ \t]*\[[ xX]\][ \t]*/gm, "").replace(/^#{1,6}[ \t]+/gm, "").replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
-}
-async function setPeople(noteId, personIds) {
-  if (!personIds) return;
-  await db.delete(meetingPeople).where(eq(meetingPeople.noteId, noteId));
-  if (personIds.length) await db.insert(meetingPeople).values(personIds.map((personId) => ({ noteId, personId }))).onConflictDoNothing();
-}
-var NoteInput = external_exports.object({
-  kind: external_exports.enum(["note", "meeting"]).optional(),
-  title: external_exports.string().max(300).optional(),
-  body: external_exports.string().max(5e5).optional(),
-  date: dateStr2.nullable().optional(),
-  startTime: time4.nullable().optional(),
-  endTime: time4.nullable().optional(),
-  taskId: external_exports.string().uuid().nullable().optional(),
-  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
-  personIds: external_exports.array(external_exports.string().uuid()).optional()
-});
-notesApi.get("/notes", async (c) => {
-  const kind = c.req.query("kind");
-  const q = c.req.query("q")?.trim();
-  const area2 = c.req.query("area");
-  const month = c.req.query("month");
-  const day2 = c.req.query("day");
-  const sort = c.req.query("sort") === "title" ? "title" : "recent";
-  const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 40));
-  const offset = Math.max(0, Number(c.req.query("offset")) || 0);
-  const conds = [];
-  if (kind) conds.push(eq(notes.kind, kind));
-  if (q)
-    conds.push(
-      or(
-        ilike(notes.title, `%${q}%`),
-        ilike(notes.body, `%${q}%`),
-        sql`${notes.taskId} in (select id from tasks where number ilike ${`%${q}%`} or title ilike ${`%${q}%`})`
-      )
-    );
-  if (area2 === "none") conds.push(sql`${notes.area} is null`);
-  else if (area2) conds.push(eq(notes.area, area2));
-  if (day2 && isDate(day2)) conds.push(eq(notes.date, day2));
-  else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
-  const dated = kind === "meeting" || kind === "daily";
-  const order2 = sort === "title" ? [asc(sql`lower(${notes.title})`)] : dated ? [desc(notes.date), desc(notes.startTime)] : [desc(notes.updatedAt)];
-  const rows = await db.select().from(notes).where(conds.length ? and(...conds) : void 0).orderBy(...order2).limit(limit + 1).offset(offset);
-  return c.json({
-    items: rows.slice(0, limit).map((n) => ({
-      id: n.id,
-      kind: n.kind,
-      title: n.title,
-      date: n.date,
-      startTime: n.startTime,
-      area: n.area,
-      updatedAt: n.updatedAt,
-      snippet: snippet(n.body)
-    })),
-    hasMore: rows.length > limit
-  });
-});
-notesApi.get("/notes/calendar", async (c) => {
-  const month = c.req.query("month") ?? "";
-  if (!/^\d{4}-\d{2}$/.test(month)) return c.json({});
-  const rows = await db.select({ date: notes.date, kind: notes.kind, n: sql`count(*)::int` }).from(notes).where(and(inArray(notes.kind, ["meeting", "daily"]), sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`)).groupBy(notes.date, notes.kind);
-  const out = {};
-  for (const r of rows) {
-    if (!r.date) continue;
-    out[r.date] ??= { meetings: 0, daily: false };
-    if (r.kind === "meeting") out[r.date].meetings = r.n;
-    else out[r.date].daily = true;
-  }
-  return c.json(out);
-});
-notesApi.post("/notes", async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(notes, id);
-  if (prev) return c.json(prev);
-  const { personIds, ...input2 } = NoteInput.parse(raw2);
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(notes).values({ kind: input2.kind ?? "note", ...input2, ...id ? { id } : {} }).returning();
-  await setPeople(row.id, personIds);
-  if (row.body) await saveLinks(db, row.id, row.body);
-  return c.json(row, 201);
-});
-notesApi.get("/notes/:id", async (c) => {
-  const id = c.req.param("id");
-  const [n] = await db.select().from(notes).where(eq(notes.id, id));
-  if (!n) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const attendees = await db.select({ id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(eq(meetingPeople.noteId, id));
-  const [task] = n.taskId ? await db.select({ id: tasks.id, number: tasks.number, title: tasks.title }).from(tasks).where(eq(tasks.id, n.taskId)) : [];
-  const backlinks = await db.execute(
-    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
-  );
-  return c.json({ note: n, people: attendees, task: task ?? null, backlinks: backlinks.rows });
-});
-notesApi.patch("/notes/:id", async (c) => {
-  const id = c.req.param("id");
-  const { personIds, ...input2 } = NoteInput.partial().parse(await c.req.json());
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.update(notes).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, id)).returning();
-  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  if (input2.title !== void 0) await relabelMentions(db, "note", id, row.title || row.date || "Note");
-  await setPeople(id, personIds);
-  if (input2.body !== void 0) await saveLinks(db, id, row.body);
-  return c.json(row);
-});
-notesApi.delete("/notes/:id", async (c) => {
-  await db.delete(notes).where(eq(notes.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-async function dailyFor(date6) {
-  const [n] = await db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, date6)));
-  return n ?? null;
-}
-notesApi.get("/daily/:date", async (c) => {
-  const date6 = dateStr2.parse(c.req.param("date"));
-  const n = await dailyFor(date6);
-  return c.json(n ?? { id: null, kind: "daily", date: date6, body: await dailyTemplate() });
-});
-notesApi.put("/daily/:date", async (c) => {
-  const date6 = dateStr2.parse(c.req.param("date"));
-  const input2 = external_exports.object({ body: external_exports.string().max(5e5), base: external_exports.string().max(5e5).optional() }).parse(await c.req.json());
-  const existing = await dailyFor(date6);
-  const body = existing && input2.base !== void 0 && existing.body !== input2.base ? mergeLines(input2.base, existing.body, input2.body) : input2.body;
-  const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
-  await saveLinks(db, row.id, body);
-  return c.json(row);
-});
-function mergeLines(base2, theirs, mine) {
-  const count3 = (lines) => {
-    const m = /* @__PURE__ */ new Map();
-    for (const l of lines) m.set(l, (m.get(l) ?? 0) + 1);
-    return m;
-  };
-  const baseCount = count3(base2.split("\n"));
-  const mineLines = mine.split("\n");
-  const mineCount = count3(mineLines);
-  const out = [...mineLines];
-  let after = -1;
-  let first = true;
-  for (const line2 of theirs.split("\n")) {
-    const leading = first;
-    first = false;
-    const inBase = baseCount.get(line2) ?? 0;
-    const inMine = mineCount.get(line2) ?? 0;
-    if (inBase > 0) baseCount.set(line2, inBase - 1);
-    if (inBase === 0 && inMine === 0 && line2.trim()) {
-      const at = after >= 0 ? after + 1 : leading ? 0 : out.length;
-      out.splice(at, 0, line2);
-      after = at;
-      continue;
-    }
-    if (inMine > 0) mineCount.set(line2, inMine - 1);
-    const i = out.indexOf(line2, after + 1);
-    if (i >= 0) after = i;
-  }
-  return out.join("\n");
-}
-async function appendJot(date6, text2, heading) {
-  const existing = await dailyFor(date6);
-  const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, text2);
-  const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
-  await saveLinks(db, row.id, body);
-  return row;
-}
-notesApi.post("/daily/:date/jot", async (c) => {
-  const date6 = dateStr2.parse(c.req.param("date"));
-  const { text: text2, heading } = external_exports.object({ text: external_exports.string().trim().min(1).max(2e3), heading: external_exports.string().max(200).nullish() }).parse(await c.req.json());
-  return c.json(await appendJot(date6, text2, heading), 201);
-});
-var birthday = external_exports.string().regex(/^(\d{4}|-)-(\d{2})-(\d{2})$/).refine((s) => {
-  const [y, m, d] = [s.slice(0, s.length - 6), Number(s.slice(-5, -3)), Number(s.slice(-2))];
-  const year = y === "-" ? 2e3 : Number(y);
-  if (y !== "-" && (year < 1900 || year > 2100)) return false;
-  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
-  return m >= 1 && m <= 12 && d >= 1 && d <= last;
-}, "Not a real date");
-var optionalText = external_exports.string().trim().max(200).nullable().transform((s) => s || null);
-var shortText = (max) => external_exports.string().trim().max(max);
-var FieldsInput = external_exports.object({
-  email: shortText(200),
-  phone: shortText(60),
-  address: shortText(400),
-  nickname: shortText(80),
-  pronouns: shortText(40),
-  howMet: shortText(400),
-  website: shortText(400),
-  partner: shortText(120),
-  kids: shortText(300),
-  dates: external_exports.array(external_exports.object({ label: external_exports.string().trim().min(1).max(60), date: birthday })).max(20)
-}).partial();
-var PersonInput = external_exports.object({
-  firstName: external_exports.string().trim().max(120),
-  lastName: external_exports.string().trim().max(120).nullable(),
-  /** From before first and last names: split on the last space. */
-  name: external_exports.string().trim().min(1).max(200),
-  area: external_exports.string().max(60),
-  body: external_exports.string().max(2e5),
-  birthday: birthday.nullable(),
-  title: optionalText,
-  /** "Organization" in the app. */
-  company: optionalText,
-  organization: optionalText,
-  fields: FieldsInput,
-  keepInTouchWeeks: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(4), external_exports.literal(8), external_exports.literal(12)]).nullable(),
-  lastCaughtUp: dateStr2.nullable()
-});
-function bad(message) {
-  throw new HTTPException(400, { message });
-}
-function parsePerson(raw2) {
-  const r = PersonInput.partial().safeParse(raw2);
-  if (r.success) return r.data;
-  const issue2 = r.error.issues[0];
-  const field = String(issue2?.path[0] ?? "");
-  const label = { email: "That email", phone: "That phone number", birthday: "That birthday", dates: "One of those dates" };
-  bad(`${label[String(issue2?.path.at(-1) ?? field)] ?? "Something there"} doesn\u2019t look right. Check it and try again.`);
-}
-function mergeFields(cur, patch) {
-  if (!patch) return cur;
-  const out = { ...cur };
-  for (const [k, v] of Object.entries(patch)) {
-    if (v === void 0) continue;
-    if (v === "" || Array.isArray(v) && !v.length) delete out[k];
-    else out[k] = v;
-  }
-  return out;
-}
-function columns(input2, cur) {
-  const out = {};
-  let first = input2.firstName;
-  let last = input2.lastName;
-  if (first === void 0 && input2.name !== void 0) ({ firstName: first, lastName: last } = splitName(input2.name));
-  if (first !== void 0) {
-    if (!first) bad("Add a first name.");
-    out.firstName = first;
-  }
-  if (last !== void 0) out.lastName = last || null;
-  if (first !== void 0 || last !== void 0) out.name = displayName(first ?? cur?.firstName ?? "", last !== void 0 ? last : cur?.lastName);
-  for (const k of ["body", "birthday", "title", "company", "keepInTouchWeeks", "lastCaughtUp"]) if (input2[k] !== void 0) out[k] = input2[k];
-  if (input2.organization !== void 0) out.company = input2.organization;
-  if (input2.fields) out.fields = mergeFields(cur?.fields ?? {}, input2.fields);
-  return out;
-}
-notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.firstName), asc(people.lastName))));
-notesApi.post("/people", async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(people, id);
-  if (prev) return c.json(prev);
-  const input2 = parsePerson(raw2);
-  if (!(input2.firstName ?? input2.name ?? "").trim()) bad("Add a first name.");
-  let area2 = input2.area;
-  if (!area2 && input2.name && input2.firstName === void 0) area2 = (await listAreas())[0]?.id;
-  if (!area2) bad("Pick an area for this person.");
-  await requireArea(area2);
-  const [row] = await db.insert(people).values({ name: "", ...columns(input2), area: area2, ...id ? { id } : {} }).returning();
-  return c.json(row, 201);
-});
-notesApi.get("/people/keep-in-touch", async (c) => {
-  const rows = await db.select({
-    id: people.id,
-    name: people.name,
-    firstName: people.firstName,
-    area: people.area,
-    keepInTouchWeeks: people.keepInTouchWeeks,
-    lastCaughtUp: people.lastCaughtUp,
-    createdAt: people.createdAt,
-    lastEvent: sql`(select max(e.date) from ${eventPeople} ep join ${events} e on e.id = ep.event_id where ep.person_id = ${people.id} and e.date <= ${todayIn()})`
-  }).from(people).where(isNotNull(people.keepInTouchWeeks));
-  const due = dueToCatchUp(
-    rows.map((r) => ({ ...r, addedOn: dayOf(r.createdAt) })),
-    todayIn()
-  );
-  return c.json(due.map(({ createdAt: _, ...p }) => p));
-});
-notesApi.post("/people/:id/caught-up", async (c) => {
-  const [row] = await db.update(people).set({ lastCaughtUp: todayIn(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
-  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  return c.json(row);
-});
-notesApi.get("/people/:id", async (c) => {
-  const id = c.req.param("id");
-  const [p] = await db.select().from(people).where(eq(people.id, id));
-  if (!p) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const meetings = await db.select({ id: notes.id, title: notes.title, date: notes.date, startTime: notes.startTime }).from(meetingPeople).innerJoin(notes, eq(meetingPeople.noteId, notes.id)).where(eq(meetingPeople.personId, id)).orderBy(desc(notes.date));
-  const backlinks = await db.execute(
-    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
-  );
-  const seen = await db.select({ id: events.id, title: events.title, date: events.date, startTime: events.startTime }).from(eventPeople).innerJoin(events, eq(eventPeople.eventId, events.id)).where(eq(eventPeople.personId, id)).orderBy(desc(events.date)).limit(50);
-  return c.json({
-    person: p,
-    events: seen,
-    meetings,
-    backlinks: backlinks.rows
-  });
-});
-notesApi.patch("/people/:id", async (c) => {
-  const input2 = parsePerson(await c.req.json());
-  const [cur] = await db.select().from(people).where(eq(people.id, c.req.param("id")));
-  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  if (input2.area !== void 0) {
-    if (!input2.area) bad("Pick an area for this person.");
-    await requireArea(input2.area);
-  }
-  const set2 = { ...columns(input2, cur), ...input2.area ? { area: input2.area } : {} };
-  const [row] = await db.update(people).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, cur.id)).returning();
-  if (set2.name && set2.name !== cur.name) await relabelMentions(db, "person", row.id, row.name);
-  return c.json(row);
-});
-notesApi.delete("/people/:id", async (c) => {
-  await db.delete(people).where(eq(people.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-
-// server/api/misc.ts
-var misc = new Hono3();
-misc.get("/lists", requireAuth, async (c) => {
-  const section2 = c.req.query("section");
-  const rows = await db.select().from(lists).where(section2 ? eq(lists.section, section2) : inArray(lists.section, ["hobbies", "home"])).orderBy(asc(lists.sort), asc(lists.createdAt));
-  const ids = rows.map((r) => r.id);
-  const itemRows = ids.length ? await db.select().from(listItems).where(inArray(listItems.listId, ids)).orderBy(asc(listItems.done), desc(listItems.createdAt)) : [];
-  return c.json(rows.map((l) => ({ ...l, items: itemRows.filter((i) => i.listId === l.id) })));
-});
-misc.post("/lists", requireAuth, async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(lists, id);
-  if (prev) return c.json(prev);
-  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100), section: external_exports.enum(["hobbies", "home"]) }).parse(raw2);
-  const [row] = await db.insert(lists).values({ ...input2, ...id ? { id } : {} }).returning();
-  return c.json(row, 201);
-});
-misc.post("/lists/reorder", requireAuth, async (c) => {
-  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
-  await db.transaction(async (tx) => {
-    for (const [i, id] of ids.entries()) await tx.update(lists).set({ sort: i }).where(eq(lists.id, id));
-  });
-  return c.json({ ok: true });
-});
-misc.patch("/lists/:id", requireAuth, async (c) => {
-  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100) }).parse(await c.req.json());
-  const [row] = await db.update(lists).set(input2).where(eq(lists.id, c.req.param("id"))).returning();
-  return c.json(row);
-});
-misc.delete("/lists/:id", requireAuth, async (c) => {
-  await db.delete(lists).where(eq(lists.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-misc.post("/lists/:id/items", requireAuth, async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(listItems, id);
-  if (prev) return c.json(prev);
-  const { title } = external_exports.object({ title: external_exports.string().trim().min(1).max(300) }).parse(raw2);
-  const [row] = await db.insert(listItems).values({ listId: c.req.param("id"), title, ...id ? { id } : {} }).returning();
-  return c.json(row, 201);
-});
-misc.post("/lists/:id/clear-done", requireAuth, async (c) => {
-  await db.delete(listItems).where(and(eq(listItems.listId, c.req.param("id")), eq(listItems.done, true)));
-  return c.json({ ok: true });
-});
-misc.patch("/list-items/:id", requireAuth, async (c) => {
-  const input2 = external_exports.object({ title: external_exports.string().trim().min(1).max(300).optional(), done: external_exports.boolean().optional() }).parse(await c.req.json());
-  const [row] = await db.update(listItems).set({ ...input2, ...input2.done === void 0 ? {} : { doneAt: input2.done ? /* @__PURE__ */ new Date() : null } }).where(eq(listItems.id, c.req.param("id"))).returning();
-  return c.json(row);
-});
-misc.delete("/list-items/:id", requireAuth, async (c) => {
-  await db.delete(listItems).where(eq(listItems.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-var HabitInput = external_exports.object({
-  name: external_exports.string().trim().min(1).max(60),
-  kind: external_exports.enum(["check", "count"]).optional(),
-  target: external_exports.number().int().min(1).max(100).optional(),
-  unit: external_exports.string().trim().max(24).optional(),
-  // Weekday bits, Sunday = 1 ... Saturday = 64. At least one day.
-  days: external_exports.number().int().min(1).max(127).optional(),
-  area: external_exports.string().nullable().optional(),
-  note: external_exports.string().max(280).optional(),
-  sort: external_exports.number().int().optional(),
-  archived: external_exports.boolean().optional()
-});
-misc.get("/habits", requireAuth, async (c) => {
-  const history = Math.min(MAX_HISTORY, Math.max(0, Number(c.req.query("history")) || 0));
-  return c.json(await habitViews(clientDate(c.req.query("date")), { includeArchived: true, history }));
-});
-misc.post("/habits/reorder", requireAuth, async (c) => {
-  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
-  await db.transaction(async (tx) => {
-    for (const [i, id] of ids.entries()) await tx.update(habits).set({ sort: i }).where(eq(habits.id, id));
-  });
-  return c.json({ ok: true });
-});
-misc.post("/habits", requireAuth, async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(habits, id);
-  if (prev) return c.json(prev);
-  const input2 = HabitInput.parse(raw2);
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(habits).values({ ...input2, ...id ? { id } : {} }).returning();
-  return c.json(row, 201);
-});
-misc.patch("/habits/:id", requireAuth, async (c) => {
-  const input2 = HabitInput.partial().parse(await c.req.json());
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.update(habits).set(input2).where(eq(habits.id, c.req.param("id"))).returning();
-  return c.json(row);
-});
-misc.delete("/habits/:id", requireAuth, async (c) => {
-  await db.delete(habits).where(eq(habits.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-misc.put("/habits/:id/log", requireAuth, async (c) => {
-  const { date: date6, value } = external_exports.object({ date: external_exports.string().refine(isDate), value: external_exports.number().int().min(0).max(100) }).parse(await c.req.json());
-  const habitId = c.req.param("id");
-  if (value === 0) await db.delete(habitLogs).where(and(eq(habitLogs.habitId, habitId), eq(habitLogs.date, date6)));
-  else
-    await db.insert(habitLogs).values({ habitId, date: date6, value }).onConflictDoUpdate({ target: [habitLogs.habitId, habitLogs.date], set: { value } });
-  return c.json({ ok: true });
-});
-misc.get("/search", requireAuth, async (c) => {
-  const q = (c.req.query("q") ?? "").trim();
-  if (!q) return c.json([]);
-  const like2 = `%${q}%`;
-  const [t, n, ppl, li] = await Promise.all([
-    db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
-    db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
-    db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2), ilike(sql`${people.fields}->>'nickname'`, like2), ilike(sql`${people.fields}->>'email'`, like2))).limit(6),
-    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), inArray(lists.section, ["hobbies", "home"]), or(eq(lists.section, "hobbies"), eq(listItems.done, false)))).limit(6)
-  ]);
-  return c.json([
-    ...t.map((x) => ({
-      type: "task",
-      id: x.id,
-      title: x.number ? `${x.number} ${x.title}` : x.title,
-      sub: x.status === "done" ? "done" : x.parentId ? "sub-task" : x.area ?? "inbox"
-    })),
-    ...n.map((x) => ({ type: "note", id: x.id, title: x.title || x.date || "Untitled", sub: x.kind })),
-    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "Person" })),
-    ...li.map((x) => ({ type: "listItem", id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section }))
-  ]);
-});
-var MENTION_TYPES = {
-  task: ["action", "actions", "task", "tasks"],
-  person: ["person", "people"],
-  event: ["event", "events"],
-  meeting: ["meeting", "meetings"],
-  note: ["note", "notes"],
-  daily: ["daily", "day"]
-};
-misc.get("/mentions", requireAuth, async (c) => {
-  let q = (c.req.query("q") ?? "").trim();
-  let only = null;
-  const [first, ...rest] = q.split(/\s+/);
-  for (const [type, words] of Object.entries(MENTION_TYPES)) {
-    if (words.includes(first?.toLowerCase())) {
-      only = type;
-      q = rest.join(" ");
-    }
-  }
-  const like2 = `%${q}%`;
-  const want = (t2) => !only || only === t2;
-  const noteKinds = ["meeting", "note", "daily"].filter((k) => want(k));
-  const [t, n, ppl, ev] = await Promise.all([
-    want("task") ? db.select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status }).from(tasks).where(and(q ? sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})` : sql`true`, ne(tasks.status, "dropped"))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.updatedAt)).limit(8) : [],
-    noteKinds.length ? db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(and(inArray(notes.kind, noteKinds), q ? sql`(${notes.title} ilike ${like2} or ${notes.date}::text ilike ${like2})` : sql`true`)).orderBy(desc(notes.updatedAt)).limit(8) : [],
-    want("person") ? db.select().from(people).where(q ? or(ilike(people.name, like2), ilike(people.company, like2)) : sql`true`).orderBy(desc(people.updatedAt)).limit(8) : [],
-    want("event") ? db.select({ id: events.id, title: events.title, date: events.date }).from(events).where(q ? ilike(events.title, like2) : sql`true`).orderBy(desc(events.updatedAt)).limit(8) : []
-  ]);
-  const lower = q.toLowerCase();
-  const groups = [
-    t.map((x) => ({ type: "task", kind: "task", id: x.id, label: x.title, sub: x.status === "done" ? "done" : x.area ?? "no area" })),
-    ppl.map((x) => ({ type: "person", kind: "person", id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "person" })),
-    ev.map((x) => ({ type: "event", kind: "event", id: x.id, label: x.title, sub: `event \xB7 ${x.date}` })),
-    n.map((x) => ({ type: "note", kind: x.kind, id: x.id, label: x.title || x.date || "Untitled", sub: x.kind === "note" ? "note" : `${x.kind}${x.date ? ` \xB7 ${x.date}` : ""}` }))
-  ];
-  const starts = (h) => !!lower && h.label.toLowerCase().replace(/^a\d{6}\s/, "").startsWith(lower);
-  const out = groups.flat().filter(starts);
-  for (let i = 0; out.length < 8 && groups.some((g) => i < g.length); i++) for (const g of groups) if (g[i] && !out.includes(g[i])) out.push(g[i]);
-  return c.json(out.slice(0, 8));
-});
-misc.get("/resolve", requireAuth, async (c) => {
-  const text2 = (c.req.query("text") ?? "").trim();
-  return c.json(text2 ? await resolveLink(db, text2) : null);
-});
-misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
-  const body = external_exports.object({
-    text: external_exports.string().trim().min(1).max(5e3),
-    kind: external_exports.enum(["task", "note", "meeting", "jot"]).optional(),
-    date: external_exports.string().optional(),
-    jot: external_exports.boolean().optional(),
-    heading: external_exports.string().max(200).nullish(),
-    area: external_exports.string().trim().min(1).max(60).nullable().optional(),
-    dueDate: external_exports.string().refine(isDate).nullable().optional(),
-    parentId: external_exports.string().uuid().nullable().optional(),
-    meetingDate: external_exports.string().refine(isDate).optional(),
-    startTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-    endTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-    id: external_exports.string().uuid().optional()
-  }).parse(await c.req.json());
-  const today = clientDate(body.date ?? c.req.query("date"));
-  const id = body.id;
-  if (id) {
-    const t = await already(tasks, id);
-    if (t) return c.json({ kind: "task", task: t });
-    const n = await already(notes, id);
-    if (n) return c.json({ kind: n.kind, note: n });
-    const li = await already(listItems, id);
-    if (li) {
-      const [l] = await db.select().from(lists).where(eq(lists.id, String(li.listId)));
-      return c.json({ kind: "list", list: l?.name ?? "", listId: li.listId, item: li });
-    }
-  }
-  const withId = id ? { id } : {};
-  const kind = body.jot ? "jot" : body.kind;
-  if (kind === "jot") {
-    await appendJot(today, body.text, body.heading);
-    return c.json({ kind: "jot", date: today }, 201);
-  }
-  if (kind === "note" || kind === "meeting") {
-    const [row] = await db.insert(notes).values(
-      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId } : { kind, title: body.text, body: "", ...withId }
-    ).returning();
-    return c.json({ kind, note: row }, 201);
-  }
-  if (body.area) await requireArea(body.area);
-  const parsed2 = parseCapture(body.text, today, await listAreas());
-  if (parsed2.kind === "list") {
-    let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed2.list), inArray(lists.section, ["hobbies", "home"])));
-    if (!l) [l] = await db.insert(lists).values({ name: parsed2.list, section: parsed2.list === "Groceries" ? "home" : "hobbies" }).returning();
-    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed2.title, ...withId }).returning();
-    return c.json({ kind: "list", list: l.name, listId: l.id, item: row }, 201);
-  }
-  if (parsed2.kind === "note") {
-    const [row] = await db.insert(notes).values({ kind: "note", title: parsed2.title, body: "", ...withId }).returning();
-    return c.json({ kind: "note", note: row }, 201);
-  }
-  const task = await createTask(
-    {
-      title: parsed2.title,
-      parentId: body.parentId ?? null,
-      area: body.area !== void 0 ? body.area : parsed2.area,
-      // No date anywhere: Settings › Tasks › New tasks says whether it lands on today.
-      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate ?? (!body.parentId && taskOptions(await getSetting("tasks", null)).newTaskDate === "today" ? today : null),
-      dueTime: parsed2.dueTime,
-      flagged: parsed2.flagged
-    },
-    today,
-    id
-  );
-  return c.json({ kind: "task", task }, 201);
-});
-var HEADER_FONTS = [
-  "quicksand",
-  "montserrat",
-  "nunito",
-  "manrope",
-  "inter",
-  "dmsans",
-  "figtree",
-  "outfit",
-  "rajdhani",
-  "techmono",
-  "jost",
-  "cinzel",
-  "michroma",
-  "cinzeldeco",
-  "cormorant",
-  "pressstart",
-  "pixelify",
-  "metamorphous",
-  "dotgothic",
-  "archivoblack",
-  "stencil"
-];
-var PRESET_IDS = [
-  "paper",
-  "night",
-  "sage",
-  "dusk",
-  "sunrise",
-  "ocean",
-  "moss",
-  "mono",
-  "neon",
-  "tracker",
-  "pastel",
-  "parchment",
-  "antigrav",
-  "crystal",
-  "hellforge",
-  "campgold",
-  "nightvision",
-  "pocket",
-  "systemgray",
-  "hudson",
-  "shire",
-  "peony",
-  "lilac",
-  "rosegold",
-  "spiral",
-  "kida",
-  // The Doin' More pack, and the theme maker's own.
-  "ember",
-  "lagoon",
-  "orchard",
-  "velvet",
-  "custom"
-];
-var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
-var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
-var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch", "shortcuts", "countdown", "countup"];
-var FEATURE_IDS = ["people", "habits", "groceries", "hobbies", "weather", "recap", "collection", "breather", "daybreak", "startdates"];
-var SHORTCUT_IDS = ["search", "newnote", "groceries", "breather", "recap", "collection", "catchup", "weather", "people", "hobbies", "habits"];
-var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
-var DAY_START = "06:00";
-var DAY_END = "24:00";
-var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
-var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
-var HEX = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
-var FINISH_IDS = ["pop", "confetti", "ripple", "bloom", "sparkle", "stamp", "wave", "firework"];
-var SETTINGS_READ = [
-  "customTheme",
-  "tasks",
-  "appIcon",
-  "tabs",
-  "accent",
-  "bodyFont",
-  "captureToken",
-  "clock",
-  "counters",
-  "dailyTemplate",
-  "dateFormat",
-  "dayEnd",
-  "dayStart",
-  "daybreak",
-  "dotStyle",
-  "features",
-  "finishStyle",
-  "headerFont",
-  "introMode",
-  "listIcons",
-  "name",
-  "noteTipsDismissed",
-  "onboardingSeen",
-  "peopleFields",
-  "recapLook",
-  "shortcuts",
-  "theme",
-  "themePreset",
-  "timelineMotion",
-  "timelineStyle",
-  "todayModules",
-  "vaultDirty",
-  "vaultLastError",
-  "vaultLastSync",
-  "weatherLocation",
-  "weatherUnit",
-  "windUnit"
-];
-misc.get(
-  "/settings",
-  requireAuth,
-  (c) => withSettings(SETTINGS_READ, async () => {
-    const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat, noteTipsDismissed] = await Promise.all([
-      getSetting("accent", "#1F6F68"),
-      getSetting("theme", "system"),
-      getSetting("headerFont", "quicksand"),
-      getSetting("bodyFont", "inter"),
-      getSetting("introMode", "daily"),
-      getSetting("timelineStyle", "comet"),
-      getSetting("timelineMotion", "on"),
-      getSetting("dayStart", DAY_START),
-      getSetting("dayEnd", DAY_END),
-      getSetting("listIcons", {}),
-      dailyTemplate(),
-      getSetting("weatherUnit", "F"),
-      getSetting("windUnit", "mph"),
-      getSetting("weatherLocation", null),
-      getSetting(
-        "todayModules",
-        TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
-      ),
-      getCaptureToken(),
-      vaultStatus(),
-      getSetting("onboardingSeen", false),
-      getSetting("themePreset", "paper"),
-      getSetting("dotStyle", "classic"),
-      getSetting("finishStyle", "pop"),
-      getSetting("recapLook", "classic"),
-      // Which optional details show for people in each area; an area not listed uses the defaults.
-      getSetting("peopleFields", {}),
-      getSetting("clock", "12"),
-      getSetting("counters", {}),
-      getSetting("daybreak", null),
-      getSetting("dateFormat", "short"),
-      getSetting("noteTipsDismissed", false)
-    ]);
-    const [features, shortcuts] = await Promise.all([
-      getSetting("features", {}),
-      getSetting("shortcuts", ["search", "newnote", "groceries", "breather"])
-    ]);
-    return c.json({
-      accent,
-      theme,
-      headerFont,
-      bodyFont,
-      introMode,
-      timelineStyle,
-      timelineMotion,
-      dayStart,
-      dayEnd,
-      listIcons,
-      dailyTemplate: daily,
-      weatherUnit,
-      windUnit,
-      weatherLocation,
-      todayModules,
-      captureToken,
-      vault,
-      onboardingSeen,
-      themePreset,
-      dotStyle,
-      finishStyle,
-      recapLook,
-      peopleFields,
-      features,
-      shortcuts,
-      // Stored values can come back as numbers; the app expects '12' or '24'.
-      clock: String(clock4) === "24" ? "24" : "12",
-      dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
-      noteTipsDismissed: !!noteTipsDismissed,
-      customTheme: await getSetting("customTheme", null),
-      appIcon: await getSetting("appIcon", "classic"),
-      tabs: await getSetting("tabs", null),
-      taskOptions: taskOptions(await getSetting("tasks", null)),
-      counters: counters2,
-      daybreak,
-      // Your time zone: the one you picked, or the app's default.
-      tz: appTz(),
-      // Your first name, if you've shared it, and whether this is the app owner's account.
-      name: await getSetting("name", null),
-      isOwner: currentTenant()?.userId === (await owner()).userId,
-      // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
-      since: await accountSince()
-    });
-  })
-);
-misc.patch("/settings", requireAuth, async (c) => {
-  const input2 = external_exports.object({
-    accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-    theme: external_exports.enum(["system", "light", "dark"]).optional(),
-    headerFont: external_exports.enum(HEADER_FONTS).optional(),
-    bodyFont: external_exports.enum(BODY_FONTS).optional(),
-    introMode: external_exports.enum(["daily", "always", "off"]).optional(),
-    // The day line's look as today's plan gets done ('none' for a plain line). Ids are checked in the app,
-    // so a new style doesn't need a server change.
-    timelineStyle: external_exports.string().regex(/^[a-z]{2,24}$/).optional(),
-    timelineMotion: external_exports.enum(["on", "off"]).optional(),
-    dayStart: halfHour.optional(),
-    dayEnd: halfHour.optional(),
-    listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
-    dailyTemplate: external_exports.string().max(5e3).optional(),
-    weatherUnit: external_exports.enum(["F", "C"]).optional(),
-    windUnit: external_exports.enum(["mph", "kmh"]).optional(),
-    clock: external_exports.enum(["12", "24"]).optional(),
-    dateFormat: external_exports.enum(["short", "us", "eu", "iso"]).optional(),
-    // Your time zone, by name (America/Chicago). Decides when your day turns over, reminders, and recaps.
-    tz: external_exports.string().refine(isTimeZone, "That time zone isn\u2019t one we know.").optional(),
-    // What to call you.
-    name: external_exports.string().trim().max(40).optional(),
-    // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
-    daybreak: external_exports.object({ date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: external_exports.enum(["done", "skipped"]), picks: external_exports.array(external_exports.string().uuid()).max(3) }).optional(),
-    // The countdown and count-up tiles: a short name and a date for each.
-    counters: external_exports.object({
-      countdown: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), from: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional(),
-      countup: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional()
-    }).optional(),
-    weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
-    todayModules: external_exports.array(
-      external_exports.object({
-        id: external_exports.enum(TODAY_MODULES),
-        on: external_exports.boolean(),
-        size: external_exports.enum(["1x", "2x", "4x"]).optional(),
-        // Half or full width on Today's two-column grid.
-        w: external_exports.enum(["half", "full"]).optional()
-      })
-    ).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
-    // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
-    onboardingSeen: external_exports.boolean().optional(),
-    // The tips under an empty daily note were put away with "Got it."
-    noteTipsDismissed: external_exports.boolean().optional(),
-    // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
-    themePreset: external_exports.enum(PRESET_IDS).optional(),
-    dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane", "walk", "jog", "parkour", "wheelchair", "skate", "swim", "surf", "dog", "together", "hover", "moto", "stroller", "astro", "rain"]).optional(),
-    finishStyle: external_exports.enum(FINISH_IDS).optional(),
-    // The theme maker: a page, card, and text color for light and for dark.
-    customTheme: external_exports.object({
-      light: external_exports.object({ bg: HEX, surface: HEX, text: HEX }),
-      dark: external_exports.object({ bg: HEX, surface: HEX, text: HEX })
-    }).optional(),
-    // The Home Screen icon, and the three tabs after Today.
-    appIcon: external_exports.enum(APP_ICON_IDS).optional(),
-    tabs: external_exports.array(external_exports.enum(TAB_IDS)).max(3).optional(),
-    // How tasks behave (Settings › Organize › Tasks). Saved whole.
-    tasks: external_exports.object({
-      subtasks: external_exports.boolean(),
-      priority: external_exports.boolean(),
-      repeat: external_exports.boolean(),
-      statuses: external_exports.boolean(),
-      statusList: external_exports.array(
-        external_exports.object({
-          id: external_exports.string().regex(/^[a-z0-9-]{1,40}$/),
-          label: external_exports.string().trim().min(1, "Give each status a name").max(STATUS_LABEL_MAX, `Keep status names to ${STATUS_LABEL_MAX} characters`),
-          color: HEX,
-          done: external_exports.boolean()
-        })
-      ).min(1).max(STATUS_MAX, `Up to ${STATUS_MAX} statuses`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Each status once").refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), "Keep at least one done status and one that isn\u2019t"),
-      newTaskDate: external_exports.enum(["none", "today"])
-    }).optional(),
-    recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
-    peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
-    // Which optional features are on (a feature not listed is on).
-    features: external_exports.partialRecord(external_exports.enum(FEATURE_IDS), external_exports.boolean()).optional(),
-    // What the Shortcuts tile on Today holds, in order.
-    shortcuts: external_exports.array(external_exports.enum(SHORTCUT_IDS)).max(8).optional()
-  }).parse(await c.req.json());
-  if (input2.dayStart || input2.dayEnd) {
-    const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
-    const end = minutesOf(input2.dayEnd ?? await getSetting("dayEnd", DAY_END));
-    if (end - start < 240) throw new HTTPException(400, { message: "Your day needs to end at least 4 hours after it starts." });
-  }
-  for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
-  return c.json({ ok: true });
-});
-var foldKey = external_exports.string().regex(/^[a-z]+:[A-Za-z0-9-]{1,64}$/);
-misc.get("/folds/:key", requireAuth, async (c) => {
-  const key = foldKey.parse(c.req.param("key"));
-  return c.json({ paths: await getSetting(`fold:${key}`, []) });
-});
-misc.put("/folds/:key", requireAuth, async (c) => {
-  const key = foldKey.parse(c.req.param("key"));
-  const { paths } = external_exports.object({ paths: external_exports.array(external_exports.string().max(4e3)).max(500) }).parse(await c.req.json());
-  await setSetting(`fold:${key}`, paths.length ? paths : null);
-  return c.json({ ok: true });
-});
-misc.post("/settings/capture-token/rotate", requireAuth, async (c) => {
-  await setSetting("captureToken", null);
-  return c.json({ captureToken: await getCaptureToken() });
-});
-misc.post("/vault/sync", requireAuth, async (c) => {
-  if (currentTenant()?.userId !== (await owner()).userId) return c.json({ error: "The GitHub copy isn\u2019t available on your account yet." }, 403);
-  const result = await syncVault({ force: true });
-  return c.json(result, result.ok ? 200 : 500);
-});
-
-// server/api/calendar.ts
-import { randomUUID } from "node:crypto";
-
-// server/lib/calendar.ts
-import { lookup as lookup2 } from "node:dns/promises";
-import { isIP } from "node:net";
-
-// node_modules/ical.js/dist/ical.js
-var Binary = class _Binary {
-  /**
-   * Creates a binary value from the given string.
-   *
-   * @param {String} aString        The binary value string
-   * @return {Binary}               The binary value instance
-   */
-  static fromString(aString) {
-    return new _Binary(aString);
-  }
-  /**
-   * Creates a new ICAL.Binary instance
-   *
-   * @param {String} aValue     The binary data for this value
-   */
-  constructor(aValue) {
-    this.value = aValue;
-  }
-  /**
-   * The type name, to be used in the jCal object.
-   * @default "binary"
-   * @constant
-   */
-  icaltype = "binary";
-  /**
-   * Base64 decode the current value
-   *
-   * @return {String}         The base64-decoded value
-   */
-  decodeValue() {
-    return this._b64_decode(this.value);
-  }
-  /**
-   * Encodes the passed parameter with base64 and sets the internal
-   * value to the result.
-   *
-   * @param {String} aValue      The raw binary value to encode
-   */
-  setEncodedValue(aValue) {
-    this.value = this._b64_encode(aValue);
-  }
-  _b64_encode(data) {
-    let b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-    let o1, o2, o3, h1, h2, h3, h4, bits, i = 0, ac = 0, enc = "", tmp_arr = [];
-    if (!data) {
-      return data;
-    }
-    do {
-      o1 = data.charCodeAt(i++);
-      o2 = data.charCodeAt(i++);
-      o3 = data.charCodeAt(i++);
-      bits = o1 << 16 | o2 << 8 | o3;
-      h1 = bits >> 18 & 63;
-      h2 = bits >> 12 & 63;
-      h3 = bits >> 6 & 63;
-      h4 = bits & 63;
-      tmp_arr[ac++] = b64.charAt(h1) + b64.charAt(h2) + b64.charAt(h3) + b64.charAt(h4);
-    } while (i < data.length);
-    enc = tmp_arr.join("");
-    let r = data.length % 3;
-    return (r ? enc.slice(0, r - 3) : enc) + "===".slice(r || 3);
-  }
-  _b64_decode(data) {
-    let b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
-    let o1, o2, o3, h1, h2, h3, h4, bits, i = 0, ac = 0, dec = "", tmp_arr = [];
-    if (!data) {
-      return data;
-    }
-    data += "";
-    do {
-      h1 = b64.indexOf(data.charAt(i++));
-      h2 = b64.indexOf(data.charAt(i++));
-      h3 = b64.indexOf(data.charAt(i++));
-      h4 = b64.indexOf(data.charAt(i++));
-      bits = h1 << 18 | h2 << 12 | h3 << 6 | h4;
-      o1 = bits >> 16 & 255;
-      o2 = bits >> 8 & 255;
-      o3 = bits & 255;
-      if (h3 == 64) {
-        tmp_arr[ac++] = String.fromCharCode(o1);
-      } else if (h4 == 64) {
-        tmp_arr[ac++] = String.fromCharCode(o1, o2);
-      } else {
-        tmp_arr[ac++] = String.fromCharCode(o1, o2, o3);
-      }
-    } while (i < data.length);
-    dec = tmp_arr.join("");
-    return dec;
-  }
-  /**
-   * The string representation of this value
-   * @return {String}
-   */
-  toString() {
-    return this.value;
-  }
-};
-var DURATION_LETTERS = /([PDWHMTS]{1,1})/;
-var DATA_PROPS_TO_COPY = ["weeks", "days", "hours", "minutes", "seconds", "isNegative"];
-var Duration = class _Duration {
-  /**
-   * Returns a new ICAL.Duration instance from the passed seconds value.
-   *
-   * @param {Number} aSeconds       The seconds to create the instance from
-   * @return {Duration}             The newly created duration instance
-   */
-  static fromSeconds(aSeconds) {
-    return new _Duration().fromSeconds(aSeconds);
-  }
-  /**
-   * Checks if the given string is an iCalendar duration value.
-   *
-   * @param {String} value      The raw ical value
-   * @return {Boolean}          True, if the given value is of the
-   *                              duration ical type
-   */
-  static isValueString(string4) {
-    return string4[0] === "P" || string4[1] === "P";
-  }
-  /**
-   * Creates a new {@link ICAL.Duration} instance from the passed string.
-   *
-   * @param {String} aStr       The string to parse
-   * @return {Duration}         The created duration instance
-   */
-  static fromString(aStr) {
-    let pos = 0;
-    let dict = /* @__PURE__ */ Object.create(null);
-    let chunks = 0;
-    while ((pos = aStr.search(DURATION_LETTERS)) !== -1) {
-      let type = aStr[pos];
-      let numeric2 = aStr.slice(0, Math.max(0, pos));
-      aStr = aStr.slice(pos + 1);
-      chunks += parseDurationChunk(type, numeric2, dict);
-    }
-    if (chunks < 2) {
-      throw new Error(
-        'invalid duration value: Not enough duration components in "' + aStr + '"'
-      );
-    }
-    return new _Duration(dict);
-  }
-  /**
-   * Creates a new ICAL.Duration instance from the given data object.
-   *
-   * @param {Object} aData                An object with members of the duration
-   * @param {Number=} aData.weeks         Duration in weeks
-   * @param {Number=} aData.days          Duration in days
-   * @param {Number=} aData.hours         Duration in hours
-   * @param {Number=} aData.minutes       Duration in minutes
-   * @param {Number=} aData.seconds       Duration in seconds
-   * @param {Boolean=} aData.isNegative   If true, the duration is negative
-   * @return {Duration}                   The createad duration instance
-   */
-  static fromData(aData) {
-    return new _Duration(aData);
-  }
-  /**
-   * Creates a new ICAL.Duration instance.
-   *
-   * @param {Object} data                 An object with members of the duration
-   * @param {Number=} data.weeks          Duration in weeks
-   * @param {Number=} data.days           Duration in days
-   * @param {Number=} data.hours          Duration in hours
-   * @param {Number=} data.minutes        Duration in minutes
-   * @param {Number=} data.seconds        Duration in seconds
-   * @param {Boolean=} data.isNegative    If true, the duration is negative
-   */
-  constructor(data) {
-    this.wrappedJSObject = this;
-    this.fromData(data);
-  }
-  /**
-   * The weeks in this duration
-   * @type {Number}
-   * @default 0
-   */
-  weeks = 0;
-  /**
-   * The days in this duration
-   * @type {Number}
-   * @default 0
-   */
-  days = 0;
-  /**
-   * The days in this duration
-   * @type {Number}
-   * @default 0
-   */
-  hours = 0;
-  /**
-   * The minutes in this duration
-   * @type {Number}
-   * @default 0
-   */
-  minutes = 0;
-  /**
-   * The seconds in this duration
-   * @type {Number}
-   * @default 0
-   */
-  seconds = 0;
-  /**
-   * The seconds in this duration
-   * @type {Boolean}
-   * @default false
-   */
-  isNegative = false;
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "icalduration"
-   */
-  icalclass = "icalduration";
-  /**
-   * The type name, to be used in the jCal object.
-   * @constant
-   * @type {String}
-   * @default "duration"
-   */
-  icaltype = "duration";
-  /**
-   * Returns a clone of the duration object.
-   *
-   * @return {Duration}      The cloned object
-   */
-  clone() {
-    return _Duration.fromData(this);
-  }
-  /**
-   * The duration value expressed as a number of seconds.
-   *
-   * @return {Number}             The duration value in seconds
-   */
-  toSeconds() {
-    let seconds = this.seconds + 60 * this.minutes + 3600 * this.hours + 86400 * this.days + 7 * 86400 * this.weeks;
-    return this.isNegative ? -seconds : seconds;
-  }
-  /**
-   * Reads the passed seconds value into this duration object. Afterwards,
-   * members like {@link ICAL.Duration#days days} and {@link ICAL.Duration#weeks weeks} will be set up
-   * accordingly.
-   *
-   * @param {Number} aSeconds     The duration value in seconds
-   * @return {Duration}           Returns this instance
-   */
-  fromSeconds(aSeconds) {
-    let secs = Math.abs(aSeconds);
-    this.isNegative = aSeconds < 0;
-    this.days = trunc(secs / 86400);
-    if (this.days % 7 == 0) {
-      this.weeks = this.days / 7;
-      this.days = 0;
-    } else {
-      this.weeks = 0;
-    }
-    secs -= (this.days + 7 * this.weeks) * 86400;
-    this.hours = trunc(secs / 3600);
-    secs -= this.hours * 3600;
-    this.minutes = trunc(secs / 60);
-    secs -= this.minutes * 60;
-    this.seconds = secs;
-    return this;
-  }
-  /**
-   * Sets up the current instance using members from the passed data object.
-   *
-   * @param {Object} aData                An object with members of the duration
-   * @param {Number=} aData.weeks         Duration in weeks
-   * @param {Number=} aData.days          Duration in days
-   * @param {Number=} aData.hours         Duration in hours
-   * @param {Number=} aData.minutes       Duration in minutes
-   * @param {Number=} aData.seconds       Duration in seconds
-   * @param {Boolean=} aData.isNegative   If true, the duration is negative
-   */
-  fromData(aData) {
-    for (let prop of DATA_PROPS_TO_COPY) {
-      if (aData && prop in aData) {
-        this[prop] = aData[prop];
-      } else {
-        this[prop] = 0;
-      }
-    }
-  }
-  /**
-   * Resets the duration instance to the default values, i.e. PT0S
-   */
-  reset() {
-    this.isNegative = false;
-    this.weeks = 0;
-    this.days = 0;
-    this.hours = 0;
-    this.minutes = 0;
-    this.seconds = 0;
-  }
-  /**
-   * Compares the duration instance with another one.
-   *
-   * @param {Duration} aOther             The instance to compare with
-   * @return {Number}                     -1, 0 or 1 for less/equal/greater
-   */
-  compare(aOther) {
-    let thisSeconds = this.toSeconds();
-    let otherSeconds = aOther.toSeconds();
-    return (thisSeconds > otherSeconds) - (thisSeconds < otherSeconds);
-  }
-  /**
-   * Normalizes the duration instance. For example, a duration with a value
-   * of 61 seconds will be normalized to 1 minute and 1 second.
-   */
-  normalize() {
-    this.fromSeconds(this.toSeconds());
-  }
-  /**
-   * The string representation of this duration.
-   * @return {String}
-   */
-  toString() {
-    if (this.toSeconds() == 0) {
-      return "PT0S";
-    } else {
-      let str = "";
-      if (this.isNegative) str += "-";
-      str += "P";
-      let hasWeeks = false;
-      if (this.weeks) {
-        if (this.days || this.hours || this.minutes || this.seconds) {
-          str += this.weeks * 7 + this.days + "D";
-        } else {
-          str += this.weeks + "W";
-          hasWeeks = true;
-        }
-      } else if (this.days) {
-        str += this.days + "D";
-      }
-      if (!hasWeeks) {
-        if (this.hours || this.minutes || this.seconds) {
-          str += "T";
-          if (this.hours) {
-            str += this.hours + "H";
-          }
-          if (this.minutes) {
-            str += this.minutes + "M";
-          }
-          if (this.seconds) {
-            str += this.seconds + "S";
-          }
-        }
-      }
-      return str;
-    }
-  }
-  /**
-   * The iCalendar string representation of this duration.
-   * @return {String}
-   */
-  toICALString() {
-    return this.toString();
-  }
-};
-function parseDurationChunk(letter, number4, object2) {
-  let type;
-  switch (letter) {
-    case "P":
-      if (number4 && number4 === "-") {
-        object2.isNegative = true;
-      } else {
-        object2.isNegative = false;
-      }
-      break;
-    case "D":
-      type = "days";
-      break;
-    case "W":
-      type = "weeks";
-      break;
-    case "H":
-      type = "hours";
-      break;
-    case "M":
-      type = "minutes";
-      break;
-    case "S":
-      type = "seconds";
-      break;
-    default:
-      return 0;
-  }
-  if (type) {
-    if (!number4 && number4 !== 0) {
-      throw new Error(
-        'invalid duration value: Missing number before "' + letter + '"'
-      );
-    }
-    let num = parseInt(number4, 10);
-    if (isStrictlyNaN(num)) {
-      throw new Error(
-        'invalid duration value: Invalid number "' + number4 + '" before "' + letter + '"'
-      );
-    }
-    object2[type] = num;
-  }
-  return 1;
-}
-var Period = class _Period {
-  /**
-   * Creates a new {@link ICAL.Period} instance from the passed string.
-   *
-   * @param {String} str            The string to parse
-   * @param {Property} prop         The property this period will be on
-   * @return {Period}               The created period instance
-   */
-  static fromString(str, prop) {
-    let parts2 = str.split("/");
-    if (parts2.length !== 2) {
-      throw new Error(
-        'Invalid string value: "' + str + '" must contain a "/" char.'
-      );
-    }
-    let options = {
-      start: Time.fromDateTimeString(parts2[0], prop)
-    };
-    let end = parts2[1];
-    if (Duration.isValueString(end)) {
-      options.duration = Duration.fromString(end);
-    } else {
-      options.end = Time.fromDateTimeString(end, prop);
-    }
-    return new _Period(options);
-  }
-  /**
-   * Creates a new {@link ICAL.Period} instance from the given data object.
-   * The passed data object cannot contain both and end date and a duration.
-   *
-   * @param {Object} aData                  An object with members of the period
-   * @param {Time=} aData.start             The start of the period
-   * @param {Time=} aData.end               The end of the period
-   * @param {Duration=} aData.duration      The duration of the period
-   * @return {Period}                       The period instance
-   */
-  static fromData(aData) {
-    return new _Period(aData);
-  }
-  /**
-   * Returns a new period instance from the given jCal data array. The first
-   * member is always the start date string, the second member is either a
-   * duration or end date string.
-   *
-   * @param {jCalComponent} aData           The jCal data array
-   * @param {Property} aProp                The property this jCal data is on
-   * @param {Boolean} aLenient              If true, data value can be both date and date-time
-   * @return {Period}                       The period instance
-   */
-  static fromJSON(aData, aProp, aLenient) {
-    function fromDateOrDateTimeString(aValue, dateProp) {
-      if (aLenient) {
-        return Time.fromString(aValue, dateProp);
-      } else {
-        return Time.fromDateTimeString(aValue, dateProp);
-      }
-    }
-    if (Duration.isValueString(aData[1])) {
-      return _Period.fromData({
-        start: fromDateOrDateTimeString(aData[0], aProp),
-        duration: Duration.fromString(aData[1])
-      });
-    } else {
-      return _Period.fromData({
-        start: fromDateOrDateTimeString(aData[0], aProp),
-        end: fromDateOrDateTimeString(aData[1], aProp)
-      });
-    }
-  }
-  /**
-   * Creates a new ICAL.Period instance. The passed data object cannot contain both and end date and
-   * a duration.
-   *
-   * @param {Object} aData                  An object with members of the period
-   * @param {Time=} aData.start             The start of the period
-   * @param {Time=} aData.end               The end of the period
-   * @param {Duration=} aData.duration      The duration of the period
-   */
-  constructor(aData) {
-    this.wrappedJSObject = this;
-    if (aData && "start" in aData) {
-      if (aData.start && !(aData.start instanceof Time)) {
-        throw new TypeError(".start must be an instance of ICAL.Time");
-      }
-      this.start = aData.start;
-    }
-    if (aData && aData.end && aData.duration) {
-      throw new Error("cannot accept both end and duration");
-    }
-    if (aData && "end" in aData) {
-      if (aData.end && !(aData.end instanceof Time)) {
-        throw new TypeError(".end must be an instance of ICAL.Time");
-      }
-      this.end = aData.end;
-    }
-    if (aData && "duration" in aData) {
-      if (aData.duration && !(aData.duration instanceof Duration)) {
-        throw new TypeError(".duration must be an instance of ICAL.Duration");
-      }
-      this.duration = aData.duration;
-    }
-  }
-  /**
-   * The start of the period
-   * @type {Time}
-   */
-  start = null;
-  /**
-   * The end of the period
-   * @type {Time}
-   */
-  end = null;
-  /**
-   * The duration of the period
-   * @type {Duration}
-   */
-  duration = null;
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "icalperiod"
-   */
-  icalclass = "icalperiod";
-  /**
-   * The type name, to be used in the jCal object.
-   * @constant
-   * @type {String}
-   * @default "period"
-   */
-  icaltype = "period";
-  /**
-   * Returns a clone of the duration object.
-   *
-   * @return {Period}      The cloned object
-   */
-  clone() {
-    return _Period.fromData({
-      start: this.start ? this.start.clone() : null,
-      end: this.end ? this.end.clone() : null,
-      duration: this.duration ? this.duration.clone() : null
-    });
-  }
-  /**
-   * Calculates the duration of the period, either directly or by subtracting
-   * start from end date.
-   *
-   * @return {Duration}      The calculated duration
-   */
-  getDuration() {
-    if (this.duration) {
-      return this.duration;
-    } else {
-      return this.end.subtractDate(this.start);
-    }
-  }
-  /**
-   * Calculates the end date of the period, either directly or by adding
-   * duration to start date.
-   *
-   * @return {Time}          The calculated end date
-   */
-  getEnd() {
-    if (this.end) {
-      return this.end;
-    } else {
-      let end = this.start.clone();
-      end.addDuration(this.duration);
-      return end;
-    }
-  }
-  /**
-   * Compare this period with a date or other period. To maintain the logic where a.compare(b)
-   * returns 1 when a > b, this function will return 1 when the period is after the date, 0 when the
-   * date is within the period, and -1 when the period is before the date. When comparing two
-   * periods, as soon as they overlap in any way this will return 0.
-   *
-   * @param {Time|Period} dt    The date or other period to compare with
-   */
-  compare(dt) {
-    if (dt.compare(this.start) < 0) {
-      return 1;
-    } else if (dt.compare(this.getEnd()) > 0) {
-      return -1;
-    } else {
-      return 0;
-    }
-  }
-  /**
-   * The string representation of this period.
-   * @return {String}
-   */
-  toString() {
-    return this.start + "/" + (this.end || this.duration);
-  }
-  /**
-   * The jCal representation of this period type.
-   * @return {Object}
-   */
-  toJSON() {
-    return [this.start.toString(), (this.end || this.duration).toString()];
-  }
-  /**
-   * The iCalendar string representation of this period.
-   * @return {String}
-   */
-  toICALString() {
-    return this.start.toICALString() + "/" + (this.end || this.duration).toICALString();
-  }
-};
-var Time = class _Time {
-  static _dowCache = {};
-  static _wnCache = {};
-  /**
-   * Returns the days in the given month
-   *
-   * @param {Number} month      The month to check
-   * @param {Number} year       The year to check
-   * @return {Number}           The number of days in the month
-   */
-  static daysInMonth(month, year) {
-    let _daysInMonth = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    let days2 = 30;
-    if (month < 1 || month > 12) return days2;
-    days2 = _daysInMonth[month];
-    if (month == 2) {
-      days2 += _Time.isLeapYear(year);
-    }
-    return days2;
-  }
-  /**
-   * Checks if the year is a leap year
-   *
-   * @param {Number} year       The year to check
-   * @return {Boolean}          True, if the year is a leap year
-   */
-  static isLeapYear(year) {
-    if (year <= 1752) {
-      return year % 4 == 0;
-    } else {
-      return year % 4 == 0 && year % 100 != 0 || year % 400 == 0;
-    }
-  }
-  /**
-   * Create a new ICAL.Time from the day of year and year. The date is returned
-   * in floating timezone.
-   *
-   * @param {Number} aDayOfYear     The day of year
-   * @param {Number} aYear          The year to create the instance in
-   * @return {Time}                 The created instance with the calculated date
-   */
-  static fromDayOfYear(aDayOfYear, aYear) {
-    let year = aYear;
-    let doy = aDayOfYear;
-    let tt = new _Time();
-    tt.auto_normalize = false;
-    let is_leap = _Time.isLeapYear(year) ? 1 : 0;
-    if (doy < 1) {
-      year--;
-      is_leap = _Time.isLeapYear(year) ? 1 : 0;
-      doy += _Time.daysInYearPassedMonth[is_leap][12];
-      return _Time.fromDayOfYear(doy, year);
-    } else if (doy > _Time.daysInYearPassedMonth[is_leap][12]) {
-      is_leap = _Time.isLeapYear(year) ? 1 : 0;
-      doy -= _Time.daysInYearPassedMonth[is_leap][12];
-      year++;
-      return _Time.fromDayOfYear(doy, year);
-    }
-    tt.year = year;
-    tt.isDate = true;
-    for (let month = 11; month >= 0; month--) {
-      if (doy > _Time.daysInYearPassedMonth[is_leap][month]) {
-        tt.month = month + 1;
-        tt.day = doy - _Time.daysInYearPassedMonth[is_leap][month];
-        break;
-      }
-    }
-    tt.auto_normalize = true;
-    return tt;
-  }
-  /**
-   * Returns a new ICAL.Time instance from a date string, e.g 2015-01-02.
-   *
-   * @deprecated                Use {@link ICAL.Time.fromDateString} instead
-   * @param {String} str        The string to create from
-   * @return {Time}             The date/time instance
-   */
-  static fromStringv2(str) {
-    return new _Time({
-      year: parseInt(str.slice(0, 4), 10),
-      month: parseInt(str.slice(5, 7), 10),
-      day: parseInt(str.slice(8, 10), 10),
-      isDate: true
-    });
-  }
-  /**
-   * Returns a new ICAL.Time instance from a date string, e.g 2015-01-02.
-   *
-   * @param {String} aValue     The string to create from
-   * @return {Time}             The date/time instance
-   */
-  static fromDateString(aValue) {
-    return new _Time({
-      year: strictParseInt(aValue.slice(0, 4)),
-      month: strictParseInt(aValue.slice(5, 7)),
-      day: strictParseInt(aValue.slice(8, 10)),
-      isDate: true
-    });
-  }
-  /**
-   * Returns a new ICAL.Time instance from a date-time string, e.g
-   * 2015-01-02T03:04:05. If a property is specified, the timezone is set up
-   * from the property's TZID parameter.
-   *
-   * @param {String} aValue         The string to create from
-   * @param {Property=} prop        The property the date belongs to
-   * @return {Time}                 The date/time instance
-   */
-  static fromDateTimeString(aValue, prop) {
-    if (aValue.length < 19) {
-      throw new Error(
-        'invalid date-time value: "' + aValue + '"'
-      );
-    }
-    let zone;
-    let zoneId;
-    if (aValue.slice(-1) === "Z") {
-      zone = Timezone.utcTimezone;
-    } else if (prop) {
-      zoneId = prop.getParameter("tzid");
-      if (prop.parent) {
-        if (prop.parent.name === "standard" || prop.parent.name === "daylight") {
-          zone = Timezone.localTimezone;
-        } else if (zoneId) {
-          zone = prop.parent.getTimeZoneByID(zoneId);
-        }
-      }
-    }
-    const timeData = {
-      year: strictParseInt(aValue.slice(0, 4)),
-      month: strictParseInt(aValue.slice(5, 7)),
-      day: strictParseInt(aValue.slice(8, 10)),
-      hour: strictParseInt(aValue.slice(11, 13)),
-      minute: strictParseInt(aValue.slice(14, 16)),
-      second: strictParseInt(aValue.slice(17, 19))
-    };
-    if (zoneId && !zone) {
-      timeData.timezone = zoneId;
-    }
-    return new _Time(timeData, zone);
-  }
-  /**
-   * Returns a new ICAL.Time instance from a date or date-time string,
-   *
-   * @param {String} aValue         The string to create from
-   * @param {Property=} prop        The property the date belongs to
-   * @return {Time}                 The date/time instance
-   */
-  static fromString(aValue, aProperty) {
-    if (aValue.length > 10) {
-      return _Time.fromDateTimeString(aValue, aProperty);
-    } else {
-      return _Time.fromDateString(aValue);
-    }
-  }
-  /**
-   * Creates a new ICAL.Time instance from the given Javascript Date.
-   *
-   * @param {?Date} aDate             The Javascript Date to read, or null to reset
-   * @param {Boolean} [useUTC=false]  If true, the UTC values of the date will be used
-   */
-  static fromJSDate(aDate, useUTC) {
-    let tt = new _Time();
-    return tt.fromJSDate(aDate, useUTC);
-  }
-  /**
-   * Creates a new ICAL.Time instance from the the passed data object.
-   *
-   * @param {timeInit} aData          Time initialization
-   * @param {Timezone=} aZone         Timezone this position occurs in
-   */
-  static fromData = function fromData(aData, aZone) {
-    let t = new _Time();
-    return t.fromData(aData, aZone);
-  };
-  /**
-   * Creates a new ICAL.Time instance from the current moment.
-   * The instance is “floating” - has no timezone relation.
-   * To create an instance considering the time zone, call
-   * ICAL.Time.fromJSDate(new Date(), true)
-   * @return {Time}
-   */
-  static now() {
-    return _Time.fromJSDate(/* @__PURE__ */ new Date(), false);
-  }
-  /**
-   * Returns the date on which ISO week number 1 starts.
-   *
-   * @see Time#weekNumber
-   * @param {Number} aYear                  The year to search in
-   * @param {weekDay=} aWeekStart           The week start weekday, used for calculation.
-   * @return {Time}                         The date on which week number 1 starts
-   */
-  static weekOneStarts(aYear, aWeekStart) {
-    let t = _Time.fromData({
-      year: aYear,
-      month: 1,
-      day: 1,
-      isDate: true
-    });
-    let dow = t.dayOfWeek();
-    let wkst = aWeekStart || _Time.DEFAULT_WEEK_START;
-    if (dow > _Time.THURSDAY) {
-      t.day += 7;
-    }
-    if (wkst > _Time.THURSDAY) {
-      t.day -= 7;
-    }
-    t.day -= dow - wkst;
-    return t;
-  }
-  /**
-   * Get the dominical letter for the given year. Letters range from A - G for
-   * common years, and AG to GF for leap years.
-   *
-   * @param {Number} yr           The year to retrieve the letter for
-   * @return {String}             The dominical letter.
-   */
-  static getDominicalLetter(yr) {
-    let LTRS = "GFEDCBA";
-    let dom = (yr + (yr / 4 | 0) + (yr / 400 | 0) - (yr / 100 | 0) - 1) % 7;
-    let isLeap = _Time.isLeapYear(yr);
-    if (isLeap) {
-      return LTRS[(dom + 6) % 7] + LTRS[dom];
-    } else {
-      return LTRS[dom];
-    }
-  }
-  static #epochTime = null;
-  /**
-   * January 1st, 1970 as an ICAL.Time.
-   * @type {Time}
-   * @constant
-   * @instance
-   */
-  static get epochTime() {
-    if (!this.#epochTime) {
-      this.#epochTime = _Time.fromData({
-        year: 1970,
-        month: 1,
-        day: 1,
-        hour: 0,
-        minute: 0,
-        second: 0,
-        isDate: false,
-        timezone: "Z"
-      });
-    }
-    return this.#epochTime;
-  }
-  static _cmp_attr(a, b, attr) {
-    if (a[attr] > b[attr]) return 1;
-    if (a[attr] < b[attr]) return -1;
-    return 0;
-  }
-  /**
-   * The days that have passed in the year after a given month. The array has
-   * two members, one being an array of passed days for non-leap years, the
-   * other analog for leap years.
-   * @example
-   * var isLeapYear = ICAL.Time.isLeapYear(year);
-   * var passedDays = ICAL.Time.daysInYearPassedMonth[isLeapYear][month];
-   * @type {Array.<Array.<Number>>}
-   */
-  static daysInYearPassedMonth = [
-    [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365],
-    [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366]
-  ];
-  static SUNDAY = 1;
-  static MONDAY = 2;
-  static TUESDAY = 3;
-  static WEDNESDAY = 4;
-  static THURSDAY = 5;
-  static FRIDAY = 6;
-  static SATURDAY = 7;
-  /**
-   * The default weekday for the WKST part.
-   * @constant
-   * @default ICAL.Time.MONDAY
-   */
-  static DEFAULT_WEEK_START = 2;
-  // MONDAY
-  /**
-   * Creates a new ICAL.Time instance.
-   *
-   * @param {timeInit} data           Time initialization
-   * @param {Timezone} zone           timezone this position occurs in
-   */
-  constructor(data, zone) {
-    this.wrappedJSObject = this;
-    this._time = /* @__PURE__ */ Object.create(null);
-    this._time.year = 0;
-    this._time.month = 1;
-    this._time.day = 1;
-    this._time.hour = 0;
-    this._time.minute = 0;
-    this._time.second = 0;
-    this._time.isDate = false;
-    this.fromData(data, zone);
-  }
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "icaltime"
-   */
-  icalclass = "icaltime";
-  _cachedUnixTime = null;
-  /**
-   * The type name, to be used in the jCal object. This value may change and
-   * is strictly defined by the {@link ICAL.Time#isDate isDate} member.
-   * @type {String}
-   * @default "date-time"
-   */
-  get icaltype() {
-    return this.isDate ? "date" : "date-time";
-  }
-  /**
-   * The timezone for this time.
-   * @type {Timezone}
-   */
-  zone = null;
-  /**
-   * Internal uses to indicate that a change has been made and the next read
-   * operation must attempt to normalize the value (for example changing the
-   * day to 33).
-   *
-   * @type {Boolean}
-   * @private
-   */
-  _pendingNormalization = false;
-  /**
-   * The year of this date.
-   * @type {Number}
-   */
-  get year() {
-    return this._getTimeAttr("year");
-  }
-  set year(val) {
-    this._setTimeAttr("year", val);
-  }
-  /**
-   * The month of this date.
-   * @type {Number}
-   */
-  get month() {
-    return this._getTimeAttr("month");
-  }
-  set month(val) {
-    this._setTimeAttr("month", val);
-  }
-  /**
-   * The day of this date.
-   * @type {Number}
-   */
-  get day() {
-    return this._getTimeAttr("day");
-  }
-  set day(val) {
-    this._setTimeAttr("day", val);
-  }
-  /**
-   * The hour of this date-time.
-   * @type {Number}
-   */
-  get hour() {
-    return this._getTimeAttr("hour");
-  }
-  set hour(val) {
-    this._setTimeAttr("hour", val);
-  }
-  /**
-   * The minute of this date-time.
-   * @type {Number}
-   */
-  get minute() {
-    return this._getTimeAttr("minute");
-  }
-  set minute(val) {
-    this._setTimeAttr("minute", val);
-  }
-  /**
-   * The second of this date-time.
-   * @type {Number}
-   */
-  get second() {
-    return this._getTimeAttr("second");
-  }
-  set second(val) {
-    this._setTimeAttr("second", val);
-  }
-  /**
-   * If true, the instance represents a date (as opposed to a date-time)
-   * @type {Boolean}
-   */
-  get isDate() {
-    return this._getTimeAttr("isDate");
-  }
-  set isDate(val) {
-    this._setTimeAttr("isDate", val);
-  }
-  /**
-   * @private
-   * @param {String} attr             Attribute to get (one of: year, month,
-   *                                  day, hour, minute, second, isDate)
-   * @return {Number|Boolean}         Current value for the attribute
-   */
-  _getTimeAttr(attr) {
-    if (this._pendingNormalization) {
-      this._normalize();
-      this._pendingNormalization = false;
-    }
-    return this._time[attr];
-  }
-  /**
-   * @private
-   * @param {String} attr             Attribute to set (one of: year, month,
-   *                                  day, hour, minute, second, isDate)
-   * @param {Number|Boolean} val      New value for the attribute
-   */
-  _setTimeAttr(attr, val) {
-    if (attr === "isDate" && val && !this._time.isDate) {
-      this.adjust(0, 0, 0, 0);
-    }
-    this._cachedUnixTime = null;
-    this._pendingNormalization = true;
-    this._time[attr] = val;
-  }
-  /**
-   * Returns a clone of the time object.
-   *
-   * @return {Time}              The cloned object
-   */
-  clone() {
-    return new _Time(this._time, this.zone);
-  }
-  /**
-   * Reset the time instance to epoch time
-   */
-  reset() {
-    this.fromData(_Time.epochTime);
-    this.zone = Timezone.utcTimezone;
-  }
-  /**
-   * Reset the time instance to the given date/time values.
-   *
-   * @param {Number} year             The year to set
-   * @param {Number} month            The month to set
-   * @param {Number} day              The day to set
-   * @param {Number} hour             The hour to set
-   * @param {Number} minute           The minute to set
-   * @param {Number} second           The second to set
-   * @param {Timezone} timezone       The timezone to set
-   */
-  resetTo(year, month, day2, hour, minute, second, timezone) {
-    this.fromData({
-      year,
-      month,
-      day: day2,
-      hour,
-      minute,
-      second,
-      zone: timezone
-    });
-  }
-  /**
-   * Set up the current instance from the Javascript date value.
-   *
-   * @param {?Date} aDate             The Javascript Date to read, or null to reset
-   * @param {Boolean} [useUTC=false]  If true, the UTC values of the date will be used
-   */
-  fromJSDate(aDate, useUTC) {
-    if (!aDate) {
-      this.reset();
-    } else {
-      if (useUTC) {
-        this.zone = Timezone.utcTimezone;
-        this.year = aDate.getUTCFullYear();
-        this.month = aDate.getUTCMonth() + 1;
-        this.day = aDate.getUTCDate();
-        this.hour = aDate.getUTCHours();
-        this.minute = aDate.getUTCMinutes();
-        this.second = aDate.getUTCSeconds();
-      } else {
-        this.zone = Timezone.localTimezone;
-        this.year = aDate.getFullYear();
-        this.month = aDate.getMonth() + 1;
-        this.day = aDate.getDate();
-        this.hour = aDate.getHours();
-        this.minute = aDate.getMinutes();
-        this.second = aDate.getSeconds();
-      }
-    }
-    this._cachedUnixTime = null;
-    return this;
-  }
-  /**
-   * Sets up the current instance using members from the passed data object.
-   *
-   * @param {timeInit} aData          Time initialization
-   * @param {Timezone=} aZone         Timezone this position occurs in
-   */
-  fromData(aData, aZone) {
-    if (aData) {
-      for (let [key, value] of Object.entries(aData)) {
-        if (key === "icaltype") continue;
-        this[key] = value;
-      }
-    }
-    if (aZone) {
-      this.zone = aZone;
-    }
-    if (aData && !("isDate" in aData)) {
-      this.isDate = !("hour" in aData);
-    } else if (aData && "isDate" in aData) {
-      this.isDate = aData.isDate;
-    }
-    if (aData && "timezone" in aData) {
-      let zone = TimezoneService.get(
-        aData.timezone
-      );
-      this.zone = zone || Timezone.localTimezone;
-    }
-    if (aData && "zone" in aData) {
-      this.zone = aData.zone;
-    }
-    if (!this.zone) {
-      this.zone = Timezone.localTimezone;
-    }
-    this._cachedUnixTime = null;
-    return this;
-  }
-  /**
-   * Calculate the day of week.
-   * @param {weekDay=} aWeekStart
-   *        The week start weekday, defaults to SUNDAY
-   * @return {weekDay}
-   */
-  dayOfWeek(aWeekStart) {
-    let firstDow = aWeekStart || _Time.SUNDAY;
-    let dowCacheKey = (this.year << 12) + (this.month << 8) + (this.day << 3) + firstDow;
-    if (dowCacheKey in _Time._dowCache) {
-      return _Time._dowCache[dowCacheKey];
-    }
-    let q = this.day;
-    let m = this.month + (this.month < 3 ? 12 : 0);
-    let Y = this.year - (this.month < 3 ? 1 : 0);
-    let h = q + Y + trunc((m + 1) * 26 / 10) + trunc(Y / 4);
-    {
-      h += trunc(Y / 100) * 6 + trunc(Y / 400);
-    }
-    h = (h + 7 - firstDow) % 7 + 1;
-    _Time._dowCache[dowCacheKey] = h;
-    return h;
-  }
-  /**
-   * Calculate the day of year.
-   * @return {Number}
-   */
-  dayOfYear() {
-    let is_leap = _Time.isLeapYear(this.year) ? 1 : 0;
-    let diypm = _Time.daysInYearPassedMonth;
-    return diypm[is_leap][this.month - 1] + this.day;
-  }
-  /**
-   * Returns a copy of the current date/time, rewound to the start of the
-   * week. The resulting ICAL.Time instance is of icaltype date, even if this
-   * is a date-time.
-   *
-   * @param {weekDay=} aWeekStart
-   *        The week start weekday, defaults to SUNDAY
-   * @return {Time}      The start of the week (cloned)
-   */
-  startOfWeek(aWeekStart) {
-    let firstDow = aWeekStart || _Time.SUNDAY;
-    let result = this.clone();
-    result.day -= (this.dayOfWeek() + 7 - firstDow) % 7;
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * Returns a copy of the current date/time, shifted to the end of the week.
-   * The resulting ICAL.Time instance is of icaltype date, even if this is a
-   * date-time.
-   *
-   * @param {weekDay=} aWeekStart
-   *        The week start weekday, defaults to SUNDAY
-   * @return {Time}      The end of the week (cloned)
-   */
-  endOfWeek(aWeekStart) {
-    let firstDow = aWeekStart || _Time.SUNDAY;
-    let result = this.clone();
-    result.day += (7 - this.dayOfWeek() + firstDow - _Time.SUNDAY) % 7;
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * Returns a copy of the current date/time, rewound to the start of the
-   * month. The resulting ICAL.Time instance is of icaltype date, even if
-   * this is a date-time.
-   *
-   * @return {Time}      The start of the month (cloned)
-   */
-  startOfMonth() {
-    let result = this.clone();
-    result.day = 1;
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * Returns a copy of the current date/time, shifted to the end of the
-   * month.  The resulting ICAL.Time instance is of icaltype date, even if
-   * this is a date-time.
-   *
-   * @return {Time}      The end of the month (cloned)
-   */
-  endOfMonth() {
-    let result = this.clone();
-    result.day = _Time.daysInMonth(result.month, result.year);
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * Returns a copy of the current date/time, rewound to the start of the
-   * year. The resulting ICAL.Time instance is of icaltype date, even if
-   * this is a date-time.
-   *
-   * @return {Time}      The start of the year (cloned)
-   */
-  startOfYear() {
-    let result = this.clone();
-    result.day = 1;
-    result.month = 1;
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * Returns a copy of the current date/time, shifted to the end of the
-   * year.  The resulting ICAL.Time instance is of icaltype date, even if
-   * this is a date-time.
-   *
-   * @return {Time}      The end of the year (cloned)
-   */
-  endOfYear() {
-    let result = this.clone();
-    result.day = 31;
-    result.month = 12;
-    result.isDate = true;
-    result.hour = 0;
-    result.minute = 0;
-    result.second = 0;
-    return result;
-  }
-  /**
-   * First calculates the start of the week, then returns the day of year for
-   * this date. If the day falls into the previous year, the day is zero or negative.
-   *
-   * @param {weekDay=} aFirstDayOfWeek
-   *        The week start weekday, defaults to SUNDAY
-   * @return {Number}     The calculated day of year
-   */
-  startDoyWeek(aFirstDayOfWeek) {
-    let firstDow = aFirstDayOfWeek || _Time.SUNDAY;
-    let delta = this.dayOfWeek() - firstDow;
-    if (delta < 0) delta += 7;
-    return this.dayOfYear() - delta;
-  }
-  /**
-   * Get the dominical letter for the current year. Letters range from A - G
-   * for common years, and AG to GF for leap years.
-   *
-   * @param {Number} yr           The year to retrieve the letter for
-   * @return {String}             The dominical letter.
-   */
-  getDominicalLetter() {
-    return _Time.getDominicalLetter(this.year);
-  }
-  /**
-   * Finds the nthWeekDay relative to the current month (not day).  The
-   * returned value is a day relative the month that this month belongs to so
-   * 1 would indicate the first of the month and 40 would indicate a day in
-   * the following month.
-   *
-   * @param {Number} aDayOfWeek   Day of the week see the day name constants
-   * @param {Number} aPos         Nth occurrence of a given week day values
-   *        of 1 and 0 both indicate the first weekday of that type. aPos may
-   *        be either positive or negative
-   *
-   * @return {Number} numeric value indicating a day relative
-   *                   to the current month of this time object
-   */
-  nthWeekDay(aDayOfWeek, aPos) {
-    let daysInMonth = _Time.daysInMonth(this.month, this.year);
-    let weekday4;
-    let pos = aPos;
-    let start = 0;
-    let otherDay = this.clone();
-    if (pos >= 0) {
-      otherDay.day = 1;
-      if (pos != 0) {
-        pos--;
-      }
-      start = otherDay.day;
-      let startDow = otherDay.dayOfWeek();
-      let offset = aDayOfWeek - startDow;
-      if (offset < 0)
-        offset += 7;
-      start += offset;
-      start -= aDayOfWeek;
-      weekday4 = aDayOfWeek;
-    } else {
-      otherDay.day = daysInMonth;
-      let endDow = otherDay.dayOfWeek();
-      pos++;
-      weekday4 = endDow - aDayOfWeek;
-      if (weekday4 < 0) {
-        weekday4 += 7;
-      }
-      weekday4 = daysInMonth - weekday4;
-    }
-    weekday4 += pos * 7;
-    return start + weekday4;
-  }
-  /**
-   * Checks if current time is the nth weekday, relative to the current
-   * month.  Will always return false when rule resolves outside of current
-   * month.
-   *
-   * @param {weekDay} aDayOfWeek                 Day of week to check
-   * @param {Number} aPos                        Relative position
-   * @return {Boolean}                           True, if it is the nth weekday
-   */
-  isNthWeekDay(aDayOfWeek, aPos) {
-    let dow = this.dayOfWeek();
-    if (aPos === 0 && dow === aDayOfWeek) {
-      return true;
-    }
-    let day2 = this.nthWeekDay(aDayOfWeek, aPos);
-    if (day2 === this.day) {
-      return true;
-    }
-    return false;
-  }
-  /**
-   * Calculates the ISO 8601 week number. The first week of a year is the
-   * week that contains the first Thursday. The year can have 53 weeks, if
-   * January 1st is a Friday.
-   *
-   * Note there are regions where the first week of the year is the one that
-   * starts on January 1st, which may offset the week number. Also, if a
-   * different week start is specified, this will also affect the week
-   * number.
-   *
-   * @see Time.weekOneStarts
-   * @param {weekDay} aWeekStart                  The weekday the week starts with
-   * @return {Number}                             The ISO week number
-   */
-  weekNumber(aWeekStart) {
-    let wnCacheKey = (this.year << 12) + (this.month << 8) + (this.day << 3) + aWeekStart;
-    if (wnCacheKey in _Time._wnCache) {
-      return _Time._wnCache[wnCacheKey];
-    }
-    let week1;
-    let dt = this.clone();
-    dt.isDate = true;
-    let isoyear = this.year;
-    if (dt.month == 12 && dt.day > 25) {
-      week1 = _Time.weekOneStarts(isoyear + 1, aWeekStart);
-      if (dt.compare(week1) < 0) {
-        week1 = _Time.weekOneStarts(isoyear, aWeekStart);
-      } else {
-        isoyear++;
-      }
-    } else {
-      week1 = _Time.weekOneStarts(isoyear, aWeekStart);
-      if (dt.compare(week1) < 0) {
-        week1 = _Time.weekOneStarts(--isoyear, aWeekStart);
-      }
-    }
-    let daysBetween2 = dt.subtractDate(week1).toSeconds() / 86400;
-    let answer = trunc(daysBetween2 / 7) + 1;
-    _Time._wnCache[wnCacheKey] = answer;
-    return answer;
-  }
-  /**
-   * Adds the duration to the current time. The instance is modified in
-   * place.
-   *
-   * @param {Duration} aDuration         The duration to add
-   */
-  addDuration(aDuration) {
-    let mult = aDuration.isNegative ? -1 : 1;
-    let second = this.second;
-    let minute = this.minute;
-    let hour = this.hour;
-    let day2 = this.day;
-    second += mult * aDuration.seconds;
-    minute += mult * aDuration.minutes;
-    hour += mult * aDuration.hours;
-    day2 += mult * aDuration.days;
-    day2 += mult * 7 * aDuration.weeks;
-    this.second = second;
-    this.minute = minute;
-    this.hour = hour;
-    this.day = day2;
-    this._cachedUnixTime = null;
-  }
-  /**
-   * Subtract the date details (_excluding_ timezone).  Useful for finding
-   * the relative difference between two time objects excluding their
-   * timezone differences.
-   *
-   * @param {Time} aDate     The date to subtract
-   * @return {Duration}      The difference as a duration
-   */
-  subtractDate(aDate) {
-    let unixTime = this.toUnixTime() + this.utcOffset();
-    let other = aDate.toUnixTime() + aDate.utcOffset();
-    return Duration.fromSeconds(unixTime - other);
-  }
-  /**
-   * Subtract the date details, taking timezones into account.
-   *
-   * @param {Time} aDate  The date to subtract
-   * @return {Duration}   The difference in duration
-   */
-  subtractDateTz(aDate) {
-    let unixTime = this.toUnixTime();
-    let other = aDate.toUnixTime();
-    return Duration.fromSeconds(unixTime - other);
-  }
-  /**
-   * Compares the ICAL.Time instance with another one, or a period.
-   *
-   * @param {Time|Period} aOther                  The instance to compare with
-   * @return {Number}                             -1, 0 or 1 for less/equal/greater
-   */
-  compare(other) {
-    if (other instanceof Period) {
-      return -1 * other.compare(this);
-    } else {
-      let a = this.toUnixTime();
-      let b = other.toUnixTime();
-      if (a > b) return 1;
-      if (b > a) return -1;
-      return 0;
-    }
-  }
-  /**
-   * Compares only the date part of this instance with another one.
-   *
-   * @param {Time} other                  The instance to compare with
-   * @param {Timezone} tz                 The timezone to compare in
-   * @return {Number}                     -1, 0 or 1 for less/equal/greater
-   */
-  compareDateOnlyTz(other, tz) {
-    let a = this.convertToZone(tz);
-    let b = other.convertToZone(tz);
-    let rc = 0;
-    if ((rc = _Time._cmp_attr(a, b, "year")) != 0) return rc;
-    if ((rc = _Time._cmp_attr(a, b, "month")) != 0) return rc;
-    if ((rc = _Time._cmp_attr(a, b, "day")) != 0) return rc;
-    return rc;
-  }
-  /**
-   * Convert the instance into another timezone. The returned ICAL.Time
-   * instance is always a copy.
-   *
-   * @param {Timezone} zone      The zone to convert to
-   * @return {Time}              The copy, converted to the zone
-   */
-  convertToZone(zone) {
-    let copy = this.clone();
-    let zone_equals = this.zone.tzid == zone.tzid;
-    if (!this.isDate && !zone_equals) {
-      Timezone.convert_time(copy, this.zone, zone);
-    }
-    copy.zone = zone;
-    return copy;
-  }
-  /**
-   * Calculates the UTC offset of the current date/time in the timezone it is
-   * in.
-   *
-   * @return {Number}     UTC offset in seconds
-   */
-  utcOffset() {
-    if (this.zone == Timezone.localTimezone || this.zone == Timezone.utcTimezone) {
-      return 0;
-    } else {
-      return this.zone.utcOffset(this);
-    }
-  }
-  /**
-   * Returns an RFC 5545 compliant ical representation of this object.
-   *
-   * @return {String} ical date/date-time
-   */
-  toICALString() {
-    let string4 = this.toString();
-    if (string4.length > 10) {
-      return design.icalendar.value["date-time"].toICAL(string4);
-    } else {
-      return design.icalendar.value.date.toICAL(string4);
-    }
-  }
-  /**
-   * The string representation of this date/time, in jCal form
-   * (including : and - separators).
-   * @return {String}
-   */
-  toString() {
-    let result = this.year + "-" + pad2(this.month) + "-" + pad2(this.day);
-    if (!this.isDate) {
-      result += "T" + pad2(this.hour) + ":" + pad2(this.minute) + ":" + pad2(this.second);
-      if (this.zone === Timezone.utcTimezone) {
-        result += "Z";
-      }
-    }
-    return result;
-  }
-  /**
-   * Converts the current instance to a Javascript date
-   * @return {Date}
-   */
-  toJSDate() {
-    if (this.zone == Timezone.localTimezone) {
-      if (this.isDate) {
-        return new Date(this.year, this.month - 1, this.day);
-      } else {
-        return new Date(
-          this.year,
-          this.month - 1,
-          this.day,
-          this.hour,
-          this.minute,
-          this.second,
-          0
-        );
-      }
-    } else {
-      return new Date(this.toUnixTime() * 1e3);
-    }
-  }
-  _normalize() {
-    if (this._time.isDate) {
-      this._time.hour = 0;
-      this._time.minute = 0;
-      this._time.second = 0;
-    }
-    this.adjust(0, 0, 0, 0);
-    return this;
-  }
-  /**
-   * Adjust the date/time by the given offset
-   *
-   * @param {Number} aExtraDays       The extra amount of days
-   * @param {Number} aExtraHours      The extra amount of hours
-   * @param {Number} aExtraMinutes    The extra amount of minutes
-   * @param {Number} aExtraSeconds    The extra amount of seconds
-   * @param {Number=} aTime           The time to adjust, defaults to the
-   *                                    current instance.
-   */
-  adjust(aExtraDays, aExtraHours, aExtraMinutes, aExtraSeconds, aTime) {
-    let minutesOverflow, hoursOverflow, daysOverflow = 0, yearsOverflow = 0;
-    let second, minute, hour, day2;
-    let daysInMonth;
-    let time7 = aTime || this._time;
-    if (!time7.isDate) {
-      second = time7.second + aExtraSeconds;
-      time7.second = second % 60;
-      minutesOverflow = trunc(second / 60);
-      if (time7.second < 0) {
-        time7.second += 60;
-        minutesOverflow--;
-      }
-      minute = time7.minute + aExtraMinutes + minutesOverflow;
-      time7.minute = minute % 60;
-      hoursOverflow = trunc(minute / 60);
-      if (time7.minute < 0) {
-        time7.minute += 60;
-        hoursOverflow--;
-      }
-      hour = time7.hour + aExtraHours + hoursOverflow;
-      time7.hour = hour % 24;
-      daysOverflow = trunc(hour / 24);
-      if (time7.hour < 0) {
-        time7.hour += 24;
-        daysOverflow--;
-      }
-    }
-    if (time7.month > 12) {
-      yearsOverflow = trunc((time7.month - 1) / 12);
-    } else if (time7.month < 1) {
-      yearsOverflow = trunc(time7.month / 12) - 1;
-    }
-    time7.year += yearsOverflow;
-    time7.month -= 12 * yearsOverflow;
-    day2 = time7.day + aExtraDays + daysOverflow;
-    if (day2 > 0) {
-      for (; ; ) {
-        daysInMonth = _Time.daysInMonth(time7.month, time7.year);
-        if (day2 <= daysInMonth) {
-          break;
-        }
-        time7.month++;
-        if (time7.month > 12) {
-          time7.year++;
-          time7.month = 1;
-        }
-        day2 -= daysInMonth;
-      }
-    } else {
-      while (day2 <= 0) {
-        if (time7.month == 1) {
-          time7.year--;
-          time7.month = 12;
-        } else {
-          time7.month--;
-        }
-        day2 += _Time.daysInMonth(time7.month, time7.year);
-      }
-    }
-    time7.day = day2;
-    this._cachedUnixTime = null;
-    return this;
-  }
-  /**
-   * Sets up the current instance from unix time, the number of seconds since
-   * January 1st, 1970.
-   *
-   * @param {Number} seconds      The seconds to set up with
-   */
-  fromUnixTime(seconds) {
-    this.zone = Timezone.utcTimezone;
-    let date6 = new Date(seconds * 1e3);
-    this.year = date6.getUTCFullYear();
-    this.month = date6.getUTCMonth() + 1;
-    this.day = date6.getUTCDate();
-    if (this._time.isDate) {
-      this.hour = 0;
-      this.minute = 0;
-      this.second = 0;
-    } else {
-      this.hour = date6.getUTCHours();
-      this.minute = date6.getUTCMinutes();
-      this.second = date6.getUTCSeconds();
-    }
-    this._cachedUnixTime = null;
-  }
-  /**
-   * Converts the current instance to seconds since January 1st 1970.
-   *
-   * @return {Number}         Seconds since 1970
-   */
-  toUnixTime() {
-    if (this._cachedUnixTime !== null) {
-      return this._cachedUnixTime;
-    }
-    let offset = this.utcOffset();
-    let ms = Date.UTC(
-      this.year,
-      this.month - 1,
-      this.day,
-      this.hour,
-      this.minute,
-      this.second - offset
-    );
-    this._cachedUnixTime = ms / 1e3;
-    return this._cachedUnixTime;
-  }
-  /**
-   * Converts time to into Object which can be serialized then re-created
-   * using the constructor.
-   *
-   * @example
-   * // toJSON will automatically be called
-   * var json = JSON.stringify(mytime);
-   *
-   * var deserialized = JSON.parse(json);
-   *
-   * var time = new ICAL.Time(deserialized);
-   *
-   * @return {Object}
-   */
-  toJSON() {
-    let copy = [
-      "year",
-      "month",
-      "day",
-      "hour",
-      "minute",
-      "second",
-      "isDate"
-    ];
-    let result = /* @__PURE__ */ Object.create(null);
-    let i = 0;
-    let len = copy.length;
-    let prop;
-    for (; i < len; i++) {
-      prop = copy[i];
-      result[prop] = this[prop];
-    }
-    if (this.zone) {
-      result.timezone = this.zone.tzid;
-    }
-    return result;
-  }
-};
-var CHAR = /[^ \t]/;
-var VALUE_DELIMITER = ":";
-var PARAM_DELIMITER = ";";
-var PARAM_NAME_DELIMITER = "=";
-var DEFAULT_VALUE_TYPE$1 = "unknown";
-var DEFAULT_PARAM_TYPE = "text";
-var RFC6868_REPLACE_MAP$1 = { "^'": '"', "^n": "\n", "^^": "^" };
-function parse4(input2) {
-  let state = {};
-  let root = state.component = [];
-  state.stack = [root];
-  parse4._eachLine(input2, function(err, line2) {
-    parse4._handleContentLine(line2, state);
-  });
-  if (state.stack.length > 1) {
-    throw new ParserError(
-      "invalid ical body. component began but did not end"
-    );
-  }
-  state = null;
-  return root.length == 1 ? root[0] : root;
-}
-parse4.property = function(str, designSet) {
-  let state = {
-    component: [[], []],
-    designSet: designSet || design.defaultSet
-  };
-  parse4._handleContentLine(str, state);
-  return state.component[1][0];
-};
-parse4.component = function(str) {
-  return parse4(str);
-};
-var ParserError = class extends Error {
-  name = this.constructor.name;
-};
-parse4.ParserError = ParserError;
-parse4._handleContentLine = function(line2, state) {
-  let valuePos = line2.indexOf(VALUE_DELIMITER);
-  let paramPos = line2.indexOf(PARAM_DELIMITER);
-  let lastParamIndex;
-  let lastValuePos;
-  let name2;
-  let value;
-  let params = {};
-  if (paramPos !== -1 && valuePos !== -1) {
-    if (paramPos > valuePos) {
-      paramPos = -1;
-    }
-  }
-  let parsedParams;
-  if (paramPos !== -1) {
-    name2 = line2.slice(0, Math.max(0, paramPos)).toLowerCase();
-    parsedParams = parse4._parseParameters(line2.slice(Math.max(0, paramPos)), 0, state.designSet);
-    if (parsedParams[2] == -1) {
-      throw new ParserError("Invalid parameters in '" + line2 + "'");
-    }
-    params = parsedParams[0];
-    let parsedParamLength;
-    if (typeof parsedParams[1] === "string") {
-      parsedParamLength = parsedParams[1].length;
-    } else {
-      parsedParamLength = parsedParams[1].reduce((accumulator, currentValue) => {
-        return accumulator + currentValue.length;
-      }, 0);
-    }
-    lastParamIndex = parsedParamLength + parsedParams[2] + paramPos;
-    if ((lastValuePos = line2.slice(Math.max(0, lastParamIndex)).indexOf(VALUE_DELIMITER)) !== -1) {
-      value = line2.slice(Math.max(0, lastParamIndex + lastValuePos + 1));
-    } else {
-      throw new ParserError("Missing parameter value in '" + line2 + "'");
-    }
-  } else if (valuePos !== -1) {
-    name2 = line2.slice(0, Math.max(0, valuePos)).toLowerCase();
-    value = line2.slice(Math.max(0, valuePos + 1));
-    if (name2 === "begin") {
-      let newComponent = [value.toLowerCase(), [], []];
-      if (state.stack.length === 1) {
-        state.component.push(newComponent);
-      } else {
-        state.component[2].push(newComponent);
-      }
-      state.stack.push(state.component);
-      state.component = newComponent;
-      if (!state.designSet) {
-        state.designSet = design.getDesignSet(state.component[0]);
-      }
-      return;
-    } else if (name2 === "end") {
-      state.component = state.stack.pop();
-      return;
-    }
-  } else {
-    throw new ParserError(
-      'invalid line (no token ";" or ":") "' + line2 + '"'
-    );
-  }
-  let valueType;
-  let multiValue = false;
-  let structuredValue = false;
-  let propertyDetails;
-  let splitName2;
-  let ungroupedName;
-  if (state.designSet.propertyGroups && name2.indexOf(".") !== -1) {
-    splitName2 = name2.split(".");
-    params.group = splitName2[0];
-    ungroupedName = splitName2[1];
-  } else {
-    ungroupedName = name2;
-  }
-  if (ungroupedName in state.designSet.property) {
-    propertyDetails = state.designSet.property[ungroupedName];
-    if ("multiValue" in propertyDetails) {
-      multiValue = propertyDetails.multiValue;
-    }
-    if ("structuredValue" in propertyDetails) {
-      structuredValue = propertyDetails.structuredValue;
-    }
-    if (value && "detectType" in propertyDetails) {
-      valueType = propertyDetails.detectType(value);
-    }
-  }
-  if (!valueType) {
-    if (!("value" in params)) {
-      if (propertyDetails) {
-        valueType = propertyDetails.defaultType;
-      } else {
-        valueType = DEFAULT_VALUE_TYPE$1;
-      }
-    } else {
-      valueType = params.value.toLowerCase();
-    }
-  }
-  delete params.value;
-  let result;
-  if (multiValue && structuredValue) {
-    value = parse4._parseMultiValue(value, structuredValue, valueType, [], multiValue, state.designSet, structuredValue);
-    result = [ungroupedName, params, valueType, value];
-  } else if (multiValue) {
-    result = [ungroupedName, params, valueType];
-    parse4._parseMultiValue(value, multiValue, valueType, result, null, state.designSet, false);
-  } else if (structuredValue) {
-    value = parse4._parseMultiValue(value, structuredValue, valueType, [], null, state.designSet, structuredValue);
-    result = [ungroupedName, params, valueType, value];
-  } else {
-    value = parse4._parseValue(value, valueType, state.designSet, false);
-    result = [ungroupedName, params, valueType, value];
-  }
-  if (state.component[0] === "vcard" && state.component[1].length === 0 && !(name2 === "version" && value === "4.0")) {
-    state.designSet = design.getDesignSet("vcard3");
-  }
-  state.component[1].push(result);
-};
-parse4._parseValue = function(value, type, designSet, structuredValue) {
-  if (type in designSet.value && "fromICAL" in designSet.value[type]) {
-    return designSet.value[type].fromICAL(value, structuredValue);
-  }
-  return value;
-};
-parse4._parseParameters = function(line2, start, designSet) {
-  let lastParam = start;
-  let pos = 0;
-  let delim = PARAM_NAME_DELIMITER;
-  let result = {};
-  let name2, lcname;
-  let value, valuePos = -1;
-  let type, multiValue, mvdelim;
-  while (pos !== false && (pos = line2.indexOf(delim, pos + 1)) !== -1) {
-    name2 = line2.slice(lastParam + 1, pos);
-    if (name2.length == 0) {
-      throw new ParserError("Empty parameter name in '" + line2 + "'");
-    }
-    lcname = name2.toLowerCase();
-    mvdelim = false;
-    multiValue = false;
-    if (lcname in designSet.param && designSet.param[lcname].valueType) {
-      type = designSet.param[lcname].valueType;
-    } else {
-      type = DEFAULT_PARAM_TYPE;
-    }
-    if (lcname in designSet.param) {
-      multiValue = designSet.param[lcname].multiValue;
-      if (designSet.param[lcname].multiValueSeparateDQuote) {
-        mvdelim = parse4._rfc6868Escape('"' + multiValue + '"');
-      }
-    }
-    let nextChar = line2[pos + 1];
-    if (nextChar === '"') {
-      valuePos = pos + 2;
-      pos = line2.indexOf('"', valuePos);
-      if (multiValue && pos != -1) {
-        let extendedValue = true;
-        while (extendedValue) {
-          if (line2[pos + 1] == multiValue && line2[pos + 2] == '"') {
-            pos = line2.indexOf('"', pos + 3);
-          } else {
-            extendedValue = false;
-          }
-        }
-      }
-      if (pos === -1) {
-        throw new ParserError(
-          'invalid line (no matching double quote) "' + line2 + '"'
-        );
-      }
-      value = line2.slice(valuePos, pos);
-      lastParam = line2.indexOf(PARAM_DELIMITER, pos);
-      let propValuePos = line2.indexOf(VALUE_DELIMITER, pos);
-      if (lastParam === -1 || propValuePos !== -1 && lastParam > propValuePos) {
-        pos = false;
-      }
-    } else {
-      valuePos = pos + 1;
-      let nextPos = line2.indexOf(PARAM_DELIMITER, valuePos);
-      let propValuePos = line2.indexOf(VALUE_DELIMITER, valuePos);
-      if (propValuePos !== -1 && nextPos > propValuePos) {
-        nextPos = propValuePos;
-        pos = false;
-      } else if (nextPos === -1) {
-        if (propValuePos === -1) {
-          nextPos = line2.length;
-        } else {
-          nextPos = propValuePos;
-        }
-        pos = false;
-      } else {
-        lastParam = nextPos;
-        pos = nextPos;
-      }
-      value = line2.slice(valuePos, nextPos);
-    }
-    const length_before = value.length;
-    value = parse4._rfc6868Escape(value);
-    valuePos += length_before - value.length;
-    if (multiValue) {
-      let delimiter = mvdelim || multiValue;
-      value = parse4._parseMultiValue(value, delimiter, type, [], null, designSet);
-    } else {
-      value = parse4._parseValue(value, type, designSet);
-    }
-    if (multiValue && lcname in result) {
-      if (Array.isArray(result[lcname])) {
-        result[lcname].push(value);
-      } else {
-        result[lcname] = [
-          result[lcname],
-          value
-        ];
-      }
-    } else {
-      result[lcname] = value;
-    }
-  }
-  return [result, value, valuePos];
-};
-parse4._rfc6868Escape = function(val) {
-  return val.replace(/\^['n^]/g, function(x) {
-    return RFC6868_REPLACE_MAP$1[x];
-  });
-};
-parse4._parseMultiValue = function(buffer, delim, type, result, innerMulti, designSet, structuredValue) {
-  let pos = 0;
-  let lastPos = 0;
-  let value;
-  if (delim.length === 0) {
-    return buffer;
-  }
-  while ((pos = unescapedIndexOf(buffer, delim, lastPos)) !== -1) {
-    value = buffer.slice(lastPos, pos);
-    if (innerMulti) {
-      value = parse4._parseMultiValue(value, innerMulti, type, [], null, designSet, structuredValue);
-    } else {
-      value = parse4._parseValue(value, type, designSet, structuredValue);
-    }
-    result.push(value);
-    lastPos = pos + delim.length;
-  }
-  value = buffer.slice(lastPos);
-  if (innerMulti) {
-    value = parse4._parseMultiValue(value, innerMulti, type, [], null, designSet, structuredValue);
-  } else {
-    value = parse4._parseValue(value, type, designSet, structuredValue);
-  }
-  result.push(value);
-  return result.length == 1 ? result[0] : result;
-};
-parse4._eachLine = function(buffer, callback) {
-  let len = buffer.length;
-  let lastPos = buffer.search(CHAR);
-  let pos = lastPos;
-  let line2;
-  let firstChar;
-  let newlineOffset;
-  do {
-    pos = buffer.indexOf("\n", lastPos) + 1;
-    if (pos > 1 && buffer[pos - 2] === "\r") {
-      newlineOffset = 2;
-    } else {
-      newlineOffset = 1;
-    }
-    if (pos === 0) {
-      pos = len;
-      newlineOffset = 0;
-    }
-    firstChar = buffer[lastPos];
-    if (firstChar === " " || firstChar === "	") {
-      line2 += buffer.slice(lastPos + 1, pos - newlineOffset);
-    } else {
-      if (line2)
-        callback(null, line2);
-      line2 = buffer.slice(lastPos, pos - newlineOffset);
-    }
-    lastPos = pos;
-  } while (pos !== len);
-  line2 = line2.trim();
-  if (line2.length)
-    callback(null, line2);
-};
-var OPTIONS = ["tzid", "location", "tznames", "latitude", "longitude"];
-var Timezone = class _Timezone {
-  static _compare_change_fn(a, b) {
-    if (a.year < b.year) return -1;
-    else if (a.year > b.year) return 1;
-    if (a.month < b.month) return -1;
-    else if (a.month > b.month) return 1;
-    if (a.day < b.day) return -1;
-    else if (a.day > b.day) return 1;
-    if (a.hour < b.hour) return -1;
-    else if (a.hour > b.hour) return 1;
-    if (a.minute < b.minute) return -1;
-    else if (a.minute > b.minute) return 1;
-    if (a.second < b.second) return -1;
-    else if (a.second > b.second) return 1;
-    return 0;
-  }
-  /**
-   * Convert the date/time from one zone to the next.
-   *
-   * @param {Time} tt                  The time to convert
-   * @param {Timezone} from_zone       The source zone to convert from
-   * @param {Timezone} to_zone         The target zone to convert to
-   * @return {Time}                    The converted date/time object
-   */
-  static convert_time(tt, from_zone, to_zone) {
-    if (tt.isDate || from_zone.tzid == to_zone.tzid || from_zone == _Timezone.localTimezone || to_zone == _Timezone.localTimezone) {
-      tt.zone = to_zone;
-      return tt;
-    }
-    let utcOffset = from_zone.utcOffset(tt);
-    tt.adjust(0, 0, 0, -utcOffset);
-    utcOffset = to_zone.utcOffset(tt);
-    tt.adjust(0, 0, 0, utcOffset);
-    return null;
-  }
-  /**
-   * Creates a new ICAL.Timezone instance from the passed data object.
-   *
-   * @param {Component|Object} aData options for class
-   * @param {String|Component} aData.component
-   *        If aData is a simple object, then this member can be set to either a
-   *        string containing the component data, or an already parsed
-   *        ICAL.Component
-   * @param {String} aData.tzid      The timezone identifier
-   * @param {String} aData.location  The timezone locationw
-   * @param {String} aData.tznames   An alternative string representation of the
-   *                                  timezone
-   * @param {Number} aData.latitude  The latitude of the timezone
-   * @param {Number} aData.longitude The longitude of the timezone
-   */
-  static fromData(aData) {
-    let tt = new _Timezone();
-    return tt.fromData(aData);
-  }
-  /**
-   * The instance describing the UTC timezone
-   * @type {Timezone}
-   * @constant
-   * @instance
-   */
-  static #utcTimezone = null;
-  static get utcTimezone() {
-    if (!this.#utcTimezone) {
-      this.#utcTimezone = _Timezone.fromData({
-        tzid: "UTC"
-      });
-    }
-    return this.#utcTimezone;
-  }
-  /**
-   * The instance describing the local timezone
-   * @type {Timezone}
-   * @constant
-   * @instance
-   */
-  static #localTimezone = null;
-  static get localTimezone() {
-    if (!this.#localTimezone) {
-      this.#localTimezone = _Timezone.fromData({
-        tzid: "floating"
-      });
-    }
-    return this.#localTimezone;
-  }
-  /**
-   * Adjust a timezone change object.
-   * @private
-   * @param {Object} change     The timezone change object
-   * @param {Number} days       The extra amount of days
-   * @param {Number} hours      The extra amount of hours
-   * @param {Number} minutes    The extra amount of minutes
-   * @param {Number} seconds    The extra amount of seconds
-   */
-  static adjust_change(change, days2, hours, minutes, seconds) {
-    return Time.prototype.adjust.call(
-      change,
-      days2,
-      hours,
-      minutes,
-      seconds,
-      change
-    );
-  }
-  static _minimumExpansionYear = -1;
-  static EXTRA_COVERAGE = 5;
-  /**
-   * Creates a new ICAL.Timezone instance, by passing in a tzid and component.
-   *
-   * @param {Component|Object} data options for class
-   * @param {String|Component} data.component
-   *        If data is a simple object, then this member can be set to either a
-   *        string containing the component data, or an already parsed
-   *        ICAL.Component
-   * @param {String} data.tzid      The timezone identifier
-   * @param {String} data.location  The timezone locationw
-   * @param {String} data.tznames   An alternative string representation of the
-   *                                  timezone
-   * @param {Number} data.latitude  The latitude of the timezone
-   * @param {Number} data.longitude The longitude of the timezone
-   */
-  constructor(data) {
-    this.wrappedJSObject = this;
-    this.fromData(data);
-  }
-  /**
-   * Timezone identifier
-   * @type {String}
-   */
-  tzid = "";
-  /**
-   * Timezone location
-   * @type {String}
-   */
-  location = "";
-  /**
-   * Alternative timezone name, for the string representation
-   * @type {String}
-   */
-  tznames = "";
-  /**
-   * The primary latitude for the timezone.
-   * @type {Number}
-   */
-  latitude = 0;
-  /**
-   * The primary longitude for the timezone.
-   * @type {Number}
-   */
-  longitude = 0;
-  /**
-   * The vtimezone component for this timezone.
-   * @type {Component}
-   */
-  component = null;
-  /**
-   * The year this timezone has been expanded to. All timezone transition
-   * dates until this year are known and can be used for calculation
-   *
-   * @private
-   * @type {Number}
-   */
-  expandedUntilYear = 0;
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "icaltimezone"
-   */
-  icalclass = "icaltimezone";
-  /**
-   * Sets up the current instance using members from the passed data object.
-   *
-   * @param {Component|Object} aData options for class
-   * @param {String|Component} aData.component
-   *        If aData is a simple object, then this member can be set to either a
-   *        string containing the component data, or an already parsed
-   *        ICAL.Component
-   * @param {String} aData.tzid      The timezone identifier
-   * @param {String} aData.location  The timezone locationw
-   * @param {String} aData.tznames   An alternative string representation of the
-   *                                  timezone
-   * @param {Number} aData.latitude  The latitude of the timezone
-   * @param {Number} aData.longitude The longitude of the timezone
-   */
-  fromData(aData) {
-    this.expandedUntilYear = 0;
-    this.changes = [];
-    if (aData instanceof Component) {
-      this.component = aData;
-    } else {
-      if (aData && "component" in aData) {
-        if (typeof aData.component == "string") {
-          let jCal = parse4(aData.component);
-          this.component = new Component(jCal);
-        } else if (aData.component instanceof Component) {
-          this.component = aData.component;
-        } else {
-          this.component = null;
-        }
-      }
-      for (let prop of OPTIONS) {
-        if (aData && prop in aData) {
-          this[prop] = aData[prop];
-        }
-      }
-    }
-    if (this.component instanceof Component && !this.tzid) {
-      this.tzid = this.component.getFirstPropertyValue("tzid");
-    }
-    return this;
-  }
-  /**
-   * Finds the utcOffset the given time would occur in this timezone.
-   *
-   * @param {Time} tt         The time to check for
-   * @return {Number}         utc offset in seconds
-   */
-  utcOffset(tt) {
-    if (this == _Timezone.utcTimezone || this == _Timezone.localTimezone) {
-      return 0;
-    }
-    this._ensureCoverage(tt.year);
-    if (!this.changes.length) {
-      return 0;
-    }
-    let tt_change = {
-      year: tt.year,
-      month: tt.month,
-      day: tt.day,
-      hour: tt.hour,
-      minute: tt.minute,
-      second: tt.second
-    };
-    let change_num = this._findNearbyChange(tt_change);
-    let change_num_to_use = -1;
-    let step = 1;
-    for (; ; ) {
-      let change = clone2(this.changes[change_num], true);
-      if (change.utcOffset < change.prevUtcOffset) {
-        _Timezone.adjust_change(change, 0, 0, 0, change.utcOffset);
-      } else {
-        _Timezone.adjust_change(
-          change,
-          0,
-          0,
-          0,
-          change.prevUtcOffset
-        );
-      }
-      let cmp = _Timezone._compare_change_fn(tt_change, change);
-      if (cmp >= 0) {
-        change_num_to_use = change_num;
-      } else {
-        step = -1;
-      }
-      if (step == -1 && change_num_to_use != -1) {
-        break;
-      }
-      change_num += step;
-      if (change_num < 0) {
-        return 0;
-      }
-      if (change_num >= this.changes.length) {
-        break;
-      }
-    }
-    let zone_change = this.changes[change_num_to_use];
-    let utcOffset_change = zone_change.utcOffset - zone_change.prevUtcOffset;
-    if (utcOffset_change < 0 && change_num_to_use > 0) {
-      let tmp_change = clone2(zone_change, true);
-      _Timezone.adjust_change(tmp_change, 0, 0, 0, tmp_change.prevUtcOffset);
-      if (_Timezone._compare_change_fn(tt_change, tmp_change) < 0) {
-        let prev_zone_change = this.changes[change_num_to_use - 1];
-        let want_daylight = false;
-        if (zone_change.is_daylight != want_daylight && prev_zone_change.is_daylight == want_daylight) {
-          zone_change = prev_zone_change;
-        }
-      }
-    }
-    return zone_change.utcOffset;
-  }
-  _findNearbyChange(change) {
-    let idx = binsearchInsert(
-      this.changes,
-      change,
-      _Timezone._compare_change_fn
-    );
-    if (idx >= this.changes.length) {
-      return this.changes.length - 1;
-    }
-    return idx;
-  }
-  _ensureCoverage(aYear) {
-    if (_Timezone._minimumExpansionYear == -1) {
-      let today = Time.now();
-      _Timezone._minimumExpansionYear = today.year;
-    }
-    let changesEndYear = aYear;
-    if (changesEndYear < _Timezone._minimumExpansionYear) {
-      changesEndYear = _Timezone._minimumExpansionYear;
-    }
-    changesEndYear += _Timezone.EXTRA_COVERAGE;
-    if (!this.changes.length || this.expandedUntilYear < aYear) {
-      let subcomps = this.component.getAllSubcomponents();
-      let compLen = subcomps.length;
-      let compIdx = 0;
-      for (; compIdx < compLen; compIdx++) {
-        this._expandComponent(
-          subcomps[compIdx],
-          changesEndYear,
-          this.changes
-        );
-      }
-      this.changes.sort(_Timezone._compare_change_fn);
-      this.expandedUntilYear = changesEndYear;
-    }
-  }
-  _expandComponent(aComponent, aYear, changes) {
-    if (!aComponent.hasProperty("dtstart") || !aComponent.hasProperty("tzoffsetto") || !aComponent.hasProperty("tzoffsetfrom")) {
-      return null;
-    }
-    let dtstart = aComponent.getFirstProperty("dtstart").getFirstValue();
-    let change;
-    function convert_tzoffset(offset) {
-      return offset.factor * (offset.hours * 3600 + offset.minutes * 60);
-    }
-    function init_changes() {
-      let changebase = {};
-      changebase.is_daylight = aComponent.name == "daylight";
-      changebase.utcOffset = convert_tzoffset(
-        aComponent.getFirstProperty("tzoffsetto").getFirstValue()
-      );
-      changebase.prevUtcOffset = convert_tzoffset(
-        aComponent.getFirstProperty("tzoffsetfrom").getFirstValue()
-      );
-      return changebase;
-    }
-    if (!aComponent.hasProperty("rrule") && !aComponent.hasProperty("rdate")) {
-      change = init_changes();
-      change.year = dtstart.year;
-      change.month = dtstart.month;
-      change.day = dtstart.day;
-      change.hour = dtstart.hour;
-      change.minute = dtstart.minute;
-      change.second = dtstart.second;
-      _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
-      changes.push(change);
-    } else {
-      let props = aComponent.getAllProperties("rdate");
-      for (let rdate of props) {
-        let time7 = rdate.getFirstValue();
-        change = init_changes();
-        change.year = time7.year;
-        change.month = time7.month;
-        change.day = time7.day;
-        if (time7.isDate) {
-          change.hour = dtstart.hour;
-          change.minute = dtstart.minute;
-          change.second = dtstart.second;
-          if (dtstart.zone != _Timezone.utcTimezone) {
-            _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
-          }
-        } else {
-          change.hour = time7.hour;
-          change.minute = time7.minute;
-          change.second = time7.second;
-          if (time7.zone != _Timezone.utcTimezone) {
-            _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
-          }
-        }
-        changes.push(change);
-      }
-      let rrule = aComponent.getFirstProperty("rrule");
-      if (rrule) {
-        rrule = rrule.getFirstValue();
-        change = init_changes();
-        if (rrule.until && rrule.until.zone == _Timezone.utcTimezone) {
-          rrule.until.adjust(0, 0, 0, change.prevUtcOffset);
-          rrule.until.zone = _Timezone.localTimezone;
-        }
-        let iterator = rrule.iterator(dtstart);
-        let occ;
-        while (occ = iterator.next()) {
-          change = init_changes();
-          if (occ.year > aYear || !occ) {
-            break;
-          }
-          change.year = occ.year;
-          change.month = occ.month;
-          change.day = occ.day;
-          change.hour = occ.hour;
-          change.minute = occ.minute;
-          change.second = occ.second;
-          change.isDate = occ.isDate;
-          _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
-          changes.push(change);
-        }
-      }
-    }
-    return changes;
-  }
-  /**
-   * The string representation of this timezone.
-   * @return {String}
-   */
-  toString() {
-    return this.tznames ? this.tznames : this.tzid;
-  }
-};
-var zones = null;
-var TimezoneService = {
-  get count() {
-    if (zones === null) {
-      return 0;
-    }
-    return Object.keys(zones).length;
-  },
-  reset: function() {
-    zones = /* @__PURE__ */ Object.create(null);
-    let utc = Timezone.utcTimezone;
-    zones.Z = utc;
-    zones.UTC = utc;
-    zones.GMT = utc;
-  },
-  _hard_reset: function() {
-    zones = null;
-  },
-  /**
-   * Checks if timezone id has been registered.
-   *
-   * @param {String} tzid     Timezone identifier (e.g. America/Los_Angeles)
-   * @return {Boolean}        False, when not present
-   */
-  has: function(tzid) {
-    if (zones === null) {
-      return false;
-    }
-    return !!zones[tzid];
-  },
-  /**
-   * Returns a timezone by its tzid if present.
-   *
-   * @param {String} tzid               Timezone identifier (e.g. America/Los_Angeles)
-   * @return {Timezone | undefined}     The timezone, or undefined if not found
-   */
-  get: function(tzid) {
-    if (zones === null) {
-      this.reset();
-    }
-    return zones[tzid];
-  },
-  /**
-   * Registers a timezone object or component.
-   *
-   * @param {Component|Timezone} timezone
-   *        The initialized zone or vtimezone.
-   *
-   * @param {String=} name
-   *        The name of the timezone. Defaults to the component's TZID if not
-   *        passed.
-   */
-  register: function(timezone, name2) {
-    if (zones === null) {
-      this.reset();
-    }
-    if (typeof timezone === "string" && name2 instanceof Timezone) {
-      [timezone, name2] = [name2, timezone];
-    }
-    if (!name2) {
-      if (timezone instanceof Timezone) {
-        name2 = timezone.tzid;
-      } else {
-        if (timezone.name === "vtimezone") {
-          timezone = new Timezone(timezone);
-          name2 = timezone.tzid;
-        }
-      }
-    }
-    if (!name2) {
-      throw new TypeError("Neither a timezone nor a name was passed");
-    }
-    if (timezone instanceof Timezone) {
-      zones[name2] = timezone;
-    } else {
-      throw new TypeError("timezone must be ICAL.Timezone or ICAL.Component");
-    }
-  },
-  /**
-   * Removes a timezone by its tzid from the list.
-   *
-   * @param {String} tzid     Timezone identifier (e.g. America/Los_Angeles)
-   * @return {?Timezone}      The removed timezone, or null if not registered
-   */
-  remove: function(tzid) {
-    if (zones === null) {
-      return null;
-    }
-    return delete zones[tzid];
-  }
-};
-function updateTimezones(vcal) {
-  let allsubs, properties, vtimezones, reqTzid, i;
-  if (!vcal || vcal.name !== "vcalendar") {
-    return vcal;
-  }
-  allsubs = vcal.getAllSubcomponents();
-  properties = [];
-  vtimezones = {};
-  for (i = 0; i < allsubs.length; i++) {
-    if (allsubs[i].name === "vtimezone") {
-      let tzid = allsubs[i].getFirstProperty("tzid").getFirstValue();
-      vtimezones[tzid] = allsubs[i];
-    } else {
-      properties = properties.concat(allsubs[i].getAllProperties());
-    }
-  }
-  reqTzid = {};
-  for (i = 0; i < properties.length; i++) {
-    let tzid = properties[i].getParameter("tzid");
-    if (tzid) {
-      reqTzid[tzid] = true;
-    }
-  }
-  for (let [tzid, comp] of Object.entries(vtimezones)) {
-    if (!reqTzid[tzid]) {
-      vcal.removeSubcomponent(comp);
-    }
-  }
-  for (let tzid of Object.keys(reqTzid)) {
-    if (!vtimezones[tzid] && TimezoneService.has(tzid)) {
-      vcal.addSubcomponent(TimezoneService.get(tzid).component);
-    }
-  }
-  return vcal;
-}
-function isStrictlyNaN(number4) {
-  return typeof number4 === "number" && isNaN(number4);
-}
-function strictParseInt(string4) {
-  let result = parseInt(string4, 10);
-  if (isStrictlyNaN(result)) {
-    throw new Error(
-      'Could not extract integer from "' + string4 + '"'
-    );
-  }
-  return result;
-}
-function formatClassType(data, type) {
-  if (typeof data === "undefined") {
-    return void 0;
-  }
-  if (data instanceof type) {
-    return data;
-  }
-  return new type(data);
-}
-function unescapedIndexOf(buffer, search, pos) {
-  while ((pos = buffer.indexOf(search, pos)) !== -1) {
-    if (pos > 0 && buffer[pos - 1] === "\\") {
-      pos += 1;
-    } else {
-      return pos;
-    }
-  }
-  return -1;
-}
-function binsearchInsert(list, seekVal, cmpfunc) {
-  if (!list.length)
-    return 0;
-  let low = 0, high = list.length - 1, mid, cmpval;
-  while (low <= high) {
-    mid = low + Math.floor((high - low) / 2);
-    cmpval = cmpfunc(seekVal, list[mid]);
-    if (cmpval < 0)
-      high = mid - 1;
-    else if (cmpval > 0)
-      low = mid + 1;
-    else
-      break;
-  }
-  if (cmpval < 0)
-    return mid;
-  else if (cmpval > 0)
-    return mid + 1;
-  else
-    return mid;
-}
-function clone2(aSrc, aDeep) {
-  if (!aSrc || typeof aSrc != "object") {
-    return aSrc;
-  } else if (aSrc instanceof Date) {
-    return new Date(aSrc.getTime());
-  } else if ("clone" in aSrc) {
-    return aSrc.clone();
-  } else if (Array.isArray(aSrc)) {
-    let arr = [];
-    for (let i = 0; i < aSrc.length; i++) {
-      arr.push(aDeep ? clone2(aSrc[i], true) : aSrc[i]);
-    }
-    return arr;
-  } else {
-    let obj = {};
-    for (let [name2, value] of Object.entries(aSrc)) {
-      if (aDeep) {
-        obj[name2] = clone2(value, true);
-      } else {
-        obj[name2] = value;
-      }
-    }
-    return obj;
-  }
-}
-function foldline(aLine) {
-  let result = "";
-  let line2 = aLine || "", pos = 0, line_length = 0;
-  while (line2.length) {
-    let cp = line2.codePointAt(pos);
-    if (cp < 128) ++line_length;
-    else if (cp < 2048) line_length += 2;
-    else if (cp < 65536) line_length += 3;
-    else line_length += 4;
-    if (line_length < ICALmodule.foldLength + 1)
-      pos += cp > 65535 ? 2 : 1;
-    else {
-      result += ICALmodule.newLineChar + " " + line2.slice(0, Math.max(0, pos));
-      line2 = line2.slice(Math.max(0, pos));
-      pos = line_length = 0;
-    }
-  }
-  return result.slice(ICALmodule.newLineChar.length + 1);
-}
-function pad2(data) {
-  if (typeof data !== "string") {
-    if (typeof data === "number") {
-      data = parseInt(data);
-    }
-    data = String(data);
-  }
-  let len = data.length;
-  switch (len) {
-    case 0:
-      return "00";
-    case 1:
-      return "0" + data;
-    default:
-      return data;
-  }
-}
-function trunc(number4) {
-  return number4 < 0 ? Math.ceil(number4) : Math.floor(number4);
-}
-function extend2(source, target) {
-  for (let key in source) {
-    let descr = Object.getOwnPropertyDescriptor(source, key);
-    if (descr && !Object.getOwnPropertyDescriptor(target, key)) {
-      Object.defineProperty(target, key, descr);
-    }
-  }
-  return target;
-}
-var helpers = /* @__PURE__ */ Object.freeze({
-  __proto__: null,
-  binsearchInsert,
-  clone: clone2,
-  extend: extend2,
-  foldline,
-  formatClassType,
-  isStrictlyNaN,
-  pad2,
-  strictParseInt,
-  trunc,
-  unescapedIndexOf,
-  updateTimezones
-});
-var UtcOffset = class _UtcOffset {
-  /**
-   * Creates a new {@link ICAL.UtcOffset} instance from the passed string.
-   *
-   * @param {String} aString    The string to parse
-   * @return {Duration}         The created utc-offset instance
-   */
-  static fromString(aString) {
-    let options = {};
-    options.factor = aString[0] === "+" ? 1 : -1;
-    options.hours = strictParseInt(aString.slice(1, 3));
-    options.minutes = strictParseInt(aString.slice(4, 6));
-    return new _UtcOffset(options);
-  }
-  /**
-   * Creates a new {@link ICAL.UtcOffset} instance from the passed seconds
-   * value.
-   *
-   * @param {Number} aSeconds       The number of seconds to convert
-   */
-  static fromSeconds(aSeconds) {
-    let instance = new _UtcOffset();
-    instance.fromSeconds(aSeconds);
-    return instance;
-  }
-  /**
-   * Creates a new ICAL.UtcOffset instance.
-   *
-   * @param {Object} aData          An object with members of the utc offset
-   * @param {Number=} aData.hours   The hours for the utc offset
-   * @param {Number=} aData.minutes The minutes in the utc offset
-   * @param {Number=} aData.factor  The factor for the utc-offset, either -1 or 1
-   */
-  constructor(aData) {
-    this.fromData(aData);
-  }
-  /**
-   * The hours in the utc-offset
-   * @type {Number}
-   */
-  hours = 0;
-  /**
-   * The minutes in the utc-offset
-   * @type {Number}
-   */
-  minutes = 0;
-  /**
-   * The sign of the utc offset, 1 for positive offset, -1 for negative
-   * offsets.
-   * @type {Number}
-   */
-  factor = 1;
-  /**
-   * The type name, to be used in the jCal object.
-   * @constant
-   * @type {String}
-   * @default "utc-offset"
-   */
-  icaltype = "utc-offset";
-  /**
-   * Returns a clone of the utc offset object.
-   *
-   * @return {UtcOffset}     The cloned object
-   */
-  clone() {
-    return _UtcOffset.fromSeconds(this.toSeconds());
-  }
-  /**
-   * Sets up the current instance using members from the passed data object.
-   *
-   * @param {Object} aData          An object with members of the utc offset
-   * @param {Number=} aData.hours   The hours for the utc offset
-   * @param {Number=} aData.minutes The minutes in the utc offset
-   * @param {Number=} aData.factor  The factor for the utc-offset, either -1 or 1
-   */
-  fromData(aData) {
-    if (aData) {
-      for (let [key, value] of Object.entries(aData)) {
-        this[key] = value;
-      }
-    }
-    this._normalize();
-  }
-  /**
-   * Sets up the current instance from the given seconds value. The seconds
-   * value is truncated to the minute. Offsets are wrapped when the world
-   * ends, the hour after UTC+14:00 is UTC-12:00.
-   *
-   * @param {Number} aSeconds         The seconds to convert into an offset
-   */
-  fromSeconds(aSeconds) {
-    let secs = Math.abs(aSeconds);
-    this.factor = aSeconds < 0 ? -1 : 1;
-    this.hours = trunc(secs / 3600);
-    secs -= this.hours * 3600;
-    this.minutes = trunc(secs / 60);
-    return this;
-  }
-  /**
-   * Convert the current offset to a value in seconds
-   *
-   * @return {Number}                 The offset in seconds
-   */
-  toSeconds() {
-    return this.factor * (60 * this.minutes + 3600 * this.hours);
-  }
-  /**
-   * Compare this utc offset with another one.
-   *
-   * @param {UtcOffset} other             The other offset to compare with
-   * @return {Number}                     -1, 0 or 1 for less/equal/greater
-   */
-  compare(other) {
-    let a = this.toSeconds();
-    let b = other.toSeconds();
-    return (a > b) - (b > a);
-  }
-  _normalize() {
-    let secs = this.toSeconds();
-    let factor = this.factor;
-    while (secs < -43200) {
-      secs += 97200;
-    }
-    while (secs > 50400) {
-      secs -= 97200;
-    }
-    this.fromSeconds(secs);
-    if (secs == 0) {
-      this.factor = factor;
-    }
-  }
-  /**
-   * The iCalendar string representation of this utc-offset.
-   * @return {String}
-   */
-  toICALString() {
-    return design.icalendar.value["utc-offset"].toICAL(this.toString());
-  }
-  /**
-   * The string representation of this utc-offset.
-   * @return {String}
-   */
-  toString() {
-    return (this.factor == 1 ? "+" : "-") + pad2(this.hours) + ":" + pad2(this.minutes);
-  }
-};
-var VCardTime = class _VCardTime extends Time {
-  /**
-   * Returns a new ICAL.VCardTime instance from a date and/or time string.
-   *
-   * @param {String} aValue     The string to create from
-   * @param {String} aIcalType  The type for this instance, e.g. date-and-or-time
-   * @return {VCardTime}        The date/time instance
-   */
-  static fromDateAndOrTimeString(aValue, aIcalType) {
-    function part(v, s, e) {
-      return v ? strictParseInt(v.slice(s, s + e)) : null;
-    }
-    let parts2 = aValue.split("T");
-    let dt = parts2[0], tmz = parts2[1];
-    let splitzone = tmz ? design.vcard.value.time._splitZone(tmz) : [];
-    let zone = splitzone[0], tm = splitzone[1];
-    let dtlen = dt ? dt.length : 0;
-    let tmlen = tm ? tm.length : 0;
-    let hasDashDate = dt && dt[0] == "-" && dt[1] == "-";
-    let hasDashTime = tm && tm[0] == "-";
-    let o = {
-      year: hasDashDate ? null : part(dt, 0, 4),
-      month: hasDashDate && (dtlen == 4 || dtlen == 7) ? part(dt, 2, 2) : dtlen == 7 ? part(dt, 5, 2) : dtlen == 10 ? part(dt, 5, 2) : null,
-      day: dtlen == 5 ? part(dt, 3, 2) : dtlen == 7 && hasDashDate ? part(dt, 5, 2) : dtlen == 10 ? part(dt, 8, 2) : null,
-      hour: hasDashTime ? null : part(tm, 0, 2),
-      minute: hasDashTime && tmlen == 3 ? part(tm, 1, 2) : tmlen > 4 ? hasDashTime ? part(tm, 1, 2) : part(tm, 3, 2) : null,
-      second: tmlen == 4 ? part(tm, 2, 2) : tmlen == 6 ? part(tm, 4, 2) : tmlen == 8 ? part(tm, 6, 2) : null
-    };
-    if (zone == "Z") {
-      zone = Timezone.utcTimezone;
-    } else if (zone && zone[3] == ":") {
-      zone = UtcOffset.fromString(zone);
-    } else {
-      zone = null;
-    }
-    return new _VCardTime(o, zone, aIcalType);
-  }
-  /**
-   * Creates a new ICAL.VCardTime instance.
-   *
-   * @param {Object} data                           The data for the time instance
-   * @param {Number=} data.year                     The year for this date
-   * @param {Number=} data.month                    The month for this date
-   * @param {Number=} data.day                      The day for this date
-   * @param {Number=} data.hour                     The hour for this date
-   * @param {Number=} data.minute                   The minute for this date
-   * @param {Number=} data.second                   The second for this date
-   * @param {Timezone|UtcOffset} zone               The timezone to use
-   * @param {String} icaltype                       The type for this date/time object
-   */
-  constructor(data, zone, icaltype) {
-    super(data, zone);
-    this.icaltype = icaltype || "date-and-or-time";
-  }
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "vcardtime"
-   */
-  icalclass = "vcardtime";
-  /**
-   * The type name, to be used in the jCal object.
-   * @type {String}
-   * @default "date-and-or-time"
-   */
-  icaltype = "date-and-or-time";
-  /**
-   * Returns a clone of the vcard date/time object.
-   *
-   * @return {VCardTime}     The cloned object
-   */
-  clone() {
-    return new _VCardTime(this._time, this.zone, this.icaltype);
-  }
-  _normalize() {
-    return this;
-  }
-  /**
-   * @inheritdoc
-   */
-  utcOffset() {
-    if (this.zone instanceof UtcOffset) {
-      return this.zone.toSeconds();
-    } else {
-      return Time.prototype.utcOffset.apply(this, arguments);
-    }
-  }
-  /**
-   * Returns an RFC 6350 compliant representation of this object.
-   *
-   * @return {String}         vcard date/time string
-   */
-  toICALString() {
-    return design.vcard.value[this.icaltype].toICAL(this.toString());
-  }
-  /**
-   * The string representation of this date/time, in jCard form
-   * (including : and - separators).
-   * @return {String}
-   */
-  toString() {
-    let y = this.year, m = this.month, d = this.day;
-    let h = this.hour, mm = this.minute, s = this.second;
-    let hasYear = y !== null, hasMonth = m !== null, hasDay = d !== null;
-    let hasHour = h !== null, hasMinute = mm !== null, hasSecond = s !== null;
-    let datepart = (hasYear ? pad2(y) + (hasMonth || hasDay ? "-" : "") : hasMonth || hasDay ? "--" : "") + (hasMonth ? pad2(m) : "") + (hasDay ? "-" + pad2(d) : "");
-    let timepart = (hasHour ? pad2(h) : "-") + (hasHour && hasMinute ? ":" : "") + (hasMinute ? pad2(mm) : "") + (!hasHour && !hasMinute ? "-" : "") + (hasMinute && hasSecond ? ":" : "") + (hasSecond ? pad2(s) : "");
-    let zone;
-    if (this.zone === Timezone.utcTimezone) {
-      zone = "Z";
-    } else if (this.zone instanceof UtcOffset) {
-      zone = this.zone.toString();
-    } else if (this.zone === Timezone.localTimezone) {
-      zone = "";
-    } else if (this.zone instanceof Timezone) {
-      let offset = UtcOffset.fromSeconds(this.zone.utcOffset(this));
-      zone = offset.toString();
-    } else {
-      zone = "";
-    }
-    switch (this.icaltype) {
-      case "time":
-        return timepart + zone;
-      case "date-and-or-time":
-      case "date-time":
-        return datepart + (timepart == "--" ? "" : "T" + timepart + zone);
-      case "date":
-        return datepart;
-    }
-    return null;
-  }
-};
-var RecurIterator = class _RecurIterator {
-  static _indexMap = {
-    "BYSECOND": 0,
-    "BYMINUTE": 1,
-    "BYHOUR": 2,
-    "BYDAY": 3,
-    "BYMONTHDAY": 4,
-    "BYYEARDAY": 5,
-    "BYWEEKNO": 6,
-    "BYMONTH": 7,
-    "BYSETPOS": 8
-  };
-  static _expandMap = {
-    "SECONDLY": [1, 1, 1, 1, 1, 1, 1, 1],
-    "MINUTELY": [2, 1, 1, 1, 1, 1, 1, 1],
-    "HOURLY": [2, 2, 1, 1, 1, 1, 1, 1],
-    "DAILY": [2, 2, 2, 1, 1, 1, 1, 1],
-    "WEEKLY": [2, 2, 2, 2, 3, 3, 1, 1],
-    "MONTHLY": [2, 2, 2, 2, 2, 3, 3, 1],
-    "YEARLY": [2, 2, 2, 2, 2, 2, 2, 2]
-  };
-  static UNKNOWN = 0;
-  static CONTRACT = 1;
-  static EXPAND = 2;
-  static ILLEGAL = 3;
-  /**
-   * Creates a new ICAL.RecurIterator instance. The options object may contain additional members
-   * when resuming iteration from a previous run.
-   *
-   * @param {Object} options                The iterator options
-   * @param {Recur} options.rule            The rule to iterate.
-   * @param {Time} options.dtstart          The start date of the event.
-   * @param {Boolean=} options.initialized  When true, assume that options are
-   *        from a previously constructed iterator. Initialization will not be
-   *        repeated.
-   */
-  constructor(options) {
-    this.fromData(options);
-  }
-  /**
-   * True when iteration is finished.
-   * @type {Boolean}
-   */
-  completed = false;
-  /**
-   * The rule that is being iterated
-   * @type {Recur}
-   */
-  rule = null;
-  /**
-   * The start date of the event being iterated.
-   * @type {Time}
-   */
-  dtstart = null;
-  /**
-   * The last occurrence that was returned from the
-   * {@link RecurIterator#next} method.
-   * @type {Time}
-   */
-  last = null;
-  /**
-   * The sequence number from the occurrence
-   * @type {Number}
-   */
-  occurrence_number = 0;
-  /**
-   * The indices used for the {@link ICAL.RecurIterator#by_data} object.
-   * @type {Object}
-   * @private
-   */
-  by_indices = null;
-  /**
-   * If true, the iterator has already been initialized
-   * @type {Boolean}
-   * @private
-   */
-  initialized = false;
-  /**
-   * The initializd by-data.
-   * @type {Object}
-   * @private
-   */
-  by_data = null;
-  /**
-   * The expanded yeardays
-   * @type {Array}
-   * @private
-   */
-  days = null;
-  /**
-   * The index in the {@link ICAL.RecurIterator#days} array.
-   * @type {Number}
-   * @private
-   */
-  days_index = 0;
-  /**
-   * Initialize the recurrence iterator from the passed data object. This
-   * method is usually not called directly, you can initialize the iterator
-   * through the constructor.
-   *
-   * @param {Object} options                The iterator options
-   * @param {Recur} options.rule            The rule to iterate.
-   * @param {Time} options.dtstart          The start date of the event.
-   * @param {Boolean=} options.initialized  When true, assume that options are
-   *        from a previously constructed iterator. Initialization will not be
-   *        repeated.
-   */
-  fromData(options) {
-    this.rule = formatClassType(options.rule, Recur);
-    if (!this.rule) {
-      throw new Error("iterator requires a (ICAL.Recur) rule");
-    }
-    this.dtstart = formatClassType(options.dtstart, Time);
-    if (!this.dtstart) {
-      throw new Error("iterator requires a (ICAL.Time) dtstart");
-    }
-    if (options.by_data) {
-      this.by_data = options.by_data;
-    } else {
-      this.by_data = clone2(this.rule.parts, true);
-    }
-    if (options.occurrence_number)
-      this.occurrence_number = options.occurrence_number;
-    this.days = options.days || [];
-    if (options.last) {
-      this.last = formatClassType(options.last, Time);
-    }
-    this.by_indices = options.by_indices;
-    if (!this.by_indices) {
-      this.by_indices = {
-        "BYSECOND": 0,
-        "BYMINUTE": 0,
-        "BYHOUR": 0,
-        "BYDAY": 0,
-        "BYMONTH": 0,
-        "BYWEEKNO": 0,
-        "BYMONTHDAY": 0
-      };
-    }
-    this.initialized = options.initialized || false;
-    if (!this.initialized) {
-      try {
-        this.init();
-      } catch (e) {
-        if (e instanceof InvalidRecurrenceRuleError) {
-          this.completed = true;
-        } else {
-          throw e;
-        }
-      }
-    }
-  }
-  /**
-   * Initialize the iterator
-   * @private
-   */
-  init() {
-    this.initialized = true;
-    this.last = this.dtstart.clone();
-    let parts2 = this.by_data;
-    if ("BYDAY" in parts2) {
-      this.sort_byday_rules(parts2.BYDAY);
-    }
-    if ("BYYEARDAY" in parts2) {
-      if ("BYMONTH" in parts2 || "BYWEEKNO" in parts2 || "BYMONTHDAY" in parts2) {
-        throw new Error("Invalid BYYEARDAY rule");
-      }
-    }
-    if ("BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) {
-      throw new Error("BYWEEKNO does not fit to BYMONTHDAY");
-    }
-    if (this.rule.freq == "MONTHLY" && ("BYYEARDAY" in parts2 || "BYWEEKNO" in parts2)) {
-      throw new Error("For MONTHLY recurrences neither BYYEARDAY nor BYWEEKNO may appear");
-    }
-    if (this.rule.freq == "WEEKLY" && ("BYYEARDAY" in parts2 || "BYMONTHDAY" in parts2)) {
-      throw new Error("For WEEKLY recurrences neither BYMONTHDAY nor BYYEARDAY may appear");
-    }
-    if (this.rule.freq != "YEARLY" && "BYYEARDAY" in parts2) {
-      throw new Error("BYYEARDAY may only appear in YEARLY rules");
-    }
-    this.last.second = this.setup_defaults("BYSECOND", "SECONDLY", this.dtstart.second);
-    this.last.minute = this.setup_defaults("BYMINUTE", "MINUTELY", this.dtstart.minute);
-    this.last.hour = this.setup_defaults("BYHOUR", "HOURLY", this.dtstart.hour);
-    this.last.day = this.setup_defaults("BYMONTHDAY", "DAILY", this.dtstart.day);
-    this.last.month = this.setup_defaults("BYMONTH", "MONTHLY", this.dtstart.month);
-    if (this.rule.freq == "WEEKLY") {
-      if ("BYDAY" in parts2) {
-        let [, dow] = this.ruleDayOfWeek(parts2.BYDAY[0], this.rule.wkst);
-        let wkdy = dow - this.last.dayOfWeek(this.rule.wkst);
-        if (this.last.dayOfWeek(this.rule.wkst) < dow && wkdy >= 0 || wkdy < 0) {
-          this.last.day += wkdy;
-        }
-      } else {
-        let dayName = Recur.numericDayToIcalDay(this.dtstart.dayOfWeek());
-        parts2.BYDAY = [dayName];
-      }
-    }
-    if (this.rule.freq == "YEARLY") {
-      const untilYear = this.rule.until ? this.rule.until.year : 2e4;
-      while (this.last.year <= untilYear) {
-        this.expand_year_days(this.last.year);
-        if (this.days.length > 0) {
-          break;
-        }
-        this.increment_year(this.rule.interval);
-      }
-      if (this.days.length == 0) {
-        throw new InvalidRecurrenceRuleError();
-      }
-      if (!this._nextByYearDay() && !this.next_year() && !this.next_year() && !this.next_year()) {
-        throw new InvalidRecurrenceRuleError();
-      }
-    }
-    if (this.rule.freq == "MONTHLY") {
-      if (this.has_by_data("BYDAY")) {
-        let tempLast = null;
-        let initLast = this.last.clone();
-        let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-        for (let bydow of this.by_data.BYDAY) {
-          this.last = initLast.clone();
-          let [pos, dow] = this.ruleDayOfWeek(bydow);
-          let dayOfMonth = this.last.nthWeekDay(dow, pos);
-          if (pos >= 6 || pos <= -6) {
-            throw new Error("Malformed values in BYDAY part");
-          }
-          if (dayOfMonth > daysInMonth || dayOfMonth <= 0) {
-            if (tempLast && tempLast.month == initLast.month) {
-              continue;
-            }
-            while (dayOfMonth > daysInMonth || dayOfMonth <= 0) {
-              this.increment_month();
-              daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-              dayOfMonth = this.last.nthWeekDay(dow, pos);
-            }
-          }
-          this.last.day = dayOfMonth;
-          if (!tempLast || this.last.compare(tempLast) < 0) {
-            tempLast = this.last.clone();
-          }
-        }
-        this.last = tempLast.clone();
-        if (this.has_by_data("BYMONTHDAY")) {
-          this._byDayAndMonthDay(true);
-        }
-        if (this.last.day > daysInMonth || this.last.day == 0) {
-          throw new Error("Malformed values in BYDAY part");
-        }
-      } else if (this.has_by_data("BYMONTHDAY")) {
-        this.last.day = 1;
-        let normalized = this.normalizeByMonthDayRules(
-          this.last.year,
-          this.last.month,
-          this.rule.parts.BYMONTHDAY
-        ).filter((d) => d >= this.last.day);
-        if (normalized.length) {
-          this.last.day = normalized[0];
-          this.by_data.BYMONTHDAY = normalized;
-        } else {
-          if (!this.next_month() && !this.next_month() && !this.next_month()) {
-            throw new InvalidRecurrenceRuleError();
-          }
-        }
-      }
-    }
-  }
-  /**
-   * Retrieve the next occurrence from the iterator.
-   * @return {Time}
-   */
-  next(again = false) {
-    let before = this.last ? this.last.clone() : null;
-    if (this.rule.count && this.occurrence_number >= this.rule.count || this.rule.until && this.last.compare(this.rule.until) > 0) {
-      this.completed = true;
-    }
-    if (this.completed) {
-      return null;
-    }
-    if (this.occurrence_number == 0 && this.last.compare(this.dtstart) >= 0) {
-      this.occurrence_number++;
-      return this.last;
-    }
-    let valid;
-    let invalid_count = 0;
-    do {
-      valid = 1;
-      switch (this.rule.freq) {
-        case "SECONDLY":
-          this.next_second();
-          break;
-        case "MINUTELY":
-          this.next_minute();
-          break;
-        case "HOURLY":
-          this.next_hour();
-          break;
-        case "DAILY":
-          this.next_day();
-          break;
-        case "WEEKLY":
-          this.next_week();
-          break;
-        case "MONTHLY":
-          valid = this.next_month();
-          if (valid) {
-            invalid_count = 0;
-          } else if (++invalid_count == 336) {
-            this.completed = true;
-            return null;
-          }
-          break;
-        case "YEARLY":
-          valid = this.next_year();
-          if (valid) {
-            invalid_count = 0;
-          } else if (++invalid_count == 28) {
-            this.completed = true;
-            return null;
-          }
-          break;
-        default:
-          return null;
-      }
-    } while (!this.check_contracting_rules() || this.last.compare(this.dtstart) < 0 || !valid);
-    if (this.last.compare(before) == 0) {
-      if (again) {
-        throw new Error("Same occurrence found twice, protecting you from death by recursion");
-      }
-      this.next(true);
-    }
-    if (this.rule.until && this.last.compare(this.rule.until) > 0) {
-      this.completed = true;
-      return null;
-    } else {
-      this.occurrence_number++;
-      return this.last;
-    }
-  }
-  next_second() {
-    return this.next_generic("BYSECOND", "SECONDLY", "second", "minute");
-  }
-  increment_second(inc) {
-    return this.increment_generic(inc, "second", 60, "minute");
-  }
-  next_minute() {
-    return this.next_generic(
-      "BYMINUTE",
-      "MINUTELY",
-      "minute",
-      "hour",
-      "next_second"
-    );
-  }
-  increment_minute(inc) {
-    return this.increment_generic(inc, "minute", 60, "hour");
-  }
-  next_hour() {
-    return this.next_generic(
-      "BYHOUR",
-      "HOURLY",
-      "hour",
-      "monthday",
-      "next_minute"
-    );
-  }
-  increment_hour(inc) {
-    this.increment_generic(inc, "hour", 24, "monthday");
-  }
-  next_day() {
-    let this_freq = this.rule.freq == "DAILY";
-    if (this.next_hour() == 0) {
-      return 0;
-    }
-    if (this_freq) {
-      this.increment_monthday(this.rule.interval);
-    } else {
-      this.increment_monthday(1);
-    }
-    return 0;
-  }
-  next_week() {
-    let end_of_data = 0;
-    if (this.next_weekday_by_week() == 0) {
-      return end_of_data;
-    }
-    if (this.has_by_data("BYWEEKNO")) {
-      this.by_indices.BYWEEKNO++;
-      if (this.by_indices.BYWEEKNO == this.by_data.BYWEEKNO.length) {
-        this.by_indices.BYWEEKNO = 0;
-        end_of_data = 1;
-      }
-      this.last.month = 1;
-      this.last.day = 1;
-      let week_no = this.by_data.BYWEEKNO[this.by_indices.BYWEEKNO];
-      this.last.day += 7 * week_no;
-      if (end_of_data) {
-        this.increment_year(1);
-      }
-    } else {
-      this.increment_monthday(7 * this.rule.interval);
-    }
-    return end_of_data;
-  }
-  /**
-   * Normalize each by day rule for a given year/month.
-   * Takes into account ordering and negative rules
-   *
-   * @private
-   * @param {Number} year         Current year.
-   * @param {Number} month        Current month.
-   * @param {Array}  rules        Array of rules.
-   *
-   * @return {Array} sorted and normalized rules.
-   *                 Negative rules will be expanded to their
-   *                 correct positive values for easier processing.
-   */
-  normalizeByMonthDayRules(year, month, rules) {
-    let daysInMonth = Time.daysInMonth(month, year);
-    let newRules = [];
-    let ruleIdx = 0;
-    let len = rules.length;
-    let rule2;
-    for (; ruleIdx < len; ruleIdx++) {
-      rule2 = parseInt(rules[ruleIdx], 10);
-      if (isNaN(rule2)) {
-        throw new Error("Invalid BYMONTHDAY value");
-      }
-      if (Math.abs(rule2) > daysInMonth) {
-        continue;
-      }
-      if (rule2 < 0) {
-        rule2 = daysInMonth + (rule2 + 1);
-      } else if (rule2 === 0) {
-        continue;
-      }
-      if (newRules.indexOf(rule2) === -1) {
-        newRules.push(rule2);
-      }
-    }
-    return newRules.sort(function(a, b) {
-      return a - b;
-    });
-  }
-  /**
-   * NOTES:
-   * We are given a list of dates in the month (BYMONTHDAY) (23, etc..)
-   * Also we are given a list of days (BYDAY) (MO, 2SU, etc..) when
-   * both conditions match a given date (this.last.day) iteration stops.
-   *
-   * @private
-   * @param {Boolean=} isInit     When given true will not increment the
-   *                                current day (this.last).
-   */
-  _byDayAndMonthDay(isInit) {
-    let byMonthDay;
-    let byDay = this.by_data.BYDAY;
-    let date6;
-    let dateIdx = 0;
-    let dateLen;
-    let dayLen = byDay.length;
-    let dataIsValid = 0;
-    let daysInMonth;
-    let self2 = this;
-    let lastDay = this.last.day;
-    function initMonth() {
-      daysInMonth = Time.daysInMonth(
-        self2.last.month,
-        self2.last.year
-      );
-      byMonthDay = self2.normalizeByMonthDayRules(
-        self2.last.year,
-        self2.last.month,
-        self2.by_data.BYMONTHDAY
-      );
-      dateLen = byMonthDay.length;
-      while (byMonthDay[dateIdx] <= lastDay && !(isInit && byMonthDay[dateIdx] == lastDay) && dateIdx < dateLen - 1) {
-        dateIdx++;
-      }
-    }
-    function nextMonth() {
-      lastDay = 0;
-      self2.increment_month();
-      dateIdx = 0;
-      initMonth();
-    }
-    initMonth();
-    if (isInit) {
-      lastDay -= 1;
-    }
-    let monthsCounter = 48;
-    while (!dataIsValid && monthsCounter) {
-      monthsCounter--;
-      date6 = lastDay + 1;
-      if (date6 > daysInMonth) {
-        nextMonth();
-        continue;
-      }
-      let next = byMonthDay[dateIdx++];
-      if (next >= date6) {
-        lastDay = next;
-      } else {
-        nextMonth();
-        continue;
-      }
-      for (let dayIdx = 0; dayIdx < dayLen; dayIdx++) {
-        let parts2 = this.ruleDayOfWeek(byDay[dayIdx]);
-        let pos = parts2[0];
-        let dow = parts2[1];
-        this.last.day = lastDay;
-        if (this.last.isNthWeekDay(dow, pos)) {
-          dataIsValid = 1;
-          break;
-        }
-      }
-      if (!dataIsValid && dateIdx === dateLen) {
-        nextMonth();
-        continue;
-      }
-    }
-    if (monthsCounter <= 0) {
-      throw new Error("Malformed values in BYDAY combined with BYMONTHDAY parts");
-    }
-    return dataIsValid;
-  }
-  next_month() {
-    let data_valid = 1;
-    if (this.next_hour() == 0) {
-      return data_valid;
-    }
-    if (this.has_by_data("BYDAY") && this.has_by_data("BYMONTHDAY")) {
-      data_valid = this._byDayAndMonthDay();
-    } else if (this.has_by_data("BYDAY")) {
-      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      let setpos = 0;
-      let setpos_total = 0;
-      if (this.has_by_data("BYSETPOS")) {
-        let last_day = this.last.day;
-        for (let day3 = 1; day3 <= daysInMonth; day3++) {
-          this.last.day = day3;
-          if (this.is_day_in_byday(this.last)) {
-            setpos_total++;
-            if (day3 <= last_day) {
-              setpos++;
-            }
-          }
-        }
-        this.last.day = last_day;
-      }
-      data_valid = 0;
-      let day2;
-      for (day2 = this.last.day + 1; day2 <= daysInMonth; day2++) {
-        this.last.day = day2;
-        if (this.is_day_in_byday(this.last)) {
-          if (!this.has_by_data("BYSETPOS") || this.check_set_position(++setpos) || this.check_set_position(setpos - setpos_total - 1)) {
-            data_valid = 1;
-            break;
-          }
-        }
-      }
-      if (day2 > daysInMonth) {
-        this.last.day = 1;
-        this.increment_month();
-        if (this.is_day_in_byday(this.last)) {
-          if (!this.has_by_data("BYSETPOS") || this.check_set_position(1)) {
-            data_valid = 1;
-          }
-        } else {
-          data_valid = 0;
-        }
-      }
-    } else if (this.has_by_data("BYMONTHDAY")) {
-      this.by_indices.BYMONTHDAY++;
-      if (this.by_indices.BYMONTHDAY >= this.by_data.BYMONTHDAY.length) {
-        this.by_indices.BYMONTHDAY = 0;
-        this.increment_month();
-        if (this.by_indices.BYMONTHDAY >= this.by_data.BYMONTHDAY.length) {
-          return 0;
-        }
-      }
-      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      let day2 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
-      if (day2 < 0) {
-        day2 = daysInMonth + day2 + 1;
-      }
-      if (day2 > daysInMonth) {
-        this.last.day = 1;
-        data_valid = this.is_day_in_byday(this.last);
-      } else {
-        this.last.day = day2;
-      }
-    } else {
-      this.increment_month();
-      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      if (this.by_data.BYMONTHDAY[0] > daysInMonth) {
-        data_valid = 0;
-      } else {
-        this.last.day = this.by_data.BYMONTHDAY[0];
-      }
-    }
-    return data_valid;
-  }
-  next_weekday_by_week() {
-    let end_of_data = 0;
-    if (this.next_hour() == 0) {
-      return end_of_data;
-    }
-    if (!this.has_by_data("BYDAY")) {
-      return 1;
-    }
-    for (; ; ) {
-      let tt = new Time();
-      this.by_indices.BYDAY++;
-      if (this.by_indices.BYDAY == Object.keys(this.by_data.BYDAY).length) {
-        this.by_indices.BYDAY = 0;
-        end_of_data = 1;
-      }
-      let coded_day = this.by_data.BYDAY[this.by_indices.BYDAY];
-      let parts2 = this.ruleDayOfWeek(coded_day);
-      let dow = parts2[1];
-      dow -= this.rule.wkst;
-      if (dow < 0) {
-        dow += 7;
-      }
-      tt.year = this.last.year;
-      tt.month = this.last.month;
-      tt.day = this.last.day;
-      let startOfWeek = tt.startDoyWeek(this.rule.wkst);
-      if (dow + startOfWeek < 1) {
-        if (!end_of_data) {
-          continue;
-        }
-      }
-      let next = Time.fromDayOfYear(startOfWeek + dow, this.last.year);
-      this.last.year = next.year;
-      this.last.month = next.month;
-      this.last.day = next.day;
-      return end_of_data;
-    }
-  }
-  next_year() {
-    if (this.next_hour() == 0) {
-      return 0;
-    }
-    if (this.days.length == 0 || ++this.days_index == this.days.length) {
-      this.days_index = 0;
-      this.increment_year(this.rule.interval);
-      if (this.has_by_data("BYMONTHDAY")) {
-        this.by_data.BYMONTHDAY = this.normalizeByMonthDayRules(
-          this.last.year,
-          this.last.month,
-          this.rule.parts.BYMONTHDAY
-        );
-      }
-      this.expand_year_days(this.last.year);
-      if (this.days.length == 0) {
-        return 0;
-      }
-    }
-    return this._nextByYearDay();
-  }
-  _nextByYearDay() {
-    let doy = this.days[this.days_index];
-    let year = this.last.year;
-    if (Math.abs(doy) == 366 && !Time.isLeapYear(this.last.year)) {
-      return 0;
-    }
-    if (doy < 1) {
-      doy += 1;
-      year += 1;
-    }
-    let next = Time.fromDayOfYear(doy, year);
-    this.last.day = next.day;
-    this.last.month = next.month;
-    return 1;
-  }
-  /**
-   * @param dow (eg: '1TU', '-1MO')
-   * @param {weekDay=} aWeekStart The week start weekday
-   * @return [pos, numericDow] (eg: [1, 3]) numericDow is relative to aWeekStart
-   */
-  ruleDayOfWeek(dow, aWeekStart) {
-    let matches = dow.match(/([+-]?[0-9])?(MO|TU|WE|TH|FR|SA|SU)/);
-    if (matches) {
-      let pos = parseInt(matches[1] || 0, 10);
-      dow = Recur.icalDayToNumericDay(matches[2], aWeekStart);
-      return [pos, dow];
-    } else {
-      return [0, 0];
-    }
-  }
-  next_generic(aRuleType, aInterval, aDateAttr, aFollowingAttr, aPreviousIncr) {
-    let has_by_rule = aRuleType in this.by_data;
-    let this_freq = this.rule.freq == aInterval;
-    let end_of_data = 0;
-    if (aPreviousIncr && this[aPreviousIncr]() == 0) {
-      return end_of_data;
-    }
-    if (has_by_rule) {
-      this.by_indices[aRuleType]++;
-      let dta = this.by_data[aRuleType];
-      if (this.by_indices[aRuleType] == dta.length) {
-        this.by_indices[aRuleType] = 0;
-        end_of_data = 1;
-      }
-      this.last[aDateAttr] = dta[this.by_indices[aRuleType]];
-    } else if (this_freq) {
-      this["increment_" + aDateAttr](this.rule.interval);
-    }
-    if (has_by_rule && end_of_data && this_freq) {
-      this["increment_" + aFollowingAttr](1);
-    }
-    return end_of_data;
-  }
-  increment_monthday(inc) {
-    for (let i = 0; i < inc; i++) {
-      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
-      this.last.day++;
-      if (this.last.day > daysInMonth) {
-        this.last.day -= daysInMonth;
-        this.increment_month();
-      }
-    }
-  }
-  increment_month() {
-    this.last.day = 1;
-    if (this.has_by_data("BYMONTH")) {
-      this.by_indices.BYMONTH++;
-      if (this.by_indices.BYMONTH == this.by_data.BYMONTH.length) {
-        this.by_indices.BYMONTH = 0;
-        this.increment_year(1);
-      }
-      this.last.month = this.by_data.BYMONTH[this.by_indices.BYMONTH];
-    } else {
-      if (this.rule.freq == "MONTHLY") {
-        this.last.month += this.rule.interval;
-      } else {
-        this.last.month++;
-      }
-      this.last.month--;
-      let years = trunc(this.last.month / 12);
-      this.last.month %= 12;
-      this.last.month++;
-      if (years != 0) {
-        this.increment_year(years);
-      }
-    }
-    if (this.has_by_data("BYMONTHDAY")) {
-      this.by_data.BYMONTHDAY = this.normalizeByMonthDayRules(
-        this.last.year,
-        this.last.month,
-        this.rule.parts.BYMONTHDAY
-      );
-    }
-  }
-  increment_year(inc) {
-    this.last.day = 1;
-    this.last.year += inc;
-  }
-  increment_generic(inc, aDateAttr, aFactor, aNextIncrement) {
-    this.last[aDateAttr] += inc;
-    let nextunit = trunc(this.last[aDateAttr] / aFactor);
-    this.last[aDateAttr] %= aFactor;
-    if (nextunit != 0) {
-      this["increment_" + aNextIncrement](nextunit);
-    }
-  }
-  has_by_data(aRuleType) {
-    return aRuleType in this.rule.parts;
-  }
-  expand_year_days(aYear) {
-    let t = new Time();
-    this.days = [];
-    let parts2 = {};
-    let rules = ["BYDAY", "BYWEEKNO", "BYMONTHDAY", "BYMONTH", "BYYEARDAY"];
-    for (let part of rules) {
-      if (part in this.rule.parts) {
-        parts2[part] = this.rule.parts[part];
-      }
-    }
-    if ("BYMONTH" in parts2 && "BYWEEKNO" in parts2) {
-      let valid = 1;
-      let validWeeks = {};
-      t.year = aYear;
-      t.isDate = true;
-      for (let monthIdx = 0; monthIdx < this.by_data.BYMONTH.length; monthIdx++) {
-        let month = this.by_data.BYMONTH[monthIdx];
-        t.month = month;
-        t.day = 1;
-        let first_week = t.weekNumber(this.rule.wkst);
-        t.day = Time.daysInMonth(month, aYear);
-        let last_week = t.weekNumber(this.rule.wkst);
-        for (monthIdx = first_week; monthIdx < last_week; monthIdx++) {
-          validWeeks[monthIdx] = 1;
-        }
-      }
-      for (let weekIdx = 0; weekIdx < this.by_data.BYWEEKNO.length && valid; weekIdx++) {
-        let weekno = this.by_data.BYWEEKNO[weekIdx];
-        if (weekno < 52) {
-          valid &= validWeeks[weekIdx];
-        } else {
-          valid = 0;
-        }
-      }
-      if (valid) {
-        delete parts2.BYMONTH;
-      } else {
-        delete parts2.BYWEEKNO;
-      }
-    }
-    let partCount = Object.keys(parts2).length;
-    if (partCount == 0) {
-      let t1 = this.dtstart.clone();
-      t1.year = this.last.year;
-      this.days.push(t1.dayOfYear());
-    } else if (partCount == 1 && "BYMONTH" in parts2) {
-      for (let month of this.by_data.BYMONTH) {
-        let t2 = this.dtstart.clone();
-        t2.year = aYear;
-        t2.month = month;
-        t2.isDate = true;
-        this.days.push(t2.dayOfYear());
-      }
-    } else if (partCount == 1 && "BYMONTHDAY" in parts2) {
-      for (let monthday of this.by_data.BYMONTHDAY) {
-        let t3 = this.dtstart.clone();
-        if (monthday < 0) {
-          let daysInMonth = Time.daysInMonth(t3.month, aYear);
-          monthday = monthday + daysInMonth + 1;
-        }
-        t3.day = monthday;
-        t3.year = aYear;
-        t3.isDate = true;
-        this.days.push(t3.dayOfYear());
-      }
-    } else if (partCount == 2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
-      for (let month of this.by_data.BYMONTH) {
-        let daysInMonth = Time.daysInMonth(month, aYear);
-        for (let monthday of this.by_data.BYMONTHDAY) {
-          if (monthday < 0) {
-            monthday = monthday + daysInMonth + 1;
-          }
-          t.day = monthday;
-          t.month = month;
-          t.year = aYear;
-          t.isDate = true;
-          this.days.push(t.dayOfYear());
-        }
-      }
-    } else if (partCount == 1 && "BYWEEKNO" in parts2) ;
-    else if (partCount == 2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
-    else if (partCount == 1 && "BYDAY" in parts2) {
-      this.days = this.days.concat(this.expand_by_day(aYear));
-    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTH" in parts2) {
-      for (let month of this.by_data.BYMONTH) {
-        let daysInMonth = Time.daysInMonth(month, aYear);
-        t.year = aYear;
-        t.month = month;
-        t.day = 1;
-        t.isDate = true;
-        let first_dow = t.dayOfWeek();
-        let doy_offset = t.dayOfYear() - 1;
-        t.day = daysInMonth;
-        let last_dow = t.dayOfWeek();
-        if (this.has_by_data("BYSETPOS")) {
-          let by_month_day = [];
-          for (let day2 = 1; day2 <= daysInMonth; day2++) {
-            t.day = day2;
-            if (this.is_day_in_byday(t)) {
-              by_month_day.push(day2);
-            }
-          }
-          for (let spIndex = 0; spIndex < by_month_day.length; spIndex++) {
-            if (this.check_set_position(spIndex + 1) || this.check_set_position(spIndex - by_month_day.length)) {
-              this.days.push(doy_offset + by_month_day[spIndex]);
-            }
-          }
-        } else {
-          for (let coded_day of this.by_data.BYDAY) {
-            let bydayParts = this.ruleDayOfWeek(coded_day);
-            let pos = bydayParts[0];
-            let dow = bydayParts[1];
-            let month_day;
-            let first_matching_day = (dow + 7 - first_dow) % 7 + 1;
-            let last_matching_day = daysInMonth - (last_dow + 7 - dow) % 7;
-            if (pos == 0) {
-              for (let day2 = first_matching_day; day2 <= daysInMonth; day2 += 7) {
-                this.days.push(doy_offset + day2);
-              }
-            } else if (pos > 0) {
-              month_day = first_matching_day + (pos - 1) * 7;
-              if (month_day <= daysInMonth) {
-                this.days.push(doy_offset + month_day);
-              }
-            } else {
-              month_day = last_matching_day + (pos + 1) * 7;
-              if (month_day > 0) {
-                this.days.push(doy_offset + month_day);
-              }
-            }
-          }
-        }
-      }
-      this.days.sort(function(a, b) {
-        return a - b;
-      });
-    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2) {
-      let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
-        if (this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day2);
-        }
-      }
-    } else if (partCount == 3 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
-      let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
-        if (this.by_data.BYMONTH.indexOf(tt.month) >= 0 && this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
-          this.days.push(day2);
-        }
-      }
-    } else if (partCount == 2 && "BYDAY" in parts2 && "BYWEEKNO" in parts2) {
-      let expandedDays = this.expand_by_day(aYear);
-      for (let day2 of expandedDays) {
-        let tt = Time.fromDayOfYear(day2, aYear);
-        let weekno = tt.weekNumber(this.rule.wkst);
-        if (this.by_data.BYWEEKNO.indexOf(weekno)) {
-          this.days.push(day2);
-        }
-      }
-    } else if (partCount == 3 && "BYDAY" in parts2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
-    else if (partCount == 1 && "BYYEARDAY" in parts2) {
-      this.days = this.days.concat(this.by_data.BYYEARDAY);
-    } else if (partCount == 2 && "BYYEARDAY" in parts2 && "BYDAY" in parts2) {
-      let daysInYear2 = Time.isLeapYear(aYear) ? 366 : 365;
-      let expandedDays = new Set(this.expand_by_day(aYear));
-      for (let doy of this.by_data.BYYEARDAY) {
-        if (doy < 0) {
-          doy += daysInYear2 + 1;
-        }
-        if (expandedDays.has(doy)) {
-          this.days.push(doy);
-        }
-      }
-    } else {
-      this.days = [];
-    }
-    let daysInYear = Time.isLeapYear(aYear) ? 366 : 365;
-    this.days.sort((a, b) => {
-      if (a < 0) a += daysInYear + 1;
-      if (b < 0) b += daysInYear + 1;
-      return a - b;
-    });
-    return 0;
-  }
-  expand_by_day(aYear) {
-    let days_list = [];
-    let tmp = this.last.clone();
-    tmp.year = aYear;
-    tmp.month = 1;
-    tmp.day = 1;
-    tmp.isDate = true;
-    let start_dow = tmp.dayOfWeek();
-    tmp.month = 12;
-    tmp.day = 31;
-    tmp.isDate = true;
-    let end_dow = tmp.dayOfWeek();
-    let end_year_day = tmp.dayOfYear();
-    for (let day2 of this.by_data.BYDAY) {
-      let parts2 = this.ruleDayOfWeek(day2);
-      let pos = parts2[0];
-      let dow = parts2[1];
-      if (pos == 0) {
-        let tmp_start_doy = (dow + 7 - start_dow) % 7 + 1;
-        for (let doy = tmp_start_doy; doy <= end_year_day; doy += 7) {
-          days_list.push(doy);
-        }
-      } else if (pos > 0) {
-        let first;
-        if (dow >= start_dow) {
-          first = dow - start_dow + 1;
-        } else {
-          first = dow - start_dow + 8;
-        }
-        days_list.push(first + (pos - 1) * 7);
-      } else {
-        let last;
-        pos = -pos;
-        if (dow <= end_dow) {
-          last = end_year_day - end_dow + dow;
-        } else {
-          last = end_year_day - end_dow + dow - 7;
-        }
-        days_list.push(last - (pos - 1) * 7);
-      }
-    }
-    return days_list;
-  }
-  is_day_in_byday(tt) {
-    if (this.by_data.BYDAY) {
-      for (let day2 of this.by_data.BYDAY) {
-        let parts2 = this.ruleDayOfWeek(day2);
-        let pos = parts2[0];
-        let dow = parts2[1];
-        let this_dow = tt.dayOfWeek();
-        if (pos == 0 && dow == this_dow || tt.nthWeekDay(dow, pos) == tt.day) {
-          return 1;
-        }
-      }
-    }
-    return 0;
-  }
-  /**
-   * Checks if given value is in BYSETPOS.
-   *
-   * @private
-   * @param {Numeric} aPos position to check for.
-   * @return {Boolean} false unless BYSETPOS rules exist
-   *                   and the given value is present in rules.
-   */
-  check_set_position(aPos) {
-    if (this.has_by_data("BYSETPOS")) {
-      let idx = this.by_data.BYSETPOS.indexOf(aPos);
-      return idx !== -1;
-    }
-    return false;
-  }
-  sort_byday_rules(aRules) {
-    for (let i = 0; i < aRules.length; i++) {
-      for (let j = 0; j < i; j++) {
-        let one = this.ruleDayOfWeek(aRules[j], this.rule.wkst)[1];
-        let two = this.ruleDayOfWeek(aRules[i], this.rule.wkst)[1];
-        if (one > two) {
-          let tmp = aRules[i];
-          aRules[i] = aRules[j];
-          aRules[j] = tmp;
-        }
-      }
-    }
-  }
-  check_contract_restriction(aRuleType, v) {
-    let indexMapValue = _RecurIterator._indexMap[aRuleType];
-    let ruleMapValue = _RecurIterator._expandMap[this.rule.freq][indexMapValue];
-    let pass = false;
-    if (aRuleType in this.by_data && ruleMapValue == _RecurIterator.CONTRACT) {
-      let ruleType = this.by_data[aRuleType];
-      for (let bydata of ruleType) {
-        if (bydata == v) {
-          pass = true;
-          break;
-        }
-      }
-    } else {
-      pass = true;
-    }
-    return pass;
-  }
-  check_contracting_rules() {
-    let dow = this.last.dayOfWeek();
-    let weekNo = this.last.weekNumber(this.rule.wkst);
-    let doy = this.last.dayOfYear();
-    return this.check_contract_restriction("BYSECOND", this.last.second) && this.check_contract_restriction("BYMINUTE", this.last.minute) && this.check_contract_restriction("BYHOUR", this.last.hour) && this.check_contract_restriction("BYDAY", Recur.numericDayToIcalDay(dow)) && this.check_contract_restriction("BYWEEKNO", weekNo) && this.check_contract_restriction("BYMONTHDAY", this.last.day) && this.check_contract_restriction("BYMONTH", this.last.month) && this.check_contract_restriction("BYYEARDAY", doy);
-  }
-  setup_defaults(aRuleType, req, deftime) {
-    let indexMapValue = _RecurIterator._indexMap[aRuleType];
-    let ruleMapValue = _RecurIterator._expandMap[this.rule.freq][indexMapValue];
-    if (ruleMapValue != _RecurIterator.CONTRACT) {
-      if (!(aRuleType in this.by_data)) {
-        this.by_data[aRuleType] = [deftime];
-      }
-      if (this.rule.freq != req) {
-        return this.by_data[aRuleType][0];
-      }
-    }
-    return deftime;
-  }
-  /**
-   * Convert iterator into a serialize-able object.  Will preserve current
-   * iteration sequence to ensure the seamless continuation of the recurrence
-   * rule.
-   * @return {Object}
-   */
-  toJSON() {
-    let result = /* @__PURE__ */ Object.create(null);
-    result.initialized = this.initialized;
-    result.rule = this.rule.toJSON();
-    result.dtstart = this.dtstart.toJSON();
-    result.by_data = this.by_data;
-    result.days = this.days;
-    result.last = this.last.toJSON();
-    result.by_indices = this.by_indices;
-    result.occurrence_number = this.occurrence_number;
-    return result;
-  }
-};
-var InvalidRecurrenceRuleError = class extends Error {
-  constructor() {
-    super("Recurrence rule has no valid occurrences");
-  }
-};
-var VALID_DAY_NAMES = /^(SU|MO|TU|WE|TH|FR|SA)$/;
-var VALID_BYDAY_PART = /^([+-])?(5[0-3]|[1-4][0-9]|[1-9])?(SU|MO|TU|WE|TH|FR|SA)$/;
-var DOW_MAP = {
-  SU: Time.SUNDAY,
-  MO: Time.MONDAY,
-  TU: Time.TUESDAY,
-  WE: Time.WEDNESDAY,
-  TH: Time.THURSDAY,
-  FR: Time.FRIDAY,
-  SA: Time.SATURDAY
-};
-var REVERSE_DOW_MAP = Object.fromEntries(Object.entries(DOW_MAP).map((entry) => entry.reverse()));
-var ALLOWED_FREQ = [
-  "SECONDLY",
-  "MINUTELY",
-  "HOURLY",
-  "DAILY",
-  "WEEKLY",
-  "MONTHLY",
-  "YEARLY"
-];
-var Recur = class _Recur {
-  /**
-   * Creates a new {@link ICAL.Recur} instance from the passed string.
-   *
-   * @param {String} string         The string to parse
-   * @return {Recur}                The created recurrence instance
-   */
-  static fromString(string4) {
-    let data = this._stringToData(string4, false);
-    return new _Recur(data);
-  }
-  /**
-   * Creates a new {@link ICAL.Recur} instance using members from the passed
-   * data object.
-   *
-   * @param {Object} aData                              An object with members of the recurrence
-   * @param {frequencyValues=} aData.freq               The frequency value
-   * @param {Number=} aData.interval                    The INTERVAL value
-   * @param {weekDay=} aData.wkst                       The week start value
-   * @param {Time=} aData.until                         The end of the recurrence set
-   * @param {Number=} aData.count                       The number of occurrences
-   * @param {Array.<Number>=} aData.bysecond            The seconds for the BYSECOND part
-   * @param {Array.<Number>=} aData.byminute            The minutes for the BYMINUTE part
-   * @param {Array.<Number>=} aData.byhour              The hours for the BYHOUR part
-   * @param {Array.<String>=} aData.byday               The BYDAY values
-   * @param {Array.<Number>=} aData.bymonthday          The days for the BYMONTHDAY part
-   * @param {Array.<Number>=} aData.byyearday           The days for the BYYEARDAY part
-   * @param {Array.<Number>=} aData.byweekno            The weeks for the BYWEEKNO part
-   * @param {Array.<Number>=} aData.bymonth             The month for the BYMONTH part
-   * @param {Array.<Number>=} aData.bysetpos            The positionals for the BYSETPOS part
-   */
-  static fromData(aData) {
-    return new _Recur(aData);
-  }
-  /**
-   * Converts a recurrence string to a data object, suitable for the fromData
-   * method.
-   *
-   * @private
-   * @param {String} string     The string to parse
-   * @param {Boolean} fmtIcal   If true, the string is considered to be an
-   *                              iCalendar string
-   * @return {Recur}            The recurrence instance
-   */
-  static _stringToData(string4, fmtIcal) {
-    let dict = /* @__PURE__ */ Object.create(null);
-    let values = string4.split(";");
-    let len = values.length;
-    for (let i = 0; i < len; i++) {
-      let parts2 = values[i].split("=");
-      let ucname = parts2[0].toUpperCase();
-      let lcname = parts2[0].toLowerCase();
-      let name2 = fmtIcal ? lcname : ucname;
-      let value = parts2[1];
-      if (ucname in partDesign) {
-        let partArr = value.split(",");
-        let partSet = /* @__PURE__ */ new Set();
-        for (let part of partArr) {
-          partSet.add(partDesign[ucname](part));
-        }
-        partArr = [...partSet];
-        dict[name2] = partArr.length == 1 ? partArr[0] : partArr;
-      } else if (ucname in optionDesign) {
-        optionDesign[ucname](value, dict, fmtIcal);
-      } else {
-        dict[lcname] = value;
-      }
-    }
-    return dict;
-  }
-  /**
-   * Convert an ical representation of a day (SU, MO, etc..)
-   * into a numeric value of that day.
-   *
-   * @param {String} string     The iCalendar day name
-   * @param {weekDay=} aWeekStart
-   *        The week start weekday, defaults to SUNDAY
-   * @return {Number}           Numeric value of given day
-   */
-  static icalDayToNumericDay(string4, aWeekStart) {
-    let firstDow = aWeekStart || Time.SUNDAY;
-    return (DOW_MAP[string4] - firstDow + 7) % 7 + 1;
-  }
-  /**
-   * Convert a numeric day value into its ical representation (SU, MO, etc..)
-   *
-   * @param {Number} num        Numeric value of given day
-   * @param {weekDay=} aWeekStart
-   *        The week start weekday, defaults to SUNDAY
-   * @return {String}           The ICAL day value, e.g SU,MO,...
-   */
-  static numericDayToIcalDay(num, aWeekStart) {
-    let firstDow = aWeekStart || Time.SUNDAY;
-    let dow = num + firstDow - Time.SUNDAY;
-    if (dow > 7) {
-      dow -= 7;
-    }
-    return REVERSE_DOW_MAP[dow];
-  }
-  /**
-   * Create a new instance of the Recur class.
-   *
-   * @param {Object} data                               An object with members of the recurrence
-   * @param {frequencyValues=} data.freq                The frequency value
-   * @param {Number=} data.interval                     The INTERVAL value
-   * @param {weekDay=} data.wkst                        The week start value
-   * @param {Time=} data.until                          The end of the recurrence set
-   * @param {Number=} data.count                        The number of occurrences
-   * @param {Array.<Number>=} data.bysecond             The seconds for the BYSECOND part
-   * @param {Array.<Number>=} data.byminute             The minutes for the BYMINUTE part
-   * @param {Array.<Number>=} data.byhour               The hours for the BYHOUR part
-   * @param {Array.<String>=} data.byday                The BYDAY values
-   * @param {Array.<Number>=} data.bymonthday           The days for the BYMONTHDAY part
-   * @param {Array.<Number>=} data.byyearday            The days for the BYYEARDAY part
-   * @param {Array.<Number>=} data.byweekno             The weeks for the BYWEEKNO part
-   * @param {Array.<Number>=} data.bymonth              The month for the BYMONTH part
-   * @param {Array.<Number>=} data.bysetpos             The positionals for the BYSETPOS part
-   */
-  constructor(data) {
-    this.wrappedJSObject = this;
-    this.parts = {};
-    if (data && typeof data === "object") {
-      this.fromData(data);
-    }
-  }
-  /**
-   * An object holding the BY-parts of the recurrence rule
-   * @memberof ICAL.Recur
-   * @typedef {Object} byParts
-   * @property {Array.<Number>=} BYSECOND            The seconds for the BYSECOND part
-   * @property {Array.<Number>=} BYMINUTE            The minutes for the BYMINUTE part
-   * @property {Array.<Number>=} BYHOUR              The hours for the BYHOUR part
-   * @property {Array.<String>=} BYDAY               The BYDAY values
-   * @property {Array.<Number>=} BYMONTHDAY          The days for the BYMONTHDAY part
-   * @property {Array.<Number>=} BYYEARDAY           The days for the BYYEARDAY part
-   * @property {Array.<Number>=} BYWEEKNO            The weeks for the BYWEEKNO part
-   * @property {Array.<Number>=} BYMONTH             The month for the BYMONTH part
-   * @property {Array.<Number>=} BYSETPOS            The positionals for the BYSETPOS part
-   */
-  /**
-   * An object holding the BY-parts of the recurrence rule
-   * @type {byParts}
-   */
-  parts = null;
-  /**
-   * The interval value for the recurrence rule.
-   * @type {Number}
-   */
-  interval = 1;
-  /**
-   * The week start day
-   *
-   * @type {weekDay}
-   * @default ICAL.Time.MONDAY
-   */
-  wkst = Time.MONDAY;
-  /**
-   * The end of the recurrence
-   * @type {?Time}
-   */
-  until = null;
-  /**
-   * The maximum number of occurrences
-   * @type {?Number}
-   */
-  count = null;
-  /**
-   * The frequency value.
-   * @type {frequencyValues}
-   */
-  freq = null;
-  /**
-   * The class identifier.
-   * @constant
-   * @type {String}
-   * @default "icalrecur"
-   */
-  icalclass = "icalrecur";
-  /**
-   * The type name, to be used in the jCal object.
-   * @constant
-   * @type {String}
-   * @default "recur"
-   */
-  icaltype = "recur";
-  /**
-   * Create a new iterator for this recurrence rule. The passed start date
-   * must be the start date of the event, not the start of the range to
-   * search in.
-   *
-   * @example
-   * let recur = comp.getFirstPropertyValue('rrule');
-   * let dtstart = comp.getFirstPropertyValue('dtstart');
-   * let iter = recur.iterator(dtstart);
-   * for (let next = iter.next(); next; next = iter.next()) {
-   *   if (next.compare(rangeStart) < 0) {
-   *     continue;
-   *   }
-   *   console.log(next.toString());
-   * }
-   *
-   * @param {Time} aStart        The item's start date
-   * @return {RecurIterator}     The recurrence iterator
-   */
-  iterator(aStart) {
-    return new RecurIterator({
-      rule: this,
-      dtstart: aStart
-    });
-  }
-  /**
-   * Returns a clone of the recurrence object.
-   *
-   * @return {Recur}      The cloned object
-   */
-  clone() {
-    return new _Recur(this.toJSON());
-  }
-  /**
-   * Checks if the current rule is finite, i.e. has a count or until part.
-   *
-   * @return {Boolean}        True, if the rule is finite
-   */
-  isFinite() {
-    return !!(this.count || this.until);
-  }
-  /**
-   * Checks if the current rule has a count part, and not limited by an until
-   * part.
-   *
-   * @return {Boolean}        True, if the rule is by count
-   */
-  isByCount() {
-    return !!(this.count && !this.until);
-  }
-  /**
-   * Adds a component (part) to the recurrence rule. This is not a component
-   * in the sense of {@link ICAL.Component}, but a part of the recurrence
-   * rule, i.e. BYMONTH.
-   *
-   * @param {String} aType            The name of the component part
-   * @param {Array|String} aValue     The component value
-   */
-  addComponent(aType, aValue) {
-    let ucname = aType.toUpperCase();
-    if (ucname in this.parts) {
-      this.parts[ucname].push(aValue);
-    } else {
-      this.parts[ucname] = [aValue];
-    }
-  }
-  /**
-   * Sets the component value for the given by-part.
-   *
-   * @param {String} aType        The component part name
-   * @param {Array} aValues       The component values
-   */
-  setComponent(aType, aValues) {
-    this.parts[aType.toUpperCase()] = aValues.slice();
-  }
-  /**
-   * Gets (a copy) of the requested component value.
-   *
-   * @param {String} aType        The component part name
-   * @return {Array}              The component part value
-   */
-  getComponent(aType) {
-    let ucname = aType.toUpperCase();
-    return ucname in this.parts ? this.parts[ucname].slice() : [];
-  }
-  /**
-   * Retrieves the next occurrence after the given recurrence id. See the
-   * guide on {@tutorial terminology} for more details.
-   *
-   * NOTE: Currently, this method iterates all occurrences from the start
-   * date. It should not be called in a loop for performance reasons. If you
-   * would like to get more than one occurrence, you can iterate the
-   * occurrences manually, see the example on the
-   * {@link ICAL.Recur#iterator iterator} method.
-   *
-   * @param {Time} aStartTime        The start of the event series
-   * @param {Time} aRecurrenceId     The date of the last occurrence
-   * @return {Time}                  The next occurrence after
-   */
-  getNextOccurrence(aStartTime, aRecurrenceId) {
-    let iter = this.iterator(aStartTime);
-    let next;
-    do {
-      next = iter.next();
-    } while (next && next.compare(aRecurrenceId) <= 0);
-    if (next && aRecurrenceId.zone) {
-      next.zone = aRecurrenceId.zone;
-    }
-    return next;
-  }
-  /**
-   * Sets up the current instance using members from the passed data object.
-   *
-   * @param {Object} data                               An object with members of the recurrence
-   * @param {frequencyValues=} data.freq                The frequency value
-   * @param {Number=} data.interval                     The INTERVAL value
-   * @param {weekDay=} data.wkst                        The week start value
-   * @param {Time=} data.until                          The end of the recurrence set
-   * @param {Number=} data.count                        The number of occurrences
-   * @param {Array.<Number>=} data.bysecond             The seconds for the BYSECOND part
-   * @param {Array.<Number>=} data.byminute             The minutes for the BYMINUTE part
-   * @param {Array.<Number>=} data.byhour               The hours for the BYHOUR part
-   * @param {Array.<String>=} data.byday                The BYDAY values
-   * @param {Array.<Number>=} data.bymonthday           The days for the BYMONTHDAY part
-   * @param {Array.<Number>=} data.byyearday            The days for the BYYEARDAY part
-   * @param {Array.<Number>=} data.byweekno             The weeks for the BYWEEKNO part
-   * @param {Array.<Number>=} data.bymonth              The month for the BYMONTH part
-   * @param {Array.<Number>=} data.bysetpos             The positionals for the BYSETPOS part
-   */
-  fromData(data) {
-    for (let key in data) {
-      let uckey = key.toUpperCase();
-      if (uckey in partDesign) {
-        if (Array.isArray(data[key])) {
-          this.parts[uckey] = data[key];
-        } else {
-          this.parts[uckey] = [data[key]];
-        }
-      } else {
-        this[key] = data[key];
-      }
-    }
-    if (this.interval && typeof this.interval != "number") {
-      optionDesign.INTERVAL(this.interval, this);
-    }
-    if (this.wkst && typeof this.wkst != "number") {
-      this.wkst = _Recur.icalDayToNumericDay(this.wkst);
-    }
-    if (this.until && !(this.until instanceof Time)) {
-      this.until = Time.fromString(this.until);
-    }
-  }
-  /**
-   * The jCal representation of this recurrence type.
-   * @return {Object}
-   */
-  toJSON() {
-    let res = /* @__PURE__ */ Object.create(null);
-    res.freq = this.freq;
-    if (this.count) {
-      res.count = this.count;
-    }
-    if (this.interval > 1) {
-      res.interval = this.interval;
-    }
-    for (let [k, kparts] of Object.entries(this.parts)) {
-      if (Array.isArray(kparts) && kparts.length == 1) {
-        res[k.toLowerCase()] = kparts[0];
-      } else {
-        res[k.toLowerCase()] = clone2(kparts);
-      }
-    }
-    if (this.until) {
-      res.until = this.until.toString();
-    }
-    if ("wkst" in this && this.wkst !== Time.DEFAULT_WEEK_START) {
-      res.wkst = _Recur.numericDayToIcalDay(this.wkst);
-    }
-    return res;
-  }
-  /**
-   * The string representation of this recurrence rule.
-   * @return {String}
-   */
-  toString() {
-    let str = "FREQ=" + this.freq;
-    if (this.count) {
-      str += ";COUNT=" + this.count;
-    }
-    if (this.interval > 1) {
-      str += ";INTERVAL=" + this.interval;
-    }
-    for (let [k, v] of Object.entries(this.parts)) {
-      str += ";" + k + "=" + v;
-    }
-    if (this.until) {
-      str += ";UNTIL=" + this.until.toICALString();
-    }
-    if ("wkst" in this && this.wkst !== Time.DEFAULT_WEEK_START) {
-      str += ";WKST=" + _Recur.numericDayToIcalDay(this.wkst);
-    }
-    return str;
-  }
-};
-function parseNumericValue(type, min, max, value) {
-  let result = value;
-  if (value[0] === "+") {
-    result = value.slice(1);
-  }
-  result = strictParseInt(result);
-  if (min !== void 0 && value < min) {
-    throw new Error(
-      type + ': invalid value "' + value + '" must be > ' + min
-    );
-  }
-  if (max !== void 0 && value > max) {
-    throw new Error(
-      type + ': invalid value "' + value + '" must be < ' + min
-    );
-  }
-  return result;
-}
-var optionDesign = {
-  FREQ: function(value, dict, fmtIcal) {
-    if (ALLOWED_FREQ.indexOf(value) !== -1) {
-      dict.freq = value;
-    } else {
-      throw new Error(
-        'invalid frequency "' + value + '" expected: "' + ALLOWED_FREQ.join(", ") + '"'
-      );
-    }
-  },
-  COUNT: function(value, dict, fmtIcal) {
-    dict.count = strictParseInt(value);
-  },
-  INTERVAL: function(value, dict, fmtIcal) {
-    dict.interval = strictParseInt(value);
-    if (dict.interval < 1) {
-      dict.interval = 1;
-    }
-  },
-  UNTIL: function(value, dict, fmtIcal) {
-    if (value.length > 10) {
-      dict.until = design.icalendar.value["date-time"].fromICAL(value);
-    } else {
-      dict.until = design.icalendar.value.date.fromICAL(value);
-    }
-    if (!fmtIcal) {
-      dict.until = Time.fromString(dict.until);
-    }
-  },
-  WKST: function(value, dict, fmtIcal) {
-    if (VALID_DAY_NAMES.test(value)) {
-      dict.wkst = Recur.icalDayToNumericDay(value);
-    } else {
-      throw new Error('invalid WKST value "' + value + '"');
-    }
-  }
-};
-var partDesign = {
-  BYSECOND: parseNumericValue.bind(void 0, "BYSECOND", 0, 60),
-  BYMINUTE: parseNumericValue.bind(void 0, "BYMINUTE", 0, 59),
-  BYHOUR: parseNumericValue.bind(void 0, "BYHOUR", 0, 23),
-  BYDAY: function(value) {
-    if (VALID_BYDAY_PART.test(value)) {
-      return value;
-    } else {
-      throw new Error('invalid BYDAY value "' + value + '"');
-    }
-  },
-  BYMONTHDAY: parseNumericValue.bind(void 0, "BYMONTHDAY", -31, 31),
-  BYYEARDAY: parseNumericValue.bind(void 0, "BYYEARDAY", -366, 366),
-  BYWEEKNO: parseNumericValue.bind(void 0, "BYWEEKNO", -53, 53),
-  BYMONTH: parseNumericValue.bind(void 0, "BYMONTH", 1, 12),
-  BYSETPOS: parseNumericValue.bind(void 0, "BYSETPOS", -366, 366)
-};
-var FROM_ICAL_NEWLINE = /\\\\|\\;|\\,|\\[Nn]/g;
-var TO_ICAL_NEWLINE = /\\|;|,|\n/g;
-var FROM_VCARD_NEWLINE = /\\\\|\\,|\\[Nn]/g;
-var TO_VCARD_NEWLINE = /\\|,|\n/g;
-function createTextType(fromNewline, toNewline) {
-  let result = {
-    matches: /.*/,
-    fromICAL: function(aValue, structuredEscape) {
-      return replaceNewline(aValue, fromNewline, structuredEscape);
-    },
-    toICAL: function(aValue, structuredEscape) {
-      let regEx = toNewline;
-      if (structuredEscape)
-        regEx = new RegExp(regEx.source + "|" + structuredEscape, regEx.flags);
-      return aValue.replace(regEx, function(str) {
-        switch (str) {
-          case "\\":
-            return "\\\\";
-          case ";":
-            return "\\;";
-          case ",":
-            return "\\,";
-          case "\n":
-            return "\\n";
-          /* c8 ignore next 2 */
-          default:
-            return str;
-        }
-      });
-    }
-  };
-  return result;
-}
-var DEFAULT_TYPE_TEXT = { defaultType: "text" };
-var DEFAULT_TYPE_TEXT_MULTI = { defaultType: "text", multiValue: "," };
-var DEFAULT_TYPE_TEXT_STRUCTURED = { defaultType: "text", structuredValue: ";" };
-var DEFAULT_TYPE_INTEGER = { defaultType: "integer" };
-var DEFAULT_TYPE_DATETIME_DATE = { defaultType: "date-time", allowedTypes: ["date-time", "date"] };
-var DEFAULT_TYPE_DATETIME = { defaultType: "date-time" };
-var DEFAULT_TYPE_URI = { defaultType: "uri" };
-var DEFAULT_TYPE_UTCOFFSET = { defaultType: "utc-offset" };
-var DEFAULT_TYPE_RECUR = { defaultType: "recur" };
-var DEFAULT_TYPE_DATE_ANDOR_TIME = { defaultType: "date-and-or-time", allowedTypes: ["date-time", "date", "text"] };
-function replaceNewlineReplace(string4) {
-  switch (string4) {
-    case "\\\\":
-      return "\\";
-    case "\\;":
-      return ";";
-    case "\\,":
-      return ",";
-    case "\\n":
-    case "\\N":
-      return "\n";
-    /* c8 ignore next 2 */
-    default:
-      return string4;
-  }
-}
-function replaceNewline(value, newline, structuredEscape) {
-  if (value.indexOf("\\") === -1) {
-    return value;
-  }
-  if (structuredEscape)
-    newline = new RegExp(newline.source + "|\\\\" + structuredEscape, newline.flags);
-  return value.replace(newline, replaceNewlineReplace);
-}
-var commonProperties = {
-  "categories": DEFAULT_TYPE_TEXT_MULTI,
-  "url": DEFAULT_TYPE_URI,
-  "version": DEFAULT_TYPE_TEXT,
-  "uid": DEFAULT_TYPE_TEXT
-};
-var commonValues = {
-  "boolean": {
-    values: ["TRUE", "FALSE"],
-    fromICAL: function(aValue) {
-      switch (aValue) {
-        case "TRUE":
-          return true;
-        case "FALSE":
-          return false;
-        default:
-          return false;
-      }
-    },
-    toICAL: function(aValue) {
-      if (aValue) {
-        return "TRUE";
-      }
-      return "FALSE";
-    }
-  },
-  float: {
-    matches: /^[+-]?\d+\.\d+$/,
-    fromICAL: function(aValue) {
-      let parsed2 = parseFloat(aValue);
-      if (isStrictlyNaN(parsed2)) {
-        return 0;
-      }
-      return parsed2;
-    },
-    toICAL: function(aValue) {
-      return String(aValue);
-    }
-  },
-  integer: {
-    fromICAL: function(aValue) {
-      let parsed2 = parseInt(aValue);
-      if (isStrictlyNaN(parsed2)) {
-        return 0;
-      }
-      return parsed2;
-    },
-    toICAL: function(aValue) {
-      return String(aValue);
-    }
-  },
-  "utc-offset": {
-    toICAL: function(aValue) {
-      if (aValue.length < 7) {
-        return aValue.slice(0, 3) + aValue.slice(4, 6);
-      } else {
-        return aValue.slice(0, 3) + aValue.slice(4, 6) + aValue.slice(7, 9);
-      }
-    },
-    fromICAL: function(aValue) {
-      if (aValue.length < 6) {
-        return aValue.slice(0, 3) + ":" + aValue.slice(3, 5);
-      } else {
-        return aValue.slice(0, 3) + ":" + aValue.slice(3, 5) + ":" + aValue.slice(5, 7);
-      }
-    },
-    decorate: function(aValue) {
-      return UtcOffset.fromString(aValue);
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    }
-  }
-};
-var icalParams = {
-  // Although the syntax is DQUOTE uri DQUOTE, I don't think we should
-  // enforce anything aside from it being a valid content line.
-  //
-  // At least some params require - if multi values are used - DQUOTEs
-  // for each of its values - e.g. delegated-from="uri1","uri2"
-  // To indicate this, I introduced the new k/v pair
-  // multiValueSeparateDQuote: true
-  //
-  // "ALTREP": { ... },
-  // CN just wants a param-value
-  // "CN": { ... }
-  "cutype": {
-    values: ["INDIVIDUAL", "GROUP", "RESOURCE", "ROOM", "UNKNOWN"],
-    allowXName: true,
-    allowIanaToken: true
-  },
-  "delegated-from": {
-    valueType: "cal-address",
-    multiValue: ",",
-    multiValueSeparateDQuote: true
-  },
-  "delegated-to": {
-    valueType: "cal-address",
-    multiValue: ",",
-    multiValueSeparateDQuote: true
-  },
-  // "DIR": { ... }, // See ALTREP
-  "encoding": {
-    values: ["8BIT", "BASE64"]
-  },
-  // "FMTTYPE": { ... }, // See ALTREP
-  "fbtype": {
-    values: ["FREE", "BUSY", "BUSY-UNAVAILABLE", "BUSY-TENTATIVE"],
-    allowXName: true,
-    allowIanaToken: true
-  },
-  // "LANGUAGE": { ... }, // See ALTREP
-  "member": {
-    valueType: "cal-address",
-    multiValue: ",",
-    multiValueSeparateDQuote: true
-  },
-  "partstat": {
-    // TODO These values are actually different per-component
-    values: [
-      "NEEDS-ACTION",
-      "ACCEPTED",
-      "DECLINED",
-      "TENTATIVE",
-      "DELEGATED",
-      "COMPLETED",
-      "IN-PROCESS"
-    ],
-    allowXName: true,
-    allowIanaToken: true
-  },
-  "range": {
-    values: ["THISANDFUTURE"]
-  },
-  "related": {
-    values: ["START", "END"]
-  },
-  "reltype": {
-    values: ["PARENT", "CHILD", "SIBLING"],
-    allowXName: true,
-    allowIanaToken: true
-  },
-  "role": {
-    values: [
-      "REQ-PARTICIPANT",
-      "CHAIR",
-      "OPT-PARTICIPANT",
-      "NON-PARTICIPANT"
-    ],
-    allowXName: true,
-    allowIanaToken: true
-  },
-  "rsvp": {
-    values: ["TRUE", "FALSE"]
-  },
-  "sent-by": {
-    valueType: "cal-address"
-  },
-  "tzid": {
-    matches: /^\//
-  },
-  "value": {
-    // since the value here is a 'type' lowercase is used.
-    values: [
-      "binary",
-      "boolean",
-      "cal-address",
-      "date",
-      "date-time",
-      "duration",
-      "float",
-      "integer",
-      "period",
-      "recur",
-      "text",
-      "time",
-      "uri",
-      "utc-offset"
-    ],
-    allowXName: true,
-    allowIanaToken: true
-  }
-};
-var icalValues = extend2(commonValues, {
-  text: createTextType(FROM_ICAL_NEWLINE, TO_ICAL_NEWLINE),
-  uri: {
-    // TODO
-    /* ... */
-  },
-  "binary": {
-    decorate: function(aString) {
-      return Binary.fromString(aString);
-    },
-    undecorate: function(aBinary) {
-      return aBinary.toString();
-    }
-  },
-  "cal-address": {
-    // needs to be an uri
-  },
-  "date": {
-    decorate: function(aValue, aProp) {
-      if (design.strict) {
-        return Time.fromDateString(aValue, aProp);
-      } else {
-        return Time.fromString(aValue, aProp);
-      }
-    },
-    /**
-     * undecorates a time object.
-     */
-    undecorate: function(aValue) {
-      return aValue.toString();
-    },
-    fromICAL: function(aValue) {
-      if (!design.strict && aValue.length >= 15) {
-        return icalValues["date-time"].fromICAL(aValue);
-      } else {
-        return aValue.slice(0, 4) + "-" + aValue.slice(4, 6) + "-" + aValue.slice(6, 8);
-      }
-    },
-    toICAL: function(aValue) {
-      let len = aValue.length;
-      if (len == 10) {
-        return aValue.slice(0, 4) + aValue.slice(5, 7) + aValue.slice(8, 10);
-      } else if (len >= 19) {
-        return icalValues["date-time"].toICAL(aValue);
-      } else {
-        return aValue;
-      }
-    }
-  },
-  "date-time": {
-    fromICAL: function(aValue) {
-      if (!design.strict && aValue.length == 8) {
-        return icalValues.date.fromICAL(aValue);
-      } else {
-        let result = aValue.slice(0, 4) + "-" + aValue.slice(4, 6) + "-" + aValue.slice(6, 8) + "T" + aValue.slice(9, 11) + ":" + aValue.slice(11, 13) + ":" + aValue.slice(13, 15);
-        if (aValue[15] && aValue[15] === "Z") {
-          result += "Z";
-        }
-        return result;
-      }
-    },
-    toICAL: function(aValue) {
-      let len = aValue.length;
-      if (len == 10 && !design.strict) {
-        return icalValues.date.toICAL(aValue);
-      } else if (len >= 19) {
-        let result = aValue.slice(0, 4) + aValue.slice(5, 7) + // grab the (DDTHH) segment
-        aValue.slice(8, 13) + // MM
-        aValue.slice(14, 16) + // SS
-        aValue.slice(17, 19);
-        if (aValue[19] && aValue[19] === "Z") {
-          result += "Z";
-        }
-        return result;
-      } else {
-        return aValue;
-      }
-    },
-    decorate: function(aValue, aProp) {
-      if (design.strict) {
-        return Time.fromDateTimeString(aValue, aProp);
-      } else {
-        return Time.fromString(aValue, aProp);
-      }
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    }
-  },
-  duration: {
-    decorate: function(aValue) {
-      return Duration.fromString(aValue);
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    }
-  },
-  period: {
-    fromICAL: function(string4) {
-      let parts2 = string4.split("/");
-      parts2[0] = icalValues["date-time"].fromICAL(parts2[0]);
-      if (!Duration.isValueString(parts2[1])) {
-        parts2[1] = icalValues["date-time"].fromICAL(parts2[1]);
-      }
-      return parts2;
-    },
-    toICAL: function(parts2) {
-      parts2 = parts2.slice();
-      if (!design.strict && parts2[0].length == 10) {
-        parts2[0] = icalValues.date.toICAL(parts2[0]);
-      } else {
-        parts2[0] = icalValues["date-time"].toICAL(parts2[0]);
-      }
-      if (!Duration.isValueString(parts2[1])) {
-        if (!design.strict && parts2[1].length == 10) {
-          parts2[1] = icalValues.date.toICAL(parts2[1]);
-        } else {
-          parts2[1] = icalValues["date-time"].toICAL(parts2[1]);
-        }
-      }
-      return parts2.join("/");
-    },
-    decorate: function(aValue, aProp) {
-      return Period.fromJSON(aValue, aProp, !design.strict);
-    },
-    undecorate: function(aValue) {
-      return aValue.toJSON();
-    }
-  },
-  recur: {
-    fromICAL: function(string4) {
-      return Recur._stringToData(string4, true);
-    },
-    toICAL: function(data) {
-      let str = "";
-      for (let [k, val] of Object.entries(data)) {
-        if (k == "until") {
-          if (val.length > 10) {
-            val = icalValues["date-time"].toICAL(val);
-          } else {
-            val = icalValues.date.toICAL(val);
-          }
-        } else if (k == "wkst") {
-          if (typeof val === "number") {
-            val = Recur.numericDayToIcalDay(val);
-          }
-        } else if (Array.isArray(val)) {
-          val = val.join(",");
-        }
-        str += k.toUpperCase() + "=" + val + ";";
-      }
-      return str.slice(0, Math.max(0, str.length - 1));
-    },
-    decorate: function decorate(aValue) {
-      return Recur.fromData(aValue);
-    },
-    undecorate: function(aRecur) {
-      return aRecur.toJSON();
-    }
-  },
-  time: {
-    fromICAL: function(aValue) {
-      if (aValue.length < 6) {
-        return aValue;
-      }
-      let result = aValue.slice(0, 2) + ":" + aValue.slice(2, 4) + ":" + aValue.slice(4, 6);
-      if (aValue[6] === "Z") {
-        result += "Z";
-      }
-      return result;
-    },
-    toICAL: function(aValue) {
-      if (aValue.length < 8) {
-        return aValue;
-      }
-      let result = aValue.slice(0, 2) + aValue.slice(3, 5) + aValue.slice(6, 8);
-      if (aValue[8] === "Z") {
-        result += "Z";
-      }
-      return result;
-    }
-  }
-});
-var icalProperties = extend2(commonProperties, {
-  "action": DEFAULT_TYPE_TEXT,
-  "attach": { defaultType: "uri" },
-  "attendee": { defaultType: "cal-address" },
-  "calscale": DEFAULT_TYPE_TEXT,
-  "class": DEFAULT_TYPE_TEXT,
-  "comment": DEFAULT_TYPE_TEXT,
-  "completed": DEFAULT_TYPE_DATETIME,
-  "contact": DEFAULT_TYPE_TEXT,
-  "created": DEFAULT_TYPE_DATETIME,
-  "description": DEFAULT_TYPE_TEXT,
-  "dtend": DEFAULT_TYPE_DATETIME_DATE,
-  "dtstamp": DEFAULT_TYPE_DATETIME,
-  "dtstart": DEFAULT_TYPE_DATETIME_DATE,
-  "due": DEFAULT_TYPE_DATETIME_DATE,
-  "duration": { defaultType: "duration" },
-  "exdate": {
-    defaultType: "date-time",
-    allowedTypes: ["date-time", "date"],
-    multiValue: ","
-  },
-  "exrule": DEFAULT_TYPE_RECUR,
-  "freebusy": { defaultType: "period", multiValue: "," },
-  "geo": { defaultType: "float", structuredValue: ";" },
-  "last-modified": DEFAULT_TYPE_DATETIME,
-  "location": DEFAULT_TYPE_TEXT,
-  "method": DEFAULT_TYPE_TEXT,
-  "organizer": { defaultType: "cal-address" },
-  "percent-complete": DEFAULT_TYPE_INTEGER,
-  "priority": DEFAULT_TYPE_INTEGER,
-  "prodid": DEFAULT_TYPE_TEXT,
-  "related-to": DEFAULT_TYPE_TEXT,
-  "repeat": DEFAULT_TYPE_INTEGER,
-  "rdate": {
-    defaultType: "date-time",
-    allowedTypes: ["date-time", "date", "period"],
-    multiValue: ",",
-    detectType: function(string4) {
-      if (string4.indexOf("/") !== -1) {
-        return "period";
-      }
-      return string4.indexOf("T") === -1 ? "date" : "date-time";
-    }
-  },
-  "recurrence-id": DEFAULT_TYPE_DATETIME_DATE,
-  "resources": DEFAULT_TYPE_TEXT_MULTI,
-  "request-status": DEFAULT_TYPE_TEXT_STRUCTURED,
-  "rrule": DEFAULT_TYPE_RECUR,
-  "sequence": DEFAULT_TYPE_INTEGER,
-  "status": DEFAULT_TYPE_TEXT,
-  "summary": DEFAULT_TYPE_TEXT,
-  "transp": DEFAULT_TYPE_TEXT,
-  "trigger": { defaultType: "duration", allowedTypes: ["duration", "date-time"] },
-  "tzoffsetfrom": DEFAULT_TYPE_UTCOFFSET,
-  "tzoffsetto": DEFAULT_TYPE_UTCOFFSET,
-  "tzurl": DEFAULT_TYPE_URI,
-  "tzid": DEFAULT_TYPE_TEXT,
-  "tzname": DEFAULT_TYPE_TEXT
-});
-var vcardValues = extend2(commonValues, {
-  text: createTextType(FROM_VCARD_NEWLINE, TO_VCARD_NEWLINE),
-  uri: createTextType(FROM_VCARD_NEWLINE, TO_VCARD_NEWLINE),
-  date: {
-    decorate: function(aValue) {
-      return VCardTime.fromDateAndOrTimeString(aValue, "date");
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    },
-    fromICAL: function(aValue) {
-      if (aValue.length == 8) {
-        return icalValues.date.fromICAL(aValue);
-      } else if (aValue[0] == "-" && aValue.length == 6) {
-        return aValue.slice(0, 4) + "-" + aValue.slice(4);
-      } else {
-        return aValue;
-      }
-    },
-    toICAL: function(aValue) {
-      if (aValue.length == 10) {
-        return icalValues.date.toICAL(aValue);
-      } else if (aValue[0] == "-" && aValue.length == 7) {
-        return aValue.slice(0, 4) + aValue.slice(5);
-      } else {
-        return aValue;
-      }
-    }
-  },
-  time: {
-    decorate: function(aValue) {
-      return VCardTime.fromDateAndOrTimeString("T" + aValue, "time");
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    },
-    fromICAL: function(aValue) {
-      let splitzone = vcardValues.time._splitZone(aValue, true);
-      let zone = splitzone[0], value = splitzone[1];
-      if (value.length == 6) {
-        value = value.slice(0, 2) + ":" + value.slice(2, 4) + ":" + value.slice(4, 6);
-      } else if (value.length == 4 && value[0] != "-") {
-        value = value.slice(0, 2) + ":" + value.slice(2, 4);
-      } else if (value.length == 5) {
-        value = value.slice(0, 3) + ":" + value.slice(3, 5);
-      }
-      if (zone.length == 5 && (zone[0] == "-" || zone[0] == "+")) {
-        zone = zone.slice(0, 3) + ":" + zone.slice(3);
-      }
-      return value + zone;
-    },
-    toICAL: function(aValue) {
-      let splitzone = vcardValues.time._splitZone(aValue);
-      let zone = splitzone[0], value = splitzone[1];
-      if (value.length == 8) {
-        value = value.slice(0, 2) + value.slice(3, 5) + value.slice(6, 8);
-      } else if (value.length == 5 && value[0] != "-") {
-        value = value.slice(0, 2) + value.slice(3, 5);
-      } else if (value.length == 6) {
-        value = value.slice(0, 3) + value.slice(4, 6);
-      }
-      if (zone.length == 6 && (zone[0] == "-" || zone[0] == "+")) {
-        zone = zone.slice(0, 3) + zone.slice(4);
-      }
-      return value + zone;
-    },
-    _splitZone: function(aValue, isFromIcal) {
-      let lastChar = aValue.length - 1;
-      let signChar = aValue.length - (isFromIcal ? 5 : 6);
-      let sign = aValue[signChar];
-      let zone, value;
-      if (aValue[lastChar] == "Z") {
-        zone = aValue[lastChar];
-        value = aValue.slice(0, Math.max(0, lastChar));
-      } else if (aValue.length > 6 && (sign == "-" || sign == "+")) {
-        zone = aValue.slice(signChar);
-        value = aValue.slice(0, Math.max(0, signChar));
-      } else {
-        zone = "";
-        value = aValue;
-      }
-      return [zone, value];
-    }
-  },
-  "date-time": {
-    decorate: function(aValue) {
-      return VCardTime.fromDateAndOrTimeString(aValue, "date-time");
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    },
-    fromICAL: function(aValue) {
-      return vcardValues["date-and-or-time"].fromICAL(aValue);
-    },
-    toICAL: function(aValue) {
-      return vcardValues["date-and-or-time"].toICAL(aValue);
-    }
-  },
-  "date-and-or-time": {
-    decorate: function(aValue) {
-      return VCardTime.fromDateAndOrTimeString(aValue, "date-and-or-time");
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    },
-    fromICAL: function(aValue) {
-      let parts2 = aValue.split("T");
-      return (parts2[0] ? vcardValues.date.fromICAL(parts2[0]) : "") + (parts2[1] ? "T" + vcardValues.time.fromICAL(parts2[1]) : "");
-    },
-    toICAL: function(aValue) {
-      let parts2 = aValue.split("T");
-      return vcardValues.date.toICAL(parts2[0]) + (parts2[1] ? "T" + vcardValues.time.toICAL(parts2[1]) : "");
-    }
-  },
-  timestamp: icalValues["date-time"],
-  "language-tag": {
-    matches: /^[a-zA-Z0-9-]+$/
-    // Could go with a more strict regex here
-  },
-  "phone-number": {
-    fromICAL: function(aValue) {
-      return Array.from(aValue).filter(function(c) {
-        return c === "\\" ? void 0 : c;
-      }).join("");
-    },
-    toICAL: function(aValue) {
-      return Array.from(aValue).map(function(c) {
-        return c === "," || c === ";" ? "\\" + c : c;
-      }).join("");
-    }
-  }
-});
-var vcardParams = {
-  "type": {
-    valueType: "text",
-    multiValue: ","
-  },
-  "value": {
-    // since the value here is a 'type' lowercase is used.
-    values: [
-      "text",
-      "uri",
-      "date",
-      "time",
-      "date-time",
-      "date-and-or-time",
-      "timestamp",
-      "boolean",
-      "integer",
-      "float",
-      "utc-offset",
-      "language-tag"
-    ],
-    allowXName: true,
-    allowIanaToken: true
-  }
-};
-var vcardProperties = extend2(commonProperties, {
-  "adr": { defaultType: "text", structuredValue: ";", multiValue: "," },
-  "anniversary": DEFAULT_TYPE_DATE_ANDOR_TIME,
-  "bday": DEFAULT_TYPE_DATE_ANDOR_TIME,
-  "caladruri": DEFAULT_TYPE_URI,
-  "caluri": DEFAULT_TYPE_URI,
-  "clientpidmap": DEFAULT_TYPE_TEXT_STRUCTURED,
-  "email": DEFAULT_TYPE_TEXT,
-  "fburl": DEFAULT_TYPE_URI,
-  "fn": DEFAULT_TYPE_TEXT,
-  "gender": DEFAULT_TYPE_TEXT_STRUCTURED,
-  "geo": DEFAULT_TYPE_URI,
-  "impp": DEFAULT_TYPE_URI,
-  "key": DEFAULT_TYPE_URI,
-  "kind": DEFAULT_TYPE_TEXT,
-  "lang": { defaultType: "language-tag" },
-  "logo": DEFAULT_TYPE_URI,
-  "member": DEFAULT_TYPE_URI,
-  "n": { defaultType: "text", structuredValue: ";", multiValue: "," },
-  "nickname": DEFAULT_TYPE_TEXT_MULTI,
-  "note": DEFAULT_TYPE_TEXT,
-  "org": { defaultType: "text", structuredValue: ";" },
-  "photo": DEFAULT_TYPE_URI,
-  "related": DEFAULT_TYPE_URI,
-  "rev": { defaultType: "timestamp" },
-  "role": DEFAULT_TYPE_TEXT,
-  "sound": DEFAULT_TYPE_URI,
-  "source": DEFAULT_TYPE_URI,
-  "tel": { defaultType: "uri", allowedTypes: ["uri", "text"] },
-  "title": DEFAULT_TYPE_TEXT,
-  "tz": { defaultType: "text", allowedTypes: ["text", "utc-offset", "uri"] },
-  "xml": DEFAULT_TYPE_TEXT
-});
-var vcard3Values = extend2(commonValues, {
-  binary: icalValues.binary,
-  date: vcardValues.date,
-  "date-time": vcardValues["date-time"],
-  "phone-number": vcardValues["phone-number"],
-  uri: icalValues.uri,
-  text: vcardValues.text,
-  time: icalValues.time,
-  vcard: icalValues.text,
-  "utc-offset": {
-    toICAL: function(aValue) {
-      return aValue.slice(0, 7);
-    },
-    fromICAL: function(aValue) {
-      return aValue.slice(0, 7);
-    },
-    decorate: function(aValue) {
-      return UtcOffset.fromString(aValue);
-    },
-    undecorate: function(aValue) {
-      return aValue.toString();
-    }
-  }
-});
-var vcard3Params = {
-  "type": {
-    valueType: "text",
-    multiValue: ","
-  },
-  "value": {
-    // since the value here is a 'type' lowercase is used.
-    values: [
-      "text",
-      "uri",
-      "date",
-      "date-time",
-      "phone-number",
-      "time",
-      "boolean",
-      "integer",
-      "float",
-      "utc-offset",
-      "vcard",
-      "binary"
-    ],
-    allowXName: true,
-    allowIanaToken: true
-  }
-};
-var vcard3Properties = extend2(commonProperties, {
-  fn: DEFAULT_TYPE_TEXT,
-  n: { defaultType: "text", structuredValue: ";", multiValue: "," },
-  nickname: DEFAULT_TYPE_TEXT_MULTI,
-  photo: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
-  bday: {
-    defaultType: "date-time",
-    allowedTypes: ["date-time", "date"],
-    detectType: function(string4) {
-      return string4.indexOf("T") === -1 ? "date" : "date-time";
-    }
-  },
-  adr: { defaultType: "text", structuredValue: ";", multiValue: "," },
-  label: DEFAULT_TYPE_TEXT,
-  tel: { defaultType: "phone-number" },
-  email: DEFAULT_TYPE_TEXT,
-  mailer: DEFAULT_TYPE_TEXT,
-  tz: { defaultType: "utc-offset", allowedTypes: ["utc-offset", "text"] },
-  geo: { defaultType: "float", structuredValue: ";" },
-  title: DEFAULT_TYPE_TEXT,
-  role: DEFAULT_TYPE_TEXT,
-  logo: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
-  agent: { defaultType: "vcard", allowedTypes: ["vcard", "text", "uri"] },
-  org: DEFAULT_TYPE_TEXT_STRUCTURED,
-  note: DEFAULT_TYPE_TEXT_MULTI,
-  prodid: DEFAULT_TYPE_TEXT,
-  rev: {
-    defaultType: "date-time",
-    allowedTypes: ["date-time", "date"],
-    detectType: function(string4) {
-      return string4.indexOf("T") === -1 ? "date" : "date-time";
-    }
-  },
-  "sort-string": DEFAULT_TYPE_TEXT,
-  sound: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
-  class: DEFAULT_TYPE_TEXT,
-  key: { defaultType: "binary", allowedTypes: ["binary", "text"] }
-});
-var icalSet = {
-  name: "ical",
-  value: icalValues,
-  param: icalParams,
-  property: icalProperties,
-  propertyGroups: false
-};
-var vcardSet = {
-  name: "vcard4",
-  value: vcardValues,
-  param: vcardParams,
-  property: vcardProperties,
-  propertyGroups: true
-};
-var vcard3Set = {
-  name: "vcard3",
-  value: vcard3Values,
-  param: vcard3Params,
-  property: vcard3Properties,
-  propertyGroups: true
-};
-var design = {
-  /**
-   * Can be set to false to make the parser more lenient.
-   */
-  strict: true,
-  /**
-   * The default set for new properties and components if none is specified.
-   * @type {designSet}
-   */
-  defaultSet: icalSet,
-  /**
-   * The default type for unknown properties
-   * @type {String}
-   */
-  defaultType: "unknown",
-  /**
-   * Holds the design set for known top-level components
-   *
-   * @type {Object}
-   * @property {designSet} vcard       vCard VCARD
-   * @property {designSet} vevent      iCalendar VEVENT
-   * @property {designSet} vtodo       iCalendar VTODO
-   * @property {designSet} vjournal    iCalendar VJOURNAL
-   * @property {designSet} valarm      iCalendar VALARM
-   * @property {designSet} vtimezone   iCalendar VTIMEZONE
-   * @property {designSet} daylight    iCalendar DAYLIGHT
-   * @property {designSet} standard    iCalendar STANDARD
-   *
-   * @example
-   * let propertyName = 'fn';
-   * let componentDesign = ICAL.design.components.vcard;
-   * let propertyDetails = componentDesign.property[propertyName];
-   * if (propertyDetails.defaultType == 'text') {
-   *   // Yep, sure is...
-   * }
-   */
-  components: {
-    vcard: vcardSet,
-    vcard3: vcard3Set,
-    vevent: icalSet,
-    vtodo: icalSet,
-    vjournal: icalSet,
-    valarm: icalSet,
-    vtimezone: icalSet,
-    daylight: icalSet,
-    standard: icalSet
-  },
-  /**
-   * The design set for iCalendar (rfc5545/rfc7265) components.
-   * @type {designSet}
-   */
-  icalendar: icalSet,
-  /**
-   * The design set for vCard (rfc6350/rfc7095) components.
-   * @type {designSet}
-   */
-  vcard: vcardSet,
-  /**
-   * The design set for vCard (rfc2425/rfc2426/rfc7095) components.
-   * @type {designSet}
-   */
-  vcard3: vcard3Set,
-  /**
-   * Gets the design set for the given component name.
-   *
-   * @param {String} componentName        The name of the component
-   * @return {designSet}      The design set for the component
-   */
-  getDesignSet: function(componentName) {
-    let isInDesign = componentName && componentName in design.components;
-    return isInDesign ? design.components[componentName] : design.defaultSet;
-  }
-};
-var LINE_ENDING = "\r\n";
-var DEFAULT_VALUE_TYPE = "unknown";
-var RFC6868_REPLACE_MAP = { '"': "^'", "\n": "^n", "^": "^^" };
-function stringify(jCal) {
-  if (typeof jCal[0] == "string") {
-    jCal = [jCal];
-  }
-  let i = 0;
-  let len = jCal.length;
-  let result = "";
-  for (; i < len; i++) {
-    result += stringify.component(jCal[i]) + LINE_ENDING;
-  }
-  return result;
-}
-stringify.component = function(component, designSet) {
-  let name2 = component[0].toUpperCase();
-  let result = "BEGIN:" + name2 + LINE_ENDING;
-  let props = component[1];
-  let propIdx = 0;
-  let propLen = props.length;
-  let designSetName = component[0];
-  if (designSetName === "vcard" && component[1].length > 0 && !(component[1][0][0] === "version" && component[1][0][3] === "4.0")) {
-    designSetName = "vcard3";
-  }
-  designSet = designSet || design.getDesignSet(designSetName);
-  for (; propIdx < propLen; propIdx++) {
-    result += stringify.property(props[propIdx], designSet) + LINE_ENDING;
-  }
-  let comps = component[2] || [];
-  let compIdx = 0;
-  let compLen = comps.length;
-  for (; compIdx < compLen; compIdx++) {
-    result += stringify.component(comps[compIdx], designSet) + LINE_ENDING;
-  }
-  result += "END:" + name2;
-  return result;
-};
-stringify.property = function(property, designSet, noFold) {
-  let name2 = property[0].toUpperCase();
-  let jsName = property[0];
-  let params = property[1];
-  if (!designSet) {
-    designSet = design.defaultSet;
-  }
-  let groupName = params.group;
-  let line2;
-  if (designSet.propertyGroups && groupName) {
-    line2 = groupName.toUpperCase() + "." + name2;
-  } else {
-    line2 = name2;
-  }
-  for (let [paramName, value] of Object.entries(params)) {
-    if (designSet.propertyGroups && paramName == "group") {
-      continue;
-    }
-    let paramDesign = designSet.param[paramName];
-    let multiValue2 = paramDesign && paramDesign.multiValue;
-    if (multiValue2 && Array.isArray(value)) {
-      value = value.map(function(val) {
-        val = stringify._rfc6868Unescape(val);
-        val = stringify.paramPropertyValue(val, paramDesign.multiValueSeparateDQuote);
-        return val;
-      });
-      value = stringify.multiValue(value, multiValue2, "unknown", null, designSet);
-    } else {
-      value = stringify._rfc6868Unescape(value);
-      value = stringify.paramPropertyValue(value);
-    }
-    line2 += ";" + paramName.toUpperCase() + "=" + value;
-  }
-  if (property.length === 3) {
-    return line2 + ":";
-  }
-  let valueType = property[2];
-  let propDetails;
-  let multiValue = false;
-  let structuredValue = false;
-  let isDefault = false;
-  if (jsName in designSet.property) {
-    propDetails = designSet.property[jsName];
-    if ("multiValue" in propDetails) {
-      multiValue = propDetails.multiValue;
-    }
-    if ("structuredValue" in propDetails && Array.isArray(property[3])) {
-      structuredValue = propDetails.structuredValue;
-    }
-    if ("defaultType" in propDetails) {
-      if (valueType === propDetails.defaultType) {
-        isDefault = true;
-      }
-    } else {
-      if (valueType === DEFAULT_VALUE_TYPE) {
-        isDefault = true;
-      }
-    }
-  } else {
-    if (valueType === DEFAULT_VALUE_TYPE) {
-      isDefault = true;
-    }
-  }
-  if (!isDefault) {
-    line2 += ";VALUE=" + valueType.toUpperCase();
-  }
-  line2 += ":";
-  if (multiValue && structuredValue) {
-    line2 += stringify.multiValue(
-      property[3],
-      structuredValue,
-      valueType,
-      multiValue,
-      designSet,
-      structuredValue
-    );
-  } else if (multiValue) {
-    line2 += stringify.multiValue(
-      property.slice(3),
-      multiValue,
-      valueType,
-      null,
-      designSet,
-      false
-    );
-  } else if (structuredValue) {
-    line2 += stringify.multiValue(
-      property[3],
-      structuredValue,
-      valueType,
-      null,
-      designSet,
-      structuredValue
-    );
-  } else {
-    line2 += stringify.value(property[3], valueType, designSet, false);
-  }
-  return noFold ? line2 : foldline(line2);
-};
-stringify.paramPropertyValue = function(value, force) {
-  if (!force && value.indexOf(",") === -1 && value.indexOf(":") === -1 && value.indexOf(";") === -1) {
-    return value;
-  }
-  return '"' + value + '"';
-};
-stringify.multiValue = function(values, delim, type, innerMulti, designSet, structuredValue) {
-  let result = "";
-  let len = values.length;
-  let i = 0;
-  for (; i < len; i++) {
-    if (innerMulti && Array.isArray(values[i])) {
-      result += stringify.multiValue(values[i], innerMulti, type, null, designSet, structuredValue);
-    } else {
-      result += stringify.value(values[i], type, designSet, structuredValue);
-    }
-    if (i !== len - 1) {
-      result += delim;
-    }
-  }
-  return result;
-};
-stringify.value = function(value, type, designSet, structuredValue) {
-  if (type in designSet.value && "toICAL" in designSet.value[type]) {
-    return designSet.value[type].toICAL(value, structuredValue);
-  }
-  return value;
-};
-stringify._rfc6868Unescape = function(val) {
-  return val.replace(/[\n^"]/g, function(x) {
-    return RFC6868_REPLACE_MAP[x];
-  });
-};
-var NAME_INDEX$1 = 0;
-var PROP_INDEX = 1;
-var TYPE_INDEX = 2;
-var VALUE_INDEX = 3;
-var Property = class _Property {
-  /**
-   * Create an {@link ICAL.Property} by parsing the passed iCalendar string.
-   *
-   * @param {String} str            The iCalendar string to parse
-   * @param {designSet=} designSet  The design data to use for this property
-   * @return {Property}             The created iCalendar property
-   */
-  static fromString(str, designSet) {
-    return new _Property(parse4.property(str, designSet));
-  }
-  /**
-   * Creates a new ICAL.Property instance.
-   *
-   * It is important to note that mutations done in the wrapper directly mutate the jCal object used
-   * to initialize.
-   *
-   * Can also be used to create new properties by passing the name of the property (as a String).
-   *
-   * @param {Array|String} jCal         Raw jCal representation OR the new name of the property
-   * @param {Component=} parent         Parent component
-   */
-  constructor(jCal, parent3) {
-    this._parent = parent3 || null;
-    if (typeof jCal === "string") {
-      this.jCal = [jCal, {}, design.defaultType];
-      this.jCal[TYPE_INDEX] = this.getDefaultType();
-    } else {
-      this.jCal = jCal;
-    }
-    this._updateType();
-  }
-  /**
-   * The value type for this property
-   * @type {String}
-   */
-  get type() {
-    return this.jCal[TYPE_INDEX];
-  }
-  /**
-   * The name of this property, in lowercase.
-   * @type {String}
-   */
-  get name() {
-    return this.jCal[NAME_INDEX$1];
-  }
-  /**
-   * The parent component for this property.
-   * @type {Component}
-   */
-  get parent() {
-    return this._parent;
-  }
-  set parent(p) {
-    let designSetChanged = !this._parent || p && p._designSet != this._parent._designSet;
-    this._parent = p;
-    if (this.type == design.defaultType && designSetChanged) {
-      this.jCal[TYPE_INDEX] = this.getDefaultType();
-      this._updateType();
-    }
-  }
-  /**
-   * The design set for this property, e.g. icalendar vs vcard
-   *
-   * @type {designSet}
-   * @private
-   */
-  get _designSet() {
-    return this.parent ? this.parent._designSet : design.defaultSet;
-  }
-  /**
-   * Updates the type metadata from the current jCal type and design set.
-   *
-   * @private
-   */
-  _updateType() {
-    let designSet = this._designSet;
-    if (this.type in designSet.value) {
-      if ("decorate" in designSet.value[this.type]) {
-        this.isDecorated = true;
-      } else {
-        this.isDecorated = false;
-      }
-      if (this.name in designSet.property) {
-        this.isMultiValue = "multiValue" in designSet.property[this.name];
-        this.isStructuredValue = "structuredValue" in designSet.property[this.name];
-      }
-    }
-  }
-  /**
-   * Hydrate a single value. The act of hydrating means turning the raw jCal
-   * value into a potentially wrapped object, for example {@link ICAL.Time}.
-   *
-   * @private
-   * @param {Number} index        The index of the value to hydrate
-   * @return {?Object}             The decorated value.
-   */
-  _hydrateValue(index2) {
-    if (this._values && this._values[index2]) {
-      return this._values[index2];
-    }
-    if (this.jCal.length <= VALUE_INDEX + index2) {
-      return null;
-    }
-    if (this.isDecorated) {
-      if (!this._values) {
-        this._values = [];
-      }
-      return this._values[index2] = this._decorate(
-        this.jCal[VALUE_INDEX + index2]
-      );
-    } else {
-      return this.jCal[VALUE_INDEX + index2];
-    }
-  }
-  /**
-   * Decorate a single value, returning its wrapped object. This is used by
-   * the hydrate function to actually wrap the value.
-   *
-   * @private
-   * @param {?} value         The value to decorate
-   * @return {Object}         The decorated value
-   */
-  _decorate(value) {
-    return this._designSet.value[this.type].decorate(value, this);
-  }
-  /**
-   * Undecorate a single value, returning its raw jCal data.
-   *
-   * @private
-   * @param {Object} value         The value to undecorate
-   * @return {?}                   The undecorated value
-   */
-  _undecorate(value) {
-    return this._designSet.value[this.type].undecorate(value, this);
-  }
-  /**
-   * Sets the value at the given index while also hydrating it. The passed
-   * value can either be a decorated or undecorated value.
-   *
-   * @private
-   * @param {?} value             The value to set
-   * @param {Number} index        The index to set it at
-   */
-  _setDecoratedValue(value, index2) {
-    if (!this._values) {
-      this._values = [];
-    }
-    if (typeof value === "object" && "icaltype" in value) {
-      this.jCal[VALUE_INDEX + index2] = this._undecorate(value);
-      this._values[index2] = value;
-    } else {
-      this.jCal[VALUE_INDEX + index2] = value;
-      this._values[index2] = this._decorate(value);
-    }
-  }
-  /**
-   * Gets a parameter on the property.
-   *
-   * @param {String}        name   Parameter name (lowercase)
-   * @return {Array|String}        Parameter value
-   */
-  getParameter(name2) {
-    if (name2 in this.jCal[PROP_INDEX]) {
-      return this.jCal[PROP_INDEX][name2];
-    } else {
-      return void 0;
-    }
-  }
-  /**
-   * Gets first parameter on the property.
-   *
-   * @param {String}        name   Parameter name (lowercase)
-   * @return {String}        Parameter value
-   */
-  getFirstParameter(name2) {
-    let parameters = this.getParameter(name2);
-    if (Array.isArray(parameters)) {
-      return parameters[0];
-    }
-    return parameters;
-  }
-  /**
-   * Sets a parameter on the property.
-   *
-   * @param {String}       name     The parameter name
-   * @param {Array|String} value    The parameter value
-   */
-  setParameter(name2, value) {
-    let lcname = name2.toLowerCase();
-    if (typeof value === "string" && lcname in this._designSet.param && "multiValue" in this._designSet.param[lcname]) {
-      value = [value];
-    }
-    this.jCal[PROP_INDEX][name2] = value;
-  }
-  /**
-   * Removes a parameter
-   *
-   * @param {String} name     The parameter name
-   */
-  removeParameter(name2) {
-    delete this.jCal[PROP_INDEX][name2];
-  }
-  /**
-   * Get the default type based on this property's name.
-   *
-   * @return {String}     The default type for this property
-   */
-  getDefaultType() {
-    let name2 = this.jCal[NAME_INDEX$1];
-    let designSet = this._designSet;
-    if (name2 in designSet.property) {
-      let details = designSet.property[name2];
-      if ("defaultType" in details) {
-        return details.defaultType;
-      }
-    }
-    return design.defaultType;
-  }
-  /**
-   * Sets type of property and clears out any existing values of the current
-   * type.
-   *
-   * @param {String} type     New iCAL type (see design.*.values)
-   */
-  resetType(type) {
-    this.removeAllValues();
-    this.jCal[TYPE_INDEX] = type;
-    this._updateType();
-  }
-  /**
-   * Finds the first property value.
-   *
-   * @return {Binary | Duration | Period |
-   * Recur | Time | UtcOffset | Geo | string | null}         First property value
-   */
-  getFirstValue() {
-    return this._hydrateValue(0);
-  }
-  /**
-   * Gets all values on the property.
-   *
-   * NOTE: this creates an array during each call.
-   *
-   * @return {Array}          List of values
-   */
-  getValues() {
-    let len = this.jCal.length - VALUE_INDEX;
-    if (len < 1) {
-      return [];
-    }
-    let i = 0;
-    let result = [];
-    for (; i < len; i++) {
-      result[i] = this._hydrateValue(i);
-    }
-    return result;
-  }
-  /**
-   * Removes all values from this property
-   */
-  removeAllValues() {
-    if (this._values) {
-      this._values.length = 0;
-    }
-    this.jCal.length = 3;
-  }
-  /**
-   * Sets the values of the property.  Will overwrite the existing values.
-   * This can only be used for multi-value properties.
-   *
-   * @param {Array} values    An array of values
-   */
-  setValues(values) {
-    if (!this.isMultiValue) {
-      throw new Error(
-        this.name + ": does not not support mulitValue.\noverride isMultiValue"
-      );
-    }
-    let len = values.length;
-    let i = 0;
-    this.removeAllValues();
-    if (len > 0 && typeof values[0] === "object" && "icaltype" in values[0]) {
-      this.resetType(values[0].icaltype);
-    }
-    if (this.isDecorated) {
-      for (; i < len; i++) {
-        this._setDecoratedValue(values[i], i);
-      }
-    } else {
-      for (; i < len; i++) {
-        this.jCal[VALUE_INDEX + i] = values[i];
-      }
-    }
-  }
-  /**
-   * Sets the current value of the property. If this is a multi-value
-   * property, all other values will be removed.
-   *
-   * @param {String|Object} value     New property value.
-   */
-  setValue(value) {
-    this.removeAllValues();
-    if (typeof value === "object" && "icaltype" in value) {
-      this.resetType(value.icaltype);
-    }
-    if (this.isDecorated) {
-      this._setDecoratedValue(value, 0);
-    } else {
-      this.jCal[VALUE_INDEX] = value;
-    }
-  }
-  /**
-   * Returns the Object representation of this component. The returned object
-   * is a live jCal object and should be cloned if modified.
-   * @return {Object}
-   */
-  toJSON() {
-    return this.jCal;
-  }
-  /**
-   * The string representation of this component.
-   * @return {String}
-   */
-  toICALString() {
-    return stringify.property(
-      this.jCal,
-      this._designSet,
-      true
-    );
-  }
-};
-var NAME_INDEX = 0;
-var PROPERTY_INDEX = 1;
-var COMPONENT_INDEX = 2;
-var PROPERTY_NAME_INDEX = 0;
-var PROPERTY_VALUE_INDEX = 3;
-var Component = class _Component {
-  /**
-   * Create an {@link ICAL.Component} by parsing the passed iCalendar string.
-   *
-   * @param {String} str        The iCalendar string to parse
-   */
-  static fromString(str) {
-    return new _Component(parse4.component(str));
-  }
-  /**
-   * Creates a new Component instance.
-   *
-   * @param {Array|String} jCal         Raw jCal component data OR name of new
-   *                                      component
-   * @param {Component=} parent     Parent component to associate
-   */
-  constructor(jCal, parent3) {
-    if (typeof jCal === "string") {
-      jCal = [jCal, [], []];
-    }
-    this.jCal = jCal;
-    this.parent = parent3 || null;
-    if (!this.parent && this.name === "vcalendar") {
-      this._timezoneCache = /* @__PURE__ */ new Map();
-    }
-  }
-  /**
-   * Hydrated properties are inserted into the _properties array at the same
-   * position as in the jCal array, so it is possible that the array contains
-   * undefined values for unhydrdated properties. To avoid iterating the
-   * array when checking if all properties have been hydrated, we save the
-   * count here.
-   *
-   * @type {Number}
-   * @private
-   */
-  _hydratedPropertyCount = 0;
-  /**
-   * The same count as for _hydratedPropertyCount, but for subcomponents
-   *
-   * @type {Number}
-   * @private
-   */
-  _hydratedComponentCount = 0;
-  /**
-   * A cache of hydrated time zone objects which may be used by consumers, keyed
-   * by time zone ID.
-   *
-   * @type {Map}
-   * @private
-   */
-  _timezoneCache = null;
-  /**
-   * @private
-   */
-  _components = null;
-  /**
-   * @private
-   */
-  _properties = null;
-  /**
-   * The name of this component
-   *
-   * @type {String}
-   */
-  get name() {
-    return this.jCal[NAME_INDEX];
-  }
-  /**
-   * The design set for this component, e.g. icalendar vs vcard
-   *
-   * @type {designSet}
-   * @private
-   */
-  get _designSet() {
-    let parentDesign = this.parent && this.parent._designSet;
-    if (!parentDesign && this.name == "vcard") {
-      let versionProp = this.jCal[PROPERTY_INDEX]?.[0];
-      if (versionProp && versionProp[PROPERTY_NAME_INDEX] == "version" && versionProp[PROPERTY_VALUE_INDEX] == "3.0") {
-        return design.getDesignSet("vcard3");
-      }
-    }
-    return parentDesign || design.getDesignSet(this.name);
-  }
-  /**
-   * @private
-   */
-  _hydrateComponent(index2) {
-    if (!this._components) {
-      this._components = [];
-      this._hydratedComponentCount = 0;
-    }
-    if (this._components[index2]) {
-      return this._components[index2];
-    }
-    let comp = new _Component(
-      this.jCal[COMPONENT_INDEX][index2],
-      this
-    );
-    this._hydratedComponentCount++;
-    return this._components[index2] = comp;
-  }
-  /**
-   * @private
-   */
-  _hydrateProperty(index2) {
-    if (!this._properties) {
-      this._properties = [];
-      this._hydratedPropertyCount = 0;
-    }
-    if (this._properties[index2]) {
-      return this._properties[index2];
-    }
-    let prop = new Property(
-      this.jCal[PROPERTY_INDEX][index2],
-      this
-    );
-    this._hydratedPropertyCount++;
-    return this._properties[index2] = prop;
-  }
-  /**
-   * Finds first sub component, optionally filtered by name.
-   *
-   * @param {String=} name        Optional name to filter by
-   * @return {?Component}     The found subcomponent
-   */
-  getFirstSubcomponent(name2) {
-    if (name2) {
-      let i = 0;
-      let comps = this.jCal[COMPONENT_INDEX];
-      let len = comps.length;
-      for (; i < len; i++) {
-        if (comps[i][NAME_INDEX] === name2) {
-          let result = this._hydrateComponent(i);
-          return result;
-        }
-      }
-    } else {
-      if (this.jCal[COMPONENT_INDEX].length) {
-        return this._hydrateComponent(0);
-      }
-    }
-    return null;
-  }
-  /**
-   * Finds all sub components, optionally filtering by name.
-   *
-   * @param {String=} name            Optional name to filter by
-   * @return {Component[]}       The found sub components
-   */
-  getAllSubcomponents(name2) {
-    let jCalLen = this.jCal[COMPONENT_INDEX].length;
-    let i = 0;
-    if (name2) {
-      let comps = this.jCal[COMPONENT_INDEX];
-      let result = [];
-      for (; i < jCalLen; i++) {
-        if (name2 === comps[i][NAME_INDEX]) {
-          result.push(
-            this._hydrateComponent(i)
-          );
-        }
-      }
-      return result;
-    } else {
-      if (!this._components || this._hydratedComponentCount !== jCalLen) {
-        for (; i < jCalLen; i++) {
-          this._hydrateComponent(i);
-        }
-      }
-      return this._components || [];
-    }
-  }
-  /**
-   * Returns true when a named property exists.
-   *
-   * @param {String} name     The property name
-   * @return {Boolean}        True, when property is found
-   */
-  hasProperty(name2) {
-    let props = this.jCal[PROPERTY_INDEX];
-    let len = props.length;
-    let i = 0;
-    for (; i < len; i++) {
-      if (props[i][NAME_INDEX] === name2) {
-        return true;
-      }
-    }
-    return false;
-  }
-  /**
-   * Finds the first property, optionally with the given name.
-   *
-   * @param {String=} name        Lowercase property name
-   * @return {?Property}     The found property
-   */
-  getFirstProperty(name2) {
-    if (name2) {
-      let i = 0;
-      let props = this.jCal[PROPERTY_INDEX];
-      let len = props.length;
-      for (; i < len; i++) {
-        if (props[i][NAME_INDEX] === name2) {
-          let result = this._hydrateProperty(i);
-          return result;
-        }
-      }
-    } else {
-      if (this.jCal[PROPERTY_INDEX].length) {
-        return this._hydrateProperty(0);
-      }
-    }
-    return null;
-  }
-  /**
-   * Returns first property's value, if available.
-   *
-   * @param {String=} name                    Lowercase property name
-   * @return {Binary | Duration | Period |
-   * Recur | Time | UtcOffset | Geo | string | null}         The found property value.
-   */
-  getFirstPropertyValue(name2) {
-    let prop = this.getFirstProperty(name2);
-    if (prop) {
-      return prop.getFirstValue();
-    }
-    return null;
-  }
-  /**
-   * Get all properties in the component, optionally filtered by name.
-   *
-   * @param {String=} name        Lowercase property name
-   * @return {Property[]}    List of properties
-   */
-  getAllProperties(name2) {
-    let jCalLen = this.jCal[PROPERTY_INDEX].length;
-    let i = 0;
-    if (name2) {
-      let props = this.jCal[PROPERTY_INDEX];
-      let result = [];
-      for (; i < jCalLen; i++) {
-        if (name2 === props[i][NAME_INDEX]) {
-          result.push(
-            this._hydrateProperty(i)
-          );
-        }
-      }
-      return result;
-    } else {
-      if (!this._properties || this._hydratedPropertyCount !== jCalLen) {
-        for (; i < jCalLen; i++) {
-          this._hydrateProperty(i);
-        }
-      }
-      return this._properties || [];
-    }
-  }
-  /**
-   * @private
-   */
-  _removeObjectByIndex(jCalIndex, cache2, index2) {
-    cache2 = cache2 || [];
-    if (cache2[index2]) {
-      let obj = cache2[index2];
-      if ("parent" in obj) {
-        obj.parent = null;
-      }
-    }
-    cache2.splice(index2, 1);
-    this.jCal[jCalIndex].splice(index2, 1);
-  }
-  /**
-   * @private
-   */
-  _removeObject(jCalIndex, cache2, nameOrObject) {
-    let i = 0;
-    let objects = this.jCal[jCalIndex];
-    let len = objects.length;
-    let cached2 = this[cache2];
-    if (typeof nameOrObject === "string") {
-      for (; i < len; i++) {
-        if (objects[i][NAME_INDEX] === nameOrObject) {
-          this._removeObjectByIndex(jCalIndex, cached2, i);
-          return true;
-        }
-      }
-    } else if (cached2) {
-      for (; i < len; i++) {
-        if (cached2[i] && cached2[i] === nameOrObject) {
-          this._removeObjectByIndex(jCalIndex, cached2, i);
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-  /**
-   * @private
-   */
-  _removeAllObjects(jCalIndex, cache2, name2) {
-    let cached2 = this[cache2];
-    let objects = this.jCal[jCalIndex];
-    let i = objects.length - 1;
-    for (; i >= 0; i--) {
-      if (!name2 || objects[i][NAME_INDEX] === name2) {
-        this._removeObjectByIndex(jCalIndex, cached2, i);
-      }
-    }
-  }
-  /**
-   * Adds a single sub component.
-   *
-   * @param {Component} component        The component to add
-   * @return {Component}                 The passed in component
-   */
-  addSubcomponent(component) {
-    if (!this._components) {
-      this._components = [];
-      this._hydratedComponentCount = 0;
-    }
-    if (component.parent) {
-      component.parent.removeSubcomponent(component);
-    }
-    let idx = this.jCal[COMPONENT_INDEX].push(component.jCal);
-    this._components[idx - 1] = component;
-    this._hydratedComponentCount++;
-    component.parent = this;
-    return component;
-  }
-  /**
-   * Removes a single component by name or the instance of a specific
-   * component.
-   *
-   * @param {Component|String} nameOrComp    Name of component, or component
-   * @return {Boolean}                            True when comp is removed
-   */
-  removeSubcomponent(nameOrComp) {
-    let removed = this._removeObject(COMPONENT_INDEX, "_components", nameOrComp);
-    if (removed) {
-      this._hydratedComponentCount--;
-    }
-    return removed;
-  }
-  /**
-   * Removes all components or (if given) all components by a particular
-   * name.
-   *
-   * @param {String=} name            Lowercase component name
-   */
-  removeAllSubcomponents(name2) {
-    let removed = this._removeAllObjects(COMPONENT_INDEX, "_components", name2);
-    this._hydratedComponentCount = 0;
-    return removed;
-  }
-  /**
-   * Adds an {@link ICAL.Property} to the component.
-   *
-   * @param {Property} property      The property to add
-   * @return {Property}              The passed in property
-   */
-  addProperty(property) {
-    if (!(property instanceof Property)) {
-      throw new TypeError("must be instance of ICAL.Property");
-    }
-    if (!this._properties) {
-      this._properties = [];
-      this._hydratedPropertyCount = 0;
-    }
-    if (property.parent) {
-      property.parent.removeProperty(property);
-    }
-    let idx = this.jCal[PROPERTY_INDEX].push(property.jCal);
-    this._properties[idx - 1] = property;
-    this._hydratedPropertyCount++;
-    property.parent = this;
-    return property;
-  }
-  /**
-   * Helper method to add a property with a value to the component.
-   *
-   * @param {String}               name         Property name to add
-   * @param {String|Number|Object} value        Property value
-   * @return {Property}                    The created property
-   */
-  addPropertyWithValue(name2, value) {
-    let prop = new Property(name2);
-    prop.setValue(value);
-    this.addProperty(prop);
-    return prop;
-  }
-  /**
-   * Helper method that will update or create a property of the given name
-   * and sets its value. If multiple properties with the given name exist,
-   * only the first is updated.
-   *
-   * @param {String}               name         Property name to update
-   * @param {String|Number|Object} value        Property value
-   * @return {Property}                    The created property
-   */
-  updatePropertyWithValue(name2, value) {
-    let prop = this.getFirstProperty(name2);
-    if (prop) {
-      prop.setValue(value);
-    } else {
-      prop = this.addPropertyWithValue(name2, value);
-    }
-    return prop;
-  }
-  /**
-   * Removes a single property by name or the instance of the specific
-   * property.
-   *
-   * @param {String|Property} nameOrProp     Property name or instance to remove
-   * @return {Boolean}                            True, when deleted
-   */
-  removeProperty(nameOrProp) {
-    let removed = this._removeObject(PROPERTY_INDEX, "_properties", nameOrProp);
-    if (removed) {
-      this._hydratedPropertyCount--;
-    }
-    return removed;
-  }
-  /**
-   * Removes all properties associated with this component, optionally
-   * filtered by name.
-   *
-   * @param {String=} name        Lowercase property name
-   * @return {Boolean}            True, when deleted
-   */
-  removeAllProperties(name2) {
-    let removed = this._removeAllObjects(PROPERTY_INDEX, "_properties", name2);
-    this._hydratedPropertyCount = 0;
-    return removed;
-  }
-  /**
-   * Returns the Object representation of this component. The returned object
-   * is a live jCal object and should be cloned if modified.
-   * @return {Object}
-   */
-  toJSON() {
-    return this.jCal;
-  }
-  /**
-   * The string representation of this component.
-   * @return {String}
-   */
-  toString() {
-    return stringify.component(
-      this.jCal,
-      this._designSet
-    );
-  }
-  /**
-   * Retrieve a time zone definition from the component tree, if any is present.
-   * If the tree contains no time zone definitions or the TZID cannot be
-   * matched, returns null.
-   *
-   * @param {String} tzid     The ID of the time zone to retrieve
-   * @return {Timezone}  The time zone corresponding to the ID, or null
-   */
-  getTimeZoneByID(tzid) {
-    if (this.parent) {
-      return this.parent.getTimeZoneByID(tzid);
-    }
-    if (!this._timezoneCache) {
-      return null;
-    }
-    if (this._timezoneCache.has(tzid)) {
-      return this._timezoneCache.get(tzid);
-    }
-    const zones2 = this.getAllSubcomponents("vtimezone");
-    for (const zone of zones2) {
-      if (zone.getFirstProperty("tzid").getFirstValue() === tzid) {
-        const hydratedZone = new Timezone({
-          component: zone,
-          tzid
-        });
-        this._timezoneCache.set(tzid, hydratedZone);
-        return hydratedZone;
-      }
-    }
-    return null;
-  }
-};
-var RecurExpansion = class {
-  /**
-   * Creates a new ICAL.RecurExpansion instance.
-   *
-   * The options object can be filled with the specified initial values. It can also contain
-   * additional members, as a result of serializing a previous expansion state, as shown in the
-   * example.
-   *
-   * @param {Object} options
-   *        Recurrence expansion options
-   * @param {Time} options.dtstart
-   *        Start time of the event
-   * @param {Component=} options.component
-   *        Component for expansion, required if not resuming.
-   */
-  constructor(options) {
-    this.ruleDates = [];
-    this.exDates = [];
-    this.fromData(options);
-  }
-  /**
-   * True when iteration is fully completed.
-   * @type {Boolean}
-   */
-  complete = false;
-  /**
-   * Array of rrule iterators.
-   *
-   * @type {RecurIterator[]}
-   * @private
-   */
-  ruleIterators = null;
-  /**
-   * Array of rdate instances.
-   *
-   * @type {Time[]}
-   * @private
-   */
-  ruleDates = null;
-  /**
-   * Array of exdate instances.
-   *
-   * @type {Time[]}
-   * @private
-   */
-  exDates = null;
-  /**
-   * Current position in ruleDates array.
-   * @type {Number}
-   * @private
-   */
-  ruleDateInc = 0;
-  /**
-   * Current position in exDates array
-   * @type {Number}
-   * @private
-   */
-  exDateInc = 0;
-  /**
-   * Current negative date.
-   *
-   * @type {Time}
-   * @private
-   */
-  exDate = null;
-  /**
-   * Current additional date.
-   *
-   * @type {Time}
-   * @private
-   */
-  ruleDate = null;
-  /**
-   * Start date of recurring rules.
-   *
-   * @type {Time}
-   */
-  dtstart = null;
-  /**
-   * Last expanded time
-   *
-   * @type {Time}
-   */
-  last = null;
-  /**
-   * Initialize the recurrence expansion from the data object. The options
-   * object may also contain additional members, see the
-   * {@link ICAL.RecurExpansion constructor} for more details.
-   *
-   * @param {Object} options
-   *        Recurrence expansion options
-   * @param {Time} options.dtstart
-   *        Start time of the event
-   * @param {Component=} options.component
-   *        Component for expansion, required if not resuming.
-   */
-  fromData(options) {
-    let start = formatClassType(options.dtstart, Time);
-    if (!start) {
-      throw new Error(".dtstart (ICAL.Time) must be given");
-    } else {
-      this.dtstart = start;
-    }
-    if (options.component) {
-      this._init(options.component);
-    } else {
-      this.last = formatClassType(options.last, Time) || start.clone();
-      if (!options.ruleIterators) {
-        throw new Error(".ruleIterators or .component must be given");
-      }
-      this.ruleIterators = options.ruleIterators.map(function(item) {
-        return formatClassType(item, RecurIterator);
-      });
-      this.ruleDateInc = options.ruleDateInc;
-      this.exDateInc = options.exDateInc;
-      if (options.ruleDates) {
-        this.ruleDates = options.ruleDates.map((item) => formatClassType(item, Time));
-        this.ruleDate = this.ruleDates[this.ruleDateInc];
-      }
-      if (options.exDates) {
-        this.exDates = options.exDates.map((item) => formatClassType(item, Time));
-        this.exDate = this.exDates[this.exDateInc];
-      }
-      if (typeof options.complete !== "undefined") {
-        this.complete = options.complete;
-      }
-    }
-  }
-  /**
-   * Compare two ICAL.Time objects.  When the second parameter is a DATE and the first parameter is
-   * DATE-TIME, strip the time and compare only the days.
-   *
-   * @private
-   * @param {Time} a   The one object to compare
-   * @param {Time} b   The other object to compare
-   */
-  _compare_special(a, b) {
-    if (!a.isDate && b.isDate)
-      return new Time({ year: a.year, month: a.month, day: a.day }).compare(b);
-    return a.compare(b);
-  }
-  /**
-   * Retrieve the next occurrence in the series.
-   * @return {Time}
-   */
-  next() {
-    let iter;
-    let next;
-    let compare;
-    let maxTries = 500;
-    let currentTry = 0;
-    while (true) {
-      if (currentTry++ > maxTries) {
-        throw new Error(
-          "max tries have occurred, rule may be impossible to fulfill."
-        );
-      }
-      next = this.ruleDate;
-      iter = this._nextRecurrenceIter(this.last);
-      if (!next && !iter) {
-        this.complete = true;
-        break;
-      }
-      if (!next || iter && next.compare(iter.last) > 0) {
-        next = iter.last.clone();
-        iter.next();
-      }
-      if (this.ruleDate === next) {
-        this._nextRuleDay();
-      }
-      this.last = next;
-      if (this.exDate) {
-        compare = this._compare_special(this.last, this.exDate);
-        if (compare > 0) {
-          this._nextExDay();
-        }
-        if (compare === 0) {
-          this._nextExDay();
-          continue;
-        }
-      }
-      return this.last;
-    }
-  }
-  /**
-   * Converts object into a serialize-able format. This format can be passed
-   * back into the expansion to resume iteration.
-   * @return {Object}
-   */
-  toJSON() {
-    function toJSON(item) {
-      return item.toJSON();
-    }
-    let result = /* @__PURE__ */ Object.create(null);
-    result.ruleIterators = this.ruleIterators.map(toJSON);
-    if (this.ruleDates) {
-      result.ruleDates = this.ruleDates.map(toJSON);
-    }
-    if (this.exDates) {
-      result.exDates = this.exDates.map(toJSON);
-    }
-    result.ruleDateInc = this.ruleDateInc;
-    result.exDateInc = this.exDateInc;
-    result.last = this.last.toJSON();
-    result.dtstart = this.dtstart.toJSON();
-    result.complete = this.complete;
-    return result;
-  }
-  /**
-   * Extract all dates from the properties in the given component. The
-   * properties will be filtered by the property name.
-   *
-   * @private
-   * @param {Component} component             The component to search in
-   * @param {String} propertyName             The property name to search for
-   * @return {Time[]}                         The extracted dates.
-   */
-  _extractDates(component, propertyName) {
-    let result = [];
-    let props = component.getAllProperties(propertyName);
-    for (let i = 0, len = props.length; i < len; i++) {
-      for (let prop of props[i].getValues()) {
-        let idx = binsearchInsert(
-          result,
-          prop,
-          (a, b) => a.compare(b)
-        );
-        result.splice(idx, 0, prop);
-      }
-    }
-    return result;
-  }
-  /**
-   * Initialize the recurrence expansion.
-   *
-   * @private
-   * @param {Component} component    The component to initialize from.
-   */
-  _init(component) {
-    this.ruleIterators = [];
-    this.last = this.dtstart.clone();
-    if (!component.hasProperty("rdate") && !component.hasProperty("rrule") && !component.hasProperty("recurrence-id")) {
-      this.ruleDate = this.last.clone();
-      this.complete = true;
-      return;
-    }
-    if (component.hasProperty("rdate")) {
-      this.ruleDates = this._extractDates(component, "rdate");
-      if (this.ruleDates[0] && this.ruleDates[0].compare(this.dtstart) < 0) {
-        this.ruleDateInc = 0;
-        this.last = this.ruleDates[0].clone();
-      } else {
-        this.ruleDateInc = binsearchInsert(
-          this.ruleDates,
-          this.last,
-          (a, b) => a.compare(b)
-        );
-      }
-      this.ruleDate = this.ruleDates[this.ruleDateInc];
-    }
-    if (component.hasProperty("rrule")) {
-      let rules = component.getAllProperties("rrule");
-      let i = 0;
-      let len = rules.length;
-      let rule2;
-      let iter;
-      for (; i < len; i++) {
-        rule2 = rules[i].getFirstValue();
-        iter = rule2.iterator(this.dtstart);
-        this.ruleIterators.push(iter);
-        iter.next();
-      }
-    }
-    if (component.hasProperty("exdate")) {
-      this.exDates = this._extractDates(component, "exdate");
-      this.exDateInc = binsearchInsert(
-        this.exDates,
-        this.last,
-        this._compare_special
-      );
-      this.exDate = this.exDates[this.exDateInc];
-    }
-  }
-  /**
-   * Advance to the next exdate
-   * @private
-   */
-  _nextExDay() {
-    this.exDate = this.exDates[++this.exDateInc];
-  }
-  /**
-   * Advance to the next rule date
-   * @private
-   */
-  _nextRuleDay() {
-    this.ruleDate = this.ruleDates[++this.ruleDateInc];
-  }
-  /**
-   * Find and return the recurrence rule with the most recent event and
-   * return it.
-   *
-   * @private
-   * @return {?RecurIterator}    Found iterator.
-   */
-  _nextRecurrenceIter() {
-    let iters = this.ruleIterators;
-    if (iters.length === 0) {
-      return null;
-    }
-    let len = iters.length;
-    let iter;
-    let iterTime;
-    let iterIdx = 0;
-    let chosenIter;
-    for (; iterIdx < len; iterIdx++) {
-      iter = iters[iterIdx];
-      iterTime = iter.last;
-      if (iter.completed) {
-        len--;
-        if (iterIdx !== 0) {
-          iterIdx--;
-        }
-        iters.splice(iterIdx, 1);
-        continue;
-      }
-      if (!chosenIter || chosenIter.last.compare(iterTime) > 0) {
-        chosenIter = iter;
-      }
-    }
-    return chosenIter;
-  }
-};
-var Event2 = class _Event {
-  /**
-   * Creates a new ICAL.Event instance.
-   *
-   * @param {Component=} component              The ICAL.Component to base this event on
-   * @param {Object} [options]                  Options for this event
-   * @param {Boolean=} options.strictExceptions  When true, will verify exceptions are related by
-   *                                              their UUID
-   * @param {Array<Component|Event>=} options.exceptions
-   *          Exceptions to this event, either as components or events. If not
-   *            specified exceptions will automatically be set in relation of
-   *            component's parent
-   */
-  constructor(component, options) {
-    if (!(component instanceof Component)) {
-      options = component;
-      component = null;
-    }
-    if (component) {
-      this.component = component;
-    } else {
-      this.component = new Component("vevent");
-    }
-    this._rangeExceptionCache = /* @__PURE__ */ Object.create(null);
-    this.exceptions = /* @__PURE__ */ Object.create(null);
-    this.rangeExceptions = [];
-    if (options && options.strictExceptions) {
-      this.strictExceptions = options.strictExceptions;
-    }
-    if (options && options.exceptions) {
-      options.exceptions.forEach(this.relateException, this);
-    } else if (this.component.parent && !this.isRecurrenceException()) {
-      this.component.parent.getAllSubcomponents("vevent").forEach(function(event) {
-        if (event.hasProperty("recurrence-id")) {
-          this.relateException(event);
-        }
-      }, this);
-    }
-  }
-  static THISANDFUTURE = "THISANDFUTURE";
-  /**
-   * List of related event exceptions.
-   *
-   * @type {Event[]}
-   */
-  exceptions = null;
-  /**
-   * When true, will verify exceptions are related by their UUID.
-   *
-   * @type {Boolean}
-   */
-  strictExceptions = false;
-  /**
-   * Relates a given event exception to this object.  If the given component
-   * does not share the UID of this event it cannot be related and will throw
-   * an exception.
-   *
-   * If this component is an exception it cannot have other exceptions
-   * related to it.
-   *
-   * @param {Component|Event} obj       Component or event
-   */
-  relateException(obj) {
-    if (this.isRecurrenceException()) {
-      throw new Error("cannot relate exception to exceptions");
-    }
-    if (obj instanceof Component) {
-      obj = new _Event(obj);
-    }
-    if (this.strictExceptions && obj.uid !== this.uid) {
-      throw new Error("attempted to relate unrelated exception");
-    }
-    let id = obj.recurrenceId.toString();
-    this.exceptions[id] = obj;
-    if (obj.modifiesFuture()) {
-      let item = [
-        obj.recurrenceId.toUnixTime(),
-        id
-      ];
-      let idx = binsearchInsert(
-        this.rangeExceptions,
-        item,
-        compareRangeException
-      );
-      this.rangeExceptions.splice(idx, 0, item);
-    }
-  }
-  /**
-   * Checks if this record is an exception and has the RANGE=THISANDFUTURE
-   * value.
-   *
-   * @return {Boolean}        True, when exception is within range
-   */
-  modifiesFuture() {
-    if (!this.component.hasProperty("recurrence-id")) {
-      return false;
-    }
-    let range = this.component.getFirstProperty("recurrence-id").getParameter("range");
-    return range === _Event.THISANDFUTURE;
-  }
-  /**
-   * Finds the range exception nearest to the given date.
-   *
-   * @param {Time} time   usually an occurrence time of an event
-   * @return {?Event}     the related event/exception or null
-   */
-  findRangeException(time7) {
-    if (!this.rangeExceptions.length) {
-      return null;
-    }
-    let utc = time7.toUnixTime();
-    let idx = binsearchInsert(
-      this.rangeExceptions,
-      [utc],
-      compareRangeException
-    );
-    idx -= 1;
-    if (idx < 0) {
-      return null;
-    }
-    let rangeItem = this.rangeExceptions[idx];
-    if (utc < rangeItem[0]) {
-      return null;
-    }
-    return rangeItem[1];
-  }
-  /**
-   * Returns the occurrence details based on its start time.  If the
-   * occurrence has an exception will return the details for that exception.
-   *
-   * NOTE: this method is intend to be used in conjunction
-   *       with the {@link ICAL.Event#iterator iterator} method.
-   *
-   * @param {Time} occurrence               time occurrence
-   * @return {occurrenceDetails}            Information about the occurrence
-   */
-  getOccurrenceDetails(occurrence2) {
-    let id = occurrence2.toString();
-    let utcId = occurrence2.convertToZone(Timezone.utcTimezone).toString();
-    let item;
-    let result = {
-      //XXX: Clone?
-      recurrenceId: occurrence2
-    };
-    if (id in this.exceptions) {
-      item = result.item = this.exceptions[id];
-      result.startDate = item.startDate;
-      result.endDate = item.endDate;
-      result.item = item;
-    } else if (utcId in this.exceptions) {
-      item = this.exceptions[utcId];
-      result.startDate = item.startDate;
-      result.endDate = item.endDate;
-      result.item = item;
-    } else {
-      let rangeExceptionId = this.findRangeException(
-        occurrence2
-      );
-      let end;
-      if (rangeExceptionId) {
-        let exception = this.exceptions[rangeExceptionId];
-        result.item = exception;
-        let startDiff = this._rangeExceptionCache[rangeExceptionId];
-        if (!startDiff) {
-          let original = exception.recurrenceId.clone();
-          let newStart = exception.startDate.clone();
-          original.zone = newStart.zone;
-          startDiff = newStart.subtractDate(original);
-          this._rangeExceptionCache[rangeExceptionId] = startDiff;
-        }
-        let start = occurrence2.clone();
-        start.zone = exception.startDate.zone;
-        start.addDuration(startDiff);
-        end = start.clone();
-        end.addDuration(exception.duration);
-        result.startDate = start;
-        result.endDate = end;
-      } else {
-        end = occurrence2.clone();
-        end.addDuration(this.duration);
-        result.endDate = end;
-        result.startDate = occurrence2;
-        result.item = this;
-      }
-    }
-    return result;
-  }
-  /**
-   * Builds a recur expansion instance for a specific point in time (defaults
-   * to startDate).
-   *
-   * @param {Time=} startTime     Starting point for expansion
-   * @return {RecurExpansion}    Expansion object
-   */
-  iterator(startTime) {
-    return new RecurExpansion({
-      component: this.component,
-      dtstart: startTime || this.startDate
-    });
-  }
-  /**
-   * Checks if the event is recurring
-   *
-   * @return {Boolean}        True, if event is recurring
-   */
-  isRecurring() {
-    let comp = this.component;
-    return comp.hasProperty("rrule") || comp.hasProperty("rdate");
-  }
-  /**
-   * Checks if the event describes a recurrence exception. See
-   * {@tutorial terminology} for details.
-   *
-   * @return {Boolean}    True, if the event describes a recurrence exception
-   */
-  isRecurrenceException() {
-    return this.component.hasProperty("recurrence-id");
-  }
-  /**
-   * Returns the types of recurrences this event may have.
-   *
-   * Returned as an object with the following possible keys:
-   *
-   *    - YEARLY
-   *    - MONTHLY
-   *    - WEEKLY
-   *    - DAILY
-   *    - MINUTELY
-   *    - SECONDLY
-   *
-   * @return {Object.<frequencyValues, Boolean>}
-   *          Object of recurrence flags
-   */
-  getRecurrenceTypes() {
-    let rules = this.component.getAllProperties("rrule");
-    let i = 0;
-    let len = rules.length;
-    let result = /* @__PURE__ */ Object.create(null);
-    for (; i < len; i++) {
-      let value = rules[i].getFirstValue();
-      result[value.freq] = true;
-    }
-    return result;
-  }
-  /**
-   * The uid of this event
-   * @type {String}
-   */
-  get uid() {
-    return this._firstProp("uid");
-  }
-  set uid(value) {
-    this._setProp("uid", value);
-  }
-  /**
-   * The start date
-   * @type {Time}
-   */
-  get startDate() {
-    return this._firstProp("dtstart");
-  }
-  set startDate(value) {
-    this._setTime("dtstart", value);
-  }
-  /**
-   * The end date. This can be the result directly from the property, or the
-   * end date calculated from start date and duration. Setting the property
-   * will remove any duration properties.
-   * @type {Time}
-   */
-  get endDate() {
-    let endDate = this._firstProp("dtend");
-    if (!endDate) {
-      let duration3 = this._firstProp("duration");
-      endDate = this.startDate.clone();
-      if (duration3) {
-        endDate.addDuration(duration3);
-      } else if (endDate.isDate) {
-        endDate.day += 1;
-      }
-    }
-    return endDate;
-  }
-  set endDate(value) {
-    if (this.component.hasProperty("duration")) {
-      this.component.removeProperty("duration");
-    }
-    this._setTime("dtend", value);
-  }
-  /**
-   * The duration. This can be the result directly from the property, or the
-   * duration calculated from start date and end date. Setting the property
-   * will remove any `dtend` properties.
-   * @type {Duration}
-   */
-  get duration() {
-    let duration3 = this._firstProp("duration");
-    if (!duration3) {
-      return this.endDate.subtractDateTz(this.startDate);
-    }
-    return duration3;
-  }
-  set duration(value) {
-    if (this.component.hasProperty("dtend")) {
-      this.component.removeProperty("dtend");
-    }
-    this._setProp("duration", value);
-  }
-  /**
-   * The location of the event.
-   * @type {String}
-   */
-  get location() {
-    return this._firstProp("location");
-  }
-  set location(value) {
-    this._setProp("location", value);
-  }
-  /**
-   * The attendees in the event
-   * @type {Property[]}
-   */
-  get attendees() {
-    return this.component.getAllProperties("attendee");
-  }
-  /**
-   * The event summary
-   * @type {String}
-   */
-  get summary() {
-    return this._firstProp("summary");
-  }
-  set summary(value) {
-    this._setProp("summary", value);
-  }
-  /**
-   * The event description.
-   * @type {String}
-   */
-  get description() {
-    return this._firstProp("description");
-  }
-  set description(value) {
-    this._setProp("description", value);
-  }
-  /**
-   * The event color from [rfc7986](https://datatracker.ietf.org/doc/html/rfc7986)
-   * @type {String}
-   */
-  get color() {
-    return this._firstProp("color");
-  }
-  set color(value) {
-    this._setProp("color", value);
-  }
-  /**
-   * The organizer value as an uri. In most cases this is a mailto: uri, but
-   * it can also be something else, like urn:uuid:...
-   * @type {String}
-   */
-  get organizer() {
-    return this._firstProp("organizer");
-  }
-  set organizer(value) {
-    this._setProp("organizer", value);
-  }
-  /**
-   * The sequence value for this event. Used for scheduling
-   * see {@tutorial terminology}.
-   * @type {Number}
-   */
-  get sequence() {
-    return this._firstProp("sequence");
-  }
-  set sequence(value) {
-    this._setProp("sequence", value);
-  }
-  /**
-   * The recurrence id for this event. See {@tutorial terminology} for details.
-   * @type {Time}
-   */
-  get recurrenceId() {
-    return this._firstProp("recurrence-id");
-  }
-  set recurrenceId(value) {
-    this._setTime("recurrence-id", value);
-  }
-  /**
-   * Set/update a time property's value.
-   * This will also update the TZID of the property.
-   *
-   * TODO: this method handles the case where we are switching
-   * from a known timezone to an implied timezone (one without TZID).
-   * This does _not_ handle the case of moving between a known
-   *  (by TimezoneService) timezone to an unknown timezone...
-   *
-   * We will not add/remove/update the VTIMEZONE subcomponents
-   *  leading to invalid ICAL data...
-   * @private
-   * @param {String} propName     The property name
-   * @param {Time} time           The time to set
-   */
-  _setTime(propName, time7) {
-    let prop = this.component.getFirstProperty(propName);
-    if (!prop) {
-      prop = new Property(propName);
-      this.component.addProperty(prop);
-    }
-    if (time7.zone === Timezone.localTimezone || time7.zone === Timezone.utcTimezone) {
-      prop.removeParameter("tzid");
-    } else {
-      prop.setParameter("tzid", time7.zone.tzid);
-    }
-    prop.setValue(time7);
-  }
-  _setProp(name2, value) {
-    this.component.updatePropertyWithValue(name2, value);
-  }
-  _firstProp(name2) {
-    return this.component.getFirstPropertyValue(name2);
-  }
-  /**
-   * The string representation of this event.
-   * @return {String}
-   */
-  toString() {
-    return this.component.toString();
-  }
-};
-function compareRangeException(a, b) {
-  if (a[0] > b[0]) return 1;
-  if (b[0] > a[0]) return -1;
-  return 0;
-}
-var ComponentParser = class {
-  /**
-   * Creates a new ICAL.ComponentParser instance.
-   *
-   * @param {Object=} options                   Component parser options
-   * @param {Boolean} options.parseEvent        Whether events should be parsed
-   * @param {Boolean} options.parseTimezeone    Whether timezones should be parsed
-   */
-  constructor(options) {
-    if (typeof options === "undefined") {
-      options = {};
-    }
-    for (let [key, value] of Object.entries(options)) {
-      this[key] = value;
-    }
-  }
-  /**
-   * When true, parse events
-   *
-   * @type {Boolean}
-   */
-  parseEvent = true;
-  /**
-   * When true, parse timezones
-   *
-   * @type {Boolean}
-   */
-  parseTimezone = true;
-  /* SAX like events here for reference */
-  /**
-   * Fired when parsing is complete
-   * @callback
-   */
-  oncomplete = (
-    /* c8 ignore next */
-    function() {
-    }
-  );
-  /**
-   * Fired if an error occurs during parsing.
-   *
-   * @callback
-   * @param {Error} err details of error
-   */
-  onerror = (
-    /* c8 ignore next */
-    function(err) {
-    }
-  );
-  /**
-   * Fired when a top level component (VTIMEZONE) is found
-   *
-   * @callback
-   * @param {Timezone} component     Timezone object
-   */
-  ontimezone = (
-    /* c8 ignore next */
-    function(component) {
-    }
-  );
-  /**
-   * Fired when a top level component (VEVENT) is found.
-   *
-   * @callback
-   * @param {Event} component    Top level component
-   */
-  onevent = (
-    /* c8 ignore next */
-    function(component) {
-    }
-  );
-  /**
-   * Process a string or parse ical object.  This function itself will return
-   * nothing but will start the parsing process.
-   *
-   * Events must be registered prior to calling this method.
-   *
-   * @param {Component|String|Object} ical      The component to process,
-   *        either in its final form, as a jCal Object, or string representation
-   */
-  process(ical) {
-    if (typeof ical === "string") {
-      ical = parse4(ical);
-    }
-    if (!(ical instanceof Component)) {
-      ical = new Component(ical);
-    }
-    let components = ical.getAllSubcomponents();
-    let i = 0;
-    let len = components.length;
-    let component;
-    for (; i < len; i++) {
-      component = components[i];
-      switch (component.name) {
-        case "vtimezone":
-          if (this.parseTimezone) {
-            let tzid = component.getFirstPropertyValue("tzid");
-            if (tzid) {
-              this.ontimezone(new Timezone({
-                tzid,
-                component
-              }));
-            }
-          }
-          break;
-        case "vevent":
-          if (this.parseEvent) {
-            this.onevent(new Event2(component));
-          }
-          break;
-        default:
-          continue;
-      }
-    }
-    this.oncomplete();
-  }
-};
-var ICALmodule = {
-  /**
-   * The number of characters before iCalendar line folding should occur
-   * @type {Number}
-   * @default 75
-   */
-  foldLength: 75,
-  debug: false,
-  /**
-   * The character(s) to be used for a newline. The default value is provided by
-   * rfc5545.
-   * @type {String}
-   * @default "\r\n"
-   */
-  newLineChar: "\r\n",
-  Binary,
-  Component,
-  ComponentParser,
-  Duration,
-  Event: Event2,
-  Period,
-  Property,
-  Recur,
-  RecurExpansion,
-  RecurIterator,
-  Time,
-  Timezone,
-  TimezoneService,
-  UtcOffset,
-  VCardTime,
-  parse: parse4,
-  stringify,
-  design,
-  helpers
-};
-
-// server/lib/calendar.ts
-function offsetMinutes2(at, tz) {
-  const parts2 = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
-  );
-  const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
-  return Math.round((asUtc - at.getTime()) / 6e4);
-}
-function startOfDay(date6, tz = appTz()) {
-  const [y, m, d] = date6.split("-").map(Number);
-  let guess = Date.UTC(y, m - 1, d);
-  for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes2(new Date(guess), tz) * 6e4;
-  return new Date(guess);
-}
-function clockIn(at, tz = appTz()) {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
-}
-function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
-  return eventsInRange(ics, calendarId, date6, date6, tz);
-}
-var parsed = /* @__PURE__ */ new Map();
-function parse5(ics) {
-  for (const [, p] of parsed) if (p.text === ics) return p.root;
-  const root = new ICALmodule.Component(ICALmodule.parse(ics));
-  for (const z2 of root.getAllSubcomponents("vtimezone")) ICALmodule.TimezoneService.register(z2);
-  if (parsed.size >= 24) parsed.delete(parsed.keys().next().value);
-  parsed.set(`${Date.now()}:${Math.random()}`, { text: ics, root });
-  return root;
-}
-function eventsInRange(ics, calendarId, first, last, tz = appTz()) {
-  const from = startOfDay(first, tz);
-  const to = startOfDay(addDays(last, 1), tz);
-  const date6 = first;
-  const until = addDays(last, 1);
-  const root = parse5(ics);
-  const series = /* @__PURE__ */ new Map();
-  const changed = [];
-  for (const v of root.getAllSubcomponents("vevent")) {
-    const e = new ICALmodule.Event(v);
-    if (e.isRecurrenceException()) changed.push(e);
-    else series.set(e.uid, e);
-  }
-  for (const e of changed) {
-    const master = series.get(e.uid);
-    if (master) master.relateException(e);
-    else series.set(`${e.uid}:${e.recurrenceId}`, e);
-  }
-  const out = [];
-  const add = (id, start, end, item) => {
-    const status2 = String(item.component.getFirstPropertyValue("status") ?? "").toUpperCase();
-    if (status2 === "CANCELLED") return;
-    const title = item.summary?.trim() || "Busy";
-    const location = item.location?.trim() || null;
-    if (start.isDate) {
-      const s2 = start.toString().slice(0, 10);
-      const e2 = end ? end.toString().slice(0, 10) : addDays(s2, 1);
-      if (s2 < until && date6 < (e2 > s2 ? e2 : addDays(s2, 1))) out.push({ id, calendarId, title, start: s2, end: e2 > s2 ? e2 : addDays(s2, 1), allDay: true, location });
-      return;
-    }
-    const s = start.toJSDate();
-    const e = end ? end.toJSDate() : new Date(s.getTime() + 30 * 6e4);
-    if (e > from && s < to) out.push({ id, calendarId, title, start: s.toISOString(), end: e.toISOString(), allDay: false, location });
-  };
-  for (const [key, ev] of series) {
-    if (!ev.isRecurring()) {
-      add(key, ev.startDate, ev.endDate, ev);
-      continue;
-    }
-    const it = ev.iterator();
-    for (let n = 0, next = it.next(); next && n < 4e4; n++, next = it.next()) {
-      const occ = ev.getOccurrenceDetails(next);
-      if (occ.startDate.isDate ? occ.startDate.toString().slice(0, 10) >= until : occ.startDate.toJSDate() >= to) break;
-      add(`${key}@${next.toString()}`, occ.startDate, occ.endDate, occ.item);
-    }
-  }
-  return out.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
-}
-var FRESH_MS = 10 * 6e4;
-var BACKOFF_MS = 5 * 6e4;
-var cache = /* @__PURE__ */ new Map();
-var resting = /* @__PURE__ */ new Map();
-var RateLimited = class extends Error {
-};
-var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function privateAddress(ip) {
-  const v = isIP(ip);
-  if (v === 4) {
-    const [a, b] = ip.split(".").map(Number);
-    return a === 0 || a === 10 || a === 127 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 198 && (b === 18 || b === 19) || a >= 224;
-  }
-  if (v === 6) {
-    const x = ip.toLowerCase();
-    if (x === "::" || x === "::1") return true;
-    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return privateAddress(mapped[1]);
-    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
-  }
-  return true;
-}
-async function checkPublicUrl(raw2) {
-  const url2 = new URL(raw2);
-  if (url2.protocol !== "https:") throw new Error("Use the https calendar link");
-  const host = url2.hostname.replace(/^\[|\]$/g, "");
-  if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw new Error("That link points somewhere private");
-  if (!isIP(host) && process.env.NODE_ENV === "test") return url2;
-  const addrs = isIP(host) ? [{ address: host }] : await lookup2(host, { all: true }).catch(() => []);
-  if (!addrs.length) throw new Error("We couldn\u2019t find that calendar\u2019s website");
-  if (addrs.some((a) => privateAddress(a.address))) throw new Error("That link points somewhere private");
-  return url2;
-}
-async function publicFetch(raw2, init) {
-  let url2 = raw2;
-  for (let hop = 0; hop < 4; hop++) {
-    await checkPublicUrl(url2);
-    const res = await fetch(url2, { ...init, redirect: "manual" });
-    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
-    if (!next) return res;
-    url2 = new URL(next, url2).toString();
-  }
-  throw new Error("That calendar link redirects too many times");
-}
-async function download(url2) {
-  for (let attempt = 0; ; attempt++) {
-    const res = await publicFetch(url2, {
-      signal: AbortSignal.timeout(1e4),
-      headers: { Accept: "text/calendar, */*", "User-Agent": "Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)" }
-    });
-    if ((res.status === 429 || res.status === 503) && attempt < 1) {
-      const wait = Math.min(2, Number(res.headers.get("retry-after")) || 0) * 1e3 || 1500;
-      await sleep(wait);
-      continue;
-    }
-    if (res.status === 429 || res.status === 503) throw new RateLimited("Google is limiting requests right now; it will retry shortly");
-    if (!res.ok) throw new Error(res.status === 404 ? "The calendar link no longer works" : `The calendar returned an error (${res.status})`);
-    const text2 = await res.text();
-    if (text2.length > 15e6) throw new Error("That calendar is too large");
-    if (!text2.includes("BEGIN:VCALENDAR")) throw new Error("That link isn\u2019t an iCal calendar");
-    return text2;
-  }
-}
-var MAX_FEEDS = 200;
-var refreshing = /* @__PURE__ */ new Map();
-function refresh(url2) {
-  const running2 = refreshing.get(url2);
-  if (running2) return running2;
-  const job = (async () => {
-    try {
-      const text2 = await download(url2);
-      cache.delete(url2);
-      cache.set(url2, { at: Date.now(), text: text2 });
-      if (cache.size > MAX_FEEDS) cache.delete(cache.keys().next().value);
-      resting.delete(url2);
-      return text2;
-    } catch (e) {
-      if (e instanceof RateLimited) resting.set(url2, Date.now() + BACKOFF_MS);
-      throw e;
-    } finally {
-      refreshing.delete(url2);
-    }
-  })();
-  refreshing.set(url2, job);
-  return job;
-}
-async function fetchIcs(url2, force = false) {
-  const hit = cache.get(url2);
-  if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
-  const restUntil = resting.get(url2) ?? 0;
-  if (Date.now() < restUntil) {
-    if (hit) return hit.text;
-    throw new RateLimited("Google is limiting requests right now; it will retry shortly");
-  }
-  if (!force && hit) {
-    refresh(url2).catch(() => {
-    });
-    return hit.text;
-  }
-  return refresh(url2);
-}
-function forget(url2) {
-  cache.delete(url2);
-  resting.delete(url2);
-}
-
-// server/api/calendar.ts
-var getCalendars = () => getSetting("calendars", []);
-var saveCalendars = (list) => setSetting("calendars", list.length ? list : null);
-var masked = (url2) => {
-  const u = new URL(url2);
-  return `${u.host}${u.pathname.length > 18 ? `${u.pathname.slice(0, 12)}\u2026` : u.pathname}`;
-};
-var color = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
-var icsUrl = external_exports.string().trim().transform((s) => s.replace(/^webcals?:\/\//i, "https://")).pipe(external_exports.string().url().refine((s) => s.startsWith("https://"), "Use the https calendar link"));
-var calendarApi = new Hono3();
-calendarApi.get("/calendars", async (c) => {
-  const list = await getCalendars();
-  return c.json(list.map(({ url: url2, ...rest }) => ({ ...rest, link: masked(url2) })));
-});
-calendarApi.post("/calendars", async (c) => {
-  const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
-  let pending = false;
-  try {
-    await checkPublicUrl(body.url);
-  } catch (e) {
-    return c.json({ error: `Couldn\u2019t use that link: ${e.message}` }, 400);
-  }
-  try {
-    eventsOnDay(await fetchIcs(body.url, true), "check", clientDate(void 0));
-  } catch (e) {
-    if (e instanceof RateLimited && /^https:\/\/calendar\.google\.com\/calendar\/ical\//.test(body.url)) pending = true;
-    else return c.json({ error: `Couldn\u2019t read that calendar: ${e.message}` }, 400);
-  }
-  const list = await getCalendars();
-  const cal = { id: randomUUID(), ...body };
-  await saveCalendars([...list, cal]);
-  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url), pending }, 201);
-});
-calendarApi.patch("/calendars/:id", async (c) => {
-  const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60).optional(), color: color.optional() }).parse(await c.req.json());
-  const list = await getCalendars();
-  const i = list.findIndex((x) => x.id === c.req.param("id"));
-  if (i < 0) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  list[i] = { ...list[i], ...body };
-  await saveCalendars(list);
-  return c.json({ ok: true });
-});
-calendarApi.delete("/calendars/:id", async (c) => {
-  const list = await getCalendars();
-  const gone = list.find((x) => x.id === c.req.param("id"));
-  if (gone) forget(gone.url);
-  await saveCalendars(list.filter((x) => x.id !== c.req.param("id")));
-  return c.json({ ok: true });
-});
-async function birthdaysBetween(from, to) {
-  const rows = await db.select({ id: people.id, name: people.name, birthday: people.birthday }).from(people).where(isNotNull(people.birthday));
-  const out = [];
-  const years = /* @__PURE__ */ new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4))]);
-  for (const r of rows) {
-    const b = r.birthday;
-    const m = b.slice(-5, -3);
-    const d = b.slice(-2);
-    const born = b.startsWith("--") ? null : Number(b.slice(0, 4));
-    for (const y of years) {
-      const leap = new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29;
-      const day2 = m === "02" && d === "29" && !leap ? "28" : d;
-      const date6 = `${y}-${m}-${day2}`;
-      if (date6 < from || date6 > to) continue;
-      const age = born && y > born ? y - born : null;
-      const first = r.name.split(/\s+/)[0];
-      out.push({
-        id: `birthday:${r.id}:${date6}`,
-        source: "birthday",
-        personId: r.id,
-        age,
-        eventId: null,
-        calendarId: "birthdays",
-        calendar: "Birthdays",
-        color: "",
-        title: age ? `${first} turns ${age}` : `${first}\u2019s birthday`,
-        start: date6,
-        end: addDays(date6, 1),
-        allDay: true,
-        location: null,
-        area: null,
-        recurrence: null,
-        people: [{ id: r.id, name: r.name }]
-      });
-    }
-  }
-  return out;
-}
-var MAX_RANGE = 62;
-calendarApi.get("/events", async (c) => {
-  const from = c.req.query("from") ? clientDate(c.req.query("from")) : clientDate(c.req.query("date"));
-  let to = c.req.query("to") ? clientDate(c.req.query("to")) : from;
-  if (to < from) return c.json({ error: "That range ends before it starts. Check the dates." }, 400);
-  if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
-  const days2 = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) days2.push(d);
-  const list = await getCalendars();
-  const seen = /* @__PURE__ */ new Set();
-  const out = (await ownOccurrences(from, to)).filter((o) => days2.some((d) => touchesDay(o, d)));
-  const errors = [];
-  await Promise.all(
-    list.map(async (cal) => {
-      try {
-        const ics = await fetchIcs(cal.url);
-        for (const e of eventsInRange(ics, cal.id, from, to)) {
-          if (seen.has(`${cal.id}:${e.id}`)) continue;
-          seen.add(`${cal.id}:${e.id}`);
-          out.push({ ...e, source: "calendar", eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
-        }
-      } catch (e) {
-        errors.push({ calendar: cal.name, error: e.message });
-      }
-    })
-  );
-  out.sort(byStart);
-  const birthdays = c.req.query("birthdays") === "1" ? await birthdaysBetween(from, to) : [];
-  return c.json({ connected: list.length, events: [...birthdays, ...out].sort((a, b) => byStart(a, b)), errors });
-});
-calendarApi.post("/events/note", async (c) => {
-  const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
-  const date6 = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: appTz() }).format(new Date(body.start));
-  if (!isDate(date6)) return c.json({ error: "That date doesn\u2019t look right. Use one like 2026-12-05." }, 400);
-  const startTime = body.allDay ? null : clockIn(new Date(body.start));
-  const endTime = body.allDay ? null : clockIn(new Date(body.end));
-  const same2 = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, date6), eq(notes.title, body.title)));
-  const existing = same2.find((n) => (n.startTime?.slice(0, 5) ?? null) === startTime);
-  if (existing) return c.json({ id: existing.id });
-  const [row] = await db.insert(notes).values({ kind: "meeting", title: body.title, date: date6, startTime, endTime, body: "" }).returning();
-  return c.json({ id: row.id }, 201);
-});
-
-// server/api/events.ts
-var time5 = external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 13:30");
-var day = external_exports.string().refine(isDate, "Use a date like 2026-12-05");
-var EventInput = external_exports.object({
-  title: external_exports.string().trim().min(1).max(300),
-  date: day,
-  endDate: day.nullable().optional(),
-  startTime: time5.nullable().optional(),
-  endTime: time5.nullable().optional(),
-  location: external_exports.string().trim().max(300).nullable().optional(),
-  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
-  recurrence: external_exports.string().refine(isValidRule, "Unknown repeat rule").nullable().optional(),
-  until: day.nullable().optional(),
-  body: external_exports.string().max(2e5).optional(),
-  personIds: external_exports.array(external_exports.string().uuid()).max(100).optional()
-});
-function tidy(input2, cur) {
-  const out = { ...input2 };
-  if (out.startTime === null) out.endTime = null;
-  const start = out.startTime ?? cur?.startTime;
-  if (out.endTime && start && out.endTime === start && !out.endDate) out.endTime = null;
-  const date6 = out.date ?? cur?.date;
-  if (out.endDate && date6 && out.endDate <= date6) out.endDate = null;
-  if (out.recurrence === null) out.until = null;
-  for (const k of ["location"]) if (out[k] === "") out[k] = null;
-  return out;
-}
-async function setPeople2(eventId, ids) {
-  if (!ids) return;
-  await db.delete(eventPeople).where(eq(eventPeople.eventId, eventId));
-  const unique = [...new Set(ids)];
-  if (unique.length) await db.insert(eventPeople).values(unique.map((personId) => ({ eventId, personId }))).onConflictDoNothing();
-}
-async function eventOut(id) {
-  const [e] = await db.select().from(events).where(eq(events.id, id)).limit(1);
-  if (!e) return null;
-  const who = await db.select({ id: people.id, name: people.name }).from(eventPeople).innerJoin(people, eq(eventPeople.personId, people.id)).where(eq(eventPeople.eventId, id));
-  const backlinks = await db.execute(
-    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
-  );
-  return {
-    event: { ...e, repeat: describeRule(e.recurrence) },
-    people: who,
-    backlinks: backlinks.rows
-  };
-}
-var eventsApi = new Hono3();
-eventsApi.post("/events", async (c) => {
-  const raw2 = await c.req.json();
-  const id = clientId(raw2);
-  const prev = await already(events, id);
-  if (prev) return c.json(prev);
-  const { personIds, ...input2 } = tidy(EventInput.parse(raw2));
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.insert(events).values({ ...input2, ...id ? { id } : {} }).returning();
-  await setPeople2(row.id, personIds);
-  if (row.body) await saveLinks(db, row.id, row.body);
-  return c.json(row, 201);
-});
-eventsApi.get("/events/with-notes", async (c) => {
-  const rows = await db.select({
-    id: events.id,
-    title: events.title,
-    date: events.date,
-    startTime: events.startTime,
-    area: events.area,
-    recurrence: events.recurrence,
-    updatedAt: events.updatedAt
-  }).from(events).where(sql`length(trim(${events.body})) > 0`).orderBy(sql`${events.date} desc`, sql`${events.startTime} desc nulls last`).limit(300);
-  return c.json(rows);
-});
-eventsApi.get("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
-  const out = await eventOut(c.req.param("id"));
-  return out ? c.json(out) : c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-});
-eventsApi.patch("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
-  const id = c.req.param("id");
-  const [cur] = await db.select().from(events).where(eq(events.id, id)).limit(1);
-  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const { personIds, ...input2 } = tidy(EventInput.partial().parse(await c.req.json()), cur);
-  if (input2.area) await requireArea(input2.area);
-  const [row] = await db.update(events).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(events.id, id)).returning();
-  if (input2.title !== void 0 && input2.title !== cur.title) await relabelMentions(db, "event", id, row.title);
-  await setPeople2(id, personIds);
-  if (input2.body !== void 0) await saveLinks(db, id, row.body);
-  return c.json(row);
-});
-eventsApi.delete("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
-  await db.delete(events).where(eq(events.id, c.req.param("id")));
-  return c.json({ ok: true });
-});
-
-// server/api/areas.ts
-var areasApi = new Hono3();
-var color2 = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
-var icon = external_exports.string().regex(/^[a-zA-Z]{1,30}$/);
-var name = external_exports.string().trim().min(1).max(40).refine((s) => /[a-z0-9]/i.test(s), "Give the area a name with a letter or number in it");
-var same = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLowerCase().replace(/[^a-z0-9]/g, "");
-areasApi.get("/areas", async (c) => {
-  const list = await listAreas();
-  const open2 = await db.select({ area: tasks.area, n: sql`count(*)::int` }).from(tasks).where(and(isNull(tasks.parentId), inArray(tasks.status, ["open", "waiting"]))).groupBy(tasks.area);
-  const noteCounts = await db.select({ area: notes.area, n: sql`count(*)::int` }).from(notes).where(eq(notes.kind, "note")).groupBy(notes.area);
-  return c.json(
-    list.map((a) => ({
-      ...a,
-      open: open2.find((r) => r.area === a.id)?.n ?? 0,
-      notes: noteCounts.find((r) => r.area === a.id)?.n ?? 0
-    }))
-  );
-});
-areasApi.post("/areas", async (c) => {
-  const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
-  const list = await listAreas();
-  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now. Remove one to make room.` }, 400);
-  if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
-  const id = slugFor(body.name, new Set(list.map((a) => a.id)));
-  const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
-  return c.json(row, 201);
-});
-areasApi.patch("/areas/:id", async (c) => {
-  const body = external_exports.object({ name: name.optional(), icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
-  const cur = await requireArea(c.req.param("id"));
-  if (body.name) {
-    const clash = (await listAreas()).find((a) => a.id !== cur.id && same(a.name, body.name));
-    if (clash) return c.json({ error: `There's already an area called ${body.name}` }, 400);
-  }
-  const [row] = await db.update(areas).set({ ...body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(areas.id, cur.id)).returning();
-  return c.json(row);
-});
-areasApi.put("/areas/order", async (c) => {
-  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string()).max(AREA_CAP) }).parse(await c.req.json());
-  for (const [i, id] of ids.entries()) await db.update(areas).set({ sort: i }).where(eq(areas.id, id));
-  return c.json({ ok: true });
-});
-areasApi.delete("/areas/:id", async (c) => {
-  const cur = await requireArea(c.req.param("id"));
-  const moveTo = c.req.query("moveTo") || null;
-  if (moveTo === cur.id) return c.json({ error: "Pick a different area to move things into" }, 400);
-  if (moveTo) await requireArea(moveTo);
-  await db.update(tasks).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.area, cur.id));
-  await db.update(notes).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.area, cur.id));
-  await db.delete(areas).where(eq(areas.id, cur.id));
-  return c.json({ ok: true, movedTo: moveTo });
-});
-
-// server/api/days.ts
-init_pg_core();
-
-// server/lib/progress.ts
-function progressOf(x) {
-  if (x.planned > 0) return Math.min(1, Math.max(0, x.credit / x.planned));
-  return x.extra > 0 ? 1 - Math.exp(-x.extra / 4) : 0;
-}
-var STEP_WEIGHT = 0.25;
-var UNPLANNED_WEIGHT = 0.5;
-var STEP_CAP = 0.8;
-var MIX_MAX = 4;
-function sharesOf(work) {
-  const sorted = [...work.entries()].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, MIX_MAX);
-  const total = sorted.reduce((s, [, w]) => s + w, 0);
-  return { total, mix: total ? sorted.map(([id, w]) => ({ id, share: w / total })) : [] };
-}
-
-// server/api/days.ts
-var daysApi = new Hono3();
-function dateParam(d) {
-  if (!isDate(d)) throw new HTTPException(400, { message: "Use a date like 2026-12-05" });
-  return d;
-}
-async function doneOn(date6) {
-  const parent3 = alias(tasks, "parent");
-  return db.select({
-    id: tasks.id,
-    title: tasks.title,
-    area: sql`coalesce(${tasks.area}, ${parent3.area})`,
-    completedAt: tasks.completedAt
-  }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`)).orderBy(tasks.completedAt);
-}
-daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
-var NO_AREA = "#9C9A92";
-async function progressOn(date6) {
-  const parent3 = alias(tasks, "parent");
-  const completedOn2 = sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`;
-  const [done, open2, stepCounts, areaRows] = await Promise.all([
-    // Finished today: done items, plus repeating ones that rolled forward today.
-    db.select({
-      id: tasks.id,
-      parentId: tasks.parentId,
-      dueDate: tasks.dueDate,
-      startDate: tasks.startDate,
-      recurrence: tasks.recurrence,
-      area: sql`coalesce(${tasks.area}, ${parent3.area})`
-    }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(completedOn2, or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
-    // Still on today's plan.
-    db.select({ id: tasks.id }).from(tasks).where(and(isNull(tasks.parentId), eq(tasks.status, "open"), eq(tasks.dueDate, date6))),
-    // Steps on today's open tasks: how far along each one is.
-    db.select({ parentId: parent3.id, total: sql`count(*)::int`, done: sql`count(*) filter (where ${tasks.status} = 'done')::int` }).from(tasks).innerJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(isNull(parent3.parentId), eq(parent3.status, "open"), eq(parent3.dueDate, date6))).groupBy(parent3.id),
-    db.select({ id: areas.id, color: areas.color }).from(areas)
-  ]);
-  const top = done.filter((r) => !r.parentId);
-  const steps = done.filter((r) => r.parentId);
-  const planned = (r) => r.dueDate === date6 || !!r.recurrence || !!r.startDate && r.startDate <= date6 && !!r.dueDate && r.dueDate > date6;
-  const plannedDone = top.filter(planned).length;
-  const unplannedDone = top.length - plannedDone;
-  const doneIds = new Set(top.map((r) => r.id));
-  const openIds = new Set(open2.map((r) => r.id));
-  const looseSteps = steps.filter((r) => !doneIds.has(r.parentId) && !openIds.has(r.parentId)).length;
-  const partial2 = stepCounts.reduce((sum, r) => sum + (r.total ? r.done / r.total * STEP_CAP : 0), 0);
-  const parts2 = {
-    planned: open2.length + plannedDone,
-    credit: plannedDone + partial2 + UNPLANNED_WEIGHT * (unplannedDone + STEP_WEIGHT * looseSteps),
-    extra: unplannedDone + STEP_WEIGHT * looseSteps
-  };
-  const work = /* @__PURE__ */ new Map();
-  for (const r of top) work.set(r.area, (work.get(r.area) ?? 0) + 1);
-  for (const r of steps) if (!doneIds.has(r.parentId)) work.set(r.area, (work.get(r.area) ?? 0) + STEP_WEIGHT);
-  const { total, mix } = sharesOf(work);
-  const colors = new Map(areaRows.map((a) => [a.id, a.color]));
-  return {
-    progress: progressOf(parts2),
-    ...parts2,
-    done: top.length,
-    work: total,
-    mix: mix.map((m) => ({ id: m.id, color: m.id ? colors.get(m.id) ?? NO_AREA : NO_AREA, share: m.share }))
-  };
-}
-daysApi.get("/days/:date/progress", async (c) => c.json(await progressOn(dateParam(c.req.param("date")))));
-
-// server/lib/messages.ts
-async function notify(db2, m) {
-  const rows = await db2.insert(messages).values({ kind: m.kind, title: m.title, body: m.body ?? null, link: m.link ?? null, key: m.key ?? null, readAt: m.read ? /* @__PURE__ */ new Date() : null }).onConflictDoNothing({ target: messages.key }).returning({ id: messages.id });
-  return rows.length > 0;
-}
-var recapKey = (weekEnd) => `recap:${addDays(weekEnd, -6)}`;
-async function catchUpMessages(db2, ready, recapSeen, today = todayIn()) {
-  let since = await getSetting("messagesSince", null);
-  if (!since) {
-    since = today;
-    await setSetting("messagesSince", since);
-  }
-  await notify(db2, {
-    kind: "welcome",
-    key: "welcome",
-    title: "Welcome in",
-    body: "Glad you\u2019re here. Take the quick tour any time to see where everything lives.",
-    link: "/tour"
-  });
-  if (addDays(ready, -6) >= since) {
-    await notify(db2, {
-      kind: "recap",
-      key: recapKey(ready),
-      title: "Your recap is ready",
-      body: "Take a minute to look back at everything you got done this week.",
-      link: `/recap?week=${ready}`,
-      read: recapSeen === ready
-    });
-  }
-}
-async function listMessages(db2) {
-  const rows = await db2.select().from(messages).where(isNull(messages.hiddenAt)).orderBy(desc(messages.createdAt), desc(messages.id));
-  return {
-    messages: rows.map(({ hiddenAt: _hidden, ...m }) => ({ ...m, createdAt: m.createdAt.toISOString(), readAt: m.readAt?.toISOString() ?? null })),
-    unread: rows.filter((m) => !m.readAt).length
-  };
-}
-async function markRecapRead(db2, weekEnd) {
-  await db2.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(sql`${messages.key} = ${recapKey(weekEnd)} and ${messages.readAt} is null`);
-}
-
-// server/api/recap.ts
-init_pg_core();
-var recapApi = new Hono3();
-async function recapSchedule() {
-  return {
-    recapDay: await getSetting("recapDay", 0),
-    recapHour: await getSetting("recapHour", 18),
-    recapSeen: await getSetting("recapSeen", null)
-  };
-}
-function weekEndFor(d, day2) {
-  return addDays(d, (day2 - weekday(d) + 7) % 7);
-}
-function hourIn(tz = appTz()) {
-  return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(/* @__PURE__ */ new Date()));
-}
-function lastReady(today, hour, day2, at) {
-  if (weekday(today) === day2 && hour >= at) return today;
-  const back = (weekday(today) - day2 + 7) % 7 || 7;
-  return addDays(today, -back);
-}
-function countWords(body) {
-  const text2 = body.replace(/\[\[(?:[a-z]+:[0-9a-f-]{36}\|)?([^\]|]*)(?:\|[^\]]*)?\]\]/gi, " $1 ").replace(/\]\([^)]*\)/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, " ").replace(/[#>*_`~[\]]/g, " ");
-  return text2.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0;
-}
-var parent2 = alias(tasks, "parent");
-var local = () => sql`(${tasks.completedAt} at time zone ${appTz()})`;
-var localDate = () => sql`to_char(${local()}::date, 'YYYY-MM-DD')`;
-var doneBetween = (from, to) => and(eq(tasks.status, "done"), sql`${local()}::date between ${from}::date and ${to}::date`);
-async function doneCount(from, to) {
-  const [r] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(doneBetween(from, to));
-  return Number(r?.n ?? 0);
-}
-async function recapFor(weekEnd, today = todayIn()) {
-  const start = addDays(weekEnd, -6);
-  const end = weekEnd < today ? weekEnd : today;
-  const partial2 = end < weekEnd;
-  const prevStart = addDays(start, -7);
-  const prevEnd = addDays(end, -7);
-  const [week, prevWeek, month, year] = await Promise.all([
-    doneCount(start, end),
-    doneCount(prevStart, prevEnd),
-    doneCount(`${end.slice(0, 8)}01`, end),
-    doneCount(`${end.slice(0, 4)}-01-01`, end)
-  ]);
-  const rows = await db.select({
-    date: localDate(),
-    hour: sql`extract(hour from ${local()})::int`,
-    area: sql`coalesce(${tasks.area}, ${parent2.area})`
-  }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(doneBetween(start, end));
-  const days2 = Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), done: 0 }));
-  const byArea = /* @__PURE__ */ new Map();
-  const byHour = /* @__PURE__ */ new Map();
-  for (const r of rows) {
-    const d = days2.find((x) => x.date === r.date);
-    if (d) d.done++;
-    if (r.area) byArea.set(r.area, (byArea.get(r.area) ?? 0) + 1);
-    byHour.set(Number(r.hour), (byHour.get(Number(r.hour)) ?? 0) + 1);
-  }
-  const unfiled = rows.filter((r) => !r.area).length;
-  const areaRows = byArea.size ? await db.select().from(areas).where(inArray(areas.id, [...byArea.keys()])) : [];
-  const areaStats = areaRows.map((a) => ({ id: a.id, name: a.name, color: a.color, icon: a.icon, done: byArea.get(a.id) ?? 0 })).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
-  const busiest = days2.reduce((best, d) => d.done && (!best || d.done > best.done) ? d : best, null);
-  const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
-  const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: appTz(), year: "numeric", month: "2-digit", day: "2-digit" });
-  const occ = (await ownOccurrences(start, end)).filter((o) => {
-    const day2 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
-    return day2 >= start && day2 <= end;
-  });
-  const seen = /* @__PURE__ */ new Map();
-  for (const o of occ) for (const p of o.people) seen.set(p.id, { ...p, times: (seen.get(p.id)?.times ?? 0) + 1 });
-  const people2 = [...seen.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name));
-  const created = sql`(${notes.createdAt} at time zone ${appTz()})::date between ${start}::date and ${end}::date`;
-  const written = await db.select({ kind: notes.kind, body: notes.body, isNew: sql`${created}` }).from(notes).where(sql`(${notes.kind} = 'daily' and ${notes.date} between ${start} and ${end}) or (${notes.kind} <> 'daily' and ${created})`);
-  const notesCreated = written.filter((n) => n.kind !== "daily" && n.isNew).length;
-  const words = written.reduce((n, x) => n + countWords(x.body), 0);
-  const hs = await db.select().from(habits).where(eq(habits.archived, false)).orderBy(habits.sort);
-  const logs = hs.length ? await db.select().from(habitLogs).where(and(inArray(habitLogs.habitId, hs.map((h) => h.id)), sql`${habitLogs.date} between ${start} and ${end}`)) : [];
-  const habitStats = hs.map((h) => ({ id: h.id, name: h.name, met: logs.filter((l) => l.habitId === h.id && l.value >= h.target).length })).filter((h) => h.met > 0);
-  return {
-    start,
-    end,
-    weekEnd,
-    partial: partial2,
-    done: { week, prevWeek, month, year },
-    days: days2,
-    areas: areaStats,
-    unfiled,
-    busiest,
-    peakHour,
-    events: { count: occ.length, people: people2 },
-    notes: { created: notesCreated, words },
-    habits: habitStats,
-    dayCount: days2.filter((d) => d.date <= end).length
-  };
-}
-recapApi.get("/recap/settings", async (c) => {
-  const s = await recapSchedule();
-  const ready = lastReady(todayIn(), hourIn(), s.recapDay, s.recapHour);
-  const since = await getSetting("messagesSince", null) ?? todayIn();
-  const theirs = addDays(ready, -6) >= since;
-  return c.json({ ...s, ready, unseen: theirs && s.recapSeen !== ready });
-});
-recapApi.patch("/recap/settings", async (c) => {
-  const body = external_exports.object({
-    recapDay: external_exports.number().int().min(0).max(6).optional(),
-    recapHour: external_exports.number().int().min(0).max(23).optional(),
-    recapSeen: external_exports.string().refine(isDate).optional()
-  }).parse(await c.req.json());
-  for (const [k, v] of Object.entries(body)) await setSetting(k, v);
-  if (body.recapSeen) await markRecapRead(db, body.recapSeen);
-  return c.json({ ok: true });
-});
-recapApi.get("/recap", async (c) => {
-  const q = c.req.query("week");
-  if (q !== void 0 && !isDate(q)) throw new HTTPException(400, { message: "Use a date like 2026-12-06" });
-  const { recapDay } = await recapSchedule();
-  const today = todayIn();
-  return c.json(await recapFor(weekEndFor(q ?? today, recapDay), today));
-});
-
-// server/api/messages.ts
-var messagesApi = new Hono3();
-var isId = (s) => /^[0-9a-f-]{36}$/i.test(s);
-messagesApi.get("/messages", async (c) => {
-  const s = await recapSchedule();
-  const today = todayIn();
-  await catchUpMessages(db, lastReady(today, hourIn(), s.recapDay, s.recapHour), s.recapSeen, today);
-  return c.json(await listMessages(db));
-});
-messagesApi.post("/messages/read-all", async (c) => {
-  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(isNull(messages.readAt));
-  return c.json({ ok: true });
-});
-messagesApi.post("/messages/:id/read", async (c) => {
-  const id = c.req.param("id");
-  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
-  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(and(eq(messages.id, id), isNull(messages.readAt)));
-  return c.json({ ok: true });
-});
-messagesApi.delete("/messages/:id", async (c) => {
-  const id = c.req.param("id");
-  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
-  const gone = await db.update(messages).set({ hiddenAt: /* @__PURE__ */ new Date(), readAt: sql`coalesce(${messages.readAt}, now())` }).where(and(eq(messages.id, id), isNull(messages.hiddenAt))).returning({ id: messages.id });
-  if (!gone.length) return c.json({ error: "We couldn\u2019t find that message." }, 404);
-  return c.json({ ok: true });
-});
-
-// server/lib/collection.ts
-var count2 = (key, target) => (s) => {
-  const current = Math.min(target, Number(s[key]));
-  return { met: current >= target, progress: { current, target } };
-};
-var flag = (key) => (s) => ({ met: Boolean(s[key]) });
-var plural2 = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-var tasks_ = (n) => ({ hint: `Finish ${plural2(n, "task")}`, rule: count2("tasksDone", n) });
-var days_ = (n) => ({ hint: `Get something done on ${plural2(n, "different day")}`, rule: count2("daysActive", n) });
-var streak_ = (n) => ({ hint: `Keep a habit going ${n} days in a row`, rule: count2("bestStreak", n) });
-var CATALOG = [
-  // Day lines
-  { id: "line:none", section: "line", name: "Plain line", hint: "", free: true },
-  { id: "line:comet", section: "line", name: "Comet", hint: "", free: true },
-  { id: "line:garden", section: "line", name: "Garden", ...tasks_(5) },
-  { id: "line:fireflies", section: "line", name: "Fireflies", ...tasks_(25) },
-  { id: "line:bunting", section: "line", name: "Bunting", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
-  { id: "line:paperPlane", section: "line", name: "Paper plane", hint: "Get things done in 3 areas in one day", rule: count2("maxAreasInDay", 3) },
-  { id: "line:birds", section: "line", name: "Birds on a wire", ...tasks_(100) },
-  { id: "line:plasma", section: "line", name: "Plasma", ...tasks_(250) },
-  { id: "line:stardust", section: "line", name: "Stardust", ...tasks_(15) },
-  { id: "line:kite", section: "line", name: "Kite tail", ...days_(10) },
-  { id: "line:leaves", section: "line", name: "Leaves", ...tasks_(40) },
-  { id: "line:confetti", section: "line", name: "Confetti", hint: "Finish 10 tasks in one day", rule: count2("bestDay", 10) },
-  // Themes
-  { id: "theme:paper", section: "theme", name: "Paper", hint: "", free: true },
-  { id: "theme:night", section: "theme", name: "Night", hint: "Add your first event", rule: count2("eventsAdded", 1) },
-  { id: "theme:sage", section: "theme", name: "Sage", hint: "Write your first note", rule: count2("notesWritten", 1) },
-  { id: "theme:dusk", section: "theme", name: "Dusk", hint: "Open your first weekly recap", rule: flag("recapOpened") },
-  { id: "theme:ocean", section: "theme", name: "Ocean", ...tasks_(50) },
-  { id: "theme:moss", section: "theme", name: "Moss", ...streak_(7) },
-  { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
-  { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
-  { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count2("notesWritten", 10) },
-  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count2("peopleAdded", 10) },
-  { id: "theme:tracker", section: "theme", name: "Used Future", ...days_(20) },
-  { id: "theme:parchment", section: "theme", name: "Parchment & Dice", ...streak_(14) },
-  { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
-  { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count2("eventsAdded", 25) },
-  { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count2("notesWritten", 25) },
-  { id: "theme:neon", section: "theme", name: "Neon Static", ...tasks_(300) },
-  { id: "theme:crystal", section: "theme", name: "Crystal Menu", ...days_(45) },
-  { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count2("eventsAdded", 50) },
-  { id: "theme:hellforge", section: "theme", name: "Hellforge", ...tasks_(750) },
-  { id: "theme:peony", section: "theme", name: "Peony", hint: "Write 5 notes", rule: count2("notesWritten", 5) },
-  { id: "theme:lilac", section: "theme", name: "Lilac Hour", ...streak_(10) },
-  { id: "theme:rosegold", section: "theme", name: "Rose Gold", ...days_(10) },
-  { id: "theme:shire", section: "theme", name: "Second Breakfast", ...days_(30) },
-  { id: "theme:spiral", section: "theme", name: "Downward Spiral", ...tasks_(200) },
-  { id: "theme:kida", section: "theme", name: "Kid A", hint: "Write 15 notes", rule: count2("notesWritten", 15) },
-  { id: "theme:hudson", section: "theme", name: "Talk to Me, Hudson!", ...tasks_(150) },
-  // Colors
-  { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
-  { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
-  { id: "accent:#1C1C1E", section: "accent", name: "Ink", hint: "", free: true },
-  { id: "accent:#B4532A", section: "accent", name: "Rust", ...tasks_(10) },
-  { id: "accent:#7A4FB5", section: "accent", name: "Violet", hint: "Add someone to People", rule: count2("peopleAdded", 1) },
-  { id: "accent:#2F7D32", section: "accent", name: "Green", hint: "Hit a habit goal", rule: flag("habitMet") },
-  { id: "accent:#B8336A", section: "accent", name: "Rose", ...tasks_(150) },
-  { id: "accent:#C08A1E", section: "accent", name: "Gold", ...streak_(30) },
-  {
-    id: "accent:custom",
-    section: "accent",
-    name: "Any color",
-    hint: "Unlock every other color",
-    rule: () => ({ met: false })
-    // decided after the others, below
-  },
-  // Dots
-  { id: "dot:classic", section: "dot", name: "Classic", hint: "", free: true },
-  { id: "dot:heart", section: "dot", name: "Heart", ...days_(14) },
-  { id: "dot:plane", section: "dot", name: "Arrow", ...tasks_(75) },
-  { id: "dot:sun", section: "dot", name: "Sun", hint: "A surprise unlocks this one", by: "surprise:early-bird" },
-  { id: "dot:star", section: "dot", name: "Star", hint: "A surprise unlocks this one", by: "surprise:night-owl" },
-  // Figures: little animated people in place of the dot
-  { id: "dot:walk", section: "dot", name: "Walking", hint: "", free: true },
-  { id: "dot:jog", section: "dot", name: "Jogging", ...tasks_(20) },
-  { id: "dot:dog", section: "dot", name: "Walking the dog", ...days_(3) },
-  { id: "dot:wheelchair", section: "dot", name: "Wheelchair", ...tasks_(35) },
-  { id: "dot:surf", section: "dot", name: "Surfing", ...streak_(5) },
-  { id: "dot:skate", section: "dot", name: "Skateboard", ...tasks_(60) },
-  { id: "dot:stroller", section: "dot", name: "Stroller", ...days_(15) },
-  { id: "dot:swim", section: "dot", name: "Swimming", ...streak_(10) },
-  { id: "dot:together", section: "dot", name: "Together", ...days_(25) },
-  { id: "dot:hover", section: "dot", name: "Hoverboard", ...tasks_(125) },
-  { id: "dot:moto", section: "dot", name: "Motorcycle", ...tasks_(175) },
-  { id: "dot:astro", section: "dot", name: "Astronaut", ...tasks_(1e3) },
-  { id: "dot:parkour", section: "dot", name: "Parkour!", hint: "A surprise unlocks this one", by: "surprise:big-day" },
-  { id: "dot:rain", section: "dot", name: "Rainy day", hint: "Open the app while it\u2019s raining (add your town in Weather)", rule: flag("rainyDay") },
-  // Finish moments
-  { id: "finish:pop", section: "finish", name: "Pop", hint: "", free: true },
-  { id: "finish:ripple", section: "finish", name: "Ripple", ...days_(7) },
-  { id: "finish:bloom", section: "finish", name: "Bloom", ...tasks_(200) },
-  { id: "finish:confetti", section: "finish", name: "Confetti", hint: "A surprise unlocks this one", by: "surprise:big-day" },
-  // Breather
-  { id: "play:bubbles", section: "play", name: "Bubble wrap", hint: "", free: true },
-  { id: "play:spinner", section: "play", name: "Spinner", hint: "", free: true },
-  { id: "play:switches", section: "play", name: "Switches", hint: "", free: true },
-  { id: "play:breathe", section: "play", name: "Breathe", hint: "", free: true },
-  { id: "play:lights", section: "play", name: "Lights out", ...days_(2) },
-  { id: "play:ripples", section: "play", name: "Ripples", hint: "Hit a habit goal", rule: flag("habitMet") },
-  { id: "play:tiles", section: "play", name: "Sliding tiles", ...tasks_(20) },
-  { id: "play:sand", section: "play", name: "Zen garden", ...days_(5) },
-  { id: "play:doodle", section: "play", name: "Doodle", hint: "Write your first note", rule: count2("notesWritten", 1) },
-  { id: "play:sort", section: "play", name: "Color sort", ...tasks_(60) },
-  { id: "play:popit", section: "play", name: "Pop it", hint: "Clear out Catch up", rule: flag("catchupCleared") },
-  { id: "play:rain", section: "play", name: "Rain", ...days_(10) },
-  // Recap looks
-  { id: "recap:classic", section: "recap", name: "Classic", hint: "", free: true },
-  { id: "recap:polaroid", section: "recap", name: "Polaroid", ...days_(30) },
-  { id: "recap:neon", section: "recap", name: "Neon", ...tasks_(400) },
-  // Badges
-  { id: "badge:tasks-10", section: "badge", name: "10 tasks", ...tasks_(10) },
-  { id: "badge:tasks-100", section: "badge", name: "100 tasks", ...tasks_(100) },
-  { id: "badge:tasks-500", section: "badge", name: "500 tasks", ...tasks_(500) },
-  { id: "badge:tasks-1000", section: "badge", name: "1,000 tasks", ...tasks_(1e3) },
-  { id: "badge:streak-7", section: "badge", name: "7-day streak", ...streak_(7) },
-  { id: "badge:streak-30", section: "badge", name: "30-day streak", ...streak_(30) },
-  { id: "badge:streak-100", section: "badge", name: "100-day streak", ...streak_(100) },
-  { id: "badge:five-of-seven", section: "badge", name: "Five of seven", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
-  { id: "badge:catchup-clear", section: "badge", name: "All caught up", hint: "Clear out Catch up", rule: flag("catchupCleared") },
-  { id: "badge:welcome-back", section: "badge", name: "Welcome back", hint: "Come back after a week away and get something done", rule: flag("cameBack") },
-  // Surprises
-  { id: "surprise:early-bird", section: "surprise", name: "Early bird", hint: "Finished something before 7 AM", surprise: true, rule: flag("earlyBird") },
-  { id: "surprise:night-owl", section: "surprise", name: "Night owl", hint: "Finished something after 11 PM", surprise: true, rule: flag("nightOwl") },
-  { id: "surprise:new-year", section: "surprise", name: "Fresh start", hint: "Got something done on New Year\u2019s Day", surprise: true, rule: flag("newYear") },
-  { id: "surprise:big-day", section: "surprise", name: "Big day", hint: "Finished 15 tasks in one day", surprise: true, rule: count2("bestDay", 15) },
-  { id: "surprise:all-areas", section: "surprise", name: "Full spread", hint: "Got something done in every area in one day", surprise: true, rule: flag("allAreas") },
-  // App icons
-  { id: "icon:classic", section: "icon", name: "Classic", hint: "", free: true },
-  { id: "icon:night", section: "icon", name: "Night", hint: "Coming with the iPhone app", placeholder: true },
-  { id: "icon:gold", section: "icon", name: "Gold", hint: "Coming with the iPhone app", placeholder: true }
-];
-var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
-var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
-var FLAGS = ["catchupCleared", "rainyDay"];
-var parts = () => new Intl.DateTimeFormat("en-CA", {
-  timeZone: appTz(),
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "numeric",
-  hourCycle: "h23"
-});
-function localOf(at) {
-  const p = Object.fromEntries(parts().formatToParts(at).map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
-}
-var dayNum = (d) => Math.round(Date.parse(`${d}T12:00:00Z`) / 864e5);
-function statsFrom(input2) {
-  const byDay = /* @__PURE__ */ new Map();
-  for (const d of input2.done) {
-    const day2 = byDay.get(d.date) ?? { n: 0, areas: /* @__PURE__ */ new Set() };
-    day2.n++;
-    if (d.area) day2.areas.add(d.area);
-    byDay.set(d.date, day2);
-  }
-  const days2 = [...byDay.keys()].map(dayNum).sort((a, b) => a - b);
-  let fiveOfSeven = false;
-  for (let i = 0, j = 0; i < days2.length; i++) {
-    while (days2[i] - days2[j] > 6) j++;
-    if (i - j + 1 >= 5) fiveOfSeven = true;
-  }
-  let cameBack = false;
-  for (let i = 1; i < days2.length; i++) if (days2[i] - days2[i - 1] >= 8) cameBack = true;
-  const dayList = [...byDay.entries()];
-  return {
-    tasksDone: input2.done.length,
-    daysActive: byDay.size,
-    maxAreasInDay: Math.max(0, ...dayList.map(([, d]) => d.areas.size)),
-    fiveOfSeven,
-    cameBack,
-    bestStreak: input2.bestStreak,
-    habitMet: input2.habitMet,
-    notesWritten: input2.notesWritten,
-    eventsAdded: input2.eventsAdded,
-    peopleAdded: input2.peopleAdded,
-    recapOpened: input2.recapOpened,
-    catchupCleared: input2.catchupCleared,
-    rainyDay: input2.rainyDay,
-    earlyBird: input2.done.some((d) => d.hour < 7),
-    nightOwl: input2.done.some((d) => d.hour >= 23),
-    newYear: input2.done.some((d) => d.date.endsWith("-01-01")),
-    bestDay: Math.max(0, ...dayList.map(([, d]) => d.n)),
-    allAreas: input2.areaCount >= 3 && dayList.some(([, d]) => d.areas.size >= input2.areaCount)
-  };
-}
-async function loadStats(db2, state) {
-  const today = todayIn();
-  const [doneRows, areaRows, habitRows, logRows, [noteCount], [eventCount], [peopleCount], recapSeen] = await Promise.all([
-    db2.select({ at: tasks.completedAt, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(eq(tasks.status, "done"), isNotNull(tasks.completedAt))),
-    db2.select({ id: areas.id }).from(areas),
-    db2.select({ id: habits.id, target: habits.target, days: habits.days }).from(habits),
-    db2.select().from(habitLogs),
-    db2.select({ n: sql`count(*)::int` }).from(notes).where(sql`(${notes.kind} = 'note' and (${notes.title} <> '' or ${notes.body} <> '')) or (${notes.kind} = 'daily' and trim(${notes.body}) <> '')`),
-    db2.select({ n: sql`count(*)::int` }).from(events),
-    db2.select({ n: sql`count(*)::int` }).from(people),
-    getSetting("recapSeen", null)
-  ]);
-  const parentArea = /* @__PURE__ */ new Map();
-  const parents = doneRows.filter((r) => r.parentId).map((r) => r.parentId);
-  if (parents.length) {
-    const rows = await db2.select({ id: tasks.id, area: tasks.area }).from(tasks).where(inArray(tasks.id, [...new Set(parents)]));
-    for (const r of rows) parentArea.set(r.id, r.area);
-  }
-  const done = doneRows.map((r) => ({ ...localOf(r.at), area: r.area ?? (r.parentId ? parentArea.get(r.parentId) ?? null : null) }));
-  let bestStreak = 0;
-  let habitMet = false;
-  for (const h of habitRows) {
-    const met = new Set(logRows.filter((l) => l.habitId === h.id && l.value >= h.target).map((l) => l.date));
-    if (!met.size) continue;
-    habitMet = true;
-    const from = [...met].sort()[0];
-    bestStreak = Math.max(bestStreak, streakOf(met, h.days, today, from).best);
-  }
-  return statsFrom({
-    done,
-    areaCount: areaRows.length,
-    bestStreak,
-    habitMet,
-    notesWritten: noteCount?.n ?? 0,
-    eventsAdded: eventCount?.n ?? 0,
-    peopleAdded: peopleCount?.n ?? 0,
-    recapOpened: !!recapSeen,
-    catchupCleared: !!state.flags?.catchupCleared,
-    rainyDay: !!state.flags?.rainyDay
-  });
-}
-function earnedFrom(s) {
-  const out = /* @__PURE__ */ new Set();
-  for (const i of CATALOG) if (i.rule?.(s).met) out.add(i.id);
-  for (const i of CATALOG) if (i.by && out.has(i.by)) out.add(i.id);
-  if (LOCKED_ACCENTS.every((id) => out.has(id))) out.add("accent:custom");
-  return out;
-}
-var SECTION_WORD = {
-  line: "day line",
-  theme: "theme",
-  accent: "color",
-  dot: "dot",
-  finish: "finish moment",
-  play: "Breather",
-  recap: "recap look",
-  badge: "badge",
-  surprise: "surprise",
-  icon: "app icon"
-};
-function messageFor(i) {
-  if (i.section === "surprise") return { title: `You found a surprise: ${i.name}`, body: `${i.hint}. Look what turned up in your Collection.` };
-  if (i.section === "badge") return { title: `New badge: ${i.name}`, body: "Nicely done. It\u2019s on your shelf in Collection." };
-  if (i.section === "play") return { title: `Unlocked: ${i.name}`, body: "A new Breather is ready whenever you need a minute." };
-  return { title: `Unlocked: ${i.name}`, body: `A new ${SECTION_WORD[i.section]} is yours. Take a look in your Collection.` };
-}
-async function readState() {
-  return getSetting("collection", null);
-}
-async function evaluate(db2, now = /* @__PURE__ */ new Date()) {
-  const prev = await readState();
-  const first = !prev?.started;
-  const state = prev ?? { unlocked: {}, seen: [], flags: {} };
-  if (first) state.started = now.toISOString();
-  const stats = await loadStats(db2, state);
-  const earned = earnedFrom(stats);
-  const fresh = [...earned].filter((id) => !state.unlocked[id]);
-  if (fresh.length || first) {
-    const at = now.toISOString();
-    for (const id of fresh) state.unlocked[id] = at;
-    if (first) state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...fresh])];
-    await setSetting("collection", state);
-    if (first && fresh.length) {
-      await notify(db2, {
-        kind: "unlock",
-        key: "unlock:history",
-        title: "You\u2019ve already earned a few things",
-        body: `Your past work counts: ${plural2(fresh.length, "thing")} unlocked so far. Take a look in your Collection.`,
-        link: "/collection"
-      });
-    } else {
-      for (const id of fresh) {
-        const item = BY_ID.get(id);
-        await notify(db2, { kind: "unlock", key: `unlock:${id}`, link: "/collection", ...messageFor(item) });
-      }
-    }
-  }
-  return { state, stats };
-}
-function viewOf(state, stats) {
-  const seen = new Set(state.seen);
-  const items2 = CATALOG.map((i) => {
-    const unlockedAt = i.free ? null : state.unlocked[i.id] ?? null;
-    const unlocked = !!i.free || !!unlockedAt;
-    const hidden = i.surprise && !unlocked;
-    const progress2 = !unlocked && !i.placeholder ? i.rule?.(stats).progress : void 0;
-    return {
-      id: i.id,
-      section: i.section,
-      name: hidden ? "? ? ?" : i.name,
-      hint: hidden ? "A surprise. It finds you." : i.hint,
-      free: !!i.free,
-      surprise: !!i.surprise,
-      placeholder: !!i.placeholder,
-      unlocked,
-      unlockedAt,
-      progress: progress2 ?? null,
-      /** Unlocked but not celebrated yet. */
-      fresh: unlocked && !i.free && !seen.has(i.id)
-    };
-  });
-  const countable = items2.filter((i) => !i.placeholder);
-  return { items: items2, found: countable.filter((i) => i.unlocked).length, total: countable.length };
-}
-async function markSeen(ids) {
-  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
-  state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...ids.filter((id) => BY_ID.has(id))])];
-  await setSetting("collection", state);
-}
-async function setFlag(name2, now = /* @__PURE__ */ new Date()) {
-  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
-  if (state.flags?.[name2]) return false;
-  state.flags = { ...state.flags ?? {}, [name2]: now.toISOString() };
-  await setSetting("collection", state);
-  return true;
-}
-
-// server/api/collection.ts
-var collectionApi = new Hono3();
-collectionApi.get("/collection", async (c) => {
-  const { state, stats } = await evaluate(db);
-  return c.json(viewOf(state, stats));
-});
-collectionApi.post("/collection/seen", async (c) => {
-  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().max(60)).max(200) }).parse(await c.req.json());
-  await markSeen(ids);
-  return c.json({ ok: true });
-});
-collectionApi.post("/collection/flag", async (c) => {
-  const { name: name2 } = external_exports.object({ name: external_exports.enum(FLAGS) }).parse(await c.req.json());
-  await setFlag(name2);
-  return c.json({ ok: true });
-});
-
-// server/export/zip.ts
-import { deflateRawSync } from "node:zlib";
-var CRC_TABLE = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) {
-    let c = n;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
-    t[n] = c >>> 0;
-  }
-  return t;
-})();
-function crc32(buf) {
-  let c = 4294967295;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ c >>> 8;
-  return (c ^ 4294967295) >>> 0;
-}
-function dosStamp(parts2) {
-  const year = Math.min(Math.max(parts2.year, 1980), 2107);
-  return {
-    time: parts2.hour << 11 | parts2.minute << 5 | Math.floor(parts2.second / 2),
-    date: year - 1980 << 9 | parts2.month << 5 | parts2.day
-  };
-}
-function wallClock(at, timeZone) {
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((x) => [x.type, Number(x.value)])
-  );
-  return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
-}
-var UTF8 = 2048;
-var MADE_BY = 3 << 8 | 20;
-var FILE_MODE = 33188 << 16;
-var DIR_MODE = 16877 << 16 | 16;
-function zipFiles(files, opts = {}) {
-  const { time: time7, date: date6 } = dosStamp(wallClock(opts.at ?? /* @__PURE__ */ new Date(), opts.timeZone ?? "UTC"));
-  const entries = [];
-  const dirs = /* @__PURE__ */ new Set();
-  for (const [path5, content] of files) {
-    const parts2 = path5.split("/");
-    for (let i = 1; i < parts2.length; i++) {
-      const dir = `${parts2.slice(0, i).join("/")}/`;
-      if (dirs.has(dir)) continue;
-      dirs.add(dir);
-      entries.push({ name: Buffer.from(dir, "utf8"), data: Buffer.alloc(0), method: 0, crc: 0, size: 0, dir: true });
-    }
-    const raw2 = Buffer.from(content, "utf8");
-    const packed = raw2.length > 64 ? deflateRawSync(raw2, { level: 9 }) : null;
-    const deflate = !!packed && packed.length < raw2.length;
-    entries.push({ name: Buffer.from(path5, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
-  }
-  if (entries.length > 65535) throw new Error("Too many files for one zip");
-  const chunks = [];
-  const central = [];
-  let offset = 0;
-  for (const e of entries) {
-    const local2 = Buffer.alloc(30);
-    local2.writeUInt32LE(67324752, 0);
-    local2.writeUInt16LE(20, 4);
-    local2.writeUInt16LE(UTF8, 6);
-    local2.writeUInt16LE(e.method, 8);
-    local2.writeUInt16LE(time7, 10);
-    local2.writeUInt16LE(date6, 12);
-    local2.writeUInt32LE(e.crc, 14);
-    local2.writeUInt32LE(e.data.length, 18);
-    local2.writeUInt32LE(e.size, 22);
-    local2.writeUInt16LE(e.name.length, 26);
-    local2.writeUInt16LE(0, 28);
-    chunks.push(local2, e.name, e.data);
-    const head = Buffer.alloc(46);
-    head.writeUInt32LE(33639248, 0);
-    head.writeUInt16LE(MADE_BY, 4);
-    head.writeUInt16LE(20, 6);
-    head.writeUInt16LE(UTF8, 8);
-    head.writeUInt16LE(e.method, 10);
-    head.writeUInt16LE(time7, 12);
-    head.writeUInt16LE(date6, 14);
-    head.writeUInt32LE(e.crc, 16);
-    head.writeUInt32LE(e.data.length, 20);
-    head.writeUInt32LE(e.size, 24);
-    head.writeUInt16LE(e.name.length, 28);
-    head.writeUInt32LE((e.dir ? DIR_MODE : FILE_MODE) >>> 0, 38);
-    head.writeUInt32LE(offset, 42);
-    central.push(head, e.name);
-    offset += local2.length + e.name.length + e.data.length;
-  }
-  const cdSize = central.reduce((n, b) => n + b.length, 0);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(101010256, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(cdSize, 12);
-  end.writeUInt32LE(offset, 16);
-  const out = new Uint8Array(offset + cdSize + end.length);
-  let at = 0;
-  for (const b of [...chunks, ...central, end]) {
-    out.set(b, at);
-    at += b.length;
-  }
-  return out;
-}
-
-// server/api/data.ts
-var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError", "tz"];
-function scrub(key, value) {
-  if (key !== "calendars" || !Array.isArray(value)) return value;
-  return value.map((cal) => {
-    if (!cal || typeof cal !== "object") return cal;
-    const { url: _url2, ...rest } = cal;
-    return rest;
-  });
-}
-async function exportAll() {
-  const [a, t, n, p, mp, e, ep, l, ls, li, h, hl, d, m, s] = await Promise.all([
-    db.select().from(areas),
-    db.select().from(tasks),
-    db.select().from(notes),
-    db.select().from(people),
-    db.select().from(meetingPeople),
-    db.select().from(events),
-    db.select().from(eventPeople),
-    db.select().from(links),
-    db.select().from(lists),
-    db.select().from(listItems),
-    db.select().from(habits),
-    db.select().from(habitLogs),
-    db.select().from(days),
-    db.select().from(messages),
-    db.select().from(settings).where(notInArray(settings.key, KEEP))
-  ]);
-  return {
-    app: "Doin\u2019 My Best",
-    version: 1,
-    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
-    areas: a,
-    tasks: t,
-    notes: n,
-    people: p,
-    events: e,
-    eventPeople: ep,
-    notePeople: mp,
-    links: l,
-    lists: ls,
-    listItems: li,
-    habits: h,
-    habitLogs: hl,
-    days: d,
-    messages: m,
-    settings: Object.fromEntries(s.map((r) => [r.key, scrub(r.key, r.value)]))
-  };
-}
-async function resetAll() {
-  await db.transaction(async (tx) => {
-    await tx.delete(eventPeople);
-    await tx.delete(meetingPeople);
-    await tx.delete(links);
-    await tx.delete(listItems);
-    await tx.delete(habitLogs);
-    await tx.delete(tasks);
-    await tx.delete(notes);
-    await tx.delete(events);
-    await tx.delete(people);
-    await tx.delete(lists);
-    await tx.delete(habits);
-    await tx.delete(days);
-    await tx.delete(messages);
-    await tx.delete(counters);
-    await tx.delete(areas);
-    await tx.delete(settings).where(notInArray(settings.key, KEEP));
-  });
-  await seedAreas();
-  await seed();
-}
-var dataApi = new Hono3();
-dataApi.get("/export", async (c) => {
-  const body = JSON.stringify(await exportAll(), null, 2);
-  c.header("Content-Type", "application/json; charset=utf-8");
-  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.json"`);
-  c.header("Cache-Control", "no-store");
-  return c.body(body);
-});
-dataApi.get("/export/markdown", async (c) => {
-  const at = /* @__PURE__ */ new Date();
-  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: appTz() });
-  c.header("Content-Type", "application/zip");
-  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.zip"`);
-  c.header("Cache-Control", "no-store");
-  return c.body(zip);
-});
-dataApi.post("/reset", async (c) => {
-  const { confirm } = await c.req.json().catch(() => ({ confirm: void 0 }));
-  if ((confirm ?? "").trim().toLowerCase() !== "start fresh") throw new HTTPException(400, { message: "Type \u201Cstart fresh\u201D to confirm." });
-  await resetAll();
-  return c.json({ ok: true });
-});
-
-// server/api/graph.ts
-var graphApi = new Hono3();
-var dayLabel = (d) => {
-  if (!d) return "Daily note";
-  const [y, m, day2] = d.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, day2)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-};
-async function buildGraph(opts = {}) {
-  const [noteRows, taskRows, personRows, eventRows, linkRows, meetRows, evPeopleRows] = await Promise.all([
-    db.select({ id: notes.id, kind: notes.kind, title: notes.title, date: notes.date, area: notes.area, taskId: notes.taskId }).from(notes),
-    db.select({ id: tasks.id, title: tasks.title, area: tasks.area, status: tasks.status, parentId: tasks.parentId }).from(tasks),
-    db.select({ id: people.id, name: people.name, area: people.area }).from(people),
-    db.select({ id: events.id, title: events.title, area: events.area }).from(events),
-    db.select().from(links),
-    db.select().from(meetingPeople),
-    db.select().from(eventPeople)
-  ]);
-  const all = /* @__PURE__ */ new Map();
-  for (const n of noteRows) {
-    const daily = n.kind === "daily";
-    all.set(n.id, { id: n.id, type: daily ? "daily" : "note", label: daily ? dayLabel(n.date) : n.title?.trim() || "Untitled note", area: n.area, ...daily ? { date: n.date } : {} });
-  }
-  const taskArea = new Map(taskRows.map((t) => [t.id, t.area]));
-  for (const t of taskRows) {
-    const area2 = t.area ?? (t.parentId ? taskArea.get(t.parentId) ?? null : null);
-    all.set(t.id, { id: t.id, type: "task", label: t.title, area: area2, done: t.status === "done" });
-  }
-  for (const p of personRows) all.set(p.id, { id: p.id, type: "person", label: p.name, area: p.area });
-  for (const e of eventRows) all.set(e.id, { id: e.id, type: "event", label: e.title, area: e.area });
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  const connect4 = (a, b) => {
-    if (!b || a === b || !all.has(a) || !all.has(b)) return;
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-    if (seen.has(key)) return;
-    seen.add(key);
-    out.push({ source: a, target: b });
-  };
-  for (const l of linkRows) connect4(l.fromId, l.toId);
-  for (const m of meetRows) connect4(m.noteId, m.personId);
-  for (const e of evPeopleRows) connect4(e.eventId, e.personId);
-  for (const n of noteRows) connect4(n.id, n.taskId);
-  const used = /* @__PURE__ */ new Set();
-  for (const l of out) {
-    used.add(l.source);
-    used.add(l.target);
-  }
-  const nodes = [...all.values()].filter((n) => used.has(n.id) || opts.unlinked && n.type === "note");
-  return { nodes, links: out };
-}
-graphApi.get("/graph", async (c) => c.json(await buildGraph({ unlinked: c.req.query("unlinked") === "1" })));
-
 // server/api/billing.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 // node_modules/stripe/esm/Error.js
 var Error_exports = {};
@@ -99686,6 +89011,34 @@ Stripe._requestSenderFactory = defaultRequestSenderFactory;
 Stripe.initialize(new NodePlatformFunctions());
 var stripe_esm_node_default = Stripe;
 
+// server/api/plan.ts
+var TRIAL_DAYS = 14;
+async function currentPlan(now = /* @__PURE__ */ new Date()) {
+  const p = await getSetting("plan", { tier: "free" });
+  const ends = p.until ? new Date(p.until) : null;
+  const grace = p.tier === "plus" ? 3 * 864e5 : 0;
+  const lapsed = (p.tier === "trial" || p.tier === "plus") && ends !== null && ends.getTime() + grace <= now.getTime();
+  const plan = lapsed ? { tier: "free", trialUsed: p.trialUsed || p.tier === "trial" } : p;
+  if (lapsed) await setSetting("plan", plan);
+  const active = plan.tier !== "free";
+  const daysLeft = plan.until && active ? Math.max(0, Math.ceil((new Date(plan.until).getTime() - now.getTime()) / 864e5)) : null;
+  return { ...plan, active, daysLeft };
+}
+var planApi = new Hono3();
+planApi.get("/plan", async (c) => c.json(await currentPlan()));
+planApi.post("/plan/trial", async (c) => {
+  const p = await currentPlan();
+  if (p.active) return c.json(p);
+  if (p.trialUsed) return c.json({ error: "Your free trial has already been used. Thanks for trying it!" }, 400);
+  await setSetting("plan", { tier: "trial", until: new Date(Date.now() + TRIAL_DAYS * 864e5).toISOString(), trialUsed: true });
+  return c.json(await currentPlan());
+});
+planApi.post("/plan/end-trial", async (c) => {
+  const p = await currentPlan();
+  if (p.tier === "trial") await setSetting("plan", { tier: "free", trialUsed: true });
+  return c.json(await currentPlan());
+});
+
 // server/api/billing.ts
 var PRICE_KEYS = {
   month: "doinmore_month",
@@ -99697,6 +89050,12 @@ var YEAR_AMOUNTS = [24, 30, 36, 42, 48, 54, 60, 66, 72];
 var FOUNDING = true;
 var getBilling = () => getSetting("billing", {});
 var saveBilling = (b) => setSetting("billing", b);
+async function cancelBillingForDeletion() {
+  const s = stripe();
+  const b = await getBilling();
+  if (!s || !b.subscriptionId) return;
+  await s.subscriptions.cancel(b.subscriptionId).catch((e) => console.error("cancel on delete failed", e));
+}
 var client;
 function stripe() {
   if (client === void 0) client = process.env.STRIPE_SECRET_KEY ? new stripe_esm_node_default(process.env.STRIPE_SECRET_KEY) : null;
@@ -99705,7 +89064,7 @@ function stripe() {
 async function customerId(s) {
   const b = await getBilling();
   if (b.customerId) return b.customerId;
-  const key = await getSetting("billing:customerKey", null) ?? randomUUID2();
+  const key = await getSetting("billing:customerKey", null) ?? randomUUID();
   await setSetting("billing:customerKey", key);
   const c = await s.customers.create({ metadata: { app: "doinmybest", account: currentTenant()?.userId ?? "" } }, { idempotencyKey: `customer-${key}` });
   await saveBilling({ ...await getBilling(), customerId: c.id });
@@ -99879,6 +89238,10654 @@ billingApi.post("/billing/refresh", async (c) => {
   }
   return c.json(await currentPlan());
 });
+
+// server/auth.ts
+var SESSION_COOKIE = "pos_session";
+var CHALLENGE_COOKIE = "pos_chal";
+var SESSION_DAYS = 180;
+var devBypass = () => process.env.DEV_AUTH_BYPASS === "1" && process.env.NODE_ENV !== "production";
+var PUBLIC_HOSTS = (process.env.PUBLIC_HOSTS ?? "doinmybest.com").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+function publicOrigin(c) {
+  return rp(c).origin;
+}
+function rp(c) {
+  const url2 = new URL(c.req.url);
+  const appHost = c.req.header("x-app-host")?.trim().toLowerCase();
+  const fronted = appHost && PUBLIC_HOSTS.includes(appHost) ? appHost : null;
+  const proto = fronted ? "https" : c.req.header("x-forwarded-proto")?.split(",")[0]?.trim() || url2.protocol.replace(":", "");
+  const host = fronted || c.req.header("x-forwarded-host") || c.req.header("host") || url2.host;
+  const origin = process.env.APP_ORIGIN || `${proto}://${host}`;
+  return { origin, rpID: new URL(origin).hostname, secure: origin.startsWith("https:") };
+}
+var authPath = (c) => c.req.path.startsWith("/os/") ? "/os/api/auth" : "/api/auth";
+var hash2 = (s) => createHash3("sha256").update(s).digest("hex");
+var userHandle = (id) => new Uint8Array(Buffer.from(id.replaceAll("-", ""), "hex"));
+async function storeChallenge(c, challenge) {
+  const id = randomBytes3(16).toString("base64url");
+  await shared.delete(challenges).where(lt(challenges.expiresAt, /* @__PURE__ */ new Date()));
+  await shared.insert(challenges).values({ id, challenge, expiresAt: new Date(Date.now() + 5 * 6e4) });
+  setCookie(c, CHALLENGE_COOKIE, id, { httpOnly: true, sameSite: "Strict", secure: rp(c).secure, path: authPath(c), maxAge: 300 });
+}
+async function takeChallenge(c) {
+  const id = getCookie(c, CHALLENGE_COOKIE);
+  if (!id) return null;
+  deleteCookie(c, CHALLENGE_COOKIE, { path: authPath(c) });
+  const [row] = await shared.select().from(challenges).where(and(eq(challenges.id, id), gt(challenges.expiresAt, /* @__PURE__ */ new Date())));
+  await shared.delete(challenges).where(eq(challenges.id, id));
+  return row?.challenge ?? null;
+}
+async function startSession(c, userId) {
+  const token = randomBytes3(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
+  await shared.insert(sessions).values({ tokenHash: hash2(token), expiresAt, userId });
+  setCookie(c, SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "Lax",
+    secure: rp(c).secure,
+    path: "/",
+    maxAge: SESSION_DAYS * 86400
+  });
+}
+async function sessionTenant(c) {
+  if (devBypass()) return owner();
+  const token = getCookie(c, SESSION_COOKIE);
+  if (!token) return null;
+  const [row] = await shared.select({ userId: users.id, schema: users.schema }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
+  return row ?? null;
+}
+function safeEqual(a, b) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual2(x, y);
+}
+var requireAuth = async (c, next) => {
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (!t) return c.json({ error: "Not signed in" }, 401);
+  await withTenant(t, async () => {
+    await next();
+    await afterChange(c);
+  });
+};
+async function afterChange(c) {
+  const m = c.req.method;
+  const p = c.req.path.replace(/^\/os(?=\/)/, "");
+  if (m === "GET" || c.res.status >= 300) return;
+  if (["/api/auth", "/api/vault", "/api/folds", "/api/push", "/api/stripe"].some((x) => p.startsWith(x))) return;
+  await markDirty().catch(() => {
+  });
+}
+var requireAuthOrCaptureToken = async (c, next) => {
+  if (currentTenant()) return next();
+  const t = await sessionTenant(c);
+  if (t)
+    return withTenant(t, async () => {
+      await next();
+      await afterChange(c);
+    });
+  const header = c.req.header("authorization") ?? "";
+  const given = header.replace(/^Bearer\s+/i, "");
+  if (given) {
+    for (const p of await allTenants()) {
+      const token = await withTenant(p, () => getCaptureToken());
+      if (safeEqual(given, token))
+        return withTenant(p, async () => {
+          await next();
+          await afterChange(c);
+        });
+    }
+  }
+  return c.json({ error: "Not signed in" }, 401);
+};
+var auth = new Hono3();
+auth.get("/state", async (c) => {
+  const [anyCred] = await shared.select({ id: credentials.id }).from(credentials).limit(1);
+  const me = await sessionTenant(c);
+  const tour = me ? await withTenant(me, async () => !await getSetting("onboardingSeen", false)) : false;
+  return c.json({ registered: !!anyCred, authed: !!me, account: me?.userId ?? null, tour, setupCodeConfigured: !!process.env.SETUP_CODE });
+});
+auth.post("/register/options", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const me = await sessionTenant(c);
+  const authed = !!me;
+  let viaSetup = false;
+  if (!authed) {
+    const code = process.env.SETUP_CODE;
+    if (!code) return c.json({ error: "Add a SETUP_CODE secret on the server first." }, 400);
+    if (!body.setupCode || !safeEqual(body.setupCode.trim(), code)) return c.json({ error: "That setup code doesn\u2019t match." }, 403);
+    viaSetup = true;
+  }
+  const who = me ?? await owner();
+  const existing = await shared.select().from(credentials).where(eq(credentials.userId, who.userId));
+  const { rpID } = rp(c);
+  const options = await generateRegistrationOptions({
+    rpName: "Doin\u2019 My Best",
+    rpID,
+    // What a password manager shows for this passkey: your email, or the owner's name.
+    userName: (await shared.select({ email: users.email }).from(users).where(eq(users.id, who.userId)))[0]?.email || process.env.OWNER_NAME || "Steven",
+    userID: userHandle(who.userId),
+    attestationType: "none",
+    excludeCredentials: existing.map((e) => ({ id: e.id, transports: e.transports ? e.transports.split(",") : void 0 })),
+    authenticatorSelection: { residentKey: "required", userVerification: "preferred" }
+  });
+  await storeChallenge(c, `${viaSetup ? "setup" : "add"}:${who.userId}:${options.challenge}`);
+  return c.json(options);
+});
+auth.post("/register/verify", async (c) => {
+  const body = await c.req.json();
+  const raw2 = await takeChallenge(c);
+  if (!raw2) return c.json({ error: "That took too long. Try again." }, 400);
+  const [how, forUser, expectedChallenge] = raw2.split(":");
+  const viaSetup = how === "setup";
+  const me = await sessionTenant(c);
+  if (!viaSetup && me?.userId !== forUser) return c.json({ error: "Sign in first, then try that again." }, 401);
+  const { origin, rpID } = rp(c);
+  try {
+    const v = await verifyRegistrationResponse({ response: body.response, expectedChallenge, expectedOrigin: origin, expectedRPID: rpID });
+    if (!v.verified) return c.json({ error: "That passkey didn\u2019t check out. Try again." }, 400);
+    const cred = v.registrationInfo.credential;
+    await shared.insert(credentials).values({
+      id: cred.id,
+      publicKey: Buffer.from(cred.publicKey).toString("base64url"),
+      counter: cred.counter,
+      transports: cred.transports?.join(",") ?? null,
+      label: typeof body.label === "string" ? body.label.slice(0, 60) : null,
+      userId: forUser
+    });
+    if (!me) await startSession(c, forUser);
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ error: e.message }, 400);
+  }
+});
+auth.post("/login/options", async (c) => {
+  const options = await generateAuthenticationOptions({ rpID: rp(c).rpID, userVerification: "preferred" });
+  await storeChallenge(c, options.challenge);
+  return c.json(options);
+});
+auth.post("/login/verify", async (c) => {
+  const body = await c.req.json();
+  const expectedChallenge = await takeChallenge(c);
+  if (!expectedChallenge) return c.json({ error: "That took too long. Try again." }, 400);
+  const [cred] = await shared.select().from(credentials).where(eq(credentials.id, body.response?.id ?? ""));
+  if (!cred) return c.json({ error: "This passkey isn\u2019t registered here." }, 400);
+  const { origin, rpID } = rp(c);
+  try {
+    const v = await verifyAuthenticationResponse({
+      response: body.response,
+      expectedChallenge,
+      expectedOrigin: origin,
+      expectedRPID: rpID,
+      credential: {
+        id: cred.id,
+        publicKey: new Uint8Array(Buffer.from(cred.publicKey, "base64url")),
+        counter: cred.counter,
+        transports: cred.transports ? cred.transports.split(",") : void 0
+      }
+    });
+    if (!v.verified) return c.json({ error: "Sign-in didn\u2019t go through. Try again." }, 400);
+    await shared.update(credentials).set({ counter: v.authenticationInfo.newCounter }).where(eq(credentials.id, cred.id));
+    if (!cred.userId) return c.json({ error: "This passkey isn\u2019t linked to an account." }, 400);
+    await startSession(c, cred.userId);
+    return c.json({ ok: true });
+  } catch (e) {
+    return c.json({ error: e.message }, 400);
+  }
+});
+auth.post("/logout", async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (token) await shared.delete(sessions).where(eq(sessions.tokenHash, hash2(token)));
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return c.json({ ok: true });
+});
+auth.get("/passkeys", requireAuth, async (c) => {
+  const me = currentTenant();
+  const rows = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
+  return c.json(rows);
+});
+var emailSchema = external_exports.string().trim().toLowerCase().email().max(200);
+var CODE_MINUTES = 10;
+var MAX_TRIES = 5;
+var recentByIp = /* @__PURE__ */ new Map();
+async function tidyAuth() {
+  const now = /* @__PURE__ */ new Date();
+  const hourAgo = new Date(now.getTime() - 60 * 6e4);
+  await shared.delete(sessions).where(lt(sessions.expiresAt, now));
+  await shared.delete(challenges).where(lt(challenges.expiresAt, now));
+  await shared.delete(emailCodes).where(and(lt(emailCodes.expiresAt, now), lt(emailCodes.createdAt, hourAgo)));
+  for (const [ip, list] of recentByIp) {
+    const keep = list.filter((t) => now.getTime() - t < 60 * 6e4);
+    if (keep.length) recentByIp.set(ip, keep);
+    else recentByIp.delete(ip);
+  }
+}
+function ipAllowed(c) {
+  const ip = c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+  const now = Date.now();
+  const list = (recentByIp.get(ip) ?? []).filter((t) => now - t < 60 * 6e4);
+  if (list.length >= 20) return false;
+  list.push(now);
+  recentByIp.set(ip, list);
+  return true;
+}
+async function sendCode(email3) {
+  const since = new Date(Date.now() - 60 * 6e4);
+  const [{ n }] = await shared.select({ n: sql`count(*)::int` }).from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.createdAt, since)));
+  if (n >= 5) throw new HTTPException(429, { message: "That\u2019s a lot of codes. Try again in a little while." });
+  const code = String(randomInt(0, 1e6)).padStart(6, "0");
+  await shared.delete(emailCodes).where(and(eq(emailCodes.email, email3), lt(emailCodes.expiresAt, /* @__PURE__ */ new Date())));
+  await shared.insert(emailCodes).values({ email: email3, codeHash: hash2(`${email3}:${code}`), expiresAt: new Date(Date.now() + CODE_MINUTES * 6e4) });
+  const [existing] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3));
+  await sendMail(codeEmail(email3, code, !existing));
+}
+async function checkCode(email3, code) {
+  const [row] = await shared.select().from(emailCodes).where(and(eq(emailCodes.email, email3), gt(emailCodes.expiresAt, /* @__PURE__ */ new Date()))).orderBy(desc(emailCodes.createdAt)).limit(1);
+  if (!row || row.attempts >= MAX_TRIES) throw new HTTPException(400, { message: "That code has expired. Ask for a new one." });
+  if (!safeEqual(row.codeHash, hash2(`${email3}:${code.replace(/\s/g, "")}`))) {
+    await shared.update(emailCodes).set({ attempts: row.attempts + 1 }).where(eq(emailCodes.id, row.id));
+    throw new HTTPException(400, { message: "That code doesn\u2019t match. Check the email and try again." });
+  }
+  await shared.delete(emailCodes).where(eq(emailCodes.email, email3));
+}
+auth.post("/email/start", async (c) => {
+  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
+  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
+  await sendCode(email3.data);
+  return c.json({ ok: true });
+});
+auth.post("/email/verify", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const email3 = emailSchema.safeParse(body.email);
+  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
+  await checkCode(email3.data, String(body.code));
+  let [u] = await shared.select().from(users).where(eq(users.email, email3.data));
+  let isNew = false;
+  if (!u) {
+    const t = await onOneConnection((exec2) => createUser(exec2, migrationsFolder, email3.data));
+    await withTenant(t, async () => {
+      await seed();
+      if (isTimeZone(body.tz)) await setSetting("tz", body.tz);
+      await beginGettingStarted();
+    });
+    [u] = await shared.select().from(users).where(eq(users.id, t.userId));
+    isNew = true;
+  }
+  await startSession(c, u.id);
+  return c.json({ ok: true, isNew });
+});
+auth.get("/account", requireAuth, async (c) => {
+  const me = currentTenant();
+  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
+  const keys2 = await shared.select({ id: credentials.id, label: credentials.label, createdAt: credentials.createdAt }).from(credentials).where(eq(credentials.userId, me.userId));
+  return c.json({ email: u?.email ?? null, isOwner: (await owner()).userId === me.userId, passkeys: keys2, since: u?.createdAt });
+});
+auth.post("/account/email/start", requireAuth, async (c) => {
+  const email3 = emailSchema.safeParse((await c.req.json().catch(() => ({}))).email);
+  if (!email3.success) return c.json({ error: "That email doesn\u2019t look quite right." }, 400);
+  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
+  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
+  if (!ipAllowed(c)) return c.json({ error: "That\u2019s a lot of codes. Try again in a little while." }, 429);
+  await sendCode(email3.data);
+  return c.json({ ok: true });
+});
+auth.post("/account/email/verify", requireAuth, async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const email3 = emailSchema.safeParse(body.email);
+  if (!email3.success || !body.code) return c.json({ error: "Enter the 6-digit code from the email." }, 400);
+  await checkCode(email3.data, String(body.code));
+  const [taken] = await shared.select({ id: users.id }).from(users).where(eq(users.email, email3.data));
+  if (taken && taken.id !== currentTenant().userId) return c.json({ error: "That email is already used by another account." }, 409);
+  await shared.update(users).set({ email: email3.data }).where(eq(users.id, currentTenant().userId));
+  return c.json({ ok: true, email: email3.data });
+});
+auth.delete("/passkeys/:id", requireAuth, async (c) => {
+  await shared.delete(credentials).where(and(eq(credentials.id, c.req.param("id")), eq(credentials.userId, currentTenant().userId)));
+  return c.json({ ok: true });
+});
+auth.post("/sign-out-others", requireAuth, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  const me = currentTenant();
+  await shared.delete(sessions).where(and(eq(sessions.userId, me.userId), token ? ne(sessions.tokenHash, hash2(token)) : void 0));
+  return c.json({ ok: true });
+});
+auth.post("/account/delete", requireAuth, async (c) => {
+  const me = currentTenant();
+  if ((await owner()).userId === me.userId) return c.json({ error: "The owner\u2019s account can\u2019t be deleted here." }, 400);
+  const [u] = await shared.select().from(users).where(eq(users.id, me.userId));
+  const typed = String((await c.req.json().catch(() => ({}))).confirm ?? "").trim().toLowerCase();
+  if (!u?.email || typed !== u.email) return c.json({ error: "Type your email exactly to confirm." }, 400);
+  await cancelBillingForDeletion();
+  await shared.delete(sessions).where(eq(sessions.userId, me.userId));
+  await shared.delete(credentials).where(eq(credentials.userId, me.userId));
+  await shared.delete(users).where(eq(users.id, me.userId));
+  setTimeout(() => void onOneConnection((exec2) => dropSchema(exec2, me.schema)).catch((e) => console.error("drop schema failed", e)), 50);
+  deleteCookie(c, SESSION_COOKIE, { path: "/" });
+  return c.json({ ok: true });
+});
+
+// src/features/looks/icons.ts
+var APP_ICONS = [
+  { id: "classic", name: "Classic", bg: "#1c1c1e", fg: "#ffffff" },
+  { id: "paper", name: "Paper", bg: "#f4f1ea", fg: "#1c1c1e" },
+  { id: "teal", name: "Teal", bg: "#1F6F68", fg: "#ffffff" },
+  { id: "night", name: "Night", bg: "#0e1220", fg: "#c7d4ff" },
+  { id: "sunrise", name: "Sunrise", bg: "#F6C08E", bg2: "#E9806B", fg: "#4a1f10" },
+  { id: "forest", name: "Forest", bg: "#1f3a2b", fg: "#efe7cf" },
+  { id: "plum", name: "Plum", bg: "#3a1838", fg: "#f6c9e6" },
+  { id: "gold", name: "Gold", bg: "#D9A53A", fg: "#2a1d08" }
+];
+var APP_ICON_IDS = APP_ICONS.map((x) => x.id);
+
+// server/api/items.ts
+init_pg_core();
+
+// server/lib/clientId.ts
+var ClientId = external_exports.object({ id: external_exports.string().uuid().optional() });
+function clientId(body) {
+  const r = ClientId.safeParse(body);
+  return r.success ? r.data.id : void 0;
+}
+async function already(table, id) {
+  if (!id) return null;
+  const [row] = await db.select().from(table).where(eq(table.id, id));
+  return row ?? null;
+}
+
+// server/lib/links.ts
+function extractWikilinks(body) {
+  const out = /* @__PURE__ */ new Set();
+  for (const m of body.matchAll(/\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]/g)) out.add(m[1].trim());
+  return [...out].filter(Boolean);
+}
+var MENTION = /^(task|note|person|event):([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+async function resolveLink(db2, text2) {
+  const mention = MENTION.exec(text2);
+  if (mention) {
+    const [type, id] = [mention[1].toLowerCase(), mention[2].toLowerCase()];
+    if (type === "task") {
+      const [t2] = await db2.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+      return t2 ? { type, id, label: t2.number ? `${t2.number} ${t2.title}` : t2.title } : null;
+    }
+    if (type === "person") {
+      const [p] = await db2.select().from(people).where(eq(people.id, id)).limit(1);
+      return p ? { type, id, label: p.name } : null;
+    }
+    if (type === "event") {
+      const [e] = await db2.select().from(events).where(eq(events.id, id)).limit(1);
+      return e ? { type, id, label: e.title } : null;
+    }
+    const [n2] = await db2.select().from(notes).where(eq(notes.id, id)).limit(1);
+    return n2 ? { type, id, label: n2.title || n2.date || "Note" } : null;
+  }
+  const num = text2.match(/^(A\d{6})\b/i);
+  if (num) {
+    const [t2] = await db2.select().from(tasks).where(eq(tasks.number, num[1].toUpperCase())).limit(1);
+    if (t2) return { type: "task", id: t2.id, label: `${t2.number} ${t2.title}` };
+  }
+  const [t] = await db2.select().from(tasks).where(and(ilike(tasks.title, text2), isNull(tasks.parentId))).limit(1);
+  if (t) return { type: "task", id: t.id, label: t.number ? `${t.number} ${t.title}` : t.title };
+  const [person] = await db2.select().from(people).where(ilike(people.name, text2)).limit(1);
+  if (person) return { type: "person", id: person.id, label: person.name };
+  const [n] = await db2.select().from(notes).where(or(ilike(notes.title, text2), sql`${notes.kind} = 'daily' and ${notes.date}::text = ${text2}`)).limit(1);
+  if (n) return { type: "note", id: n.id, label: n.title || n.date || "Note" };
+  return null;
+}
+async function saveLinks(db2, fromId, body) {
+  await db2.delete(links).where(eq(links.fromId, fromId));
+  const seen = /* @__PURE__ */ new Set();
+  for (const text2 of extractWikilinks(body)) {
+    const t = await resolveLink(db2, text2);
+    if (!t || t.id === fromId || seen.has(t.id)) continue;
+    seen.add(t.id);
+    await db2.insert(links).values({ fromId, toType: t.type, toId: t.id }).onConflictDoNothing();
+  }
+}
+async function relabelMentions(db2, type, id, label) {
+  const pattern = `\\[\\[${type}:${id}\\|[^\\]]*\\]\\]`;
+  const replacement = `[[${type}:${id}|${label.replace(/[\]\\]/g, "").replace(/\$/g, "$$$$")}]]`;
+  const like2 = `%${type}:${id}%`;
+  for (const table of [notes, tasks, people, events]) {
+    await db2.update(table).set({ body: sql`regexp_replace(${table.body}, ${pattern}, ${replacement}, 'g')` }).where(sql`${table.body} like ${like2}`);
+  }
+}
+
+// server/lib/areas.ts
+var AREA_CAP = 10;
+var listAreas = () => db.select().from(areas).orderBy(asc(areas.sort), asc(areas.createdAt));
+async function requireArea(id) {
+  const [a] = await db.select().from(areas).where(eq(areas.id, id));
+  if (!a) throw new HTTPException(400, { message: `There's no area called "${id}"` });
+  return a;
+}
+function slugFor(name2, taken) {
+  const base2 = name2.toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "area";
+  let id = base2;
+  for (let n = 2; taken.has(id); n++) id = `${base2}-${n}`;
+  return id;
+}
+async function adoptOldAreaIcons() {
+  const old = await getSetting("areaIcons", null);
+  if (!old) return;
+  for (const [id, icon2] of Object.entries(old)) if (/^[a-zA-Z]{1,30}$/.test(icon2)) await db.update(areas).set({ icon: icon2 }).where(eq(areas.id, id));
+  await setSetting("areaIcons", null);
+}
+
+// server/lib/daily.ts
+var DEFAULT_DAILY_TEMPLATE = "";
+var OWNER_DAILY_TEMPLATE = "- **Professional**\n- **Personal**\n";
+async function dailyTemplate() {
+  return getSetting("dailyTemplate", DEFAULT_DAILY_TEMPLATE);
+}
+var HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+var TOP_BULLET = /^[-*+][ \t]+(.*)$/;
+var plain = (s) => s.replace(/^\*\*(.*)\*\*$/, "$1").trim().toLowerCase();
+function insertUnderHeading(body, heading, text2) {
+  const item = text2.trim();
+  if (!body.trim()) return `- ${item}
+`;
+  const lines = body.replace(/\s+$/, "").split("\n");
+  const want = heading?.trim().toLowerCase();
+  if (want) {
+    for (let i = 0; i < lines.length; i++) {
+      const b = TOP_BULLET.exec(lines[i]);
+      if (!b || plain(b[1]) !== want) continue;
+      let j = i;
+      while (j + 1 < lines.length && /^[ \t]/.test(lines[j + 1])) j++;
+      lines.splice(j + 1, 0, `	- ${item}`);
+      return `${lines.join("\n")}
+`;
+    }
+    for (let i = 0; i < lines.length; i++) {
+      const h = HEADING.exec(lines[i]);
+      if (!h || plain(h[2]) !== want) continue;
+      const level = h[1].length;
+      let end = lines.length;
+      for (let k = i + 1; k < lines.length; k++) {
+        const m = HEADING.exec(lines[k]);
+        if (m && m[1].length <= level) {
+          end = k;
+          break;
+        }
+      }
+      let last = i;
+      for (let k = i + 1; k < end; k++) if (lines[k].trim()) last = k;
+      lines.splice(last + 1, 0, `- ${item}`);
+      if (last + 2 < lines.length && HEADING.test(lines[last + 2])) lines.splice(last + 2, 0, "");
+      return `${lines.join("\n")}
+`;
+    }
+  }
+  return `${lines.join("\n")}
+- ${item}
+`;
+}
+
+// server/lib/habits.ts
+var EVERY_DAY = 127;
+var weekday2 = (date6) => (/* @__PURE__ */ new Date(`${date6}T12:00:00Z`)).getUTCDay();
+var scheduledOn = (days2, date6) => ((days2 || EVERY_DAY) & 1 << weekday2(date6)) !== 0;
+var shift = (date6, n) => {
+  const d = /* @__PURE__ */ new Date(`${date6}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+function streakOf(met, days2, today, from) {
+  let current = 0;
+  let d = today;
+  if (scheduledOn(days2, d) && !met.has(d)) d = shift(d, -1);
+  for (; d >= from; d = shift(d, -1)) {
+    if (!scheduledOn(days2, d)) continue;
+    if (!met.has(d)) break;
+    current++;
+  }
+  let best = 0;
+  let run = 0;
+  for (let x = from; x <= today; x = shift(x, 1)) {
+    if (!scheduledOn(days2, x)) continue;
+    if (met.has(x)) best = Math.max(best, ++run);
+    else if (x !== today) run = 0;
+  }
+  const atRisk = scheduledOn(days2, today) && !met.has(today) && current > 0;
+  return { current, best: Math.max(best, current), atRisk };
+}
+var monthOf = (date6) => date6.slice(0, 7);
+var addMonths2 = (month, n) => {
+  const d = /* @__PURE__ */ new Date(`${month}-01T12:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+};
+var lastDayOf = (month) => shift(`${addMonths2(month, 1)}-01`, -1);
+function summaryOf(met, days2, today, since, allTime) {
+  const share = (month) => {
+    let done = 0;
+    let scheduled = 0;
+    const start = `${month}-01` > since ? `${month}-01` : since;
+    const end = lastDayOf(month) < today ? lastDayOf(month) : today;
+    for (let d = start; d <= end; d = shift(d, 1)) {
+      if (!scheduledOn(days2, d)) continue;
+      scheduled++;
+      if (met.has(d)) done++;
+    }
+    return { month, done, scheduled };
+  };
+  const now = monthOf(today);
+  const months = Array.from({ length: 6 }, (_, i) => share(addMonths2(now, i - 5)));
+  return { month: months[5], months, allTime };
+}
+var HISTORY_DAYS = 400;
+var MAX_HISTORY = HISTORY_DAYS;
+async function habitViews(d, { includeArchived = false, history = 0 } = {}) {
+  const rows = await db.select().from(habits).where(includeArchived ? void 0 : eq(habits.archived, false)).orderBy(asc(habits.sort), asc(habits.name));
+  if (!rows.length) return [];
+  const from = shift(d, -HISTORY_DAYS);
+  const logs = await db.select().from(habitLogs).where(and(gte(habitLogs.date, from), lte(habitLogs.date, d)));
+  const totals = await db.select({ habitId: habitLogs.habitId, first: sql`min(${habitLogs.date})`, met: sql`count(*) filter (where ${habitLogs.value} >= ${habits.target})` }).from(habitLogs).innerJoin(habits, eq(habits.id, habitLogs.habitId)).groupBy(habitLogs.habitId);
+  const total = new Map(totals.map((t) => [t.habitId, { first: t.first, met: Number(t.met) }]));
+  const week = Array.from({ length: 7 }, (_, i) => shift(d, i - 6));
+  const span = Math.min(Math.max(0, Math.floor(history)), HISTORY_DAYS);
+  const back = Array.from({ length: span }, (_, i) => shift(d, i - span + 1));
+  const byHabit = /* @__PURE__ */ new Map();
+  for (const l of logs) {
+    const m = byHabit.get(l.habitId) ?? /* @__PURE__ */ new Map();
+    m.set(l.date, l.value);
+    byHabit.set(l.habitId, m);
+  }
+  return rows.map((h) => {
+    const mine = byHabit.get(h.id) ?? /* @__PURE__ */ new Map();
+    const value = (date6) => mine.get(date6) ?? 0;
+    const met = new Set([...mine].filter(([, v]) => v >= h.target).map(([date6]) => date6));
+    return {
+      ...h,
+      today: value(d),
+      scheduledToday: scheduledOn(h.days, d),
+      week: week.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })),
+      streak: streakOf(met, h.days, d, from),
+      summary: summaryOf(met, h.days, d, total.get(h.id)?.first ?? d, total.get(h.id)?.met ?? 0),
+      ...span ? { history: back.map((date6) => ({ date: date6, value: value(date6), scheduled: scheduledOn(h.days, date6) })) } : {}
+    };
+  });
+}
+
+// src/lib/taskOptions.ts
+var STATUS_MAX = 10;
+var STATUS_LABEL_MAX = 20;
+var DEFAULT_STATUSES = [
+  { id: "pending", label: "Pending", color: "#8A8F98", done: false },
+  { id: "waiting", label: "Waiting", color: "#C08A1E", done: false },
+  { id: "complete", label: "Complete", color: "#2F7D32", done: true }
+];
+var DEFAULT_TASK_OPTIONS = {
+  subtasks: true,
+  priority: true,
+  repeat: true,
+  statuses: false,
+  statusList: DEFAULT_STATUSES,
+  newTaskDate: "none"
+};
+function taskOptions(saved) {
+  const o = { ...DEFAULT_TASK_OPTIONS, ...saved ?? {} };
+  if (!o.statusList?.length) o.statusList = DEFAULT_STATUSES;
+  return o;
+}
+var defaultDone = (list) => list.find((s) => s.done) ?? null;
+var defaultOpen = (list) => list.find((s) => !s.done) ?? null;
+
+// server/api/items.ts
+var items = new Hono3();
+var dateStr = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
+var area = external_exports.string().trim().min(1).max(60);
+var status = external_exports.enum(STATUSES);
+var rule = external_exports.string().refine(isValidRule, "Unknown repeat rule");
+var parent = alias(tasks, "parent");
+var subOpen = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status in ('open', 'waiting'))`;
+var subTotal = sql`(select count(*)::int from tasks s where s.parent_id = ${tasks.id} and s.status <> 'dropped')`;
+var cols = {
+  ...getTableColumns(tasks),
+  parentNumber: parent.number,
+  parentTitle: parent.title,
+  parentArea: parent.area,
+  subOpen,
+  subTotal
+};
+function taskItem(r) {
+  const { parentArea, area: own2, ...rest } = r;
+  return { type: "task", ...rest, area: own2 ?? parentArea ?? null };
+}
+var selectTasks = () => db.select(cols).from(tasks).leftJoin(parent, eq(tasks.parentId, parent.id));
+var bySort = (a, b) => Number(b.flagged) - Number(a.flagged) || Number(!!b.number) - Number(!!a.number) || a.sort - b.sort || +new Date(a.createdAt) - +new Date(b.createdAt);
+var placed = (r) => r.sort > 0 ? r.sort : Number.POSITIVE_INFINITY;
+var byManual = (a, b) => {
+  const d = placed(a) - placed(b);
+  return Number.isNaN(d) || d === 0 ? bySort(a, b) : d;
+};
+var completedOn = (d) => sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${d}::date`;
+var topLevel = isNull(tasks.parentId);
+var carriedOver = (d) => and(eq(tasks.status, "open"), lt(tasks.dueDate, d));
+async function counts(d) {
+  const [inbox] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel));
+  const [carried] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(carriedOver(d));
+  return { inbox: inbox.n, catchup: carried.n, review: carried.n };
+}
+items.get("/counts", async (c) => c.json(await counts(clientDate(c.req.query("date")))));
+items.get("/today", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const [dueRows, waitingRows, doneRows, meetings, [daily], habitAll, own2, countsNow] = await Promise.all([
+    // Due today, plus anything you're working toward: started on or before today and due later.
+    selectTasks().where(and(eq(tasks.status, "open"), or(eq(tasks.dueDate, d), and(lte(tasks.startDate, d), gt(tasks.dueDate, d))))),
+    selectTasks().where(eq(tasks.status, "waiting")),
+    // Done today: finished items, plus repeating ones that rolled forward today.
+    selectTasks().where(and(completedOn(d), or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
+    db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, d))).orderBy(asc(notes.startTime)),
+    db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, d))),
+    habitViews(d),
+    ownOccurrences(d, d),
+    counts(d)
+  ]);
+  const attendees = meetings.length ? await db.select({ noteId: meetingPeople.noteId, id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(inArray(meetingPeople.noteId, meetings.map((m) => m.id))) : [];
+  return c.json({
+    date: d,
+    // Tasks with a time come first, in time order; the rest keep their dragged order.
+    // Due today first (timed ones in time order, the rest in their dragged order), then what you're working
+    // toward, soonest deadline first.
+    items: dueRows.sort((a, b) => {
+      const aw = a.dueDate !== d;
+      const bw = b.dueDate !== d;
+      if (aw !== bw) return aw ? 1 : -1;
+      if (aw) return (a.dueDate ?? "").localeCompare(b.dueDate ?? "") || byManual(a, b);
+      return a.dueTime && b.dueTime ? a.dueTime.localeCompare(b.dueTime) : a.dueTime ? -1 : b.dueTime ? 1 : byManual(a, b);
+    }).map(taskItem),
+    waiting: waitingRows.sort(byManual).map(taskItem),
+    done: doneRows.map(taskItem),
+    meetings: meetings.map((m) => ({
+      id: m.id,
+      title: m.title,
+      date: m.date,
+      startTime: m.startTime,
+      endTime: m.endTime,
+      taskId: m.taskId,
+      people: attendees.filter((a) => a.noteId === m.id).map(({ id, name: name2 }) => ({ id, name: name2 }))
+    })),
+    // Your own events today. Connected calendars load separately (GET /api/events) so Today never waits on them.
+    events: own2.filter((o) => touchesDay(o, d)).sort(byStart),
+    daily: daily ? { id: daily.id, body: daily.body } : { id: null, body: await dailyTemplate() },
+    // Only the habits that apply today, each with its streak.
+    habits: habitAll.filter((h) => h.scheduledToday),
+    counts: countsNow
+  });
+});
+items.get("/review", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await selectTasks().where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d))).orderBy(asc(tasks.dueDate));
+  return c.json(rows.map(taskItem));
+});
+items.post("/review/move", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const { to } = external_exports.object({ to: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).parse(await c.req.json());
+  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(and(eq(tasks.status, "open"), lt(tasks.dueDate, d)));
+  if (rows.length) await db.update(tasks).set({ dueDate: to, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+items.post("/review/restore", async (c) => {
+  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable() })).max(2e3) }).parse(await c.req.json());
+  for (const m of moved) await db.update(tasks).set({ dueDate: m.dueDate, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
+});
+items.get("/catchup", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await selectTasks().where(carriedOver(d)).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  return c.json(rows.map(taskItem));
+});
+items.post("/catchup/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const body = external_exports.discriminatedUnion("to", [
+    external_exports.object({ to: external_exports.literal("today") }),
+    external_exports.object({ to: external_exports.literal("never") }),
+    external_exports.object({ to: external_exports.literal("later"), date: external_exports.union([dateStr, external_exports.literal("someday")]) })
+  ]).parse(await c.req.json());
+  const [was] = await db.select({ id: tasks.id, status: tasks.status, dueDate: tasks.dueDate }).from(tasks).where(eq(tasks.id, c.req.param("id")));
+  if (!was) throw new HTTPException(404, { message: "We couldn\u2019t find that. It may have been deleted." });
+  const set2 = body.to === "today" ? { dueDate: d, status: "open" } : body.to === "never" ? { status: "dropped" } : body.date === "someday" ? { status: "open", dueDate: null, dueTime: null } : { status: "open", dueDate: body.date };
+  if (body.to === "later" && body.date !== "someday" && body.date < d) throw new HTTPException(400, { message: "Pick today or a day after" });
+  await db.update(tasks).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, was.id));
+  return c.json({ was });
+});
+items.post("/catchup/all", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await db.select({ id: tasks.id, dueDate: tasks.dueDate }).from(tasks).where(carriedOver(d));
+  if (rows.length) await db.update(tasks).set({ dueDate: d, updatedAt: /* @__PURE__ */ new Date() }).where(inArray(tasks.id, rows.map((r) => r.id)));
+  return c.json({ moved: rows });
+});
+items.post("/catchup/restore", async (c) => {
+  const { moved } = external_exports.object({ moved: external_exports.array(external_exports.object({ id: external_exports.string().uuid(), dueDate: external_exports.string().nullable(), status: status.optional() })).max(2e3) }).parse(await c.req.json());
+  for (const m of moved)
+    await db.update(tasks).set({ dueDate: m.dueDate, ...m.status ? { status: m.status } : {}, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.id, m.id));
+  return c.json({ ok: true });
+});
+items.get("/inbox", async (c) => {
+  const rows = await selectTasks().where(and(eq(tasks.status, "open"), isNull(tasks.area), topLevel)).orderBy(desc(tasks.createdAt));
+  return c.json(rows.map(taskItem));
+});
+items.get("/upcoming", async (c) => {
+  const d = clientDate(c.req.query("date"));
+  const rows = await selectTasks().where(and(eq(tasks.status, "open"), sql`${tasks.dueDate} > ${d}::date`)).orderBy(asc(tasks.dueDate));
+  return c.json(rows.map(taskItem));
+});
+async function actionsIn(area2) {
+  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
+  const open2 = await selectTasks().where(and(where, topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.dueDate), asc(tasks.createdAt));
+  const done = await doneIn(area2, null, 10);
+  const [total] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(and(where, topLevel, eq(tasks.status, "done")));
+  const order2 = (s) => s === "open" ? 0 : s === "waiting" ? 1 : 2;
+  return {
+    area: area2,
+    tasks: open2.sort((x, y) => order2(x.status) - order2(y.status) || byManual(x, y)).map(taskItem),
+    done,
+    doneTotal: total.n
+  };
+}
+async function doneIn(area2, before, limit) {
+  const where = area2 === "all" ? void 0 : area2 === null ? isNull(tasks.area) : eq(tasks.area, area2);
+  const after = before ? or(lt(tasks.completedAt, before.at), and(eq(tasks.completedAt, before.at), lt(tasks.id, before.id))) : void 0;
+  const rows = await selectTasks().where(and(where, topLevel, eq(tasks.status, "done"), after)).orderBy(desc(tasks.completedAt), desc(tasks.id)).limit(limit);
+  return rows.map(taskItem);
+}
+items.get("/areas/:area", async (c) => c.json(await actionsIn((await requireArea(c.req.param("area"))).id)));
+items.get("/actions", async (c) => {
+  const q = c.req.query("area") || "all";
+  return c.json(await actionsIn(q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id));
+});
+items.get("/actions/:area/done", async (c) => {
+  const q = c.req.param("area");
+  const area2 = q === "all" ? "all" : q === "none" ? null : (await requireArea(q)).id;
+  const limit = Math.min(50, Math.max(1, Number(c.req.query("limit")) || 20));
+  const id = c.req.query("before");
+  let before = null;
+  if (id) {
+    const [row] = await db.select({ at: tasks.completedAt }).from(tasks).where(eq(tasks.id, id));
+    if (row?.at) before = { at: row.at, id };
+  }
+  return c.json(await doneIn(area2, before, limit));
+});
+var TaskInput = external_exports.object({
+  title: external_exports.string().trim().min(1).max(200, "Keep task names to 200 characters"),
+  parentId: external_exports.string().uuid().nullable().optional(),
+  area: area.nullable().optional(),
+  status: status.optional(),
+  dueDate: dateStr.nullable().optional(),
+  startDate: dateStr.nullable().optional(),
+  dueTime: external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM").nullable().optional(),
+  flagged: external_exports.boolean().optional(),
+  recurrence: rule.nullable().optional(),
+  body: external_exports.string().max(5e5).optional(),
+  sort: external_exports.number().int().optional(),
+  stage: external_exports.string().max(40).nullable().optional()
+});
+async function statusList() {
+  const o = taskOptions(await getSetting("tasks", null));
+  return o.statuses ? o.statusList : null;
+}
+var Bad = class extends HTTPException {
+  constructor(message) {
+    super(400, { message });
+  }
+};
+async function checkParent(parentId, selfId) {
+  if (parentId === selfId) throw new Bad("A task can\u2019t be its own sub-task");
+  const [p] = await db.select().from(tasks).where(eq(tasks.id, parentId));
+  if (!p) throw new Bad("That parent task doesn\u2019t exist");
+  if (p.parentId) throw new Bad("Sub-tasks can\u2019t have sub-tasks of their own");
+  if (selfId) {
+    const [kid] = await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.parentId, selfId)).limit(1);
+    if (kid) throw new Bad("This task has sub-tasks, so it stays top-level");
+  }
+}
+var keepStart = (start, due) => start && due && start <= due ? start : null;
+async function createTask(input2, today, id) {
+  const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
+  if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
+  if (!values.dueDate) values.dueTime = null;
+  values.startDate = keepStart(values.startDate, values.dueDate);
+  if (values.stage === void 0) {
+    const list = await statusList();
+    if (list) values.stage = (input2.status === "done" ? defaultDone(list) : defaultOpen(list))?.id ?? null;
+  }
+  if (input2.area && !input2.parentId) await requireArea(input2.area);
+  if (input2.parentId) {
+    await checkParent(input2.parentId);
+    values.area = null;
+  }
+  const [row] = await db.insert(tasks).values(values).returning();
+  return row;
+}
+items.post("/tasks", async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(tasks, id);
+  if (prev) return c.json(prev);
+  const input2 = TaskInput.parse(raw2);
+  return c.json(await createTask(input2, clientDate(c.req.query("date")), id), 201);
+});
+items.get("/tasks", async (c) => {
+  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(and(topLevel, inArray(tasks.status, ["open", "waiting", "someday"]))).orderBy(asc(tasks.title));
+  return c.json(rows);
+});
+items.get("/tasks/parents", async (c) => {
+  const q = c.req.query("area") || "none";
+  const exclude = c.req.query("exclude");
+  const include = c.req.query("include");
+  const inArea = q === "all" ? void 0 : q === "none" ? isNull(tasks.area) : eq(tasks.area, q);
+  const open2 = and(topLevel, inArea, inArray(tasks.status, ["open", "waiting"]), exclude ? ne(tasks.id, exclude) : void 0);
+  const rows = await db.select({ id: tasks.id, title: tasks.title, area: tasks.area }).from(tasks).where(include ? or(open2, eq(tasks.id, include)) : open2).orderBy(asc(tasks.title));
+  return c.json(rows);
+});
+items.get("/tasks/:id", async (c) => {
+  const id = c.req.param("id");
+  const [row] = await selectTasks().where(eq(tasks.id, id));
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  const subtasks = (await selectTasks().where(and(eq(tasks.parentId, id), ne(tasks.status, "dropped")))).sort(
+    (a, b) => Number(a.status === "done") - Number(b.status === "done") || byManual(a, b)
+  );
+  const related = await db.execute(sql`
+    select n.id, n.kind, n.title, n.date, n.start_time as "startTime"
+    from notes n
+    where n.task_id = ${id} or n.id in (select from_id from links where to_id = ${id})
+    order by coalesce(n.date, n.updated_at::date) desc, n.updated_at desc`);
+  return c.json({
+    task: taskItem(row),
+    subtasks: subtasks.map(taskItem),
+    notes: related.rows
+  });
+});
+items.patch("/tasks/:id", async (c) => {
+  const id = c.req.param("id");
+  const today = clientDate(c.req.query("date"));
+  const input2 = TaskInput.partial().parse(await c.req.json());
+  const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
+  const list = input2.stage !== void 0 || input2.status ? await statusList() : null;
+  if (list) {
+    const label = input2.stage ? list.find((x) => x.id === input2.stage) : void 0;
+    if (input2.stage !== void 0 && !input2.status) {
+      if (label?.done && cur.status !== "done") input2.status = "done";
+      else if (label && !label.done && cur.status === "done") input2.status = "open";
+    } else if (input2.status === "done" && input2.stage === void 0) set2.stage = defaultDone(list)?.id ?? null;
+    else if (input2.status === "open" && input2.stage === void 0 && cur.status === "done") set2.stage = defaultOpen(list)?.id ?? null;
+    if (input2.status) set2.status = input2.status;
+  }
+  if (input2.area) await requireArea(input2.area);
+  if (input2.dueDate === null) set2.dueTime = null;
+  else if (input2.dueTime && !(input2.dueDate ?? cur.dueDate)) set2.dueDate = today;
+  if (input2.startDate !== void 0 || input2.dueDate !== void 0) {
+    const start = keepStart(input2.startDate !== void 0 ? input2.startDate : cur.startDate, set2.dueDate !== void 0 ? set2.dueDate : cur.dueDate);
+    if (start !== cur.startDate || input2.startDate !== void 0) set2.startDate = start;
+  }
+  if (input2.parentId) {
+    await checkParent(input2.parentId, id);
+    set2.area = null;
+  } else if (input2.parentId === null && cur.parentId) {
+    const [p] = await db.select().from(tasks).where(eq(tasks.id, cur.parentId));
+    set2.area = input2.area ?? p?.area ?? null;
+  }
+  if (input2.status && input2.status !== cur.status) {
+    if (input2.status === "done" && cur.recurrence) {
+      set2.status = "open";
+      set2.dueDate = nextOccurrence(cur.recurrence, cur.dueDate, today);
+      if (cur.startDate && cur.dueDate) {
+        const lead = Math.round((Date.parse(cur.dueDate) - Date.parse(cur.startDate)) / 864e5);
+        set2.startDate = addDays(set2.dueDate, -lead);
+      }
+      set2.completedAt = /* @__PURE__ */ new Date();
+      if (list) set2.stage = defaultOpen(list)?.id ?? null;
+    } else if (input2.status === "done" || input2.status === "dropped") {
+      set2.completedAt = /* @__PURE__ */ new Date();
+      if (input2.status === "done")
+        await db.update(tasks).set({ status: "done", completedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date(), ...list ? { stage: defaultDone(list)?.id ?? null } : {} }).where(and(eq(tasks.parentId, id), inArray(tasks.status, ["open", "waiting", "someday"])));
+    } else set2.completedAt = null;
+  }
+  const [row] = await db.update(tasks).set(set2).where(eq(tasks.id, id)).returning();
+  if (input2.title !== void 0) await relabelMentions(db, "task", id, row.title);
+  return c.json({ ...row, rolledTo: cur.recurrence && input2.status === "done" ? row.dueDate : void 0 });
+});
+items.post("/tasks/reorder", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).min(1).max(500) }).parse(await c.req.json());
+  if (new Set(ids).size !== ids.length) throw new Bad("Each task once");
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(tasks).set({ sort: (i + 1) * 10 }).where(eq(tasks.id, id));
+  });
+  return c.json({ ok: true });
+});
+items.delete("/tasks/:id", async (c) => {
+  await db.delete(tasks).where(eq(tasks.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+// server/lib/quickadd.ts
+var WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var DAY_RE = "(sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?)";
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var MONTH_RE = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+var toUTC2 = (d) => {
+  const [y, m, day2] = d.split("-").map(Number);
+  return Date.UTC(y, m - 1, day2);
+};
+var fromUTC2 = (ms) => new Date(ms).toISOString().slice(0, 10);
+var plusDays = (d, n) => fromUTC2(toUTC2(d) + n * 864e5);
+var weekday3 = (d) => new Date(toUTC2(d)).getUTCDay();
+var pad = (n) => String(n).padStart(2, "0");
+var realDate = (y, m, d) => {
+  if (m < 1 || m > 12 || d < 1) return null;
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return d <= last ? `${y}-${pad(m)}-${pad(d)}` : null;
+};
+var dayIndex = (word) => WEEKDAYS.findIndex((w) => w.startsWith(word.slice(0, 3).toLowerCase()));
+var upcoming = (from, dow) => plusDays(from, (dow - weekday3(from) + 7) % 7);
+function clock2(h, m, mer, guess) {
+  if (h > 23 || m > 59) return null;
+  const ap = mer?.toLowerCase().replace(/\./g, "");
+  if (ap === "am" || ap === "a") return h % 12 * 60 + m;
+  if (ap === "pm" || ap === "p") return (h % 12 + 12) * 60 + m;
+  if (h >= 13 || h === 0) return h * 60 + m;
+  if (guess) return h === 12 ? 720 + m : h <= 7 ? (h + 12) * 60 + m : h * 60 + m;
+  return h * 60 + m;
+}
+var hhmm = (min) => `${pad(Math.floor(min / 60) % 24)}:${pad(min % 60)}`;
+var T = "(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|a|p)?";
+function take(c, re) {
+  const m = c.text.match(re);
+  if (!m || m.index === void 0) return null;
+  c.text = `${c.text.slice(0, m.index)} ${c.text.slice(m.index + m[0].length)}`;
+  return m;
+}
+function parseTime(c) {
+  const range = take(c, new RegExp(`(?:^|\\s)(?:from\\s+|at\\s+)?${T}\\s*(?:-|\u2013|\u2014|to|until|till)\\s*${T}(?=\\s|$|[,.!?])`, "i"));
+  if (range) {
+    const [, h1, m1, a1, h2, m2, a2] = range;
+    let end = clock2(Number(h2), Number(m2 ?? 0), a2, !a2);
+    let start = clock2(Number(h1), Number(m1 ?? 0), a1 ?? a2, false);
+    if (start === null || end === null) return null;
+    if (!a1 && a2 && start > end) start -= 720;
+    if (!a1 && !a2) start = clock2(Number(h1), Number(m1 ?? 0), void 0, true);
+    if (end <= start && !a2) end += 720;
+    if (end <= start) return null;
+    return { start, end: Math.min(end, 23 * 60 + 59) };
+  }
+  const word = take(c, /(?:^|\s)(?:at\s+)?(noon|midday|midnight)(?=\s|$|[,.!?])/i);
+  if (word) {
+    const start = word[1].toLowerCase() === "midnight" ? 0 : 720;
+    return { start, end: start + 60 };
+  }
+  const one = take(c, new RegExp(`(?:^|\\s)at\\s+${T}(?=\\s|$|[,.!?])`, "i")) ?? take(c, /(?:^|\s)(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)(?=\s|$|[,.!?])/i) ?? take(c, /(?:^|\s)(\d{1,2}):(\d{2})()(?=\s|$|[,.!?])/);
+  if (one) {
+    const [, h, m, a] = one;
+    const start = clock2(Number(h), Number(m ?? 0), a || void 0, !a);
+    if (start === null) return null;
+    return { start, end: Math.min(start + 60, 23 * 60 + 59) };
+  }
+  return null;
+}
+var FULL_DAY_RE = "(sunday|monday|tuesday|wednesday|thursday|friday|saturday)";
+function parseDate(c, today, dayRe = DAY_RE) {
+  if (take(c, /(?:^|\s)(?:the\s+)?day\s+after\s+tomorrow(?=\s|$|[,.!?])/i)) return plusDays(today, 2);
+  if (take(c, /(?:^|\s)(?:tomorrow|tmrw|tmw)(?=\s|$|[,.!?])/i)) return plusDays(today, 1);
+  if (take(c, /(?:^|\s)(?:today|tonight|this\s+evening|this\s+afternoon|this\s+morning)(?=\s|$|[,.!?])/i)) return today;
+  const inN = take(c, /(?:^|\s)in\s+(\d{1,3}|a|an|one|two|three)\s+(day|days|week|weeks)(?=\s|$|[,.!?])/i);
+  if (inN) {
+    const words = { a: 1, an: 1, one: 1, two: 2, three: 3 };
+    const n = words[inN[1].toLowerCase()] ?? Number(inN[1]);
+    return plusDays(today, inN[2].toLowerCase().startsWith("week") ? n * 7 : n);
+  }
+  const next = take(c, new RegExp(`(?:^|\\s)next\\s+${dayRe}(?=\\s|$|[,.!?])`, "i"));
+  if (next) {
+    const d = upcoming(plusDays(today, 1), dayIndex(next[1]));
+    const endOfWeek = plusDays(today, 6 - weekday3(today));
+    return d <= endOfWeek ? plusDays(d, 7) : d;
+  }
+  const dow = take(c, new RegExp(`(?:^|\\s)(?:on\\s+|this\\s+)?${dayRe}(?=\\s|$|[,.!?])`, "i"));
+  if (dow) return upcoming(today, dayIndex(dow[1]));
+  const [ty] = today.split("-").map(Number);
+  const ahead = (m, d, y) => {
+    if (y !== void 0) return realDate(y < 100 ? 2e3 + y : y, m, d);
+    const thisYear = realDate(ty, m, d);
+    if (thisYear && thisYear >= today) return thisYear;
+    return realDate(ty + 1, m, d);
+  };
+  const iso = take(c, /(?:^|\s)(?:on\s+)?(\d{4})-(\d{2})-(\d{2})(?=\s|$|[,.!?])/);
+  if (iso) return realDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  const md = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?${MONTH_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
+  if (md) return ahead(MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()) + 1, Number(md[2]), md[3] ? Number(md[3]) : void 0);
+  const dm = take(c, new RegExp(`(?:^|\\s)(?:on\\s+)?(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MONTH_RE}(?:,?\\s+(\\d{4}))?(?=\\s|$|[,.!?])`, "i"));
+  if (dm) return ahead(MONTHS.indexOf(dm[2].slice(0, 3).toLowerCase()) + 1, Number(dm[1]), dm[3] ? Number(dm[3]) : void 0);
+  const slash = take(c, /(?:^|\s)(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{2}|\d{4}))?(?=\s|$|[,.!?])/);
+  if (slash) return ahead(Number(slash[1]), Number(slash[2]), slash[3] ? Number(slash[3]) : void 0);
+  return null;
+}
+function parseTaskWhen(input2, today) {
+  let text2 = ` ${input2.replace(/\s+/g, " ").trim()} `;
+  const flagged = /\s!(?=\s)/.test(text2);
+  if (flagged) text2 = text2.replace(/\s!(?=\s)/g, " ");
+  const c = { text: text2 };
+  const t = parseTime(c);
+  let date6 = parseDate(c, today, FULL_DAY_RE);
+  if (t && !date6) date6 = today;
+  const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next|at))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
+  if (!title) return { title: input2.replace(/(^|\s)!(?=\s|$)/g, " ").trim() || input2.trim(), date: null, time: null, flagged };
+  return { title, date: date6, time: t ? hhmm(t.start) : null, flagged };
+}
+
+// server/lib/capture.ts
+var LIST_PREFIXES = {
+  watch: "Watch",
+  read: "Read",
+  listen: "Listen",
+  play: "Play",
+  game: "Games",
+  games: "Games",
+  grocery: "Groceries",
+  groceries: "Groceries",
+  g: "Groceries"
+};
+function parseCapture(raw2, today, areas2 = []) {
+  const text2 = raw2.trim().replace(/\s+/g, " ");
+  const prefix = text2.match(/^([a-z]+):\s*(.+)$/i);
+  if (prefix) {
+    const key = prefix[1].toLowerCase();
+    if (LIST_PREFIXES[key]) return { kind: "list", list: LIST_PREFIXES[key], title: prefix[2].trim() };
+    if (key === "note") return { kind: "note", title: prefix[2].trim() };
+  }
+  let title = text2;
+  let area2 = null;
+  const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const byTag = /* @__PURE__ */ new Map();
+  for (const a of areas2) {
+    byTag.set(squash(a.name), a.id);
+    byTag.set(squash(a.id), a.id);
+  }
+  let dueDate = null;
+  let dueTime = null;
+  let flagged = false;
+  title = title.replace(/(^|\s)#([a-z0-9][a-z0-9_-]*)(?=\s|$)/gi, (m, sp, tag) => {
+    const id = byTag.get(squash(tag));
+    if (id && !area2) {
+      area2 = id;
+      return sp;
+    }
+    return m;
+  });
+  if (/(^|\s)!(\s|$)/.test(title)) {
+    flagged = true;
+    title = title.replace(/(^|\s)!(?=\s|$)/g, " ");
+  }
+  const when = parseTaskWhen(title, today);
+  if (when.date) {
+    dueDate = when.date;
+    dueTime = when.time;
+    title = when.title;
+  }
+  title = title.replace(/\s+/g, " ").trim();
+  return { kind: "task", title: (title || text2).slice(0, 200), area: area2, dueDate, dueTime, flagged };
+}
+
+// src/features/tabIds.ts
+var TAB_IDS = ["tasks", "calendar", "notes", "habits", "people", "hobbies", "groceries"];
+
+// server/api/notes.ts
+var notesApi = new Hono3();
+var dateStr2 = external_exports.string().refine(isDate, "Use YYYY-MM-DD");
+var time4 = external_exports.string().regex(/^\d{2}:\d{2}$/);
+function snippet(body) {
+  return body.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, target, label) => label ?? target.replace(/^[a-z]+:/, "")).replace(/^[ \t]*(?:[-*+]|\d+[.)])[ \t]+/gm, "").replace(/^[ \t]*\[[ xX]\][ \t]*/gm, "").replace(/^#{1,6}[ \t]+/gm, "").replace(/[*_`>]/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
+}
+async function setPeople(noteId, personIds) {
+  if (!personIds) return;
+  await db.delete(meetingPeople).where(eq(meetingPeople.noteId, noteId));
+  if (personIds.length) await db.insert(meetingPeople).values(personIds.map((personId) => ({ noteId, personId }))).onConflictDoNothing();
+}
+var NoteInput = external_exports.object({
+  kind: external_exports.enum(["note", "meeting"]).optional(),
+  title: external_exports.string().max(300).optional(),
+  body: external_exports.string().max(5e5).optional(),
+  date: dateStr2.nullable().optional(),
+  startTime: time4.nullable().optional(),
+  endTime: time4.nullable().optional(),
+  taskId: external_exports.string().uuid().nullable().optional(),
+  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
+  personIds: external_exports.array(external_exports.string().uuid()).optional()
+});
+notesApi.get("/notes", async (c) => {
+  const kind = c.req.query("kind");
+  const q = c.req.query("q")?.trim();
+  const area2 = c.req.query("area");
+  const month = c.req.query("month");
+  const day2 = c.req.query("day");
+  const sort = c.req.query("sort") === "title" ? "title" : "recent";
+  const limit = Math.min(200, Math.max(1, Number(c.req.query("limit")) || 40));
+  const offset = Math.max(0, Number(c.req.query("offset")) || 0);
+  const conds = [];
+  if (kind) conds.push(eq(notes.kind, kind));
+  if (q)
+    conds.push(
+      or(
+        ilike(notes.title, `%${q}%`),
+        ilike(notes.body, `%${q}%`),
+        sql`${notes.taskId} in (select id from tasks where number ilike ${`%${q}%`} or title ilike ${`%${q}%`})`
+      )
+    );
+  if (area2 === "none") conds.push(sql`${notes.area} is null`);
+  else if (area2) conds.push(eq(notes.area, area2));
+  if (day2 && isDate(day2)) conds.push(eq(notes.date, day2));
+  else if (month && /^\d{4}-\d{2}$/.test(month)) conds.push(sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`);
+  const dated = kind === "meeting" || kind === "daily";
+  const order2 = sort === "title" ? [asc(sql`lower(${notes.title})`)] : dated ? [desc(notes.date), desc(notes.startTime)] : [desc(notes.updatedAt)];
+  const rows = await db.select().from(notes).where(conds.length ? and(...conds) : void 0).orderBy(...order2).limit(limit + 1).offset(offset);
+  return c.json({
+    items: rows.slice(0, limit).map((n) => ({
+      id: n.id,
+      kind: n.kind,
+      title: n.title,
+      date: n.date,
+      startTime: n.startTime,
+      area: n.area,
+      updatedAt: n.updatedAt,
+      snippet: snippet(n.body)
+    })),
+    hasMore: rows.length > limit
+  });
+});
+notesApi.get("/notes/calendar", async (c) => {
+  const month = c.req.query("month") ?? "";
+  if (!/^\d{4}-\d{2}$/.test(month)) return c.json({});
+  const rows = await db.select({ date: notes.date, kind: notes.kind, n: sql`count(*)::int` }).from(notes).where(and(inArray(notes.kind, ["meeting", "daily"]), sql`to_char(${notes.date}, 'YYYY-MM') = ${month}`)).groupBy(notes.date, notes.kind);
+  const out = {};
+  for (const r of rows) {
+    if (!r.date) continue;
+    out[r.date] ??= { meetings: 0, daily: false };
+    if (r.kind === "meeting") out[r.date].meetings = r.n;
+    else out[r.date].daily = true;
+  }
+  return c.json(out);
+});
+notesApi.post("/notes", async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(notes, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input2 } = NoteInput.parse(raw2);
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.insert(notes).values({ kind: input2.kind ?? "note", ...input2, ...id ? { id } : {} }).returning();
+  await setPeople(row.id, personIds);
+  if (row.body) await saveLinks(db, row.id, row.body);
+  return c.json(row, 201);
+});
+notesApi.get("/notes/:id", async (c) => {
+  const id = c.req.param("id");
+  const [n] = await db.select().from(notes).where(eq(notes.id, id));
+  if (!n) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  const attendees = await db.select({ id: people.id, name: people.name }).from(meetingPeople).innerJoin(people, eq(meetingPeople.personId, people.id)).where(eq(meetingPeople.noteId, id));
+  const [task] = n.taskId ? await db.select({ id: tasks.id, number: tasks.number, title: tasks.title }).from(tasks).where(eq(tasks.id, n.taskId)) : [];
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
+  );
+  return c.json({ note: n, people: attendees, task: task ?? null, backlinks: backlinks.rows });
+});
+notesApi.patch("/notes/:id", async (c) => {
+  const id = c.req.param("id");
+  const { personIds, ...input2 } = NoteInput.partial().parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.update(notes).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, id)).returning();
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  if (input2.title !== void 0) await relabelMentions(db, "note", id, row.title || row.date || "Note");
+  await setPeople(id, personIds);
+  if (input2.body !== void 0) await saveLinks(db, id, row.body);
+  return c.json(row);
+});
+notesApi.delete("/notes/:id", async (c) => {
+  await db.delete(notes).where(eq(notes.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+async function dailyFor(date6) {
+  const [n] = await db.select().from(notes).where(and(eq(notes.kind, "daily"), eq(notes.date, date6)));
+  return n ?? null;
+}
+notesApi.get("/daily/:date", async (c) => {
+  const date6 = dateStr2.parse(c.req.param("date"));
+  const n = await dailyFor(date6);
+  return c.json(n ?? { id: null, kind: "daily", date: date6, body: await dailyTemplate() });
+});
+notesApi.put("/daily/:date", async (c) => {
+  const date6 = dateStr2.parse(c.req.param("date"));
+  const input2 = external_exports.object({ body: external_exports.string().max(5e5), base: external_exports.string().max(5e5).optional() }).parse(await c.req.json());
+  const existing = await dailyFor(date6);
+  const body = existing && input2.base !== void 0 && existing.body !== input2.base ? mergeLines(input2.base, existing.body, input2.body) : input2.body;
+  const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
+  await saveLinks(db, row.id, body);
+  return c.json(row);
+});
+function mergeLines(base2, theirs, mine) {
+  const count3 = (lines) => {
+    const m = /* @__PURE__ */ new Map();
+    for (const l of lines) m.set(l, (m.get(l) ?? 0) + 1);
+    return m;
+  };
+  const baseCount = count3(base2.split("\n"));
+  const mineLines = mine.split("\n");
+  const mineCount = count3(mineLines);
+  const out = [...mineLines];
+  let after = -1;
+  let first = true;
+  for (const line2 of theirs.split("\n")) {
+    const leading = first;
+    first = false;
+    const inBase = baseCount.get(line2) ?? 0;
+    const inMine = mineCount.get(line2) ?? 0;
+    if (inBase > 0) baseCount.set(line2, inBase - 1);
+    if (inBase === 0 && inMine === 0 && line2.trim()) {
+      const at = after >= 0 ? after + 1 : leading ? 0 : out.length;
+      out.splice(at, 0, line2);
+      after = at;
+      continue;
+    }
+    if (inMine > 0) mineCount.set(line2, inMine - 1);
+    const i = out.indexOf(line2, after + 1);
+    if (i >= 0) after = i;
+  }
+  return out.join("\n");
+}
+async function appendJot(date6, text2, heading) {
+  const existing = await dailyFor(date6);
+  const body = insertUnderHeading(existing?.body ?? await dailyTemplate(), heading, text2);
+  const [row] = existing ? await db.update(notes).set({ body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.id, existing.id)).returning() : await db.insert(notes).values({ kind: "daily", date: date6, title: date6, body }).returning();
+  await saveLinks(db, row.id, body);
+  return row;
+}
+notesApi.post("/daily/:date/jot", async (c) => {
+  const date6 = dateStr2.parse(c.req.param("date"));
+  const { text: text2, heading } = external_exports.object({ text: external_exports.string().trim().min(1).max(2e3), heading: external_exports.string().max(200).nullish() }).parse(await c.req.json());
+  return c.json(await appendJot(date6, text2, heading), 201);
+});
+var birthday = external_exports.string().regex(/^(\d{4}|-)-(\d{2})-(\d{2})$/).refine((s) => {
+  const [y, m, d] = [s.slice(0, s.length - 6), Number(s.slice(-5, -3)), Number(s.slice(-2))];
+  const year = y === "-" ? 2e3 : Number(y);
+  if (y !== "-" && (year < 1900 || year > 2100)) return false;
+  const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
+  return m >= 1 && m <= 12 && d >= 1 && d <= last;
+}, "Not a real date");
+var optionalText = external_exports.string().trim().max(200).nullable().transform((s) => s || null);
+var shortText = (max) => external_exports.string().trim().max(max);
+var FieldsInput = external_exports.object({
+  email: shortText(200),
+  phone: shortText(60),
+  address: shortText(400),
+  nickname: shortText(80),
+  pronouns: shortText(40),
+  howMet: shortText(400),
+  website: shortText(400),
+  partner: shortText(120),
+  kids: shortText(300),
+  dates: external_exports.array(external_exports.object({ label: external_exports.string().trim().min(1).max(60), date: birthday })).max(20)
+}).partial();
+var PersonInput = external_exports.object({
+  firstName: external_exports.string().trim().max(120),
+  lastName: external_exports.string().trim().max(120).nullable(),
+  /** From before first and last names: split on the last space. */
+  name: external_exports.string().trim().min(1).max(200),
+  area: external_exports.string().max(60),
+  body: external_exports.string().max(2e5),
+  birthday: birthday.nullable(),
+  title: optionalText,
+  /** "Organization" in the app. */
+  company: optionalText,
+  organization: optionalText,
+  fields: FieldsInput,
+  keepInTouchWeeks: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(4), external_exports.literal(8), external_exports.literal(12)]).nullable(),
+  lastCaughtUp: dateStr2.nullable()
+});
+function bad(message) {
+  throw new HTTPException(400, { message });
+}
+function parsePerson(raw2) {
+  const r = PersonInput.partial().safeParse(raw2);
+  if (r.success) return r.data;
+  const issue2 = r.error.issues[0];
+  const field = String(issue2?.path[0] ?? "");
+  const label = { email: "That email", phone: "That phone number", birthday: "That birthday", dates: "One of those dates" };
+  bad(`${label[String(issue2?.path.at(-1) ?? field)] ?? "Something there"} doesn\u2019t look right. Check it and try again.`);
+}
+function mergeFields(cur, patch) {
+  if (!patch) return cur;
+  const out = { ...cur };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === void 0) continue;
+    if (v === "" || Array.isArray(v) && !v.length) delete out[k];
+    else out[k] = v;
+  }
+  return out;
+}
+function columns(input2, cur) {
+  const out = {};
+  let first = input2.firstName;
+  let last = input2.lastName;
+  if (first === void 0 && input2.name !== void 0) ({ firstName: first, lastName: last } = splitName(input2.name));
+  if (first !== void 0) {
+    if (!first) bad("Add a first name.");
+    out.firstName = first;
+  }
+  if (last !== void 0) out.lastName = last || null;
+  if (first !== void 0 || last !== void 0) out.name = displayName(first ?? cur?.firstName ?? "", last !== void 0 ? last : cur?.lastName);
+  for (const k of ["body", "birthday", "title", "company", "keepInTouchWeeks", "lastCaughtUp"]) if (input2[k] !== void 0) out[k] = input2[k];
+  if (input2.organization !== void 0) out.company = input2.organization;
+  if (input2.fields) out.fields = mergeFields(cur?.fields ?? {}, input2.fields);
+  return out;
+}
+notesApi.get("/people", async (c) => c.json(await db.select().from(people).orderBy(asc(people.firstName), asc(people.lastName))));
+notesApi.post("/people", async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(people, id);
+  if (prev) return c.json(prev);
+  const input2 = parsePerson(raw2);
+  if (!(input2.firstName ?? input2.name ?? "").trim()) bad("Add a first name.");
+  let area2 = input2.area;
+  if (!area2 && input2.name && input2.firstName === void 0) area2 = (await listAreas())[0]?.id;
+  if (!area2) bad("Pick an area for this person.");
+  await requireArea(area2);
+  const [row] = await db.insert(people).values({ name: "", ...columns(input2), area: area2, ...id ? { id } : {} }).returning();
+  return c.json(row, 201);
+});
+notesApi.get("/people/keep-in-touch", async (c) => {
+  const rows = await db.select({
+    id: people.id,
+    name: people.name,
+    firstName: people.firstName,
+    area: people.area,
+    keepInTouchWeeks: people.keepInTouchWeeks,
+    lastCaughtUp: people.lastCaughtUp,
+    createdAt: people.createdAt,
+    lastEvent: sql`(select max(e.date) from ${eventPeople} ep join ${events} e on e.id = ep.event_id where ep.person_id = ${people.id} and e.date <= ${todayIn()})`
+  }).from(people).where(isNotNull(people.keepInTouchWeeks));
+  const due = dueToCatchUp(
+    rows.map((r) => ({ ...r, addedOn: dayOf(r.createdAt) })),
+    todayIn()
+  );
+  return c.json(due.map(({ createdAt: _, ...p }) => p));
+});
+notesApi.post("/people/:id/caught-up", async (c) => {
+  const [row] = await db.update(people).set({ lastCaughtUp: todayIn(), updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, c.req.param("id"))).returning();
+  if (!row) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  return c.json(row);
+});
+notesApi.get("/people/:id", async (c) => {
+  const id = c.req.param("id");
+  const [p] = await db.select().from(people).where(eq(people.id, id));
+  if (!p) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  const meetings = await db.select({ id: notes.id, title: notes.title, date: notes.date, startTime: notes.startTime }).from(meetingPeople).innerJoin(notes, eq(meetingPeople.noteId, notes.id)).where(eq(meetingPeople.personId, id)).orderBy(desc(notes.date));
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
+  );
+  const seen = await db.select({ id: events.id, title: events.title, date: events.date, startTime: events.startTime }).from(eventPeople).innerJoin(events, eq(eventPeople.eventId, events.id)).where(eq(eventPeople.personId, id)).orderBy(desc(events.date)).limit(50);
+  return c.json({
+    person: p,
+    events: seen,
+    meetings,
+    backlinks: backlinks.rows
+  });
+});
+notesApi.patch("/people/:id", async (c) => {
+  const input2 = parsePerson(await c.req.json());
+  const [cur] = await db.select().from(people).where(eq(people.id, c.req.param("id")));
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  if (input2.area !== void 0) {
+    if (!input2.area) bad("Pick an area for this person.");
+    await requireArea(input2.area);
+  }
+  const set2 = { ...columns(input2, cur), ...input2.area ? { area: input2.area } : {} };
+  const [row] = await db.update(people).set({ ...set2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(people.id, cur.id)).returning();
+  if (set2.name && set2.name !== cur.name) await relabelMentions(db, "person", row.id, row.name);
+  return c.json(row);
+});
+notesApi.delete("/people/:id", async (c) => {
+  await db.delete(people).where(eq(people.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+// server/api/misc.ts
+var misc = new Hono3();
+misc.get("/lists", requireAuth, async (c) => {
+  const section2 = c.req.query("section");
+  const rows = await db.select().from(lists).where(section2 ? eq(lists.section, section2) : inArray(lists.section, ["hobbies", "home"])).orderBy(asc(lists.sort), asc(lists.createdAt));
+  const ids = rows.map((r) => r.id);
+  const itemRows = ids.length ? await db.select().from(listItems).where(inArray(listItems.listId, ids)).orderBy(asc(listItems.done), desc(listItems.createdAt)) : [];
+  return c.json(rows.map((l) => ({ ...l, items: itemRows.filter((i) => i.listId === l.id) })));
+});
+misc.post("/lists", requireAuth, async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(lists, id);
+  if (prev) return c.json(prev);
+  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100), section: external_exports.enum(["hobbies", "home"]) }).parse(raw2);
+  const [row] = await db.insert(lists).values({ ...input2, ...id ? { id } : {} }).returning();
+  return c.json(row, 201);
+});
+misc.post("/lists/reorder", requireAuth, async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(lists).set({ sort: i }).where(eq(lists.id, id));
+  });
+  return c.json({ ok: true });
+});
+misc.patch("/lists/:id", requireAuth, async (c) => {
+  const input2 = external_exports.object({ name: external_exports.string().trim().min(1).max(100) }).parse(await c.req.json());
+  const [row] = await db.update(lists).set(input2).where(eq(lists.id, c.req.param("id"))).returning();
+  return c.json(row);
+});
+misc.delete("/lists/:id", requireAuth, async (c) => {
+  await db.delete(lists).where(eq(lists.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+misc.post("/lists/:id/items", requireAuth, async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(listItems, id);
+  if (prev) return c.json(prev);
+  const { title } = external_exports.object({ title: external_exports.string().trim().min(1).max(300) }).parse(raw2);
+  const [row] = await db.insert(listItems).values({ listId: c.req.param("id"), title, ...id ? { id } : {} }).returning();
+  return c.json(row, 201);
+});
+misc.post("/lists/:id/clear-done", requireAuth, async (c) => {
+  await db.delete(listItems).where(and(eq(listItems.listId, c.req.param("id")), eq(listItems.done, true)));
+  return c.json({ ok: true });
+});
+misc.patch("/list-items/:id", requireAuth, async (c) => {
+  const input2 = external_exports.object({ title: external_exports.string().trim().min(1).max(300).optional(), done: external_exports.boolean().optional() }).parse(await c.req.json());
+  const [row] = await db.update(listItems).set({ ...input2, ...input2.done === void 0 ? {} : { doneAt: input2.done ? /* @__PURE__ */ new Date() : null } }).where(eq(listItems.id, c.req.param("id"))).returning();
+  return c.json(row);
+});
+misc.delete("/list-items/:id", requireAuth, async (c) => {
+  await db.delete(listItems).where(eq(listItems.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+var HabitInput = external_exports.object({
+  name: external_exports.string().trim().min(1).max(60),
+  kind: external_exports.enum(["check", "count"]).optional(),
+  target: external_exports.number().int().min(1).max(100).optional(),
+  unit: external_exports.string().trim().max(24).optional(),
+  // Weekday bits, Sunday = 1 ... Saturday = 64. At least one day.
+  days: external_exports.number().int().min(1).max(127).optional(),
+  area: external_exports.string().nullable().optional(),
+  note: external_exports.string().max(280).optional(),
+  sort: external_exports.number().int().optional(),
+  archived: external_exports.boolean().optional()
+});
+misc.get("/habits", requireAuth, async (c) => {
+  const history = Math.min(MAX_HISTORY, Math.max(0, Number(c.req.query("history")) || 0));
+  return c.json(await habitViews(clientDate(c.req.query("date")), { includeArchived: true, history }));
+});
+misc.post("/habits/reorder", requireAuth, async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().uuid()).max(200) }).parse(await c.req.json());
+  await db.transaction(async (tx) => {
+    for (const [i, id] of ids.entries()) await tx.update(habits).set({ sort: i }).where(eq(habits.id, id));
+  });
+  return c.json({ ok: true });
+});
+misc.post("/habits", requireAuth, async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(habits, id);
+  if (prev) return c.json(prev);
+  const input2 = HabitInput.parse(raw2);
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.insert(habits).values({ ...input2, ...id ? { id } : {} }).returning();
+  return c.json(row, 201);
+});
+misc.patch("/habits/:id", requireAuth, async (c) => {
+  const input2 = HabitInput.partial().parse(await c.req.json());
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.update(habits).set(input2).where(eq(habits.id, c.req.param("id"))).returning();
+  return c.json(row);
+});
+misc.delete("/habits/:id", requireAuth, async (c) => {
+  await db.delete(habits).where(eq(habits.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+misc.put("/habits/:id/log", requireAuth, async (c) => {
+  const { date: date6, value } = external_exports.object({ date: external_exports.string().refine(isDate), value: external_exports.number().int().min(0).max(100) }).parse(await c.req.json());
+  const habitId = c.req.param("id");
+  if (value === 0) await db.delete(habitLogs).where(and(eq(habitLogs.habitId, habitId), eq(habitLogs.date, date6)));
+  else
+    await db.insert(habitLogs).values({ habitId, date: date6, value }).onConflictDoUpdate({ target: [habitLogs.habitId, habitLogs.date], set: { value } });
+  return c.json({ ok: true });
+});
+misc.get("/search", requireAuth, async (c) => {
+  const q = (c.req.query("q") ?? "").trim();
+  if (!q) return c.json([]);
+  const like2 = `%${q}%`;
+  const [t, n, ppl, li] = await Promise.all([
+    db.select({ id: tasks.id, title: tasks.title, number: tasks.number, status: tasks.status, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})`, inArray(tasks.status, ["open", "waiting", "someday", "done"]))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.number), desc(tasks.updatedAt)).limit(10),
+    db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(sql`(${notes.title} ilike ${like2} or ${notes.body} ilike ${like2})`).orderBy(desc(notes.updatedAt)).limit(8),
+    db.select().from(people).where(or(ilike(people.name, like2), ilike(people.company, like2), ilike(people.title, like2), ilike(sql`${people.fields}->>'nickname'`, like2), ilike(sql`${people.fields}->>'email'`, like2))).limit(6),
+    db.select({ id: listItems.id, title: listItems.title, listId: listItems.listId, listName: lists.name, section: lists.section, personId: lists.personId }).from(listItems).innerJoin(lists, eq(listItems.listId, lists.id)).where(and(ilike(listItems.title, like2), inArray(lists.section, ["hobbies", "home"]), or(eq(lists.section, "hobbies"), eq(listItems.done, false)))).limit(6)
+  ]);
+  return c.json([
+    ...t.map((x) => ({
+      type: "task",
+      id: x.id,
+      title: x.number ? `${x.number} ${x.title}` : x.title,
+      sub: x.status === "done" ? "done" : x.parentId ? "sub-task" : x.area ?? "inbox"
+    })),
+    ...n.map((x) => ({ type: "note", id: x.id, title: x.title || x.date || "Untitled", sub: x.kind })),
+    ...ppl.map((x) => ({ type: "person", id: x.id, title: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "Person" })),
+    ...li.map((x) => ({ type: "listItem", id: x.id, title: x.title, sub: x.listName, listId: x.listId, personId: x.personId, section: x.section }))
+  ]);
+});
+var MENTION_TYPES = {
+  task: ["action", "actions", "task", "tasks"],
+  person: ["person", "people"],
+  event: ["event", "events"],
+  meeting: ["meeting", "meetings"],
+  note: ["note", "notes"],
+  daily: ["daily", "day"]
+};
+misc.get("/mentions", requireAuth, async (c) => {
+  let q = (c.req.query("q") ?? "").trim();
+  let only = null;
+  const [first, ...rest] = q.split(/\s+/);
+  for (const [type, words] of Object.entries(MENTION_TYPES)) {
+    if (words.includes(first?.toLowerCase())) {
+      only = type;
+      q = rest.join(" ");
+    }
+  }
+  const like2 = `%${q}%`;
+  const want = (t2) => !only || only === t2;
+  const noteKinds = ["meeting", "note", "daily"].filter((k) => want(k));
+  const [t, n, ppl, ev] = await Promise.all([
+    want("task") ? db.select({ id: tasks.id, title: tasks.title, number: tasks.number, area: tasks.area, status: tasks.status }).from(tasks).where(and(q ? sql`(${tasks.title} ilike ${like2} or ${tasks.number} ilike ${like2})` : sql`true`, ne(tasks.status, "dropped"))).orderBy(sql`case when ${tasks.status} = 'done' then 1 else 0 end`, desc(tasks.updatedAt)).limit(8) : [],
+    noteKinds.length ? db.select({ id: notes.id, title: notes.title, kind: notes.kind, date: notes.date }).from(notes).where(and(inArray(notes.kind, noteKinds), q ? sql`(${notes.title} ilike ${like2} or ${notes.date}::text ilike ${like2})` : sql`true`)).orderBy(desc(notes.updatedAt)).limit(8) : [],
+    want("person") ? db.select().from(people).where(q ? or(ilike(people.name, like2), ilike(people.company, like2)) : sql`true`).orderBy(desc(people.updatedAt)).limit(8) : [],
+    want("event") ? db.select({ id: events.id, title: events.title, date: events.date }).from(events).where(q ? ilike(events.title, like2) : sql`true`).orderBy(desc(events.updatedAt)).limit(8) : []
+  ]);
+  const lower = q.toLowerCase();
+  const groups = [
+    t.map((x) => ({ type: "task", kind: "task", id: x.id, label: x.title, sub: x.status === "done" ? "done" : x.area ?? "no area" })),
+    ppl.map((x) => ({ type: "person", kind: "person", id: x.id, label: x.name, sub: [x.title, x.company].filter(Boolean).join(" \xB7 ") || "person" })),
+    ev.map((x) => ({ type: "event", kind: "event", id: x.id, label: x.title, sub: `event \xB7 ${x.date}` })),
+    n.map((x) => ({ type: "note", kind: x.kind, id: x.id, label: x.title || x.date || "Untitled", sub: x.kind === "note" ? "note" : `${x.kind}${x.date ? ` \xB7 ${x.date}` : ""}` }))
+  ];
+  const starts = (h) => !!lower && h.label.toLowerCase().replace(/^a\d{6}\s/, "").startsWith(lower);
+  const out = groups.flat().filter(starts);
+  for (let i = 0; out.length < 8 && groups.some((g) => i < g.length); i++) for (const g of groups) if (g[i] && !out.includes(g[i])) out.push(g[i]);
+  return c.json(out.slice(0, 8));
+});
+misc.get("/resolve", requireAuth, async (c) => {
+  const text2 = (c.req.query("text") ?? "").trim();
+  return c.json(text2 ? await resolveLink(db, text2) : null);
+});
+misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
+  const body = external_exports.object({
+    text: external_exports.string().trim().min(1).max(5e3),
+    kind: external_exports.enum(["task", "note", "meeting", "jot"]).optional(),
+    date: external_exports.string().optional(),
+    jot: external_exports.boolean().optional(),
+    heading: external_exports.string().max(200).nullish(),
+    area: external_exports.string().trim().min(1).max(60).nullable().optional(),
+    dueDate: external_exports.string().refine(isDate).nullable().optional(),
+    parentId: external_exports.string().uuid().nullable().optional(),
+    meetingDate: external_exports.string().refine(isDate).optional(),
+    startTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+    endTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
+    id: external_exports.string().uuid().optional()
+  }).parse(await c.req.json());
+  const today = clientDate(body.date ?? c.req.query("date"));
+  const id = body.id;
+  if (id) {
+    const t = await already(tasks, id);
+    if (t) return c.json({ kind: "task", task: t });
+    const n = await already(notes, id);
+    if (n) return c.json({ kind: n.kind, note: n });
+    const li = await already(listItems, id);
+    if (li) {
+      const [l] = await db.select().from(lists).where(eq(lists.id, String(li.listId)));
+      return c.json({ kind: "list", list: l?.name ?? "", listId: li.listId, item: li });
+    }
+  }
+  const withId = id ? { id } : {};
+  const kind = body.jot ? "jot" : body.kind;
+  if (kind === "jot") {
+    await appendJot(today, body.text, body.heading);
+    return c.json({ kind: "jot", date: today }, 201);
+  }
+  if (kind === "note" || kind === "meeting") {
+    const [row] = await db.insert(notes).values(
+      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId } : { kind, title: body.text, body: "", ...withId }
+    ).returning();
+    return c.json({ kind, note: row }, 201);
+  }
+  if (body.area) await requireArea(body.area);
+  const parsed2 = parseCapture(body.text, today, await listAreas());
+  if (parsed2.kind === "list") {
+    let [l] = await db.select().from(lists).where(and(eq(lists.name, parsed2.list), inArray(lists.section, ["hobbies", "home"])));
+    if (!l) [l] = await db.insert(lists).values({ name: parsed2.list, section: parsed2.list === "Groceries" ? "home" : "hobbies" }).returning();
+    const [row] = await db.insert(listItems).values({ listId: l.id, title: parsed2.title, ...withId }).returning();
+    return c.json({ kind: "list", list: l.name, listId: l.id, item: row }, 201);
+  }
+  if (parsed2.kind === "note") {
+    const [row] = await db.insert(notes).values({ kind: "note", title: parsed2.title, body: "", ...withId }).returning();
+    return c.json({ kind: "note", note: row }, 201);
+  }
+  const task = await createTask(
+    {
+      title: parsed2.title,
+      parentId: body.parentId ?? null,
+      area: body.area !== void 0 ? body.area : parsed2.area,
+      // No date anywhere: Settings › Tasks › New tasks says whether it lands on today.
+      dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate ?? (!body.parentId && taskOptions(await getSetting("tasks", null)).newTaskDate === "today" ? today : null),
+      dueTime: parsed2.dueTime,
+      flagged: parsed2.flagged
+    },
+    today,
+    id
+  );
+  return c.json({ kind: "task", task }, 201);
+});
+var HEADER_FONTS = [
+  "quicksand",
+  "montserrat",
+  "nunito",
+  "manrope",
+  "inter",
+  "dmsans",
+  "figtree",
+  "outfit",
+  "rajdhani",
+  "techmono",
+  "jost",
+  "cinzel",
+  "michroma",
+  "cinzeldeco",
+  "cormorant",
+  "pressstart",
+  "pixelify",
+  "metamorphous",
+  "dotgothic",
+  "archivoblack",
+  "stencil"
+];
+var PRESET_IDS = [
+  "paper",
+  "night",
+  "sage",
+  "dusk",
+  "sunrise",
+  "ocean",
+  "moss",
+  "mono",
+  "neon",
+  "tracker",
+  "pastel",
+  "parchment",
+  "antigrav",
+  "crystal",
+  "hellforge",
+  "campgold",
+  "nightvision",
+  "pocket",
+  "systemgray",
+  "hudson",
+  "shire",
+  "peony",
+  "lilac",
+  "rosegold",
+  "spiral",
+  "kida",
+  // The Doin' More pack, and the theme maker's own.
+  "ember",
+  "lagoon",
+  "orchard",
+  "velvet",
+  "custom"
+];
+var BODY_FONTS = ["inter", "dmsans", "figtree", "outfit", "system", "serif", "rajdhani", "techmono", "jost", "dotgothic", "zillaslab"];
+var TODAY_CORE = ["weather", "schedule", "tasks", "waiting", "done", "daily", "habits"];
+var TODAY_WIDGETS = ["notes", "recap", "people", "hobbies", "catchup", "upcoming", "keepintouch", "shortcuts", "countdown", "countup"];
+var FEATURE_IDS = ["people", "habits", "groceries", "hobbies", "weather", "recap", "collection", "breather", "daybreak", "startdates"];
+var SHORTCUT_IDS = ["search", "newnote", "groceries", "breather", "recap", "collection", "catchup", "weather", "people", "hobbies", "habits"];
+var TODAY_MODULES = [...TODAY_CORE, ...TODAY_WIDGETS];
+var DAY_START = "06:00";
+var DAY_END = "24:00";
+var halfHour = external_exports.string().regex(/^(([01]\d|2[0-3]):(00|30)|24:00)$/, "Use a time on the hour or half hour");
+var minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+var HEX = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var FINISH_IDS = ["pop", "confetti", "ripple", "bloom", "sparkle", "stamp", "wave", "firework"];
+var SETTINGS_READ = [
+  "customTheme",
+  "tasks",
+  "appIcon",
+  "tabs",
+  "accent",
+  "bodyFont",
+  "captureToken",
+  "clock",
+  "counters",
+  "dailyTemplate",
+  "dateFormat",
+  "dayEnd",
+  "dayStart",
+  "daybreak",
+  "dotStyle",
+  "features",
+  "finishStyle",
+  "headerFont",
+  "introMode",
+  "listIcons",
+  "name",
+  "noteTipsDismissed",
+  "onboardingSeen",
+  "peopleFields",
+  "recapLook",
+  "shortcuts",
+  "theme",
+  "themePreset",
+  "timelineMotion",
+  "timelineStyle",
+  "todayModules",
+  "vaultDirty",
+  "vaultLastError",
+  "vaultLastSync",
+  "weatherLocation",
+  "weatherUnit",
+  "windUnit"
+];
+misc.get(
+  "/settings",
+  requireAuth,
+  (c) => withSettings(SETTINGS_READ, async () => {
+    const [accent, theme, headerFont, bodyFont, introMode, timelineStyle, timelineMotion, dayStart, dayEnd, listIcons, daily, weatherUnit, windUnit, weatherLocation, todayModules, captureToken, vault, onboardingSeen, themePreset, dotStyle, finishStyle, recapLook, peopleFields, clock4, counters2, daybreak, dateFormat, noteTipsDismissed] = await Promise.all([
+      getSetting("accent", "#1F6F68"),
+      getSetting("theme", "system"),
+      getSetting("headerFont", "quicksand"),
+      getSetting("bodyFont", "inter"),
+      getSetting("introMode", "daily"),
+      getSetting("timelineStyle", "comet"),
+      getSetting("timelineMotion", "on"),
+      getSetting("dayStart", DAY_START),
+      getSetting("dayEnd", DAY_END),
+      getSetting("listIcons", {}),
+      dailyTemplate(),
+      getSetting("weatherUnit", "F"),
+      getSetting("windUnit", "mph"),
+      getSetting("weatherLocation", null),
+      getSetting(
+        "todayModules",
+        TODAY_CORE.map((id) => id === "weather" ? { id, on: true, size: "1x" } : { id, on: true })
+      ),
+      getCaptureToken(),
+      vaultStatus(),
+      getSetting("onboardingSeen", false),
+      getSetting("themePreset", "paper"),
+      getSetting("dotStyle", "classic"),
+      getSetting("finishStyle", "pop"),
+      getSetting("recapLook", "classic"),
+      // Which optional details show for people in each area; an area not listed uses the defaults.
+      getSetting("peopleFields", {}),
+      getSetting("clock", "12"),
+      getSetting("counters", {}),
+      getSetting("daybreak", null),
+      getSetting("dateFormat", "short"),
+      getSetting("noteTipsDismissed", false)
+    ]);
+    const [features, shortcuts] = await Promise.all([
+      getSetting("features", {}),
+      getSetting("shortcuts", ["search", "newnote", "groceries", "breather"])
+    ]);
+    return c.json({
+      accent,
+      theme,
+      headerFont,
+      bodyFont,
+      introMode,
+      timelineStyle,
+      timelineMotion,
+      dayStart,
+      dayEnd,
+      listIcons,
+      dailyTemplate: daily,
+      weatherUnit,
+      windUnit,
+      weatherLocation,
+      todayModules,
+      captureToken,
+      vault,
+      onboardingSeen,
+      themePreset,
+      dotStyle,
+      finishStyle,
+      recapLook,
+      peopleFields,
+      features,
+      shortcuts,
+      // Stored values can come back as numbers; the app expects '12' or '24'.
+      clock: String(clock4) === "24" ? "24" : "12",
+      dateFormat: ["us", "eu", "iso"].includes(String(dateFormat)) ? String(dateFormat) : "short",
+      noteTipsDismissed: !!noteTipsDismissed,
+      customTheme: await getSetting("customTheme", null),
+      appIcon: await getSetting("appIcon", "classic"),
+      tabs: await getSetting("tabs", null),
+      taskOptions: taskOptions(await getSetting("tasks", null)),
+      counters: counters2,
+      daybreak,
+      // Your time zone: the one you picked, or the app's default.
+      tz: appTz(),
+      // Your first name, if you've shared it, and whether this is the app owner's account.
+      name: await getSetting("name", null),
+      isOwner: currentTenant()?.userId === (await owner()).userId,
+      // The day the account began (in its own time zone), for first-day gentleness like holding Daybreak back.
+      since: await accountSince()
+    });
+  })
+);
+misc.patch("/settings", requireAuth, async (c) => {
+  const input2 = external_exports.object({
+    accent: external_exports.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    theme: external_exports.enum(["system", "light", "dark"]).optional(),
+    headerFont: external_exports.enum(HEADER_FONTS).optional(),
+    bodyFont: external_exports.enum(BODY_FONTS).optional(),
+    introMode: external_exports.enum(["daily", "always", "off"]).optional(),
+    // The day line's look as today's plan gets done ('none' for a plain line). Ids are checked in the app,
+    // so a new style doesn't need a server change.
+    timelineStyle: external_exports.string().regex(/^[a-z]{2,24}$/).optional(),
+    timelineMotion: external_exports.enum(["on", "off"]).optional(),
+    dayStart: halfHour.optional(),
+    dayEnd: halfHour.optional(),
+    listIcons: external_exports.record(external_exports.string().uuid(), external_exports.string().regex(/^[a-zA-Z]{1,30}$/)).optional(),
+    dailyTemplate: external_exports.string().max(5e3).optional(),
+    weatherUnit: external_exports.enum(["F", "C"]).optional(),
+    windUnit: external_exports.enum(["mph", "kmh"]).optional(),
+    clock: external_exports.enum(["12", "24"]).optional(),
+    dateFormat: external_exports.enum(["short", "us", "eu", "iso"]).optional(),
+    // Your time zone, by name (America/Chicago). Decides when your day turns over, reminders, and recaps.
+    tz: external_exports.string().refine(isTimeZone, "That time zone isn\u2019t one we know.").optional(),
+    // What to call you.
+    name: external_exports.string().trim().max(40).optional(),
+    // Daybreak: the day it last ran, how it ended, and up to three picked tasks for that day.
+    daybreak: external_exports.object({ date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), state: external_exports.enum(["done", "skipped"]), picks: external_exports.array(external_exports.string().uuid()).max(3) }).optional(),
+    // The countdown and count-up tiles: a short name and a date for each.
+    counters: external_exports.object({
+      countdown: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/), from: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).optional(),
+      countup: external_exports.object({ label: external_exports.string().trim().max(60), date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/) }).optional()
+    }).optional(),
+    weatherLocation: external_exports.object({ name: external_exports.string().trim().min(1).max(120), lat: external_exports.number().min(-90).max(90), lon: external_exports.number().min(-180).max(180) }).nullable().optional(),
+    todayModules: external_exports.array(
+      external_exports.object({
+        id: external_exports.enum(TODAY_MODULES),
+        on: external_exports.boolean(),
+        size: external_exports.enum(["1x", "2x", "4x"]).optional(),
+        // Half or full width on Today's two-column grid.
+        w: external_exports.enum(["half", "full"]).optional()
+      })
+    ).max(TODAY_MODULES.length).refine((a) => new Set(a.map((m) => m.id)).size === a.length, "Each module once").optional(),
+    // The intro tour has been seen (or skipped) on this account, so it doesn't open on its own again.
+    onboardingSeen: external_exports.boolean().optional(),
+    // The tips under an empty daily note were put away with "Got it."
+    noteTipsDismissed: external_exports.boolean().optional(),
+    // Looks: a theme preset, the now-dot's shape, the check-off moment, and the recap's dress.
+    themePreset: external_exports.enum(PRESET_IDS).optional(),
+    dotStyle: external_exports.enum(["classic", "star", "sun", "heart", "plane", "walk", "jog", "parkour", "wheelchair", "skate", "swim", "surf", "dog", "together", "hover", "moto", "stroller", "astro", "rain"]).optional(),
+    finishStyle: external_exports.enum(FINISH_IDS).optional(),
+    // The theme maker: a page, card, and text color for light and for dark.
+    customTheme: external_exports.object({
+      light: external_exports.object({ bg: HEX, surface: HEX, text: HEX }),
+      dark: external_exports.object({ bg: HEX, surface: HEX, text: HEX })
+    }).optional(),
+    // The Home Screen icon, and the three tabs after Today.
+    appIcon: external_exports.enum(APP_ICON_IDS).optional(),
+    tabs: external_exports.array(external_exports.enum(TAB_IDS)).max(3).optional(),
+    // How tasks behave (Settings › Organize › Tasks). Saved whole.
+    tasks: external_exports.object({
+      subtasks: external_exports.boolean(),
+      priority: external_exports.boolean(),
+      repeat: external_exports.boolean(),
+      statuses: external_exports.boolean(),
+      statusList: external_exports.array(
+        external_exports.object({
+          id: external_exports.string().regex(/^[a-z0-9-]{1,40}$/),
+          label: external_exports.string().trim().min(1, "Give each status a name").max(STATUS_LABEL_MAX, `Keep status names to ${STATUS_LABEL_MAX} characters`),
+          color: HEX,
+          done: external_exports.boolean()
+        })
+      ).min(1).max(STATUS_MAX, `Up to ${STATUS_MAX} statuses`).refine((l) => new Set(l.map((x) => x.id)).size === l.length, "Each status once").refine((l) => l.some((x) => x.done) && l.some((x) => !x.done), "Keep at least one done status and one that isn\u2019t"),
+      newTaskDate: external_exports.enum(["none", "today"])
+    }).optional(),
+    recapLook: external_exports.enum(["classic", "polaroid", "neon"]).optional(),
+    peopleFields: external_exports.record(external_exports.string().max(60), external_exports.array(external_exports.enum(PERSON_FIELDS)).max(PERSON_FIELDS.length)).optional(),
+    // Which optional features are on (a feature not listed is on).
+    features: external_exports.partialRecord(external_exports.enum(FEATURE_IDS), external_exports.boolean()).optional(),
+    // What the Shortcuts tile on Today holds, in order.
+    shortcuts: external_exports.array(external_exports.enum(SHORTCUT_IDS)).max(8).optional()
+  }).parse(await c.req.json());
+  if (input2.dayStart || input2.dayEnd) {
+    const start = minutesOf(input2.dayStart ?? await getSetting("dayStart", DAY_START));
+    const end = minutesOf(input2.dayEnd ?? await getSetting("dayEnd", DAY_END));
+    if (end - start < 240) throw new HTTPException(400, { message: "Your day needs to end at least 4 hours after it starts." });
+  }
+  for (const [k, v] of Object.entries(input2)) await setSetting(k, v);
+  return c.json({ ok: true });
+});
+var foldKey = external_exports.string().regex(/^[a-z]+:[A-Za-z0-9-]{1,64}$/);
+misc.get("/folds/:key", requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param("key"));
+  return c.json({ paths: await getSetting(`fold:${key}`, []) });
+});
+misc.put("/folds/:key", requireAuth, async (c) => {
+  const key = foldKey.parse(c.req.param("key"));
+  const { paths } = external_exports.object({ paths: external_exports.array(external_exports.string().max(4e3)).max(500) }).parse(await c.req.json());
+  await setSetting(`fold:${key}`, paths.length ? paths : null);
+  return c.json({ ok: true });
+});
+misc.post("/settings/capture-token/rotate", requireAuth, async (c) => {
+  await setSetting("captureToken", null);
+  return c.json({ captureToken: await getCaptureToken() });
+});
+misc.post("/vault/sync", requireAuth, async (c) => {
+  if (currentTenant()?.userId !== (await owner()).userId) return c.json({ error: "The GitHub copy isn\u2019t available on your account yet." }, 403);
+  const result = await syncVault({ force: true });
+  return c.json(result, result.ok ? 200 : 500);
+});
+
+// server/api/calendar.ts
+import { randomUUID as randomUUID2 } from "node:crypto";
+
+// server/lib/calendar.ts
+import { lookup as lookup2 } from "node:dns/promises";
+import { isIP } from "node:net";
+
+// node_modules/ical.js/dist/ical.js
+var Binary = class _Binary {
+  /**
+   * Creates a binary value from the given string.
+   *
+   * @param {String} aString        The binary value string
+   * @return {Binary}               The binary value instance
+   */
+  static fromString(aString) {
+    return new _Binary(aString);
+  }
+  /**
+   * Creates a new ICAL.Binary instance
+   *
+   * @param {String} aValue     The binary data for this value
+   */
+  constructor(aValue) {
+    this.value = aValue;
+  }
+  /**
+   * The type name, to be used in the jCal object.
+   * @default "binary"
+   * @constant
+   */
+  icaltype = "binary";
+  /**
+   * Base64 decode the current value
+   *
+   * @return {String}         The base64-decoded value
+   */
+  decodeValue() {
+    return this._b64_decode(this.value);
+  }
+  /**
+   * Encodes the passed parameter with base64 and sets the internal
+   * value to the result.
+   *
+   * @param {String} aValue      The raw binary value to encode
+   */
+  setEncodedValue(aValue) {
+    this.value = this._b64_encode(aValue);
+  }
+  _b64_encode(data) {
+    let b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+    let o1, o2, o3, h1, h2, h3, h4, bits, i = 0, ac = 0, enc = "", tmp_arr = [];
+    if (!data) {
+      return data;
+    }
+    do {
+      o1 = data.charCodeAt(i++);
+      o2 = data.charCodeAt(i++);
+      o3 = data.charCodeAt(i++);
+      bits = o1 << 16 | o2 << 8 | o3;
+      h1 = bits >> 18 & 63;
+      h2 = bits >> 12 & 63;
+      h3 = bits >> 6 & 63;
+      h4 = bits & 63;
+      tmp_arr[ac++] = b64.charAt(h1) + b64.charAt(h2) + b64.charAt(h3) + b64.charAt(h4);
+    } while (i < data.length);
+    enc = tmp_arr.join("");
+    let r = data.length % 3;
+    return (r ? enc.slice(0, r - 3) : enc) + "===".slice(r || 3);
+  }
+  _b64_decode(data) {
+    let b64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+    let o1, o2, o3, h1, h2, h3, h4, bits, i = 0, ac = 0, dec = "", tmp_arr = [];
+    if (!data) {
+      return data;
+    }
+    data += "";
+    do {
+      h1 = b64.indexOf(data.charAt(i++));
+      h2 = b64.indexOf(data.charAt(i++));
+      h3 = b64.indexOf(data.charAt(i++));
+      h4 = b64.indexOf(data.charAt(i++));
+      bits = h1 << 18 | h2 << 12 | h3 << 6 | h4;
+      o1 = bits >> 16 & 255;
+      o2 = bits >> 8 & 255;
+      o3 = bits & 255;
+      if (h3 == 64) {
+        tmp_arr[ac++] = String.fromCharCode(o1);
+      } else if (h4 == 64) {
+        tmp_arr[ac++] = String.fromCharCode(o1, o2);
+      } else {
+        tmp_arr[ac++] = String.fromCharCode(o1, o2, o3);
+      }
+    } while (i < data.length);
+    dec = tmp_arr.join("");
+    return dec;
+  }
+  /**
+   * The string representation of this value
+   * @return {String}
+   */
+  toString() {
+    return this.value;
+  }
+};
+var DURATION_LETTERS = /([PDWHMTS]{1,1})/;
+var DATA_PROPS_TO_COPY = ["weeks", "days", "hours", "minutes", "seconds", "isNegative"];
+var Duration = class _Duration {
+  /**
+   * Returns a new ICAL.Duration instance from the passed seconds value.
+   *
+   * @param {Number} aSeconds       The seconds to create the instance from
+   * @return {Duration}             The newly created duration instance
+   */
+  static fromSeconds(aSeconds) {
+    return new _Duration().fromSeconds(aSeconds);
+  }
+  /**
+   * Checks if the given string is an iCalendar duration value.
+   *
+   * @param {String} value      The raw ical value
+   * @return {Boolean}          True, if the given value is of the
+   *                              duration ical type
+   */
+  static isValueString(string4) {
+    return string4[0] === "P" || string4[1] === "P";
+  }
+  /**
+   * Creates a new {@link ICAL.Duration} instance from the passed string.
+   *
+   * @param {String} aStr       The string to parse
+   * @return {Duration}         The created duration instance
+   */
+  static fromString(aStr) {
+    let pos = 0;
+    let dict = /* @__PURE__ */ Object.create(null);
+    let chunks = 0;
+    while ((pos = aStr.search(DURATION_LETTERS)) !== -1) {
+      let type = aStr[pos];
+      let numeric2 = aStr.slice(0, Math.max(0, pos));
+      aStr = aStr.slice(pos + 1);
+      chunks += parseDurationChunk(type, numeric2, dict);
+    }
+    if (chunks < 2) {
+      throw new Error(
+        'invalid duration value: Not enough duration components in "' + aStr + '"'
+      );
+    }
+    return new _Duration(dict);
+  }
+  /**
+   * Creates a new ICAL.Duration instance from the given data object.
+   *
+   * @param {Object} aData                An object with members of the duration
+   * @param {Number=} aData.weeks         Duration in weeks
+   * @param {Number=} aData.days          Duration in days
+   * @param {Number=} aData.hours         Duration in hours
+   * @param {Number=} aData.minutes       Duration in minutes
+   * @param {Number=} aData.seconds       Duration in seconds
+   * @param {Boolean=} aData.isNegative   If true, the duration is negative
+   * @return {Duration}                   The createad duration instance
+   */
+  static fromData(aData) {
+    return new _Duration(aData);
+  }
+  /**
+   * Creates a new ICAL.Duration instance.
+   *
+   * @param {Object} data                 An object with members of the duration
+   * @param {Number=} data.weeks          Duration in weeks
+   * @param {Number=} data.days           Duration in days
+   * @param {Number=} data.hours          Duration in hours
+   * @param {Number=} data.minutes        Duration in minutes
+   * @param {Number=} data.seconds        Duration in seconds
+   * @param {Boolean=} data.isNegative    If true, the duration is negative
+   */
+  constructor(data) {
+    this.wrappedJSObject = this;
+    this.fromData(data);
+  }
+  /**
+   * The weeks in this duration
+   * @type {Number}
+   * @default 0
+   */
+  weeks = 0;
+  /**
+   * The days in this duration
+   * @type {Number}
+   * @default 0
+   */
+  days = 0;
+  /**
+   * The days in this duration
+   * @type {Number}
+   * @default 0
+   */
+  hours = 0;
+  /**
+   * The minutes in this duration
+   * @type {Number}
+   * @default 0
+   */
+  minutes = 0;
+  /**
+   * The seconds in this duration
+   * @type {Number}
+   * @default 0
+   */
+  seconds = 0;
+  /**
+   * The seconds in this duration
+   * @type {Boolean}
+   * @default false
+   */
+  isNegative = false;
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "icalduration"
+   */
+  icalclass = "icalduration";
+  /**
+   * The type name, to be used in the jCal object.
+   * @constant
+   * @type {String}
+   * @default "duration"
+   */
+  icaltype = "duration";
+  /**
+   * Returns a clone of the duration object.
+   *
+   * @return {Duration}      The cloned object
+   */
+  clone() {
+    return _Duration.fromData(this);
+  }
+  /**
+   * The duration value expressed as a number of seconds.
+   *
+   * @return {Number}             The duration value in seconds
+   */
+  toSeconds() {
+    let seconds = this.seconds + 60 * this.minutes + 3600 * this.hours + 86400 * this.days + 7 * 86400 * this.weeks;
+    return this.isNegative ? -seconds : seconds;
+  }
+  /**
+   * Reads the passed seconds value into this duration object. Afterwards,
+   * members like {@link ICAL.Duration#days days} and {@link ICAL.Duration#weeks weeks} will be set up
+   * accordingly.
+   *
+   * @param {Number} aSeconds     The duration value in seconds
+   * @return {Duration}           Returns this instance
+   */
+  fromSeconds(aSeconds) {
+    let secs = Math.abs(aSeconds);
+    this.isNegative = aSeconds < 0;
+    this.days = trunc(secs / 86400);
+    if (this.days % 7 == 0) {
+      this.weeks = this.days / 7;
+      this.days = 0;
+    } else {
+      this.weeks = 0;
+    }
+    secs -= (this.days + 7 * this.weeks) * 86400;
+    this.hours = trunc(secs / 3600);
+    secs -= this.hours * 3600;
+    this.minutes = trunc(secs / 60);
+    secs -= this.minutes * 60;
+    this.seconds = secs;
+    return this;
+  }
+  /**
+   * Sets up the current instance using members from the passed data object.
+   *
+   * @param {Object} aData                An object with members of the duration
+   * @param {Number=} aData.weeks         Duration in weeks
+   * @param {Number=} aData.days          Duration in days
+   * @param {Number=} aData.hours         Duration in hours
+   * @param {Number=} aData.minutes       Duration in minutes
+   * @param {Number=} aData.seconds       Duration in seconds
+   * @param {Boolean=} aData.isNegative   If true, the duration is negative
+   */
+  fromData(aData) {
+    for (let prop of DATA_PROPS_TO_COPY) {
+      if (aData && prop in aData) {
+        this[prop] = aData[prop];
+      } else {
+        this[prop] = 0;
+      }
+    }
+  }
+  /**
+   * Resets the duration instance to the default values, i.e. PT0S
+   */
+  reset() {
+    this.isNegative = false;
+    this.weeks = 0;
+    this.days = 0;
+    this.hours = 0;
+    this.minutes = 0;
+    this.seconds = 0;
+  }
+  /**
+   * Compares the duration instance with another one.
+   *
+   * @param {Duration} aOther             The instance to compare with
+   * @return {Number}                     -1, 0 or 1 for less/equal/greater
+   */
+  compare(aOther) {
+    let thisSeconds = this.toSeconds();
+    let otherSeconds = aOther.toSeconds();
+    return (thisSeconds > otherSeconds) - (thisSeconds < otherSeconds);
+  }
+  /**
+   * Normalizes the duration instance. For example, a duration with a value
+   * of 61 seconds will be normalized to 1 minute and 1 second.
+   */
+  normalize() {
+    this.fromSeconds(this.toSeconds());
+  }
+  /**
+   * The string representation of this duration.
+   * @return {String}
+   */
+  toString() {
+    if (this.toSeconds() == 0) {
+      return "PT0S";
+    } else {
+      let str = "";
+      if (this.isNegative) str += "-";
+      str += "P";
+      let hasWeeks = false;
+      if (this.weeks) {
+        if (this.days || this.hours || this.minutes || this.seconds) {
+          str += this.weeks * 7 + this.days + "D";
+        } else {
+          str += this.weeks + "W";
+          hasWeeks = true;
+        }
+      } else if (this.days) {
+        str += this.days + "D";
+      }
+      if (!hasWeeks) {
+        if (this.hours || this.minutes || this.seconds) {
+          str += "T";
+          if (this.hours) {
+            str += this.hours + "H";
+          }
+          if (this.minutes) {
+            str += this.minutes + "M";
+          }
+          if (this.seconds) {
+            str += this.seconds + "S";
+          }
+        }
+      }
+      return str;
+    }
+  }
+  /**
+   * The iCalendar string representation of this duration.
+   * @return {String}
+   */
+  toICALString() {
+    return this.toString();
+  }
+};
+function parseDurationChunk(letter, number4, object2) {
+  let type;
+  switch (letter) {
+    case "P":
+      if (number4 && number4 === "-") {
+        object2.isNegative = true;
+      } else {
+        object2.isNegative = false;
+      }
+      break;
+    case "D":
+      type = "days";
+      break;
+    case "W":
+      type = "weeks";
+      break;
+    case "H":
+      type = "hours";
+      break;
+    case "M":
+      type = "minutes";
+      break;
+    case "S":
+      type = "seconds";
+      break;
+    default:
+      return 0;
+  }
+  if (type) {
+    if (!number4 && number4 !== 0) {
+      throw new Error(
+        'invalid duration value: Missing number before "' + letter + '"'
+      );
+    }
+    let num = parseInt(number4, 10);
+    if (isStrictlyNaN(num)) {
+      throw new Error(
+        'invalid duration value: Invalid number "' + number4 + '" before "' + letter + '"'
+      );
+    }
+    object2[type] = num;
+  }
+  return 1;
+}
+var Period = class _Period {
+  /**
+   * Creates a new {@link ICAL.Period} instance from the passed string.
+   *
+   * @param {String} str            The string to parse
+   * @param {Property} prop         The property this period will be on
+   * @return {Period}               The created period instance
+   */
+  static fromString(str, prop) {
+    let parts2 = str.split("/");
+    if (parts2.length !== 2) {
+      throw new Error(
+        'Invalid string value: "' + str + '" must contain a "/" char.'
+      );
+    }
+    let options = {
+      start: Time.fromDateTimeString(parts2[0], prop)
+    };
+    let end = parts2[1];
+    if (Duration.isValueString(end)) {
+      options.duration = Duration.fromString(end);
+    } else {
+      options.end = Time.fromDateTimeString(end, prop);
+    }
+    return new _Period(options);
+  }
+  /**
+   * Creates a new {@link ICAL.Period} instance from the given data object.
+   * The passed data object cannot contain both and end date and a duration.
+   *
+   * @param {Object} aData                  An object with members of the period
+   * @param {Time=} aData.start             The start of the period
+   * @param {Time=} aData.end               The end of the period
+   * @param {Duration=} aData.duration      The duration of the period
+   * @return {Period}                       The period instance
+   */
+  static fromData(aData) {
+    return new _Period(aData);
+  }
+  /**
+   * Returns a new period instance from the given jCal data array. The first
+   * member is always the start date string, the second member is either a
+   * duration or end date string.
+   *
+   * @param {jCalComponent} aData           The jCal data array
+   * @param {Property} aProp                The property this jCal data is on
+   * @param {Boolean} aLenient              If true, data value can be both date and date-time
+   * @return {Period}                       The period instance
+   */
+  static fromJSON(aData, aProp, aLenient) {
+    function fromDateOrDateTimeString(aValue, dateProp) {
+      if (aLenient) {
+        return Time.fromString(aValue, dateProp);
+      } else {
+        return Time.fromDateTimeString(aValue, dateProp);
+      }
+    }
+    if (Duration.isValueString(aData[1])) {
+      return _Period.fromData({
+        start: fromDateOrDateTimeString(aData[0], aProp),
+        duration: Duration.fromString(aData[1])
+      });
+    } else {
+      return _Period.fromData({
+        start: fromDateOrDateTimeString(aData[0], aProp),
+        end: fromDateOrDateTimeString(aData[1], aProp)
+      });
+    }
+  }
+  /**
+   * Creates a new ICAL.Period instance. The passed data object cannot contain both and end date and
+   * a duration.
+   *
+   * @param {Object} aData                  An object with members of the period
+   * @param {Time=} aData.start             The start of the period
+   * @param {Time=} aData.end               The end of the period
+   * @param {Duration=} aData.duration      The duration of the period
+   */
+  constructor(aData) {
+    this.wrappedJSObject = this;
+    if (aData && "start" in aData) {
+      if (aData.start && !(aData.start instanceof Time)) {
+        throw new TypeError(".start must be an instance of ICAL.Time");
+      }
+      this.start = aData.start;
+    }
+    if (aData && aData.end && aData.duration) {
+      throw new Error("cannot accept both end and duration");
+    }
+    if (aData && "end" in aData) {
+      if (aData.end && !(aData.end instanceof Time)) {
+        throw new TypeError(".end must be an instance of ICAL.Time");
+      }
+      this.end = aData.end;
+    }
+    if (aData && "duration" in aData) {
+      if (aData.duration && !(aData.duration instanceof Duration)) {
+        throw new TypeError(".duration must be an instance of ICAL.Duration");
+      }
+      this.duration = aData.duration;
+    }
+  }
+  /**
+   * The start of the period
+   * @type {Time}
+   */
+  start = null;
+  /**
+   * The end of the period
+   * @type {Time}
+   */
+  end = null;
+  /**
+   * The duration of the period
+   * @type {Duration}
+   */
+  duration = null;
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "icalperiod"
+   */
+  icalclass = "icalperiod";
+  /**
+   * The type name, to be used in the jCal object.
+   * @constant
+   * @type {String}
+   * @default "period"
+   */
+  icaltype = "period";
+  /**
+   * Returns a clone of the duration object.
+   *
+   * @return {Period}      The cloned object
+   */
+  clone() {
+    return _Period.fromData({
+      start: this.start ? this.start.clone() : null,
+      end: this.end ? this.end.clone() : null,
+      duration: this.duration ? this.duration.clone() : null
+    });
+  }
+  /**
+   * Calculates the duration of the period, either directly or by subtracting
+   * start from end date.
+   *
+   * @return {Duration}      The calculated duration
+   */
+  getDuration() {
+    if (this.duration) {
+      return this.duration;
+    } else {
+      return this.end.subtractDate(this.start);
+    }
+  }
+  /**
+   * Calculates the end date of the period, either directly or by adding
+   * duration to start date.
+   *
+   * @return {Time}          The calculated end date
+   */
+  getEnd() {
+    if (this.end) {
+      return this.end;
+    } else {
+      let end = this.start.clone();
+      end.addDuration(this.duration);
+      return end;
+    }
+  }
+  /**
+   * Compare this period with a date or other period. To maintain the logic where a.compare(b)
+   * returns 1 when a > b, this function will return 1 when the period is after the date, 0 when the
+   * date is within the period, and -1 when the period is before the date. When comparing two
+   * periods, as soon as they overlap in any way this will return 0.
+   *
+   * @param {Time|Period} dt    The date or other period to compare with
+   */
+  compare(dt) {
+    if (dt.compare(this.start) < 0) {
+      return 1;
+    } else if (dt.compare(this.getEnd()) > 0) {
+      return -1;
+    } else {
+      return 0;
+    }
+  }
+  /**
+   * The string representation of this period.
+   * @return {String}
+   */
+  toString() {
+    return this.start + "/" + (this.end || this.duration);
+  }
+  /**
+   * The jCal representation of this period type.
+   * @return {Object}
+   */
+  toJSON() {
+    return [this.start.toString(), (this.end || this.duration).toString()];
+  }
+  /**
+   * The iCalendar string representation of this period.
+   * @return {String}
+   */
+  toICALString() {
+    return this.start.toICALString() + "/" + (this.end || this.duration).toICALString();
+  }
+};
+var Time = class _Time {
+  static _dowCache = {};
+  static _wnCache = {};
+  /**
+   * Returns the days in the given month
+   *
+   * @param {Number} month      The month to check
+   * @param {Number} year       The year to check
+   * @return {Number}           The number of days in the month
+   */
+  static daysInMonth(month, year) {
+    let _daysInMonth = [0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    let days2 = 30;
+    if (month < 1 || month > 12) return days2;
+    days2 = _daysInMonth[month];
+    if (month == 2) {
+      days2 += _Time.isLeapYear(year);
+    }
+    return days2;
+  }
+  /**
+   * Checks if the year is a leap year
+   *
+   * @param {Number} year       The year to check
+   * @return {Boolean}          True, if the year is a leap year
+   */
+  static isLeapYear(year) {
+    if (year <= 1752) {
+      return year % 4 == 0;
+    } else {
+      return year % 4 == 0 && year % 100 != 0 || year % 400 == 0;
+    }
+  }
+  /**
+   * Create a new ICAL.Time from the day of year and year. The date is returned
+   * in floating timezone.
+   *
+   * @param {Number} aDayOfYear     The day of year
+   * @param {Number} aYear          The year to create the instance in
+   * @return {Time}                 The created instance with the calculated date
+   */
+  static fromDayOfYear(aDayOfYear, aYear) {
+    let year = aYear;
+    let doy = aDayOfYear;
+    let tt = new _Time();
+    tt.auto_normalize = false;
+    let is_leap = _Time.isLeapYear(year) ? 1 : 0;
+    if (doy < 1) {
+      year--;
+      is_leap = _Time.isLeapYear(year) ? 1 : 0;
+      doy += _Time.daysInYearPassedMonth[is_leap][12];
+      return _Time.fromDayOfYear(doy, year);
+    } else if (doy > _Time.daysInYearPassedMonth[is_leap][12]) {
+      is_leap = _Time.isLeapYear(year) ? 1 : 0;
+      doy -= _Time.daysInYearPassedMonth[is_leap][12];
+      year++;
+      return _Time.fromDayOfYear(doy, year);
+    }
+    tt.year = year;
+    tt.isDate = true;
+    for (let month = 11; month >= 0; month--) {
+      if (doy > _Time.daysInYearPassedMonth[is_leap][month]) {
+        tt.month = month + 1;
+        tt.day = doy - _Time.daysInYearPassedMonth[is_leap][month];
+        break;
+      }
+    }
+    tt.auto_normalize = true;
+    return tt;
+  }
+  /**
+   * Returns a new ICAL.Time instance from a date string, e.g 2015-01-02.
+   *
+   * @deprecated                Use {@link ICAL.Time.fromDateString} instead
+   * @param {String} str        The string to create from
+   * @return {Time}             The date/time instance
+   */
+  static fromStringv2(str) {
+    return new _Time({
+      year: parseInt(str.slice(0, 4), 10),
+      month: parseInt(str.slice(5, 7), 10),
+      day: parseInt(str.slice(8, 10), 10),
+      isDate: true
+    });
+  }
+  /**
+   * Returns a new ICAL.Time instance from a date string, e.g 2015-01-02.
+   *
+   * @param {String} aValue     The string to create from
+   * @return {Time}             The date/time instance
+   */
+  static fromDateString(aValue) {
+    return new _Time({
+      year: strictParseInt(aValue.slice(0, 4)),
+      month: strictParseInt(aValue.slice(5, 7)),
+      day: strictParseInt(aValue.slice(8, 10)),
+      isDate: true
+    });
+  }
+  /**
+   * Returns a new ICAL.Time instance from a date-time string, e.g
+   * 2015-01-02T03:04:05. If a property is specified, the timezone is set up
+   * from the property's TZID parameter.
+   *
+   * @param {String} aValue         The string to create from
+   * @param {Property=} prop        The property the date belongs to
+   * @return {Time}                 The date/time instance
+   */
+  static fromDateTimeString(aValue, prop) {
+    if (aValue.length < 19) {
+      throw new Error(
+        'invalid date-time value: "' + aValue + '"'
+      );
+    }
+    let zone;
+    let zoneId;
+    if (aValue.slice(-1) === "Z") {
+      zone = Timezone.utcTimezone;
+    } else if (prop) {
+      zoneId = prop.getParameter("tzid");
+      if (prop.parent) {
+        if (prop.parent.name === "standard" || prop.parent.name === "daylight") {
+          zone = Timezone.localTimezone;
+        } else if (zoneId) {
+          zone = prop.parent.getTimeZoneByID(zoneId);
+        }
+      }
+    }
+    const timeData = {
+      year: strictParseInt(aValue.slice(0, 4)),
+      month: strictParseInt(aValue.slice(5, 7)),
+      day: strictParseInt(aValue.slice(8, 10)),
+      hour: strictParseInt(aValue.slice(11, 13)),
+      minute: strictParseInt(aValue.slice(14, 16)),
+      second: strictParseInt(aValue.slice(17, 19))
+    };
+    if (zoneId && !zone) {
+      timeData.timezone = zoneId;
+    }
+    return new _Time(timeData, zone);
+  }
+  /**
+   * Returns a new ICAL.Time instance from a date or date-time string,
+   *
+   * @param {String} aValue         The string to create from
+   * @param {Property=} prop        The property the date belongs to
+   * @return {Time}                 The date/time instance
+   */
+  static fromString(aValue, aProperty) {
+    if (aValue.length > 10) {
+      return _Time.fromDateTimeString(aValue, aProperty);
+    } else {
+      return _Time.fromDateString(aValue);
+    }
+  }
+  /**
+   * Creates a new ICAL.Time instance from the given Javascript Date.
+   *
+   * @param {?Date} aDate             The Javascript Date to read, or null to reset
+   * @param {Boolean} [useUTC=false]  If true, the UTC values of the date will be used
+   */
+  static fromJSDate(aDate, useUTC) {
+    let tt = new _Time();
+    return tt.fromJSDate(aDate, useUTC);
+  }
+  /**
+   * Creates a new ICAL.Time instance from the the passed data object.
+   *
+   * @param {timeInit} aData          Time initialization
+   * @param {Timezone=} aZone         Timezone this position occurs in
+   */
+  static fromData = function fromData(aData, aZone) {
+    let t = new _Time();
+    return t.fromData(aData, aZone);
+  };
+  /**
+   * Creates a new ICAL.Time instance from the current moment.
+   * The instance is “floating” - has no timezone relation.
+   * To create an instance considering the time zone, call
+   * ICAL.Time.fromJSDate(new Date(), true)
+   * @return {Time}
+   */
+  static now() {
+    return _Time.fromJSDate(/* @__PURE__ */ new Date(), false);
+  }
+  /**
+   * Returns the date on which ISO week number 1 starts.
+   *
+   * @see Time#weekNumber
+   * @param {Number} aYear                  The year to search in
+   * @param {weekDay=} aWeekStart           The week start weekday, used for calculation.
+   * @return {Time}                         The date on which week number 1 starts
+   */
+  static weekOneStarts(aYear, aWeekStart) {
+    let t = _Time.fromData({
+      year: aYear,
+      month: 1,
+      day: 1,
+      isDate: true
+    });
+    let dow = t.dayOfWeek();
+    let wkst = aWeekStart || _Time.DEFAULT_WEEK_START;
+    if (dow > _Time.THURSDAY) {
+      t.day += 7;
+    }
+    if (wkst > _Time.THURSDAY) {
+      t.day -= 7;
+    }
+    t.day -= dow - wkst;
+    return t;
+  }
+  /**
+   * Get the dominical letter for the given year. Letters range from A - G for
+   * common years, and AG to GF for leap years.
+   *
+   * @param {Number} yr           The year to retrieve the letter for
+   * @return {String}             The dominical letter.
+   */
+  static getDominicalLetter(yr) {
+    let LTRS = "GFEDCBA";
+    let dom = (yr + (yr / 4 | 0) + (yr / 400 | 0) - (yr / 100 | 0) - 1) % 7;
+    let isLeap = _Time.isLeapYear(yr);
+    if (isLeap) {
+      return LTRS[(dom + 6) % 7] + LTRS[dom];
+    } else {
+      return LTRS[dom];
+    }
+  }
+  static #epochTime = null;
+  /**
+   * January 1st, 1970 as an ICAL.Time.
+   * @type {Time}
+   * @constant
+   * @instance
+   */
+  static get epochTime() {
+    if (!this.#epochTime) {
+      this.#epochTime = _Time.fromData({
+        year: 1970,
+        month: 1,
+        day: 1,
+        hour: 0,
+        minute: 0,
+        second: 0,
+        isDate: false,
+        timezone: "Z"
+      });
+    }
+    return this.#epochTime;
+  }
+  static _cmp_attr(a, b, attr) {
+    if (a[attr] > b[attr]) return 1;
+    if (a[attr] < b[attr]) return -1;
+    return 0;
+  }
+  /**
+   * The days that have passed in the year after a given month. The array has
+   * two members, one being an array of passed days for non-leap years, the
+   * other analog for leap years.
+   * @example
+   * var isLeapYear = ICAL.Time.isLeapYear(year);
+   * var passedDays = ICAL.Time.daysInYearPassedMonth[isLeapYear][month];
+   * @type {Array.<Array.<Number>>}
+   */
+  static daysInYearPassedMonth = [
+    [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 365],
+    [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 366]
+  ];
+  static SUNDAY = 1;
+  static MONDAY = 2;
+  static TUESDAY = 3;
+  static WEDNESDAY = 4;
+  static THURSDAY = 5;
+  static FRIDAY = 6;
+  static SATURDAY = 7;
+  /**
+   * The default weekday for the WKST part.
+   * @constant
+   * @default ICAL.Time.MONDAY
+   */
+  static DEFAULT_WEEK_START = 2;
+  // MONDAY
+  /**
+   * Creates a new ICAL.Time instance.
+   *
+   * @param {timeInit} data           Time initialization
+   * @param {Timezone} zone           timezone this position occurs in
+   */
+  constructor(data, zone) {
+    this.wrappedJSObject = this;
+    this._time = /* @__PURE__ */ Object.create(null);
+    this._time.year = 0;
+    this._time.month = 1;
+    this._time.day = 1;
+    this._time.hour = 0;
+    this._time.minute = 0;
+    this._time.second = 0;
+    this._time.isDate = false;
+    this.fromData(data, zone);
+  }
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "icaltime"
+   */
+  icalclass = "icaltime";
+  _cachedUnixTime = null;
+  /**
+   * The type name, to be used in the jCal object. This value may change and
+   * is strictly defined by the {@link ICAL.Time#isDate isDate} member.
+   * @type {String}
+   * @default "date-time"
+   */
+  get icaltype() {
+    return this.isDate ? "date" : "date-time";
+  }
+  /**
+   * The timezone for this time.
+   * @type {Timezone}
+   */
+  zone = null;
+  /**
+   * Internal uses to indicate that a change has been made and the next read
+   * operation must attempt to normalize the value (for example changing the
+   * day to 33).
+   *
+   * @type {Boolean}
+   * @private
+   */
+  _pendingNormalization = false;
+  /**
+   * The year of this date.
+   * @type {Number}
+   */
+  get year() {
+    return this._getTimeAttr("year");
+  }
+  set year(val) {
+    this._setTimeAttr("year", val);
+  }
+  /**
+   * The month of this date.
+   * @type {Number}
+   */
+  get month() {
+    return this._getTimeAttr("month");
+  }
+  set month(val) {
+    this._setTimeAttr("month", val);
+  }
+  /**
+   * The day of this date.
+   * @type {Number}
+   */
+  get day() {
+    return this._getTimeAttr("day");
+  }
+  set day(val) {
+    this._setTimeAttr("day", val);
+  }
+  /**
+   * The hour of this date-time.
+   * @type {Number}
+   */
+  get hour() {
+    return this._getTimeAttr("hour");
+  }
+  set hour(val) {
+    this._setTimeAttr("hour", val);
+  }
+  /**
+   * The minute of this date-time.
+   * @type {Number}
+   */
+  get minute() {
+    return this._getTimeAttr("minute");
+  }
+  set minute(val) {
+    this._setTimeAttr("minute", val);
+  }
+  /**
+   * The second of this date-time.
+   * @type {Number}
+   */
+  get second() {
+    return this._getTimeAttr("second");
+  }
+  set second(val) {
+    this._setTimeAttr("second", val);
+  }
+  /**
+   * If true, the instance represents a date (as opposed to a date-time)
+   * @type {Boolean}
+   */
+  get isDate() {
+    return this._getTimeAttr("isDate");
+  }
+  set isDate(val) {
+    this._setTimeAttr("isDate", val);
+  }
+  /**
+   * @private
+   * @param {String} attr             Attribute to get (one of: year, month,
+   *                                  day, hour, minute, second, isDate)
+   * @return {Number|Boolean}         Current value for the attribute
+   */
+  _getTimeAttr(attr) {
+    if (this._pendingNormalization) {
+      this._normalize();
+      this._pendingNormalization = false;
+    }
+    return this._time[attr];
+  }
+  /**
+   * @private
+   * @param {String} attr             Attribute to set (one of: year, month,
+   *                                  day, hour, minute, second, isDate)
+   * @param {Number|Boolean} val      New value for the attribute
+   */
+  _setTimeAttr(attr, val) {
+    if (attr === "isDate" && val && !this._time.isDate) {
+      this.adjust(0, 0, 0, 0);
+    }
+    this._cachedUnixTime = null;
+    this._pendingNormalization = true;
+    this._time[attr] = val;
+  }
+  /**
+   * Returns a clone of the time object.
+   *
+   * @return {Time}              The cloned object
+   */
+  clone() {
+    return new _Time(this._time, this.zone);
+  }
+  /**
+   * Reset the time instance to epoch time
+   */
+  reset() {
+    this.fromData(_Time.epochTime);
+    this.zone = Timezone.utcTimezone;
+  }
+  /**
+   * Reset the time instance to the given date/time values.
+   *
+   * @param {Number} year             The year to set
+   * @param {Number} month            The month to set
+   * @param {Number} day              The day to set
+   * @param {Number} hour             The hour to set
+   * @param {Number} minute           The minute to set
+   * @param {Number} second           The second to set
+   * @param {Timezone} timezone       The timezone to set
+   */
+  resetTo(year, month, day2, hour, minute, second, timezone) {
+    this.fromData({
+      year,
+      month,
+      day: day2,
+      hour,
+      minute,
+      second,
+      zone: timezone
+    });
+  }
+  /**
+   * Set up the current instance from the Javascript date value.
+   *
+   * @param {?Date} aDate             The Javascript Date to read, or null to reset
+   * @param {Boolean} [useUTC=false]  If true, the UTC values of the date will be used
+   */
+  fromJSDate(aDate, useUTC) {
+    if (!aDate) {
+      this.reset();
+    } else {
+      if (useUTC) {
+        this.zone = Timezone.utcTimezone;
+        this.year = aDate.getUTCFullYear();
+        this.month = aDate.getUTCMonth() + 1;
+        this.day = aDate.getUTCDate();
+        this.hour = aDate.getUTCHours();
+        this.minute = aDate.getUTCMinutes();
+        this.second = aDate.getUTCSeconds();
+      } else {
+        this.zone = Timezone.localTimezone;
+        this.year = aDate.getFullYear();
+        this.month = aDate.getMonth() + 1;
+        this.day = aDate.getDate();
+        this.hour = aDate.getHours();
+        this.minute = aDate.getMinutes();
+        this.second = aDate.getSeconds();
+      }
+    }
+    this._cachedUnixTime = null;
+    return this;
+  }
+  /**
+   * Sets up the current instance using members from the passed data object.
+   *
+   * @param {timeInit} aData          Time initialization
+   * @param {Timezone=} aZone         Timezone this position occurs in
+   */
+  fromData(aData, aZone) {
+    if (aData) {
+      for (let [key, value] of Object.entries(aData)) {
+        if (key === "icaltype") continue;
+        this[key] = value;
+      }
+    }
+    if (aZone) {
+      this.zone = aZone;
+    }
+    if (aData && !("isDate" in aData)) {
+      this.isDate = !("hour" in aData);
+    } else if (aData && "isDate" in aData) {
+      this.isDate = aData.isDate;
+    }
+    if (aData && "timezone" in aData) {
+      let zone = TimezoneService.get(
+        aData.timezone
+      );
+      this.zone = zone || Timezone.localTimezone;
+    }
+    if (aData && "zone" in aData) {
+      this.zone = aData.zone;
+    }
+    if (!this.zone) {
+      this.zone = Timezone.localTimezone;
+    }
+    this._cachedUnixTime = null;
+    return this;
+  }
+  /**
+   * Calculate the day of week.
+   * @param {weekDay=} aWeekStart
+   *        The week start weekday, defaults to SUNDAY
+   * @return {weekDay}
+   */
+  dayOfWeek(aWeekStart) {
+    let firstDow = aWeekStart || _Time.SUNDAY;
+    let dowCacheKey = (this.year << 12) + (this.month << 8) + (this.day << 3) + firstDow;
+    if (dowCacheKey in _Time._dowCache) {
+      return _Time._dowCache[dowCacheKey];
+    }
+    let q = this.day;
+    let m = this.month + (this.month < 3 ? 12 : 0);
+    let Y = this.year - (this.month < 3 ? 1 : 0);
+    let h = q + Y + trunc((m + 1) * 26 / 10) + trunc(Y / 4);
+    {
+      h += trunc(Y / 100) * 6 + trunc(Y / 400);
+    }
+    h = (h + 7 - firstDow) % 7 + 1;
+    _Time._dowCache[dowCacheKey] = h;
+    return h;
+  }
+  /**
+   * Calculate the day of year.
+   * @return {Number}
+   */
+  dayOfYear() {
+    let is_leap = _Time.isLeapYear(this.year) ? 1 : 0;
+    let diypm = _Time.daysInYearPassedMonth;
+    return diypm[is_leap][this.month - 1] + this.day;
+  }
+  /**
+   * Returns a copy of the current date/time, rewound to the start of the
+   * week. The resulting ICAL.Time instance is of icaltype date, even if this
+   * is a date-time.
+   *
+   * @param {weekDay=} aWeekStart
+   *        The week start weekday, defaults to SUNDAY
+   * @return {Time}      The start of the week (cloned)
+   */
+  startOfWeek(aWeekStart) {
+    let firstDow = aWeekStart || _Time.SUNDAY;
+    let result = this.clone();
+    result.day -= (this.dayOfWeek() + 7 - firstDow) % 7;
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * Returns a copy of the current date/time, shifted to the end of the week.
+   * The resulting ICAL.Time instance is of icaltype date, even if this is a
+   * date-time.
+   *
+   * @param {weekDay=} aWeekStart
+   *        The week start weekday, defaults to SUNDAY
+   * @return {Time}      The end of the week (cloned)
+   */
+  endOfWeek(aWeekStart) {
+    let firstDow = aWeekStart || _Time.SUNDAY;
+    let result = this.clone();
+    result.day += (7 - this.dayOfWeek() + firstDow - _Time.SUNDAY) % 7;
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * Returns a copy of the current date/time, rewound to the start of the
+   * month. The resulting ICAL.Time instance is of icaltype date, even if
+   * this is a date-time.
+   *
+   * @return {Time}      The start of the month (cloned)
+   */
+  startOfMonth() {
+    let result = this.clone();
+    result.day = 1;
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * Returns a copy of the current date/time, shifted to the end of the
+   * month.  The resulting ICAL.Time instance is of icaltype date, even if
+   * this is a date-time.
+   *
+   * @return {Time}      The end of the month (cloned)
+   */
+  endOfMonth() {
+    let result = this.clone();
+    result.day = _Time.daysInMonth(result.month, result.year);
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * Returns a copy of the current date/time, rewound to the start of the
+   * year. The resulting ICAL.Time instance is of icaltype date, even if
+   * this is a date-time.
+   *
+   * @return {Time}      The start of the year (cloned)
+   */
+  startOfYear() {
+    let result = this.clone();
+    result.day = 1;
+    result.month = 1;
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * Returns a copy of the current date/time, shifted to the end of the
+   * year.  The resulting ICAL.Time instance is of icaltype date, even if
+   * this is a date-time.
+   *
+   * @return {Time}      The end of the year (cloned)
+   */
+  endOfYear() {
+    let result = this.clone();
+    result.day = 31;
+    result.month = 12;
+    result.isDate = true;
+    result.hour = 0;
+    result.minute = 0;
+    result.second = 0;
+    return result;
+  }
+  /**
+   * First calculates the start of the week, then returns the day of year for
+   * this date. If the day falls into the previous year, the day is zero or negative.
+   *
+   * @param {weekDay=} aFirstDayOfWeek
+   *        The week start weekday, defaults to SUNDAY
+   * @return {Number}     The calculated day of year
+   */
+  startDoyWeek(aFirstDayOfWeek) {
+    let firstDow = aFirstDayOfWeek || _Time.SUNDAY;
+    let delta = this.dayOfWeek() - firstDow;
+    if (delta < 0) delta += 7;
+    return this.dayOfYear() - delta;
+  }
+  /**
+   * Get the dominical letter for the current year. Letters range from A - G
+   * for common years, and AG to GF for leap years.
+   *
+   * @param {Number} yr           The year to retrieve the letter for
+   * @return {String}             The dominical letter.
+   */
+  getDominicalLetter() {
+    return _Time.getDominicalLetter(this.year);
+  }
+  /**
+   * Finds the nthWeekDay relative to the current month (not day).  The
+   * returned value is a day relative the month that this month belongs to so
+   * 1 would indicate the first of the month and 40 would indicate a day in
+   * the following month.
+   *
+   * @param {Number} aDayOfWeek   Day of the week see the day name constants
+   * @param {Number} aPos         Nth occurrence of a given week day values
+   *        of 1 and 0 both indicate the first weekday of that type. aPos may
+   *        be either positive or negative
+   *
+   * @return {Number} numeric value indicating a day relative
+   *                   to the current month of this time object
+   */
+  nthWeekDay(aDayOfWeek, aPos) {
+    let daysInMonth = _Time.daysInMonth(this.month, this.year);
+    let weekday4;
+    let pos = aPos;
+    let start = 0;
+    let otherDay = this.clone();
+    if (pos >= 0) {
+      otherDay.day = 1;
+      if (pos != 0) {
+        pos--;
+      }
+      start = otherDay.day;
+      let startDow = otherDay.dayOfWeek();
+      let offset = aDayOfWeek - startDow;
+      if (offset < 0)
+        offset += 7;
+      start += offset;
+      start -= aDayOfWeek;
+      weekday4 = aDayOfWeek;
+    } else {
+      otherDay.day = daysInMonth;
+      let endDow = otherDay.dayOfWeek();
+      pos++;
+      weekday4 = endDow - aDayOfWeek;
+      if (weekday4 < 0) {
+        weekday4 += 7;
+      }
+      weekday4 = daysInMonth - weekday4;
+    }
+    weekday4 += pos * 7;
+    return start + weekday4;
+  }
+  /**
+   * Checks if current time is the nth weekday, relative to the current
+   * month.  Will always return false when rule resolves outside of current
+   * month.
+   *
+   * @param {weekDay} aDayOfWeek                 Day of week to check
+   * @param {Number} aPos                        Relative position
+   * @return {Boolean}                           True, if it is the nth weekday
+   */
+  isNthWeekDay(aDayOfWeek, aPos) {
+    let dow = this.dayOfWeek();
+    if (aPos === 0 && dow === aDayOfWeek) {
+      return true;
+    }
+    let day2 = this.nthWeekDay(aDayOfWeek, aPos);
+    if (day2 === this.day) {
+      return true;
+    }
+    return false;
+  }
+  /**
+   * Calculates the ISO 8601 week number. The first week of a year is the
+   * week that contains the first Thursday. The year can have 53 weeks, if
+   * January 1st is a Friday.
+   *
+   * Note there are regions where the first week of the year is the one that
+   * starts on January 1st, which may offset the week number. Also, if a
+   * different week start is specified, this will also affect the week
+   * number.
+   *
+   * @see Time.weekOneStarts
+   * @param {weekDay} aWeekStart                  The weekday the week starts with
+   * @return {Number}                             The ISO week number
+   */
+  weekNumber(aWeekStart) {
+    let wnCacheKey = (this.year << 12) + (this.month << 8) + (this.day << 3) + aWeekStart;
+    if (wnCacheKey in _Time._wnCache) {
+      return _Time._wnCache[wnCacheKey];
+    }
+    let week1;
+    let dt = this.clone();
+    dt.isDate = true;
+    let isoyear = this.year;
+    if (dt.month == 12 && dt.day > 25) {
+      week1 = _Time.weekOneStarts(isoyear + 1, aWeekStart);
+      if (dt.compare(week1) < 0) {
+        week1 = _Time.weekOneStarts(isoyear, aWeekStart);
+      } else {
+        isoyear++;
+      }
+    } else {
+      week1 = _Time.weekOneStarts(isoyear, aWeekStart);
+      if (dt.compare(week1) < 0) {
+        week1 = _Time.weekOneStarts(--isoyear, aWeekStart);
+      }
+    }
+    let daysBetween2 = dt.subtractDate(week1).toSeconds() / 86400;
+    let answer = trunc(daysBetween2 / 7) + 1;
+    _Time._wnCache[wnCacheKey] = answer;
+    return answer;
+  }
+  /**
+   * Adds the duration to the current time. The instance is modified in
+   * place.
+   *
+   * @param {Duration} aDuration         The duration to add
+   */
+  addDuration(aDuration) {
+    let mult = aDuration.isNegative ? -1 : 1;
+    let second = this.second;
+    let minute = this.minute;
+    let hour = this.hour;
+    let day2 = this.day;
+    second += mult * aDuration.seconds;
+    minute += mult * aDuration.minutes;
+    hour += mult * aDuration.hours;
+    day2 += mult * aDuration.days;
+    day2 += mult * 7 * aDuration.weeks;
+    this.second = second;
+    this.minute = minute;
+    this.hour = hour;
+    this.day = day2;
+    this._cachedUnixTime = null;
+  }
+  /**
+   * Subtract the date details (_excluding_ timezone).  Useful for finding
+   * the relative difference between two time objects excluding their
+   * timezone differences.
+   *
+   * @param {Time} aDate     The date to subtract
+   * @return {Duration}      The difference as a duration
+   */
+  subtractDate(aDate) {
+    let unixTime = this.toUnixTime() + this.utcOffset();
+    let other = aDate.toUnixTime() + aDate.utcOffset();
+    return Duration.fromSeconds(unixTime - other);
+  }
+  /**
+   * Subtract the date details, taking timezones into account.
+   *
+   * @param {Time} aDate  The date to subtract
+   * @return {Duration}   The difference in duration
+   */
+  subtractDateTz(aDate) {
+    let unixTime = this.toUnixTime();
+    let other = aDate.toUnixTime();
+    return Duration.fromSeconds(unixTime - other);
+  }
+  /**
+   * Compares the ICAL.Time instance with another one, or a period.
+   *
+   * @param {Time|Period} aOther                  The instance to compare with
+   * @return {Number}                             -1, 0 or 1 for less/equal/greater
+   */
+  compare(other) {
+    if (other instanceof Period) {
+      return -1 * other.compare(this);
+    } else {
+      let a = this.toUnixTime();
+      let b = other.toUnixTime();
+      if (a > b) return 1;
+      if (b > a) return -1;
+      return 0;
+    }
+  }
+  /**
+   * Compares only the date part of this instance with another one.
+   *
+   * @param {Time} other                  The instance to compare with
+   * @param {Timezone} tz                 The timezone to compare in
+   * @return {Number}                     -1, 0 or 1 for less/equal/greater
+   */
+  compareDateOnlyTz(other, tz) {
+    let a = this.convertToZone(tz);
+    let b = other.convertToZone(tz);
+    let rc = 0;
+    if ((rc = _Time._cmp_attr(a, b, "year")) != 0) return rc;
+    if ((rc = _Time._cmp_attr(a, b, "month")) != 0) return rc;
+    if ((rc = _Time._cmp_attr(a, b, "day")) != 0) return rc;
+    return rc;
+  }
+  /**
+   * Convert the instance into another timezone. The returned ICAL.Time
+   * instance is always a copy.
+   *
+   * @param {Timezone} zone      The zone to convert to
+   * @return {Time}              The copy, converted to the zone
+   */
+  convertToZone(zone) {
+    let copy = this.clone();
+    let zone_equals = this.zone.tzid == zone.tzid;
+    if (!this.isDate && !zone_equals) {
+      Timezone.convert_time(copy, this.zone, zone);
+    }
+    copy.zone = zone;
+    return copy;
+  }
+  /**
+   * Calculates the UTC offset of the current date/time in the timezone it is
+   * in.
+   *
+   * @return {Number}     UTC offset in seconds
+   */
+  utcOffset() {
+    if (this.zone == Timezone.localTimezone || this.zone == Timezone.utcTimezone) {
+      return 0;
+    } else {
+      return this.zone.utcOffset(this);
+    }
+  }
+  /**
+   * Returns an RFC 5545 compliant ical representation of this object.
+   *
+   * @return {String} ical date/date-time
+   */
+  toICALString() {
+    let string4 = this.toString();
+    if (string4.length > 10) {
+      return design.icalendar.value["date-time"].toICAL(string4);
+    } else {
+      return design.icalendar.value.date.toICAL(string4);
+    }
+  }
+  /**
+   * The string representation of this date/time, in jCal form
+   * (including : and - separators).
+   * @return {String}
+   */
+  toString() {
+    let result = this.year + "-" + pad2(this.month) + "-" + pad2(this.day);
+    if (!this.isDate) {
+      result += "T" + pad2(this.hour) + ":" + pad2(this.minute) + ":" + pad2(this.second);
+      if (this.zone === Timezone.utcTimezone) {
+        result += "Z";
+      }
+    }
+    return result;
+  }
+  /**
+   * Converts the current instance to a Javascript date
+   * @return {Date}
+   */
+  toJSDate() {
+    if (this.zone == Timezone.localTimezone) {
+      if (this.isDate) {
+        return new Date(this.year, this.month - 1, this.day);
+      } else {
+        return new Date(
+          this.year,
+          this.month - 1,
+          this.day,
+          this.hour,
+          this.minute,
+          this.second,
+          0
+        );
+      }
+    } else {
+      return new Date(this.toUnixTime() * 1e3);
+    }
+  }
+  _normalize() {
+    if (this._time.isDate) {
+      this._time.hour = 0;
+      this._time.minute = 0;
+      this._time.second = 0;
+    }
+    this.adjust(0, 0, 0, 0);
+    return this;
+  }
+  /**
+   * Adjust the date/time by the given offset
+   *
+   * @param {Number} aExtraDays       The extra amount of days
+   * @param {Number} aExtraHours      The extra amount of hours
+   * @param {Number} aExtraMinutes    The extra amount of minutes
+   * @param {Number} aExtraSeconds    The extra amount of seconds
+   * @param {Number=} aTime           The time to adjust, defaults to the
+   *                                    current instance.
+   */
+  adjust(aExtraDays, aExtraHours, aExtraMinutes, aExtraSeconds, aTime) {
+    let minutesOverflow, hoursOverflow, daysOverflow = 0, yearsOverflow = 0;
+    let second, minute, hour, day2;
+    let daysInMonth;
+    let time7 = aTime || this._time;
+    if (!time7.isDate) {
+      second = time7.second + aExtraSeconds;
+      time7.second = second % 60;
+      minutesOverflow = trunc(second / 60);
+      if (time7.second < 0) {
+        time7.second += 60;
+        minutesOverflow--;
+      }
+      minute = time7.minute + aExtraMinutes + minutesOverflow;
+      time7.minute = minute % 60;
+      hoursOverflow = trunc(minute / 60);
+      if (time7.minute < 0) {
+        time7.minute += 60;
+        hoursOverflow--;
+      }
+      hour = time7.hour + aExtraHours + hoursOverflow;
+      time7.hour = hour % 24;
+      daysOverflow = trunc(hour / 24);
+      if (time7.hour < 0) {
+        time7.hour += 24;
+        daysOverflow--;
+      }
+    }
+    if (time7.month > 12) {
+      yearsOverflow = trunc((time7.month - 1) / 12);
+    } else if (time7.month < 1) {
+      yearsOverflow = trunc(time7.month / 12) - 1;
+    }
+    time7.year += yearsOverflow;
+    time7.month -= 12 * yearsOverflow;
+    day2 = time7.day + aExtraDays + daysOverflow;
+    if (day2 > 0) {
+      for (; ; ) {
+        daysInMonth = _Time.daysInMonth(time7.month, time7.year);
+        if (day2 <= daysInMonth) {
+          break;
+        }
+        time7.month++;
+        if (time7.month > 12) {
+          time7.year++;
+          time7.month = 1;
+        }
+        day2 -= daysInMonth;
+      }
+    } else {
+      while (day2 <= 0) {
+        if (time7.month == 1) {
+          time7.year--;
+          time7.month = 12;
+        } else {
+          time7.month--;
+        }
+        day2 += _Time.daysInMonth(time7.month, time7.year);
+      }
+    }
+    time7.day = day2;
+    this._cachedUnixTime = null;
+    return this;
+  }
+  /**
+   * Sets up the current instance from unix time, the number of seconds since
+   * January 1st, 1970.
+   *
+   * @param {Number} seconds      The seconds to set up with
+   */
+  fromUnixTime(seconds) {
+    this.zone = Timezone.utcTimezone;
+    let date6 = new Date(seconds * 1e3);
+    this.year = date6.getUTCFullYear();
+    this.month = date6.getUTCMonth() + 1;
+    this.day = date6.getUTCDate();
+    if (this._time.isDate) {
+      this.hour = 0;
+      this.minute = 0;
+      this.second = 0;
+    } else {
+      this.hour = date6.getUTCHours();
+      this.minute = date6.getUTCMinutes();
+      this.second = date6.getUTCSeconds();
+    }
+    this._cachedUnixTime = null;
+  }
+  /**
+   * Converts the current instance to seconds since January 1st 1970.
+   *
+   * @return {Number}         Seconds since 1970
+   */
+  toUnixTime() {
+    if (this._cachedUnixTime !== null) {
+      return this._cachedUnixTime;
+    }
+    let offset = this.utcOffset();
+    let ms = Date.UTC(
+      this.year,
+      this.month - 1,
+      this.day,
+      this.hour,
+      this.minute,
+      this.second - offset
+    );
+    this._cachedUnixTime = ms / 1e3;
+    return this._cachedUnixTime;
+  }
+  /**
+   * Converts time to into Object which can be serialized then re-created
+   * using the constructor.
+   *
+   * @example
+   * // toJSON will automatically be called
+   * var json = JSON.stringify(mytime);
+   *
+   * var deserialized = JSON.parse(json);
+   *
+   * var time = new ICAL.Time(deserialized);
+   *
+   * @return {Object}
+   */
+  toJSON() {
+    let copy = [
+      "year",
+      "month",
+      "day",
+      "hour",
+      "minute",
+      "second",
+      "isDate"
+    ];
+    let result = /* @__PURE__ */ Object.create(null);
+    let i = 0;
+    let len = copy.length;
+    let prop;
+    for (; i < len; i++) {
+      prop = copy[i];
+      result[prop] = this[prop];
+    }
+    if (this.zone) {
+      result.timezone = this.zone.tzid;
+    }
+    return result;
+  }
+};
+var CHAR = /[^ \t]/;
+var VALUE_DELIMITER = ":";
+var PARAM_DELIMITER = ";";
+var PARAM_NAME_DELIMITER = "=";
+var DEFAULT_VALUE_TYPE$1 = "unknown";
+var DEFAULT_PARAM_TYPE = "text";
+var RFC6868_REPLACE_MAP$1 = { "^'": '"', "^n": "\n", "^^": "^" };
+function parse4(input2) {
+  let state = {};
+  let root = state.component = [];
+  state.stack = [root];
+  parse4._eachLine(input2, function(err, line2) {
+    parse4._handleContentLine(line2, state);
+  });
+  if (state.stack.length > 1) {
+    throw new ParserError(
+      "invalid ical body. component began but did not end"
+    );
+  }
+  state = null;
+  return root.length == 1 ? root[0] : root;
+}
+parse4.property = function(str, designSet) {
+  let state = {
+    component: [[], []],
+    designSet: designSet || design.defaultSet
+  };
+  parse4._handleContentLine(str, state);
+  return state.component[1][0];
+};
+parse4.component = function(str) {
+  return parse4(str);
+};
+var ParserError = class extends Error {
+  name = this.constructor.name;
+};
+parse4.ParserError = ParserError;
+parse4._handleContentLine = function(line2, state) {
+  let valuePos = line2.indexOf(VALUE_DELIMITER);
+  let paramPos = line2.indexOf(PARAM_DELIMITER);
+  let lastParamIndex;
+  let lastValuePos;
+  let name2;
+  let value;
+  let params = {};
+  if (paramPos !== -1 && valuePos !== -1) {
+    if (paramPos > valuePos) {
+      paramPos = -1;
+    }
+  }
+  let parsedParams;
+  if (paramPos !== -1) {
+    name2 = line2.slice(0, Math.max(0, paramPos)).toLowerCase();
+    parsedParams = parse4._parseParameters(line2.slice(Math.max(0, paramPos)), 0, state.designSet);
+    if (parsedParams[2] == -1) {
+      throw new ParserError("Invalid parameters in '" + line2 + "'");
+    }
+    params = parsedParams[0];
+    let parsedParamLength;
+    if (typeof parsedParams[1] === "string") {
+      parsedParamLength = parsedParams[1].length;
+    } else {
+      parsedParamLength = parsedParams[1].reduce((accumulator, currentValue) => {
+        return accumulator + currentValue.length;
+      }, 0);
+    }
+    lastParamIndex = parsedParamLength + parsedParams[2] + paramPos;
+    if ((lastValuePos = line2.slice(Math.max(0, lastParamIndex)).indexOf(VALUE_DELIMITER)) !== -1) {
+      value = line2.slice(Math.max(0, lastParamIndex + lastValuePos + 1));
+    } else {
+      throw new ParserError("Missing parameter value in '" + line2 + "'");
+    }
+  } else if (valuePos !== -1) {
+    name2 = line2.slice(0, Math.max(0, valuePos)).toLowerCase();
+    value = line2.slice(Math.max(0, valuePos + 1));
+    if (name2 === "begin") {
+      let newComponent = [value.toLowerCase(), [], []];
+      if (state.stack.length === 1) {
+        state.component.push(newComponent);
+      } else {
+        state.component[2].push(newComponent);
+      }
+      state.stack.push(state.component);
+      state.component = newComponent;
+      if (!state.designSet) {
+        state.designSet = design.getDesignSet(state.component[0]);
+      }
+      return;
+    } else if (name2 === "end") {
+      state.component = state.stack.pop();
+      return;
+    }
+  } else {
+    throw new ParserError(
+      'invalid line (no token ";" or ":") "' + line2 + '"'
+    );
+  }
+  let valueType;
+  let multiValue = false;
+  let structuredValue = false;
+  let propertyDetails;
+  let splitName2;
+  let ungroupedName;
+  if (state.designSet.propertyGroups && name2.indexOf(".") !== -1) {
+    splitName2 = name2.split(".");
+    params.group = splitName2[0];
+    ungroupedName = splitName2[1];
+  } else {
+    ungroupedName = name2;
+  }
+  if (ungroupedName in state.designSet.property) {
+    propertyDetails = state.designSet.property[ungroupedName];
+    if ("multiValue" in propertyDetails) {
+      multiValue = propertyDetails.multiValue;
+    }
+    if ("structuredValue" in propertyDetails) {
+      structuredValue = propertyDetails.structuredValue;
+    }
+    if (value && "detectType" in propertyDetails) {
+      valueType = propertyDetails.detectType(value);
+    }
+  }
+  if (!valueType) {
+    if (!("value" in params)) {
+      if (propertyDetails) {
+        valueType = propertyDetails.defaultType;
+      } else {
+        valueType = DEFAULT_VALUE_TYPE$1;
+      }
+    } else {
+      valueType = params.value.toLowerCase();
+    }
+  }
+  delete params.value;
+  let result;
+  if (multiValue && structuredValue) {
+    value = parse4._parseMultiValue(value, structuredValue, valueType, [], multiValue, state.designSet, structuredValue);
+    result = [ungroupedName, params, valueType, value];
+  } else if (multiValue) {
+    result = [ungroupedName, params, valueType];
+    parse4._parseMultiValue(value, multiValue, valueType, result, null, state.designSet, false);
+  } else if (structuredValue) {
+    value = parse4._parseMultiValue(value, structuredValue, valueType, [], null, state.designSet, structuredValue);
+    result = [ungroupedName, params, valueType, value];
+  } else {
+    value = parse4._parseValue(value, valueType, state.designSet, false);
+    result = [ungroupedName, params, valueType, value];
+  }
+  if (state.component[0] === "vcard" && state.component[1].length === 0 && !(name2 === "version" && value === "4.0")) {
+    state.designSet = design.getDesignSet("vcard3");
+  }
+  state.component[1].push(result);
+};
+parse4._parseValue = function(value, type, designSet, structuredValue) {
+  if (type in designSet.value && "fromICAL" in designSet.value[type]) {
+    return designSet.value[type].fromICAL(value, structuredValue);
+  }
+  return value;
+};
+parse4._parseParameters = function(line2, start, designSet) {
+  let lastParam = start;
+  let pos = 0;
+  let delim = PARAM_NAME_DELIMITER;
+  let result = {};
+  let name2, lcname;
+  let value, valuePos = -1;
+  let type, multiValue, mvdelim;
+  while (pos !== false && (pos = line2.indexOf(delim, pos + 1)) !== -1) {
+    name2 = line2.slice(lastParam + 1, pos);
+    if (name2.length == 0) {
+      throw new ParserError("Empty parameter name in '" + line2 + "'");
+    }
+    lcname = name2.toLowerCase();
+    mvdelim = false;
+    multiValue = false;
+    if (lcname in designSet.param && designSet.param[lcname].valueType) {
+      type = designSet.param[lcname].valueType;
+    } else {
+      type = DEFAULT_PARAM_TYPE;
+    }
+    if (lcname in designSet.param) {
+      multiValue = designSet.param[lcname].multiValue;
+      if (designSet.param[lcname].multiValueSeparateDQuote) {
+        mvdelim = parse4._rfc6868Escape('"' + multiValue + '"');
+      }
+    }
+    let nextChar = line2[pos + 1];
+    if (nextChar === '"') {
+      valuePos = pos + 2;
+      pos = line2.indexOf('"', valuePos);
+      if (multiValue && pos != -1) {
+        let extendedValue = true;
+        while (extendedValue) {
+          if (line2[pos + 1] == multiValue && line2[pos + 2] == '"') {
+            pos = line2.indexOf('"', pos + 3);
+          } else {
+            extendedValue = false;
+          }
+        }
+      }
+      if (pos === -1) {
+        throw new ParserError(
+          'invalid line (no matching double quote) "' + line2 + '"'
+        );
+      }
+      value = line2.slice(valuePos, pos);
+      lastParam = line2.indexOf(PARAM_DELIMITER, pos);
+      let propValuePos = line2.indexOf(VALUE_DELIMITER, pos);
+      if (lastParam === -1 || propValuePos !== -1 && lastParam > propValuePos) {
+        pos = false;
+      }
+    } else {
+      valuePos = pos + 1;
+      let nextPos = line2.indexOf(PARAM_DELIMITER, valuePos);
+      let propValuePos = line2.indexOf(VALUE_DELIMITER, valuePos);
+      if (propValuePos !== -1 && nextPos > propValuePos) {
+        nextPos = propValuePos;
+        pos = false;
+      } else if (nextPos === -1) {
+        if (propValuePos === -1) {
+          nextPos = line2.length;
+        } else {
+          nextPos = propValuePos;
+        }
+        pos = false;
+      } else {
+        lastParam = nextPos;
+        pos = nextPos;
+      }
+      value = line2.slice(valuePos, nextPos);
+    }
+    const length_before = value.length;
+    value = parse4._rfc6868Escape(value);
+    valuePos += length_before - value.length;
+    if (multiValue) {
+      let delimiter = mvdelim || multiValue;
+      value = parse4._parseMultiValue(value, delimiter, type, [], null, designSet);
+    } else {
+      value = parse4._parseValue(value, type, designSet);
+    }
+    if (multiValue && lcname in result) {
+      if (Array.isArray(result[lcname])) {
+        result[lcname].push(value);
+      } else {
+        result[lcname] = [
+          result[lcname],
+          value
+        ];
+      }
+    } else {
+      result[lcname] = value;
+    }
+  }
+  return [result, value, valuePos];
+};
+parse4._rfc6868Escape = function(val) {
+  return val.replace(/\^['n^]/g, function(x) {
+    return RFC6868_REPLACE_MAP$1[x];
+  });
+};
+parse4._parseMultiValue = function(buffer, delim, type, result, innerMulti, designSet, structuredValue) {
+  let pos = 0;
+  let lastPos = 0;
+  let value;
+  if (delim.length === 0) {
+    return buffer;
+  }
+  while ((pos = unescapedIndexOf(buffer, delim, lastPos)) !== -1) {
+    value = buffer.slice(lastPos, pos);
+    if (innerMulti) {
+      value = parse4._parseMultiValue(value, innerMulti, type, [], null, designSet, structuredValue);
+    } else {
+      value = parse4._parseValue(value, type, designSet, structuredValue);
+    }
+    result.push(value);
+    lastPos = pos + delim.length;
+  }
+  value = buffer.slice(lastPos);
+  if (innerMulti) {
+    value = parse4._parseMultiValue(value, innerMulti, type, [], null, designSet, structuredValue);
+  } else {
+    value = parse4._parseValue(value, type, designSet, structuredValue);
+  }
+  result.push(value);
+  return result.length == 1 ? result[0] : result;
+};
+parse4._eachLine = function(buffer, callback) {
+  let len = buffer.length;
+  let lastPos = buffer.search(CHAR);
+  let pos = lastPos;
+  let line2;
+  let firstChar;
+  let newlineOffset;
+  do {
+    pos = buffer.indexOf("\n", lastPos) + 1;
+    if (pos > 1 && buffer[pos - 2] === "\r") {
+      newlineOffset = 2;
+    } else {
+      newlineOffset = 1;
+    }
+    if (pos === 0) {
+      pos = len;
+      newlineOffset = 0;
+    }
+    firstChar = buffer[lastPos];
+    if (firstChar === " " || firstChar === "	") {
+      line2 += buffer.slice(lastPos + 1, pos - newlineOffset);
+    } else {
+      if (line2)
+        callback(null, line2);
+      line2 = buffer.slice(lastPos, pos - newlineOffset);
+    }
+    lastPos = pos;
+  } while (pos !== len);
+  line2 = line2.trim();
+  if (line2.length)
+    callback(null, line2);
+};
+var OPTIONS = ["tzid", "location", "tznames", "latitude", "longitude"];
+var Timezone = class _Timezone {
+  static _compare_change_fn(a, b) {
+    if (a.year < b.year) return -1;
+    else if (a.year > b.year) return 1;
+    if (a.month < b.month) return -1;
+    else if (a.month > b.month) return 1;
+    if (a.day < b.day) return -1;
+    else if (a.day > b.day) return 1;
+    if (a.hour < b.hour) return -1;
+    else if (a.hour > b.hour) return 1;
+    if (a.minute < b.minute) return -1;
+    else if (a.minute > b.minute) return 1;
+    if (a.second < b.second) return -1;
+    else if (a.second > b.second) return 1;
+    return 0;
+  }
+  /**
+   * Convert the date/time from one zone to the next.
+   *
+   * @param {Time} tt                  The time to convert
+   * @param {Timezone} from_zone       The source zone to convert from
+   * @param {Timezone} to_zone         The target zone to convert to
+   * @return {Time}                    The converted date/time object
+   */
+  static convert_time(tt, from_zone, to_zone) {
+    if (tt.isDate || from_zone.tzid == to_zone.tzid || from_zone == _Timezone.localTimezone || to_zone == _Timezone.localTimezone) {
+      tt.zone = to_zone;
+      return tt;
+    }
+    let utcOffset = from_zone.utcOffset(tt);
+    tt.adjust(0, 0, 0, -utcOffset);
+    utcOffset = to_zone.utcOffset(tt);
+    tt.adjust(0, 0, 0, utcOffset);
+    return null;
+  }
+  /**
+   * Creates a new ICAL.Timezone instance from the passed data object.
+   *
+   * @param {Component|Object} aData options for class
+   * @param {String|Component} aData.component
+   *        If aData is a simple object, then this member can be set to either a
+   *        string containing the component data, or an already parsed
+   *        ICAL.Component
+   * @param {String} aData.tzid      The timezone identifier
+   * @param {String} aData.location  The timezone locationw
+   * @param {String} aData.tznames   An alternative string representation of the
+   *                                  timezone
+   * @param {Number} aData.latitude  The latitude of the timezone
+   * @param {Number} aData.longitude The longitude of the timezone
+   */
+  static fromData(aData) {
+    let tt = new _Timezone();
+    return tt.fromData(aData);
+  }
+  /**
+   * The instance describing the UTC timezone
+   * @type {Timezone}
+   * @constant
+   * @instance
+   */
+  static #utcTimezone = null;
+  static get utcTimezone() {
+    if (!this.#utcTimezone) {
+      this.#utcTimezone = _Timezone.fromData({
+        tzid: "UTC"
+      });
+    }
+    return this.#utcTimezone;
+  }
+  /**
+   * The instance describing the local timezone
+   * @type {Timezone}
+   * @constant
+   * @instance
+   */
+  static #localTimezone = null;
+  static get localTimezone() {
+    if (!this.#localTimezone) {
+      this.#localTimezone = _Timezone.fromData({
+        tzid: "floating"
+      });
+    }
+    return this.#localTimezone;
+  }
+  /**
+   * Adjust a timezone change object.
+   * @private
+   * @param {Object} change     The timezone change object
+   * @param {Number} days       The extra amount of days
+   * @param {Number} hours      The extra amount of hours
+   * @param {Number} minutes    The extra amount of minutes
+   * @param {Number} seconds    The extra amount of seconds
+   */
+  static adjust_change(change, days2, hours, minutes, seconds) {
+    return Time.prototype.adjust.call(
+      change,
+      days2,
+      hours,
+      minutes,
+      seconds,
+      change
+    );
+  }
+  static _minimumExpansionYear = -1;
+  static EXTRA_COVERAGE = 5;
+  /**
+   * Creates a new ICAL.Timezone instance, by passing in a tzid and component.
+   *
+   * @param {Component|Object} data options for class
+   * @param {String|Component} data.component
+   *        If data is a simple object, then this member can be set to either a
+   *        string containing the component data, or an already parsed
+   *        ICAL.Component
+   * @param {String} data.tzid      The timezone identifier
+   * @param {String} data.location  The timezone locationw
+   * @param {String} data.tznames   An alternative string representation of the
+   *                                  timezone
+   * @param {Number} data.latitude  The latitude of the timezone
+   * @param {Number} data.longitude The longitude of the timezone
+   */
+  constructor(data) {
+    this.wrappedJSObject = this;
+    this.fromData(data);
+  }
+  /**
+   * Timezone identifier
+   * @type {String}
+   */
+  tzid = "";
+  /**
+   * Timezone location
+   * @type {String}
+   */
+  location = "";
+  /**
+   * Alternative timezone name, for the string representation
+   * @type {String}
+   */
+  tznames = "";
+  /**
+   * The primary latitude for the timezone.
+   * @type {Number}
+   */
+  latitude = 0;
+  /**
+   * The primary longitude for the timezone.
+   * @type {Number}
+   */
+  longitude = 0;
+  /**
+   * The vtimezone component for this timezone.
+   * @type {Component}
+   */
+  component = null;
+  /**
+   * The year this timezone has been expanded to. All timezone transition
+   * dates until this year are known and can be used for calculation
+   *
+   * @private
+   * @type {Number}
+   */
+  expandedUntilYear = 0;
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "icaltimezone"
+   */
+  icalclass = "icaltimezone";
+  /**
+   * Sets up the current instance using members from the passed data object.
+   *
+   * @param {Component|Object} aData options for class
+   * @param {String|Component} aData.component
+   *        If aData is a simple object, then this member can be set to either a
+   *        string containing the component data, or an already parsed
+   *        ICAL.Component
+   * @param {String} aData.tzid      The timezone identifier
+   * @param {String} aData.location  The timezone locationw
+   * @param {String} aData.tznames   An alternative string representation of the
+   *                                  timezone
+   * @param {Number} aData.latitude  The latitude of the timezone
+   * @param {Number} aData.longitude The longitude of the timezone
+   */
+  fromData(aData) {
+    this.expandedUntilYear = 0;
+    this.changes = [];
+    if (aData instanceof Component) {
+      this.component = aData;
+    } else {
+      if (aData && "component" in aData) {
+        if (typeof aData.component == "string") {
+          let jCal = parse4(aData.component);
+          this.component = new Component(jCal);
+        } else if (aData.component instanceof Component) {
+          this.component = aData.component;
+        } else {
+          this.component = null;
+        }
+      }
+      for (let prop of OPTIONS) {
+        if (aData && prop in aData) {
+          this[prop] = aData[prop];
+        }
+      }
+    }
+    if (this.component instanceof Component && !this.tzid) {
+      this.tzid = this.component.getFirstPropertyValue("tzid");
+    }
+    return this;
+  }
+  /**
+   * Finds the utcOffset the given time would occur in this timezone.
+   *
+   * @param {Time} tt         The time to check for
+   * @return {Number}         utc offset in seconds
+   */
+  utcOffset(tt) {
+    if (this == _Timezone.utcTimezone || this == _Timezone.localTimezone) {
+      return 0;
+    }
+    this._ensureCoverage(tt.year);
+    if (!this.changes.length) {
+      return 0;
+    }
+    let tt_change = {
+      year: tt.year,
+      month: tt.month,
+      day: tt.day,
+      hour: tt.hour,
+      minute: tt.minute,
+      second: tt.second
+    };
+    let change_num = this._findNearbyChange(tt_change);
+    let change_num_to_use = -1;
+    let step = 1;
+    for (; ; ) {
+      let change = clone2(this.changes[change_num], true);
+      if (change.utcOffset < change.prevUtcOffset) {
+        _Timezone.adjust_change(change, 0, 0, 0, change.utcOffset);
+      } else {
+        _Timezone.adjust_change(
+          change,
+          0,
+          0,
+          0,
+          change.prevUtcOffset
+        );
+      }
+      let cmp = _Timezone._compare_change_fn(tt_change, change);
+      if (cmp >= 0) {
+        change_num_to_use = change_num;
+      } else {
+        step = -1;
+      }
+      if (step == -1 && change_num_to_use != -1) {
+        break;
+      }
+      change_num += step;
+      if (change_num < 0) {
+        return 0;
+      }
+      if (change_num >= this.changes.length) {
+        break;
+      }
+    }
+    let zone_change = this.changes[change_num_to_use];
+    let utcOffset_change = zone_change.utcOffset - zone_change.prevUtcOffset;
+    if (utcOffset_change < 0 && change_num_to_use > 0) {
+      let tmp_change = clone2(zone_change, true);
+      _Timezone.adjust_change(tmp_change, 0, 0, 0, tmp_change.prevUtcOffset);
+      if (_Timezone._compare_change_fn(tt_change, tmp_change) < 0) {
+        let prev_zone_change = this.changes[change_num_to_use - 1];
+        let want_daylight = false;
+        if (zone_change.is_daylight != want_daylight && prev_zone_change.is_daylight == want_daylight) {
+          zone_change = prev_zone_change;
+        }
+      }
+    }
+    return zone_change.utcOffset;
+  }
+  _findNearbyChange(change) {
+    let idx = binsearchInsert(
+      this.changes,
+      change,
+      _Timezone._compare_change_fn
+    );
+    if (idx >= this.changes.length) {
+      return this.changes.length - 1;
+    }
+    return idx;
+  }
+  _ensureCoverage(aYear) {
+    if (_Timezone._minimumExpansionYear == -1) {
+      let today = Time.now();
+      _Timezone._minimumExpansionYear = today.year;
+    }
+    let changesEndYear = aYear;
+    if (changesEndYear < _Timezone._minimumExpansionYear) {
+      changesEndYear = _Timezone._minimumExpansionYear;
+    }
+    changesEndYear += _Timezone.EXTRA_COVERAGE;
+    if (!this.changes.length || this.expandedUntilYear < aYear) {
+      let subcomps = this.component.getAllSubcomponents();
+      let compLen = subcomps.length;
+      let compIdx = 0;
+      for (; compIdx < compLen; compIdx++) {
+        this._expandComponent(
+          subcomps[compIdx],
+          changesEndYear,
+          this.changes
+        );
+      }
+      this.changes.sort(_Timezone._compare_change_fn);
+      this.expandedUntilYear = changesEndYear;
+    }
+  }
+  _expandComponent(aComponent, aYear, changes) {
+    if (!aComponent.hasProperty("dtstart") || !aComponent.hasProperty("tzoffsetto") || !aComponent.hasProperty("tzoffsetfrom")) {
+      return null;
+    }
+    let dtstart = aComponent.getFirstProperty("dtstart").getFirstValue();
+    let change;
+    function convert_tzoffset(offset) {
+      return offset.factor * (offset.hours * 3600 + offset.minutes * 60);
+    }
+    function init_changes() {
+      let changebase = {};
+      changebase.is_daylight = aComponent.name == "daylight";
+      changebase.utcOffset = convert_tzoffset(
+        aComponent.getFirstProperty("tzoffsetto").getFirstValue()
+      );
+      changebase.prevUtcOffset = convert_tzoffset(
+        aComponent.getFirstProperty("tzoffsetfrom").getFirstValue()
+      );
+      return changebase;
+    }
+    if (!aComponent.hasProperty("rrule") && !aComponent.hasProperty("rdate")) {
+      change = init_changes();
+      change.year = dtstart.year;
+      change.month = dtstart.month;
+      change.day = dtstart.day;
+      change.hour = dtstart.hour;
+      change.minute = dtstart.minute;
+      change.second = dtstart.second;
+      _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
+      changes.push(change);
+    } else {
+      let props = aComponent.getAllProperties("rdate");
+      for (let rdate of props) {
+        let time7 = rdate.getFirstValue();
+        change = init_changes();
+        change.year = time7.year;
+        change.month = time7.month;
+        change.day = time7.day;
+        if (time7.isDate) {
+          change.hour = dtstart.hour;
+          change.minute = dtstart.minute;
+          change.second = dtstart.second;
+          if (dtstart.zone != _Timezone.utcTimezone) {
+            _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
+          }
+        } else {
+          change.hour = time7.hour;
+          change.minute = time7.minute;
+          change.second = time7.second;
+          if (time7.zone != _Timezone.utcTimezone) {
+            _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
+          }
+        }
+        changes.push(change);
+      }
+      let rrule = aComponent.getFirstProperty("rrule");
+      if (rrule) {
+        rrule = rrule.getFirstValue();
+        change = init_changes();
+        if (rrule.until && rrule.until.zone == _Timezone.utcTimezone) {
+          rrule.until.adjust(0, 0, 0, change.prevUtcOffset);
+          rrule.until.zone = _Timezone.localTimezone;
+        }
+        let iterator = rrule.iterator(dtstart);
+        let occ;
+        while (occ = iterator.next()) {
+          change = init_changes();
+          if (occ.year > aYear || !occ) {
+            break;
+          }
+          change.year = occ.year;
+          change.month = occ.month;
+          change.day = occ.day;
+          change.hour = occ.hour;
+          change.minute = occ.minute;
+          change.second = occ.second;
+          change.isDate = occ.isDate;
+          _Timezone.adjust_change(change, 0, 0, 0, -change.prevUtcOffset);
+          changes.push(change);
+        }
+      }
+    }
+    return changes;
+  }
+  /**
+   * The string representation of this timezone.
+   * @return {String}
+   */
+  toString() {
+    return this.tznames ? this.tznames : this.tzid;
+  }
+};
+var zones = null;
+var TimezoneService = {
+  get count() {
+    if (zones === null) {
+      return 0;
+    }
+    return Object.keys(zones).length;
+  },
+  reset: function() {
+    zones = /* @__PURE__ */ Object.create(null);
+    let utc = Timezone.utcTimezone;
+    zones.Z = utc;
+    zones.UTC = utc;
+    zones.GMT = utc;
+  },
+  _hard_reset: function() {
+    zones = null;
+  },
+  /**
+   * Checks if timezone id has been registered.
+   *
+   * @param {String} tzid     Timezone identifier (e.g. America/Los_Angeles)
+   * @return {Boolean}        False, when not present
+   */
+  has: function(tzid) {
+    if (zones === null) {
+      return false;
+    }
+    return !!zones[tzid];
+  },
+  /**
+   * Returns a timezone by its tzid if present.
+   *
+   * @param {String} tzid               Timezone identifier (e.g. America/Los_Angeles)
+   * @return {Timezone | undefined}     The timezone, or undefined if not found
+   */
+  get: function(tzid) {
+    if (zones === null) {
+      this.reset();
+    }
+    return zones[tzid];
+  },
+  /**
+   * Registers a timezone object or component.
+   *
+   * @param {Component|Timezone} timezone
+   *        The initialized zone or vtimezone.
+   *
+   * @param {String=} name
+   *        The name of the timezone. Defaults to the component's TZID if not
+   *        passed.
+   */
+  register: function(timezone, name2) {
+    if (zones === null) {
+      this.reset();
+    }
+    if (typeof timezone === "string" && name2 instanceof Timezone) {
+      [timezone, name2] = [name2, timezone];
+    }
+    if (!name2) {
+      if (timezone instanceof Timezone) {
+        name2 = timezone.tzid;
+      } else {
+        if (timezone.name === "vtimezone") {
+          timezone = new Timezone(timezone);
+          name2 = timezone.tzid;
+        }
+      }
+    }
+    if (!name2) {
+      throw new TypeError("Neither a timezone nor a name was passed");
+    }
+    if (timezone instanceof Timezone) {
+      zones[name2] = timezone;
+    } else {
+      throw new TypeError("timezone must be ICAL.Timezone or ICAL.Component");
+    }
+  },
+  /**
+   * Removes a timezone by its tzid from the list.
+   *
+   * @param {String} tzid     Timezone identifier (e.g. America/Los_Angeles)
+   * @return {?Timezone}      The removed timezone, or null if not registered
+   */
+  remove: function(tzid) {
+    if (zones === null) {
+      return null;
+    }
+    return delete zones[tzid];
+  }
+};
+function updateTimezones(vcal) {
+  let allsubs, properties, vtimezones, reqTzid, i;
+  if (!vcal || vcal.name !== "vcalendar") {
+    return vcal;
+  }
+  allsubs = vcal.getAllSubcomponents();
+  properties = [];
+  vtimezones = {};
+  for (i = 0; i < allsubs.length; i++) {
+    if (allsubs[i].name === "vtimezone") {
+      let tzid = allsubs[i].getFirstProperty("tzid").getFirstValue();
+      vtimezones[tzid] = allsubs[i];
+    } else {
+      properties = properties.concat(allsubs[i].getAllProperties());
+    }
+  }
+  reqTzid = {};
+  for (i = 0; i < properties.length; i++) {
+    let tzid = properties[i].getParameter("tzid");
+    if (tzid) {
+      reqTzid[tzid] = true;
+    }
+  }
+  for (let [tzid, comp] of Object.entries(vtimezones)) {
+    if (!reqTzid[tzid]) {
+      vcal.removeSubcomponent(comp);
+    }
+  }
+  for (let tzid of Object.keys(reqTzid)) {
+    if (!vtimezones[tzid] && TimezoneService.has(tzid)) {
+      vcal.addSubcomponent(TimezoneService.get(tzid).component);
+    }
+  }
+  return vcal;
+}
+function isStrictlyNaN(number4) {
+  return typeof number4 === "number" && isNaN(number4);
+}
+function strictParseInt(string4) {
+  let result = parseInt(string4, 10);
+  if (isStrictlyNaN(result)) {
+    throw new Error(
+      'Could not extract integer from "' + string4 + '"'
+    );
+  }
+  return result;
+}
+function formatClassType(data, type) {
+  if (typeof data === "undefined") {
+    return void 0;
+  }
+  if (data instanceof type) {
+    return data;
+  }
+  return new type(data);
+}
+function unescapedIndexOf(buffer, search, pos) {
+  while ((pos = buffer.indexOf(search, pos)) !== -1) {
+    if (pos > 0 && buffer[pos - 1] === "\\") {
+      pos += 1;
+    } else {
+      return pos;
+    }
+  }
+  return -1;
+}
+function binsearchInsert(list, seekVal, cmpfunc) {
+  if (!list.length)
+    return 0;
+  let low = 0, high = list.length - 1, mid, cmpval;
+  while (low <= high) {
+    mid = low + Math.floor((high - low) / 2);
+    cmpval = cmpfunc(seekVal, list[mid]);
+    if (cmpval < 0)
+      high = mid - 1;
+    else if (cmpval > 0)
+      low = mid + 1;
+    else
+      break;
+  }
+  if (cmpval < 0)
+    return mid;
+  else if (cmpval > 0)
+    return mid + 1;
+  else
+    return mid;
+}
+function clone2(aSrc, aDeep) {
+  if (!aSrc || typeof aSrc != "object") {
+    return aSrc;
+  } else if (aSrc instanceof Date) {
+    return new Date(aSrc.getTime());
+  } else if ("clone" in aSrc) {
+    return aSrc.clone();
+  } else if (Array.isArray(aSrc)) {
+    let arr = [];
+    for (let i = 0; i < aSrc.length; i++) {
+      arr.push(aDeep ? clone2(aSrc[i], true) : aSrc[i]);
+    }
+    return arr;
+  } else {
+    let obj = {};
+    for (let [name2, value] of Object.entries(aSrc)) {
+      if (aDeep) {
+        obj[name2] = clone2(value, true);
+      } else {
+        obj[name2] = value;
+      }
+    }
+    return obj;
+  }
+}
+function foldline(aLine) {
+  let result = "";
+  let line2 = aLine || "", pos = 0, line_length = 0;
+  while (line2.length) {
+    let cp = line2.codePointAt(pos);
+    if (cp < 128) ++line_length;
+    else if (cp < 2048) line_length += 2;
+    else if (cp < 65536) line_length += 3;
+    else line_length += 4;
+    if (line_length < ICALmodule.foldLength + 1)
+      pos += cp > 65535 ? 2 : 1;
+    else {
+      result += ICALmodule.newLineChar + " " + line2.slice(0, Math.max(0, pos));
+      line2 = line2.slice(Math.max(0, pos));
+      pos = line_length = 0;
+    }
+  }
+  return result.slice(ICALmodule.newLineChar.length + 1);
+}
+function pad2(data) {
+  if (typeof data !== "string") {
+    if (typeof data === "number") {
+      data = parseInt(data);
+    }
+    data = String(data);
+  }
+  let len = data.length;
+  switch (len) {
+    case 0:
+      return "00";
+    case 1:
+      return "0" + data;
+    default:
+      return data;
+  }
+}
+function trunc(number4) {
+  return number4 < 0 ? Math.ceil(number4) : Math.floor(number4);
+}
+function extend2(source, target) {
+  for (let key in source) {
+    let descr = Object.getOwnPropertyDescriptor(source, key);
+    if (descr && !Object.getOwnPropertyDescriptor(target, key)) {
+      Object.defineProperty(target, key, descr);
+    }
+  }
+  return target;
+}
+var helpers = /* @__PURE__ */ Object.freeze({
+  __proto__: null,
+  binsearchInsert,
+  clone: clone2,
+  extend: extend2,
+  foldline,
+  formatClassType,
+  isStrictlyNaN,
+  pad2,
+  strictParseInt,
+  trunc,
+  unescapedIndexOf,
+  updateTimezones
+});
+var UtcOffset = class _UtcOffset {
+  /**
+   * Creates a new {@link ICAL.UtcOffset} instance from the passed string.
+   *
+   * @param {String} aString    The string to parse
+   * @return {Duration}         The created utc-offset instance
+   */
+  static fromString(aString) {
+    let options = {};
+    options.factor = aString[0] === "+" ? 1 : -1;
+    options.hours = strictParseInt(aString.slice(1, 3));
+    options.minutes = strictParseInt(aString.slice(4, 6));
+    return new _UtcOffset(options);
+  }
+  /**
+   * Creates a new {@link ICAL.UtcOffset} instance from the passed seconds
+   * value.
+   *
+   * @param {Number} aSeconds       The number of seconds to convert
+   */
+  static fromSeconds(aSeconds) {
+    let instance = new _UtcOffset();
+    instance.fromSeconds(aSeconds);
+    return instance;
+  }
+  /**
+   * Creates a new ICAL.UtcOffset instance.
+   *
+   * @param {Object} aData          An object with members of the utc offset
+   * @param {Number=} aData.hours   The hours for the utc offset
+   * @param {Number=} aData.minutes The minutes in the utc offset
+   * @param {Number=} aData.factor  The factor for the utc-offset, either -1 or 1
+   */
+  constructor(aData) {
+    this.fromData(aData);
+  }
+  /**
+   * The hours in the utc-offset
+   * @type {Number}
+   */
+  hours = 0;
+  /**
+   * The minutes in the utc-offset
+   * @type {Number}
+   */
+  minutes = 0;
+  /**
+   * The sign of the utc offset, 1 for positive offset, -1 for negative
+   * offsets.
+   * @type {Number}
+   */
+  factor = 1;
+  /**
+   * The type name, to be used in the jCal object.
+   * @constant
+   * @type {String}
+   * @default "utc-offset"
+   */
+  icaltype = "utc-offset";
+  /**
+   * Returns a clone of the utc offset object.
+   *
+   * @return {UtcOffset}     The cloned object
+   */
+  clone() {
+    return _UtcOffset.fromSeconds(this.toSeconds());
+  }
+  /**
+   * Sets up the current instance using members from the passed data object.
+   *
+   * @param {Object} aData          An object with members of the utc offset
+   * @param {Number=} aData.hours   The hours for the utc offset
+   * @param {Number=} aData.minutes The minutes in the utc offset
+   * @param {Number=} aData.factor  The factor for the utc-offset, either -1 or 1
+   */
+  fromData(aData) {
+    if (aData) {
+      for (let [key, value] of Object.entries(aData)) {
+        this[key] = value;
+      }
+    }
+    this._normalize();
+  }
+  /**
+   * Sets up the current instance from the given seconds value. The seconds
+   * value is truncated to the minute. Offsets are wrapped when the world
+   * ends, the hour after UTC+14:00 is UTC-12:00.
+   *
+   * @param {Number} aSeconds         The seconds to convert into an offset
+   */
+  fromSeconds(aSeconds) {
+    let secs = Math.abs(aSeconds);
+    this.factor = aSeconds < 0 ? -1 : 1;
+    this.hours = trunc(secs / 3600);
+    secs -= this.hours * 3600;
+    this.minutes = trunc(secs / 60);
+    return this;
+  }
+  /**
+   * Convert the current offset to a value in seconds
+   *
+   * @return {Number}                 The offset in seconds
+   */
+  toSeconds() {
+    return this.factor * (60 * this.minutes + 3600 * this.hours);
+  }
+  /**
+   * Compare this utc offset with another one.
+   *
+   * @param {UtcOffset} other             The other offset to compare with
+   * @return {Number}                     -1, 0 or 1 for less/equal/greater
+   */
+  compare(other) {
+    let a = this.toSeconds();
+    let b = other.toSeconds();
+    return (a > b) - (b > a);
+  }
+  _normalize() {
+    let secs = this.toSeconds();
+    let factor = this.factor;
+    while (secs < -43200) {
+      secs += 97200;
+    }
+    while (secs > 50400) {
+      secs -= 97200;
+    }
+    this.fromSeconds(secs);
+    if (secs == 0) {
+      this.factor = factor;
+    }
+  }
+  /**
+   * The iCalendar string representation of this utc-offset.
+   * @return {String}
+   */
+  toICALString() {
+    return design.icalendar.value["utc-offset"].toICAL(this.toString());
+  }
+  /**
+   * The string representation of this utc-offset.
+   * @return {String}
+   */
+  toString() {
+    return (this.factor == 1 ? "+" : "-") + pad2(this.hours) + ":" + pad2(this.minutes);
+  }
+};
+var VCardTime = class _VCardTime extends Time {
+  /**
+   * Returns a new ICAL.VCardTime instance from a date and/or time string.
+   *
+   * @param {String} aValue     The string to create from
+   * @param {String} aIcalType  The type for this instance, e.g. date-and-or-time
+   * @return {VCardTime}        The date/time instance
+   */
+  static fromDateAndOrTimeString(aValue, aIcalType) {
+    function part(v, s, e) {
+      return v ? strictParseInt(v.slice(s, s + e)) : null;
+    }
+    let parts2 = aValue.split("T");
+    let dt = parts2[0], tmz = parts2[1];
+    let splitzone = tmz ? design.vcard.value.time._splitZone(tmz) : [];
+    let zone = splitzone[0], tm = splitzone[1];
+    let dtlen = dt ? dt.length : 0;
+    let tmlen = tm ? tm.length : 0;
+    let hasDashDate = dt && dt[0] == "-" && dt[1] == "-";
+    let hasDashTime = tm && tm[0] == "-";
+    let o = {
+      year: hasDashDate ? null : part(dt, 0, 4),
+      month: hasDashDate && (dtlen == 4 || dtlen == 7) ? part(dt, 2, 2) : dtlen == 7 ? part(dt, 5, 2) : dtlen == 10 ? part(dt, 5, 2) : null,
+      day: dtlen == 5 ? part(dt, 3, 2) : dtlen == 7 && hasDashDate ? part(dt, 5, 2) : dtlen == 10 ? part(dt, 8, 2) : null,
+      hour: hasDashTime ? null : part(tm, 0, 2),
+      minute: hasDashTime && tmlen == 3 ? part(tm, 1, 2) : tmlen > 4 ? hasDashTime ? part(tm, 1, 2) : part(tm, 3, 2) : null,
+      second: tmlen == 4 ? part(tm, 2, 2) : tmlen == 6 ? part(tm, 4, 2) : tmlen == 8 ? part(tm, 6, 2) : null
+    };
+    if (zone == "Z") {
+      zone = Timezone.utcTimezone;
+    } else if (zone && zone[3] == ":") {
+      zone = UtcOffset.fromString(zone);
+    } else {
+      zone = null;
+    }
+    return new _VCardTime(o, zone, aIcalType);
+  }
+  /**
+   * Creates a new ICAL.VCardTime instance.
+   *
+   * @param {Object} data                           The data for the time instance
+   * @param {Number=} data.year                     The year for this date
+   * @param {Number=} data.month                    The month for this date
+   * @param {Number=} data.day                      The day for this date
+   * @param {Number=} data.hour                     The hour for this date
+   * @param {Number=} data.minute                   The minute for this date
+   * @param {Number=} data.second                   The second for this date
+   * @param {Timezone|UtcOffset} zone               The timezone to use
+   * @param {String} icaltype                       The type for this date/time object
+   */
+  constructor(data, zone, icaltype) {
+    super(data, zone);
+    this.icaltype = icaltype || "date-and-or-time";
+  }
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "vcardtime"
+   */
+  icalclass = "vcardtime";
+  /**
+   * The type name, to be used in the jCal object.
+   * @type {String}
+   * @default "date-and-or-time"
+   */
+  icaltype = "date-and-or-time";
+  /**
+   * Returns a clone of the vcard date/time object.
+   *
+   * @return {VCardTime}     The cloned object
+   */
+  clone() {
+    return new _VCardTime(this._time, this.zone, this.icaltype);
+  }
+  _normalize() {
+    return this;
+  }
+  /**
+   * @inheritdoc
+   */
+  utcOffset() {
+    if (this.zone instanceof UtcOffset) {
+      return this.zone.toSeconds();
+    } else {
+      return Time.prototype.utcOffset.apply(this, arguments);
+    }
+  }
+  /**
+   * Returns an RFC 6350 compliant representation of this object.
+   *
+   * @return {String}         vcard date/time string
+   */
+  toICALString() {
+    return design.vcard.value[this.icaltype].toICAL(this.toString());
+  }
+  /**
+   * The string representation of this date/time, in jCard form
+   * (including : and - separators).
+   * @return {String}
+   */
+  toString() {
+    let y = this.year, m = this.month, d = this.day;
+    let h = this.hour, mm = this.minute, s = this.second;
+    let hasYear = y !== null, hasMonth = m !== null, hasDay = d !== null;
+    let hasHour = h !== null, hasMinute = mm !== null, hasSecond = s !== null;
+    let datepart = (hasYear ? pad2(y) + (hasMonth || hasDay ? "-" : "") : hasMonth || hasDay ? "--" : "") + (hasMonth ? pad2(m) : "") + (hasDay ? "-" + pad2(d) : "");
+    let timepart = (hasHour ? pad2(h) : "-") + (hasHour && hasMinute ? ":" : "") + (hasMinute ? pad2(mm) : "") + (!hasHour && !hasMinute ? "-" : "") + (hasMinute && hasSecond ? ":" : "") + (hasSecond ? pad2(s) : "");
+    let zone;
+    if (this.zone === Timezone.utcTimezone) {
+      zone = "Z";
+    } else if (this.zone instanceof UtcOffset) {
+      zone = this.zone.toString();
+    } else if (this.zone === Timezone.localTimezone) {
+      zone = "";
+    } else if (this.zone instanceof Timezone) {
+      let offset = UtcOffset.fromSeconds(this.zone.utcOffset(this));
+      zone = offset.toString();
+    } else {
+      zone = "";
+    }
+    switch (this.icaltype) {
+      case "time":
+        return timepart + zone;
+      case "date-and-or-time":
+      case "date-time":
+        return datepart + (timepart == "--" ? "" : "T" + timepart + zone);
+      case "date":
+        return datepart;
+    }
+    return null;
+  }
+};
+var RecurIterator = class _RecurIterator {
+  static _indexMap = {
+    "BYSECOND": 0,
+    "BYMINUTE": 1,
+    "BYHOUR": 2,
+    "BYDAY": 3,
+    "BYMONTHDAY": 4,
+    "BYYEARDAY": 5,
+    "BYWEEKNO": 6,
+    "BYMONTH": 7,
+    "BYSETPOS": 8
+  };
+  static _expandMap = {
+    "SECONDLY": [1, 1, 1, 1, 1, 1, 1, 1],
+    "MINUTELY": [2, 1, 1, 1, 1, 1, 1, 1],
+    "HOURLY": [2, 2, 1, 1, 1, 1, 1, 1],
+    "DAILY": [2, 2, 2, 1, 1, 1, 1, 1],
+    "WEEKLY": [2, 2, 2, 2, 3, 3, 1, 1],
+    "MONTHLY": [2, 2, 2, 2, 2, 3, 3, 1],
+    "YEARLY": [2, 2, 2, 2, 2, 2, 2, 2]
+  };
+  static UNKNOWN = 0;
+  static CONTRACT = 1;
+  static EXPAND = 2;
+  static ILLEGAL = 3;
+  /**
+   * Creates a new ICAL.RecurIterator instance. The options object may contain additional members
+   * when resuming iteration from a previous run.
+   *
+   * @param {Object} options                The iterator options
+   * @param {Recur} options.rule            The rule to iterate.
+   * @param {Time} options.dtstart          The start date of the event.
+   * @param {Boolean=} options.initialized  When true, assume that options are
+   *        from a previously constructed iterator. Initialization will not be
+   *        repeated.
+   */
+  constructor(options) {
+    this.fromData(options);
+  }
+  /**
+   * True when iteration is finished.
+   * @type {Boolean}
+   */
+  completed = false;
+  /**
+   * The rule that is being iterated
+   * @type {Recur}
+   */
+  rule = null;
+  /**
+   * The start date of the event being iterated.
+   * @type {Time}
+   */
+  dtstart = null;
+  /**
+   * The last occurrence that was returned from the
+   * {@link RecurIterator#next} method.
+   * @type {Time}
+   */
+  last = null;
+  /**
+   * The sequence number from the occurrence
+   * @type {Number}
+   */
+  occurrence_number = 0;
+  /**
+   * The indices used for the {@link ICAL.RecurIterator#by_data} object.
+   * @type {Object}
+   * @private
+   */
+  by_indices = null;
+  /**
+   * If true, the iterator has already been initialized
+   * @type {Boolean}
+   * @private
+   */
+  initialized = false;
+  /**
+   * The initializd by-data.
+   * @type {Object}
+   * @private
+   */
+  by_data = null;
+  /**
+   * The expanded yeardays
+   * @type {Array}
+   * @private
+   */
+  days = null;
+  /**
+   * The index in the {@link ICAL.RecurIterator#days} array.
+   * @type {Number}
+   * @private
+   */
+  days_index = 0;
+  /**
+   * Initialize the recurrence iterator from the passed data object. This
+   * method is usually not called directly, you can initialize the iterator
+   * through the constructor.
+   *
+   * @param {Object} options                The iterator options
+   * @param {Recur} options.rule            The rule to iterate.
+   * @param {Time} options.dtstart          The start date of the event.
+   * @param {Boolean=} options.initialized  When true, assume that options are
+   *        from a previously constructed iterator. Initialization will not be
+   *        repeated.
+   */
+  fromData(options) {
+    this.rule = formatClassType(options.rule, Recur);
+    if (!this.rule) {
+      throw new Error("iterator requires a (ICAL.Recur) rule");
+    }
+    this.dtstart = formatClassType(options.dtstart, Time);
+    if (!this.dtstart) {
+      throw new Error("iterator requires a (ICAL.Time) dtstart");
+    }
+    if (options.by_data) {
+      this.by_data = options.by_data;
+    } else {
+      this.by_data = clone2(this.rule.parts, true);
+    }
+    if (options.occurrence_number)
+      this.occurrence_number = options.occurrence_number;
+    this.days = options.days || [];
+    if (options.last) {
+      this.last = formatClassType(options.last, Time);
+    }
+    this.by_indices = options.by_indices;
+    if (!this.by_indices) {
+      this.by_indices = {
+        "BYSECOND": 0,
+        "BYMINUTE": 0,
+        "BYHOUR": 0,
+        "BYDAY": 0,
+        "BYMONTH": 0,
+        "BYWEEKNO": 0,
+        "BYMONTHDAY": 0
+      };
+    }
+    this.initialized = options.initialized || false;
+    if (!this.initialized) {
+      try {
+        this.init();
+      } catch (e) {
+        if (e instanceof InvalidRecurrenceRuleError) {
+          this.completed = true;
+        } else {
+          throw e;
+        }
+      }
+    }
+  }
+  /**
+   * Initialize the iterator
+   * @private
+   */
+  init() {
+    this.initialized = true;
+    this.last = this.dtstart.clone();
+    let parts2 = this.by_data;
+    if ("BYDAY" in parts2) {
+      this.sort_byday_rules(parts2.BYDAY);
+    }
+    if ("BYYEARDAY" in parts2) {
+      if ("BYMONTH" in parts2 || "BYWEEKNO" in parts2 || "BYMONTHDAY" in parts2) {
+        throw new Error("Invalid BYYEARDAY rule");
+      }
+    }
+    if ("BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) {
+      throw new Error("BYWEEKNO does not fit to BYMONTHDAY");
+    }
+    if (this.rule.freq == "MONTHLY" && ("BYYEARDAY" in parts2 || "BYWEEKNO" in parts2)) {
+      throw new Error("For MONTHLY recurrences neither BYYEARDAY nor BYWEEKNO may appear");
+    }
+    if (this.rule.freq == "WEEKLY" && ("BYYEARDAY" in parts2 || "BYMONTHDAY" in parts2)) {
+      throw new Error("For WEEKLY recurrences neither BYMONTHDAY nor BYYEARDAY may appear");
+    }
+    if (this.rule.freq != "YEARLY" && "BYYEARDAY" in parts2) {
+      throw new Error("BYYEARDAY may only appear in YEARLY rules");
+    }
+    this.last.second = this.setup_defaults("BYSECOND", "SECONDLY", this.dtstart.second);
+    this.last.minute = this.setup_defaults("BYMINUTE", "MINUTELY", this.dtstart.minute);
+    this.last.hour = this.setup_defaults("BYHOUR", "HOURLY", this.dtstart.hour);
+    this.last.day = this.setup_defaults("BYMONTHDAY", "DAILY", this.dtstart.day);
+    this.last.month = this.setup_defaults("BYMONTH", "MONTHLY", this.dtstart.month);
+    if (this.rule.freq == "WEEKLY") {
+      if ("BYDAY" in parts2) {
+        let [, dow] = this.ruleDayOfWeek(parts2.BYDAY[0], this.rule.wkst);
+        let wkdy = dow - this.last.dayOfWeek(this.rule.wkst);
+        if (this.last.dayOfWeek(this.rule.wkst) < dow && wkdy >= 0 || wkdy < 0) {
+          this.last.day += wkdy;
+        }
+      } else {
+        let dayName = Recur.numericDayToIcalDay(this.dtstart.dayOfWeek());
+        parts2.BYDAY = [dayName];
+      }
+    }
+    if (this.rule.freq == "YEARLY") {
+      const untilYear = this.rule.until ? this.rule.until.year : 2e4;
+      while (this.last.year <= untilYear) {
+        this.expand_year_days(this.last.year);
+        if (this.days.length > 0) {
+          break;
+        }
+        this.increment_year(this.rule.interval);
+      }
+      if (this.days.length == 0) {
+        throw new InvalidRecurrenceRuleError();
+      }
+      if (!this._nextByYearDay() && !this.next_year() && !this.next_year() && !this.next_year()) {
+        throw new InvalidRecurrenceRuleError();
+      }
+    }
+    if (this.rule.freq == "MONTHLY") {
+      if (this.has_by_data("BYDAY")) {
+        let tempLast = null;
+        let initLast = this.last.clone();
+        let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+        for (let bydow of this.by_data.BYDAY) {
+          this.last = initLast.clone();
+          let [pos, dow] = this.ruleDayOfWeek(bydow);
+          let dayOfMonth = this.last.nthWeekDay(dow, pos);
+          if (pos >= 6 || pos <= -6) {
+            throw new Error("Malformed values in BYDAY part");
+          }
+          if (dayOfMonth > daysInMonth || dayOfMonth <= 0) {
+            if (tempLast && tempLast.month == initLast.month) {
+              continue;
+            }
+            while (dayOfMonth > daysInMonth || dayOfMonth <= 0) {
+              this.increment_month();
+              daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+              dayOfMonth = this.last.nthWeekDay(dow, pos);
+            }
+          }
+          this.last.day = dayOfMonth;
+          if (!tempLast || this.last.compare(tempLast) < 0) {
+            tempLast = this.last.clone();
+          }
+        }
+        this.last = tempLast.clone();
+        if (this.has_by_data("BYMONTHDAY")) {
+          this._byDayAndMonthDay(true);
+        }
+        if (this.last.day > daysInMonth || this.last.day == 0) {
+          throw new Error("Malformed values in BYDAY part");
+        }
+      } else if (this.has_by_data("BYMONTHDAY")) {
+        this.last.day = 1;
+        let normalized = this.normalizeByMonthDayRules(
+          this.last.year,
+          this.last.month,
+          this.rule.parts.BYMONTHDAY
+        ).filter((d) => d >= this.last.day);
+        if (normalized.length) {
+          this.last.day = normalized[0];
+          this.by_data.BYMONTHDAY = normalized;
+        } else {
+          if (!this.next_month() && !this.next_month() && !this.next_month()) {
+            throw new InvalidRecurrenceRuleError();
+          }
+        }
+      }
+    }
+  }
+  /**
+   * Retrieve the next occurrence from the iterator.
+   * @return {Time}
+   */
+  next(again = false) {
+    let before = this.last ? this.last.clone() : null;
+    if (this.rule.count && this.occurrence_number >= this.rule.count || this.rule.until && this.last.compare(this.rule.until) > 0) {
+      this.completed = true;
+    }
+    if (this.completed) {
+      return null;
+    }
+    if (this.occurrence_number == 0 && this.last.compare(this.dtstart) >= 0) {
+      this.occurrence_number++;
+      return this.last;
+    }
+    let valid;
+    let invalid_count = 0;
+    do {
+      valid = 1;
+      switch (this.rule.freq) {
+        case "SECONDLY":
+          this.next_second();
+          break;
+        case "MINUTELY":
+          this.next_minute();
+          break;
+        case "HOURLY":
+          this.next_hour();
+          break;
+        case "DAILY":
+          this.next_day();
+          break;
+        case "WEEKLY":
+          this.next_week();
+          break;
+        case "MONTHLY":
+          valid = this.next_month();
+          if (valid) {
+            invalid_count = 0;
+          } else if (++invalid_count == 336) {
+            this.completed = true;
+            return null;
+          }
+          break;
+        case "YEARLY":
+          valid = this.next_year();
+          if (valid) {
+            invalid_count = 0;
+          } else if (++invalid_count == 28) {
+            this.completed = true;
+            return null;
+          }
+          break;
+        default:
+          return null;
+      }
+    } while (!this.check_contracting_rules() || this.last.compare(this.dtstart) < 0 || !valid);
+    if (this.last.compare(before) == 0) {
+      if (again) {
+        throw new Error("Same occurrence found twice, protecting you from death by recursion");
+      }
+      this.next(true);
+    }
+    if (this.rule.until && this.last.compare(this.rule.until) > 0) {
+      this.completed = true;
+      return null;
+    } else {
+      this.occurrence_number++;
+      return this.last;
+    }
+  }
+  next_second() {
+    return this.next_generic("BYSECOND", "SECONDLY", "second", "minute");
+  }
+  increment_second(inc) {
+    return this.increment_generic(inc, "second", 60, "minute");
+  }
+  next_minute() {
+    return this.next_generic(
+      "BYMINUTE",
+      "MINUTELY",
+      "minute",
+      "hour",
+      "next_second"
+    );
+  }
+  increment_minute(inc) {
+    return this.increment_generic(inc, "minute", 60, "hour");
+  }
+  next_hour() {
+    return this.next_generic(
+      "BYHOUR",
+      "HOURLY",
+      "hour",
+      "monthday",
+      "next_minute"
+    );
+  }
+  increment_hour(inc) {
+    this.increment_generic(inc, "hour", 24, "monthday");
+  }
+  next_day() {
+    let this_freq = this.rule.freq == "DAILY";
+    if (this.next_hour() == 0) {
+      return 0;
+    }
+    if (this_freq) {
+      this.increment_monthday(this.rule.interval);
+    } else {
+      this.increment_monthday(1);
+    }
+    return 0;
+  }
+  next_week() {
+    let end_of_data = 0;
+    if (this.next_weekday_by_week() == 0) {
+      return end_of_data;
+    }
+    if (this.has_by_data("BYWEEKNO")) {
+      this.by_indices.BYWEEKNO++;
+      if (this.by_indices.BYWEEKNO == this.by_data.BYWEEKNO.length) {
+        this.by_indices.BYWEEKNO = 0;
+        end_of_data = 1;
+      }
+      this.last.month = 1;
+      this.last.day = 1;
+      let week_no = this.by_data.BYWEEKNO[this.by_indices.BYWEEKNO];
+      this.last.day += 7 * week_no;
+      if (end_of_data) {
+        this.increment_year(1);
+      }
+    } else {
+      this.increment_monthday(7 * this.rule.interval);
+    }
+    return end_of_data;
+  }
+  /**
+   * Normalize each by day rule for a given year/month.
+   * Takes into account ordering and negative rules
+   *
+   * @private
+   * @param {Number} year         Current year.
+   * @param {Number} month        Current month.
+   * @param {Array}  rules        Array of rules.
+   *
+   * @return {Array} sorted and normalized rules.
+   *                 Negative rules will be expanded to their
+   *                 correct positive values for easier processing.
+   */
+  normalizeByMonthDayRules(year, month, rules) {
+    let daysInMonth = Time.daysInMonth(month, year);
+    let newRules = [];
+    let ruleIdx = 0;
+    let len = rules.length;
+    let rule2;
+    for (; ruleIdx < len; ruleIdx++) {
+      rule2 = parseInt(rules[ruleIdx], 10);
+      if (isNaN(rule2)) {
+        throw new Error("Invalid BYMONTHDAY value");
+      }
+      if (Math.abs(rule2) > daysInMonth) {
+        continue;
+      }
+      if (rule2 < 0) {
+        rule2 = daysInMonth + (rule2 + 1);
+      } else if (rule2 === 0) {
+        continue;
+      }
+      if (newRules.indexOf(rule2) === -1) {
+        newRules.push(rule2);
+      }
+    }
+    return newRules.sort(function(a, b) {
+      return a - b;
+    });
+  }
+  /**
+   * NOTES:
+   * We are given a list of dates in the month (BYMONTHDAY) (23, etc..)
+   * Also we are given a list of days (BYDAY) (MO, 2SU, etc..) when
+   * both conditions match a given date (this.last.day) iteration stops.
+   *
+   * @private
+   * @param {Boolean=} isInit     When given true will not increment the
+   *                                current day (this.last).
+   */
+  _byDayAndMonthDay(isInit) {
+    let byMonthDay;
+    let byDay = this.by_data.BYDAY;
+    let date6;
+    let dateIdx = 0;
+    let dateLen;
+    let dayLen = byDay.length;
+    let dataIsValid = 0;
+    let daysInMonth;
+    let self2 = this;
+    let lastDay = this.last.day;
+    function initMonth() {
+      daysInMonth = Time.daysInMonth(
+        self2.last.month,
+        self2.last.year
+      );
+      byMonthDay = self2.normalizeByMonthDayRules(
+        self2.last.year,
+        self2.last.month,
+        self2.by_data.BYMONTHDAY
+      );
+      dateLen = byMonthDay.length;
+      while (byMonthDay[dateIdx] <= lastDay && !(isInit && byMonthDay[dateIdx] == lastDay) && dateIdx < dateLen - 1) {
+        dateIdx++;
+      }
+    }
+    function nextMonth() {
+      lastDay = 0;
+      self2.increment_month();
+      dateIdx = 0;
+      initMonth();
+    }
+    initMonth();
+    if (isInit) {
+      lastDay -= 1;
+    }
+    let monthsCounter = 48;
+    while (!dataIsValid && monthsCounter) {
+      monthsCounter--;
+      date6 = lastDay + 1;
+      if (date6 > daysInMonth) {
+        nextMonth();
+        continue;
+      }
+      let next = byMonthDay[dateIdx++];
+      if (next >= date6) {
+        lastDay = next;
+      } else {
+        nextMonth();
+        continue;
+      }
+      for (let dayIdx = 0; dayIdx < dayLen; dayIdx++) {
+        let parts2 = this.ruleDayOfWeek(byDay[dayIdx]);
+        let pos = parts2[0];
+        let dow = parts2[1];
+        this.last.day = lastDay;
+        if (this.last.isNthWeekDay(dow, pos)) {
+          dataIsValid = 1;
+          break;
+        }
+      }
+      if (!dataIsValid && dateIdx === dateLen) {
+        nextMonth();
+        continue;
+      }
+    }
+    if (monthsCounter <= 0) {
+      throw new Error("Malformed values in BYDAY combined with BYMONTHDAY parts");
+    }
+    return dataIsValid;
+  }
+  next_month() {
+    let data_valid = 1;
+    if (this.next_hour() == 0) {
+      return data_valid;
+    }
+    if (this.has_by_data("BYDAY") && this.has_by_data("BYMONTHDAY")) {
+      data_valid = this._byDayAndMonthDay();
+    } else if (this.has_by_data("BYDAY")) {
+      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+      let setpos = 0;
+      let setpos_total = 0;
+      if (this.has_by_data("BYSETPOS")) {
+        let last_day = this.last.day;
+        for (let day3 = 1; day3 <= daysInMonth; day3++) {
+          this.last.day = day3;
+          if (this.is_day_in_byday(this.last)) {
+            setpos_total++;
+            if (day3 <= last_day) {
+              setpos++;
+            }
+          }
+        }
+        this.last.day = last_day;
+      }
+      data_valid = 0;
+      let day2;
+      for (day2 = this.last.day + 1; day2 <= daysInMonth; day2++) {
+        this.last.day = day2;
+        if (this.is_day_in_byday(this.last)) {
+          if (!this.has_by_data("BYSETPOS") || this.check_set_position(++setpos) || this.check_set_position(setpos - setpos_total - 1)) {
+            data_valid = 1;
+            break;
+          }
+        }
+      }
+      if (day2 > daysInMonth) {
+        this.last.day = 1;
+        this.increment_month();
+        if (this.is_day_in_byday(this.last)) {
+          if (!this.has_by_data("BYSETPOS") || this.check_set_position(1)) {
+            data_valid = 1;
+          }
+        } else {
+          data_valid = 0;
+        }
+      }
+    } else if (this.has_by_data("BYMONTHDAY")) {
+      this.by_indices.BYMONTHDAY++;
+      if (this.by_indices.BYMONTHDAY >= this.by_data.BYMONTHDAY.length) {
+        this.by_indices.BYMONTHDAY = 0;
+        this.increment_month();
+        if (this.by_indices.BYMONTHDAY >= this.by_data.BYMONTHDAY.length) {
+          return 0;
+        }
+      }
+      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+      let day2 = this.by_data.BYMONTHDAY[this.by_indices.BYMONTHDAY];
+      if (day2 < 0) {
+        day2 = daysInMonth + day2 + 1;
+      }
+      if (day2 > daysInMonth) {
+        this.last.day = 1;
+        data_valid = this.is_day_in_byday(this.last);
+      } else {
+        this.last.day = day2;
+      }
+    } else {
+      this.increment_month();
+      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+      if (this.by_data.BYMONTHDAY[0] > daysInMonth) {
+        data_valid = 0;
+      } else {
+        this.last.day = this.by_data.BYMONTHDAY[0];
+      }
+    }
+    return data_valid;
+  }
+  next_weekday_by_week() {
+    let end_of_data = 0;
+    if (this.next_hour() == 0) {
+      return end_of_data;
+    }
+    if (!this.has_by_data("BYDAY")) {
+      return 1;
+    }
+    for (; ; ) {
+      let tt = new Time();
+      this.by_indices.BYDAY++;
+      if (this.by_indices.BYDAY == Object.keys(this.by_data.BYDAY).length) {
+        this.by_indices.BYDAY = 0;
+        end_of_data = 1;
+      }
+      let coded_day = this.by_data.BYDAY[this.by_indices.BYDAY];
+      let parts2 = this.ruleDayOfWeek(coded_day);
+      let dow = parts2[1];
+      dow -= this.rule.wkst;
+      if (dow < 0) {
+        dow += 7;
+      }
+      tt.year = this.last.year;
+      tt.month = this.last.month;
+      tt.day = this.last.day;
+      let startOfWeek = tt.startDoyWeek(this.rule.wkst);
+      if (dow + startOfWeek < 1) {
+        if (!end_of_data) {
+          continue;
+        }
+      }
+      let next = Time.fromDayOfYear(startOfWeek + dow, this.last.year);
+      this.last.year = next.year;
+      this.last.month = next.month;
+      this.last.day = next.day;
+      return end_of_data;
+    }
+  }
+  next_year() {
+    if (this.next_hour() == 0) {
+      return 0;
+    }
+    if (this.days.length == 0 || ++this.days_index == this.days.length) {
+      this.days_index = 0;
+      this.increment_year(this.rule.interval);
+      if (this.has_by_data("BYMONTHDAY")) {
+        this.by_data.BYMONTHDAY = this.normalizeByMonthDayRules(
+          this.last.year,
+          this.last.month,
+          this.rule.parts.BYMONTHDAY
+        );
+      }
+      this.expand_year_days(this.last.year);
+      if (this.days.length == 0) {
+        return 0;
+      }
+    }
+    return this._nextByYearDay();
+  }
+  _nextByYearDay() {
+    let doy = this.days[this.days_index];
+    let year = this.last.year;
+    if (Math.abs(doy) == 366 && !Time.isLeapYear(this.last.year)) {
+      return 0;
+    }
+    if (doy < 1) {
+      doy += 1;
+      year += 1;
+    }
+    let next = Time.fromDayOfYear(doy, year);
+    this.last.day = next.day;
+    this.last.month = next.month;
+    return 1;
+  }
+  /**
+   * @param dow (eg: '1TU', '-1MO')
+   * @param {weekDay=} aWeekStart The week start weekday
+   * @return [pos, numericDow] (eg: [1, 3]) numericDow is relative to aWeekStart
+   */
+  ruleDayOfWeek(dow, aWeekStart) {
+    let matches = dow.match(/([+-]?[0-9])?(MO|TU|WE|TH|FR|SA|SU)/);
+    if (matches) {
+      let pos = parseInt(matches[1] || 0, 10);
+      dow = Recur.icalDayToNumericDay(matches[2], aWeekStart);
+      return [pos, dow];
+    } else {
+      return [0, 0];
+    }
+  }
+  next_generic(aRuleType, aInterval, aDateAttr, aFollowingAttr, aPreviousIncr) {
+    let has_by_rule = aRuleType in this.by_data;
+    let this_freq = this.rule.freq == aInterval;
+    let end_of_data = 0;
+    if (aPreviousIncr && this[aPreviousIncr]() == 0) {
+      return end_of_data;
+    }
+    if (has_by_rule) {
+      this.by_indices[aRuleType]++;
+      let dta = this.by_data[aRuleType];
+      if (this.by_indices[aRuleType] == dta.length) {
+        this.by_indices[aRuleType] = 0;
+        end_of_data = 1;
+      }
+      this.last[aDateAttr] = dta[this.by_indices[aRuleType]];
+    } else if (this_freq) {
+      this["increment_" + aDateAttr](this.rule.interval);
+    }
+    if (has_by_rule && end_of_data && this_freq) {
+      this["increment_" + aFollowingAttr](1);
+    }
+    return end_of_data;
+  }
+  increment_monthday(inc) {
+    for (let i = 0; i < inc; i++) {
+      let daysInMonth = Time.daysInMonth(this.last.month, this.last.year);
+      this.last.day++;
+      if (this.last.day > daysInMonth) {
+        this.last.day -= daysInMonth;
+        this.increment_month();
+      }
+    }
+  }
+  increment_month() {
+    this.last.day = 1;
+    if (this.has_by_data("BYMONTH")) {
+      this.by_indices.BYMONTH++;
+      if (this.by_indices.BYMONTH == this.by_data.BYMONTH.length) {
+        this.by_indices.BYMONTH = 0;
+        this.increment_year(1);
+      }
+      this.last.month = this.by_data.BYMONTH[this.by_indices.BYMONTH];
+    } else {
+      if (this.rule.freq == "MONTHLY") {
+        this.last.month += this.rule.interval;
+      } else {
+        this.last.month++;
+      }
+      this.last.month--;
+      let years = trunc(this.last.month / 12);
+      this.last.month %= 12;
+      this.last.month++;
+      if (years != 0) {
+        this.increment_year(years);
+      }
+    }
+    if (this.has_by_data("BYMONTHDAY")) {
+      this.by_data.BYMONTHDAY = this.normalizeByMonthDayRules(
+        this.last.year,
+        this.last.month,
+        this.rule.parts.BYMONTHDAY
+      );
+    }
+  }
+  increment_year(inc) {
+    this.last.day = 1;
+    this.last.year += inc;
+  }
+  increment_generic(inc, aDateAttr, aFactor, aNextIncrement) {
+    this.last[aDateAttr] += inc;
+    let nextunit = trunc(this.last[aDateAttr] / aFactor);
+    this.last[aDateAttr] %= aFactor;
+    if (nextunit != 0) {
+      this["increment_" + aNextIncrement](nextunit);
+    }
+  }
+  has_by_data(aRuleType) {
+    return aRuleType in this.rule.parts;
+  }
+  expand_year_days(aYear) {
+    let t = new Time();
+    this.days = [];
+    let parts2 = {};
+    let rules = ["BYDAY", "BYWEEKNO", "BYMONTHDAY", "BYMONTH", "BYYEARDAY"];
+    for (let part of rules) {
+      if (part in this.rule.parts) {
+        parts2[part] = this.rule.parts[part];
+      }
+    }
+    if ("BYMONTH" in parts2 && "BYWEEKNO" in parts2) {
+      let valid = 1;
+      let validWeeks = {};
+      t.year = aYear;
+      t.isDate = true;
+      for (let monthIdx = 0; monthIdx < this.by_data.BYMONTH.length; monthIdx++) {
+        let month = this.by_data.BYMONTH[monthIdx];
+        t.month = month;
+        t.day = 1;
+        let first_week = t.weekNumber(this.rule.wkst);
+        t.day = Time.daysInMonth(month, aYear);
+        let last_week = t.weekNumber(this.rule.wkst);
+        for (monthIdx = first_week; monthIdx < last_week; monthIdx++) {
+          validWeeks[monthIdx] = 1;
+        }
+      }
+      for (let weekIdx = 0; weekIdx < this.by_data.BYWEEKNO.length && valid; weekIdx++) {
+        let weekno = this.by_data.BYWEEKNO[weekIdx];
+        if (weekno < 52) {
+          valid &= validWeeks[weekIdx];
+        } else {
+          valid = 0;
+        }
+      }
+      if (valid) {
+        delete parts2.BYMONTH;
+      } else {
+        delete parts2.BYWEEKNO;
+      }
+    }
+    let partCount = Object.keys(parts2).length;
+    if (partCount == 0) {
+      let t1 = this.dtstart.clone();
+      t1.year = this.last.year;
+      this.days.push(t1.dayOfYear());
+    } else if (partCount == 1 && "BYMONTH" in parts2) {
+      for (let month of this.by_data.BYMONTH) {
+        let t2 = this.dtstart.clone();
+        t2.year = aYear;
+        t2.month = month;
+        t2.isDate = true;
+        this.days.push(t2.dayOfYear());
+      }
+    } else if (partCount == 1 && "BYMONTHDAY" in parts2) {
+      for (let monthday of this.by_data.BYMONTHDAY) {
+        let t3 = this.dtstart.clone();
+        if (monthday < 0) {
+          let daysInMonth = Time.daysInMonth(t3.month, aYear);
+          monthday = monthday + daysInMonth + 1;
+        }
+        t3.day = monthday;
+        t3.year = aYear;
+        t3.isDate = true;
+        this.days.push(t3.dayOfYear());
+      }
+    } else if (partCount == 2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
+      for (let month of this.by_data.BYMONTH) {
+        let daysInMonth = Time.daysInMonth(month, aYear);
+        for (let monthday of this.by_data.BYMONTHDAY) {
+          if (monthday < 0) {
+            monthday = monthday + daysInMonth + 1;
+          }
+          t.day = monthday;
+          t.month = month;
+          t.year = aYear;
+          t.isDate = true;
+          this.days.push(t.dayOfYear());
+        }
+      }
+    } else if (partCount == 1 && "BYWEEKNO" in parts2) ;
+    else if (partCount == 2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
+    else if (partCount == 1 && "BYDAY" in parts2) {
+      this.days = this.days.concat(this.expand_by_day(aYear));
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTH" in parts2) {
+      for (let month of this.by_data.BYMONTH) {
+        let daysInMonth = Time.daysInMonth(month, aYear);
+        t.year = aYear;
+        t.month = month;
+        t.day = 1;
+        t.isDate = true;
+        let first_dow = t.dayOfWeek();
+        let doy_offset = t.dayOfYear() - 1;
+        t.day = daysInMonth;
+        let last_dow = t.dayOfWeek();
+        if (this.has_by_data("BYSETPOS")) {
+          let by_month_day = [];
+          for (let day2 = 1; day2 <= daysInMonth; day2++) {
+            t.day = day2;
+            if (this.is_day_in_byday(t)) {
+              by_month_day.push(day2);
+            }
+          }
+          for (let spIndex = 0; spIndex < by_month_day.length; spIndex++) {
+            if (this.check_set_position(spIndex + 1) || this.check_set_position(spIndex - by_month_day.length)) {
+              this.days.push(doy_offset + by_month_day[spIndex]);
+            }
+          }
+        } else {
+          for (let coded_day of this.by_data.BYDAY) {
+            let bydayParts = this.ruleDayOfWeek(coded_day);
+            let pos = bydayParts[0];
+            let dow = bydayParts[1];
+            let month_day;
+            let first_matching_day = (dow + 7 - first_dow) % 7 + 1;
+            let last_matching_day = daysInMonth - (last_dow + 7 - dow) % 7;
+            if (pos == 0) {
+              for (let day2 = first_matching_day; day2 <= daysInMonth; day2 += 7) {
+                this.days.push(doy_offset + day2);
+              }
+            } else if (pos > 0) {
+              month_day = first_matching_day + (pos - 1) * 7;
+              if (month_day <= daysInMonth) {
+                this.days.push(doy_offset + month_day);
+              }
+            } else {
+              month_day = last_matching_day + (pos + 1) * 7;
+              if (month_day > 0) {
+                this.days.push(doy_offset + month_day);
+              }
+            }
+          }
+        }
+      }
+      this.days.sort(function(a, b) {
+        return a - b;
+      });
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2) {
+      let expandedDays = this.expand_by_day(aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
+        if (this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
+          this.days.push(day2);
+        }
+      }
+    } else if (partCount == 3 && "BYDAY" in parts2 && "BYMONTHDAY" in parts2 && "BYMONTH" in parts2) {
+      let expandedDays = this.expand_by_day(aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
+        if (this.by_data.BYMONTH.indexOf(tt.month) >= 0 && this.by_data.BYMONTHDAY.indexOf(tt.day) >= 0) {
+          this.days.push(day2);
+        }
+      }
+    } else if (partCount == 2 && "BYDAY" in parts2 && "BYWEEKNO" in parts2) {
+      let expandedDays = this.expand_by_day(aYear);
+      for (let day2 of expandedDays) {
+        let tt = Time.fromDayOfYear(day2, aYear);
+        let weekno = tt.weekNumber(this.rule.wkst);
+        if (this.by_data.BYWEEKNO.indexOf(weekno)) {
+          this.days.push(day2);
+        }
+      }
+    } else if (partCount == 3 && "BYDAY" in parts2 && "BYWEEKNO" in parts2 && "BYMONTHDAY" in parts2) ;
+    else if (partCount == 1 && "BYYEARDAY" in parts2) {
+      this.days = this.days.concat(this.by_data.BYYEARDAY);
+    } else if (partCount == 2 && "BYYEARDAY" in parts2 && "BYDAY" in parts2) {
+      let daysInYear2 = Time.isLeapYear(aYear) ? 366 : 365;
+      let expandedDays = new Set(this.expand_by_day(aYear));
+      for (let doy of this.by_data.BYYEARDAY) {
+        if (doy < 0) {
+          doy += daysInYear2 + 1;
+        }
+        if (expandedDays.has(doy)) {
+          this.days.push(doy);
+        }
+      }
+    } else {
+      this.days = [];
+    }
+    let daysInYear = Time.isLeapYear(aYear) ? 366 : 365;
+    this.days.sort((a, b) => {
+      if (a < 0) a += daysInYear + 1;
+      if (b < 0) b += daysInYear + 1;
+      return a - b;
+    });
+    return 0;
+  }
+  expand_by_day(aYear) {
+    let days_list = [];
+    let tmp = this.last.clone();
+    tmp.year = aYear;
+    tmp.month = 1;
+    tmp.day = 1;
+    tmp.isDate = true;
+    let start_dow = tmp.dayOfWeek();
+    tmp.month = 12;
+    tmp.day = 31;
+    tmp.isDate = true;
+    let end_dow = tmp.dayOfWeek();
+    let end_year_day = tmp.dayOfYear();
+    for (let day2 of this.by_data.BYDAY) {
+      let parts2 = this.ruleDayOfWeek(day2);
+      let pos = parts2[0];
+      let dow = parts2[1];
+      if (pos == 0) {
+        let tmp_start_doy = (dow + 7 - start_dow) % 7 + 1;
+        for (let doy = tmp_start_doy; doy <= end_year_day; doy += 7) {
+          days_list.push(doy);
+        }
+      } else if (pos > 0) {
+        let first;
+        if (dow >= start_dow) {
+          first = dow - start_dow + 1;
+        } else {
+          first = dow - start_dow + 8;
+        }
+        days_list.push(first + (pos - 1) * 7);
+      } else {
+        let last;
+        pos = -pos;
+        if (dow <= end_dow) {
+          last = end_year_day - end_dow + dow;
+        } else {
+          last = end_year_day - end_dow + dow - 7;
+        }
+        days_list.push(last - (pos - 1) * 7);
+      }
+    }
+    return days_list;
+  }
+  is_day_in_byday(tt) {
+    if (this.by_data.BYDAY) {
+      for (let day2 of this.by_data.BYDAY) {
+        let parts2 = this.ruleDayOfWeek(day2);
+        let pos = parts2[0];
+        let dow = parts2[1];
+        let this_dow = tt.dayOfWeek();
+        if (pos == 0 && dow == this_dow || tt.nthWeekDay(dow, pos) == tt.day) {
+          return 1;
+        }
+      }
+    }
+    return 0;
+  }
+  /**
+   * Checks if given value is in BYSETPOS.
+   *
+   * @private
+   * @param {Numeric} aPos position to check for.
+   * @return {Boolean} false unless BYSETPOS rules exist
+   *                   and the given value is present in rules.
+   */
+  check_set_position(aPos) {
+    if (this.has_by_data("BYSETPOS")) {
+      let idx = this.by_data.BYSETPOS.indexOf(aPos);
+      return idx !== -1;
+    }
+    return false;
+  }
+  sort_byday_rules(aRules) {
+    for (let i = 0; i < aRules.length; i++) {
+      for (let j = 0; j < i; j++) {
+        let one = this.ruleDayOfWeek(aRules[j], this.rule.wkst)[1];
+        let two = this.ruleDayOfWeek(aRules[i], this.rule.wkst)[1];
+        if (one > two) {
+          let tmp = aRules[i];
+          aRules[i] = aRules[j];
+          aRules[j] = tmp;
+        }
+      }
+    }
+  }
+  check_contract_restriction(aRuleType, v) {
+    let indexMapValue = _RecurIterator._indexMap[aRuleType];
+    let ruleMapValue = _RecurIterator._expandMap[this.rule.freq][indexMapValue];
+    let pass = false;
+    if (aRuleType in this.by_data && ruleMapValue == _RecurIterator.CONTRACT) {
+      let ruleType = this.by_data[aRuleType];
+      for (let bydata of ruleType) {
+        if (bydata == v) {
+          pass = true;
+          break;
+        }
+      }
+    } else {
+      pass = true;
+    }
+    return pass;
+  }
+  check_contracting_rules() {
+    let dow = this.last.dayOfWeek();
+    let weekNo = this.last.weekNumber(this.rule.wkst);
+    let doy = this.last.dayOfYear();
+    return this.check_contract_restriction("BYSECOND", this.last.second) && this.check_contract_restriction("BYMINUTE", this.last.minute) && this.check_contract_restriction("BYHOUR", this.last.hour) && this.check_contract_restriction("BYDAY", Recur.numericDayToIcalDay(dow)) && this.check_contract_restriction("BYWEEKNO", weekNo) && this.check_contract_restriction("BYMONTHDAY", this.last.day) && this.check_contract_restriction("BYMONTH", this.last.month) && this.check_contract_restriction("BYYEARDAY", doy);
+  }
+  setup_defaults(aRuleType, req, deftime) {
+    let indexMapValue = _RecurIterator._indexMap[aRuleType];
+    let ruleMapValue = _RecurIterator._expandMap[this.rule.freq][indexMapValue];
+    if (ruleMapValue != _RecurIterator.CONTRACT) {
+      if (!(aRuleType in this.by_data)) {
+        this.by_data[aRuleType] = [deftime];
+      }
+      if (this.rule.freq != req) {
+        return this.by_data[aRuleType][0];
+      }
+    }
+    return deftime;
+  }
+  /**
+   * Convert iterator into a serialize-able object.  Will preserve current
+   * iteration sequence to ensure the seamless continuation of the recurrence
+   * rule.
+   * @return {Object}
+   */
+  toJSON() {
+    let result = /* @__PURE__ */ Object.create(null);
+    result.initialized = this.initialized;
+    result.rule = this.rule.toJSON();
+    result.dtstart = this.dtstart.toJSON();
+    result.by_data = this.by_data;
+    result.days = this.days;
+    result.last = this.last.toJSON();
+    result.by_indices = this.by_indices;
+    result.occurrence_number = this.occurrence_number;
+    return result;
+  }
+};
+var InvalidRecurrenceRuleError = class extends Error {
+  constructor() {
+    super("Recurrence rule has no valid occurrences");
+  }
+};
+var VALID_DAY_NAMES = /^(SU|MO|TU|WE|TH|FR|SA)$/;
+var VALID_BYDAY_PART = /^([+-])?(5[0-3]|[1-4][0-9]|[1-9])?(SU|MO|TU|WE|TH|FR|SA)$/;
+var DOW_MAP = {
+  SU: Time.SUNDAY,
+  MO: Time.MONDAY,
+  TU: Time.TUESDAY,
+  WE: Time.WEDNESDAY,
+  TH: Time.THURSDAY,
+  FR: Time.FRIDAY,
+  SA: Time.SATURDAY
+};
+var REVERSE_DOW_MAP = Object.fromEntries(Object.entries(DOW_MAP).map((entry) => entry.reverse()));
+var ALLOWED_FREQ = [
+  "SECONDLY",
+  "MINUTELY",
+  "HOURLY",
+  "DAILY",
+  "WEEKLY",
+  "MONTHLY",
+  "YEARLY"
+];
+var Recur = class _Recur {
+  /**
+   * Creates a new {@link ICAL.Recur} instance from the passed string.
+   *
+   * @param {String} string         The string to parse
+   * @return {Recur}                The created recurrence instance
+   */
+  static fromString(string4) {
+    let data = this._stringToData(string4, false);
+    return new _Recur(data);
+  }
+  /**
+   * Creates a new {@link ICAL.Recur} instance using members from the passed
+   * data object.
+   *
+   * @param {Object} aData                              An object with members of the recurrence
+   * @param {frequencyValues=} aData.freq               The frequency value
+   * @param {Number=} aData.interval                    The INTERVAL value
+   * @param {weekDay=} aData.wkst                       The week start value
+   * @param {Time=} aData.until                         The end of the recurrence set
+   * @param {Number=} aData.count                       The number of occurrences
+   * @param {Array.<Number>=} aData.bysecond            The seconds for the BYSECOND part
+   * @param {Array.<Number>=} aData.byminute            The minutes for the BYMINUTE part
+   * @param {Array.<Number>=} aData.byhour              The hours for the BYHOUR part
+   * @param {Array.<String>=} aData.byday               The BYDAY values
+   * @param {Array.<Number>=} aData.bymonthday          The days for the BYMONTHDAY part
+   * @param {Array.<Number>=} aData.byyearday           The days for the BYYEARDAY part
+   * @param {Array.<Number>=} aData.byweekno            The weeks for the BYWEEKNO part
+   * @param {Array.<Number>=} aData.bymonth             The month for the BYMONTH part
+   * @param {Array.<Number>=} aData.bysetpos            The positionals for the BYSETPOS part
+   */
+  static fromData(aData) {
+    return new _Recur(aData);
+  }
+  /**
+   * Converts a recurrence string to a data object, suitable for the fromData
+   * method.
+   *
+   * @private
+   * @param {String} string     The string to parse
+   * @param {Boolean} fmtIcal   If true, the string is considered to be an
+   *                              iCalendar string
+   * @return {Recur}            The recurrence instance
+   */
+  static _stringToData(string4, fmtIcal) {
+    let dict = /* @__PURE__ */ Object.create(null);
+    let values = string4.split(";");
+    let len = values.length;
+    for (let i = 0; i < len; i++) {
+      let parts2 = values[i].split("=");
+      let ucname = parts2[0].toUpperCase();
+      let lcname = parts2[0].toLowerCase();
+      let name2 = fmtIcal ? lcname : ucname;
+      let value = parts2[1];
+      if (ucname in partDesign) {
+        let partArr = value.split(",");
+        let partSet = /* @__PURE__ */ new Set();
+        for (let part of partArr) {
+          partSet.add(partDesign[ucname](part));
+        }
+        partArr = [...partSet];
+        dict[name2] = partArr.length == 1 ? partArr[0] : partArr;
+      } else if (ucname in optionDesign) {
+        optionDesign[ucname](value, dict, fmtIcal);
+      } else {
+        dict[lcname] = value;
+      }
+    }
+    return dict;
+  }
+  /**
+   * Convert an ical representation of a day (SU, MO, etc..)
+   * into a numeric value of that day.
+   *
+   * @param {String} string     The iCalendar day name
+   * @param {weekDay=} aWeekStart
+   *        The week start weekday, defaults to SUNDAY
+   * @return {Number}           Numeric value of given day
+   */
+  static icalDayToNumericDay(string4, aWeekStart) {
+    let firstDow = aWeekStart || Time.SUNDAY;
+    return (DOW_MAP[string4] - firstDow + 7) % 7 + 1;
+  }
+  /**
+   * Convert a numeric day value into its ical representation (SU, MO, etc..)
+   *
+   * @param {Number} num        Numeric value of given day
+   * @param {weekDay=} aWeekStart
+   *        The week start weekday, defaults to SUNDAY
+   * @return {String}           The ICAL day value, e.g SU,MO,...
+   */
+  static numericDayToIcalDay(num, aWeekStart) {
+    let firstDow = aWeekStart || Time.SUNDAY;
+    let dow = num + firstDow - Time.SUNDAY;
+    if (dow > 7) {
+      dow -= 7;
+    }
+    return REVERSE_DOW_MAP[dow];
+  }
+  /**
+   * Create a new instance of the Recur class.
+   *
+   * @param {Object} data                               An object with members of the recurrence
+   * @param {frequencyValues=} data.freq                The frequency value
+   * @param {Number=} data.interval                     The INTERVAL value
+   * @param {weekDay=} data.wkst                        The week start value
+   * @param {Time=} data.until                          The end of the recurrence set
+   * @param {Number=} data.count                        The number of occurrences
+   * @param {Array.<Number>=} data.bysecond             The seconds for the BYSECOND part
+   * @param {Array.<Number>=} data.byminute             The minutes for the BYMINUTE part
+   * @param {Array.<Number>=} data.byhour               The hours for the BYHOUR part
+   * @param {Array.<String>=} data.byday                The BYDAY values
+   * @param {Array.<Number>=} data.bymonthday           The days for the BYMONTHDAY part
+   * @param {Array.<Number>=} data.byyearday            The days for the BYYEARDAY part
+   * @param {Array.<Number>=} data.byweekno             The weeks for the BYWEEKNO part
+   * @param {Array.<Number>=} data.bymonth              The month for the BYMONTH part
+   * @param {Array.<Number>=} data.bysetpos             The positionals for the BYSETPOS part
+   */
+  constructor(data) {
+    this.wrappedJSObject = this;
+    this.parts = {};
+    if (data && typeof data === "object") {
+      this.fromData(data);
+    }
+  }
+  /**
+   * An object holding the BY-parts of the recurrence rule
+   * @memberof ICAL.Recur
+   * @typedef {Object} byParts
+   * @property {Array.<Number>=} BYSECOND            The seconds for the BYSECOND part
+   * @property {Array.<Number>=} BYMINUTE            The minutes for the BYMINUTE part
+   * @property {Array.<Number>=} BYHOUR              The hours for the BYHOUR part
+   * @property {Array.<String>=} BYDAY               The BYDAY values
+   * @property {Array.<Number>=} BYMONTHDAY          The days for the BYMONTHDAY part
+   * @property {Array.<Number>=} BYYEARDAY           The days for the BYYEARDAY part
+   * @property {Array.<Number>=} BYWEEKNO            The weeks for the BYWEEKNO part
+   * @property {Array.<Number>=} BYMONTH             The month for the BYMONTH part
+   * @property {Array.<Number>=} BYSETPOS            The positionals for the BYSETPOS part
+   */
+  /**
+   * An object holding the BY-parts of the recurrence rule
+   * @type {byParts}
+   */
+  parts = null;
+  /**
+   * The interval value for the recurrence rule.
+   * @type {Number}
+   */
+  interval = 1;
+  /**
+   * The week start day
+   *
+   * @type {weekDay}
+   * @default ICAL.Time.MONDAY
+   */
+  wkst = Time.MONDAY;
+  /**
+   * The end of the recurrence
+   * @type {?Time}
+   */
+  until = null;
+  /**
+   * The maximum number of occurrences
+   * @type {?Number}
+   */
+  count = null;
+  /**
+   * The frequency value.
+   * @type {frequencyValues}
+   */
+  freq = null;
+  /**
+   * The class identifier.
+   * @constant
+   * @type {String}
+   * @default "icalrecur"
+   */
+  icalclass = "icalrecur";
+  /**
+   * The type name, to be used in the jCal object.
+   * @constant
+   * @type {String}
+   * @default "recur"
+   */
+  icaltype = "recur";
+  /**
+   * Create a new iterator for this recurrence rule. The passed start date
+   * must be the start date of the event, not the start of the range to
+   * search in.
+   *
+   * @example
+   * let recur = comp.getFirstPropertyValue('rrule');
+   * let dtstart = comp.getFirstPropertyValue('dtstart');
+   * let iter = recur.iterator(dtstart);
+   * for (let next = iter.next(); next; next = iter.next()) {
+   *   if (next.compare(rangeStart) < 0) {
+   *     continue;
+   *   }
+   *   console.log(next.toString());
+   * }
+   *
+   * @param {Time} aStart        The item's start date
+   * @return {RecurIterator}     The recurrence iterator
+   */
+  iterator(aStart) {
+    return new RecurIterator({
+      rule: this,
+      dtstart: aStart
+    });
+  }
+  /**
+   * Returns a clone of the recurrence object.
+   *
+   * @return {Recur}      The cloned object
+   */
+  clone() {
+    return new _Recur(this.toJSON());
+  }
+  /**
+   * Checks if the current rule is finite, i.e. has a count or until part.
+   *
+   * @return {Boolean}        True, if the rule is finite
+   */
+  isFinite() {
+    return !!(this.count || this.until);
+  }
+  /**
+   * Checks if the current rule has a count part, and not limited by an until
+   * part.
+   *
+   * @return {Boolean}        True, if the rule is by count
+   */
+  isByCount() {
+    return !!(this.count && !this.until);
+  }
+  /**
+   * Adds a component (part) to the recurrence rule. This is not a component
+   * in the sense of {@link ICAL.Component}, but a part of the recurrence
+   * rule, i.e. BYMONTH.
+   *
+   * @param {String} aType            The name of the component part
+   * @param {Array|String} aValue     The component value
+   */
+  addComponent(aType, aValue) {
+    let ucname = aType.toUpperCase();
+    if (ucname in this.parts) {
+      this.parts[ucname].push(aValue);
+    } else {
+      this.parts[ucname] = [aValue];
+    }
+  }
+  /**
+   * Sets the component value for the given by-part.
+   *
+   * @param {String} aType        The component part name
+   * @param {Array} aValues       The component values
+   */
+  setComponent(aType, aValues) {
+    this.parts[aType.toUpperCase()] = aValues.slice();
+  }
+  /**
+   * Gets (a copy) of the requested component value.
+   *
+   * @param {String} aType        The component part name
+   * @return {Array}              The component part value
+   */
+  getComponent(aType) {
+    let ucname = aType.toUpperCase();
+    return ucname in this.parts ? this.parts[ucname].slice() : [];
+  }
+  /**
+   * Retrieves the next occurrence after the given recurrence id. See the
+   * guide on {@tutorial terminology} for more details.
+   *
+   * NOTE: Currently, this method iterates all occurrences from the start
+   * date. It should not be called in a loop for performance reasons. If you
+   * would like to get more than one occurrence, you can iterate the
+   * occurrences manually, see the example on the
+   * {@link ICAL.Recur#iterator iterator} method.
+   *
+   * @param {Time} aStartTime        The start of the event series
+   * @param {Time} aRecurrenceId     The date of the last occurrence
+   * @return {Time}                  The next occurrence after
+   */
+  getNextOccurrence(aStartTime, aRecurrenceId) {
+    let iter = this.iterator(aStartTime);
+    let next;
+    do {
+      next = iter.next();
+    } while (next && next.compare(aRecurrenceId) <= 0);
+    if (next && aRecurrenceId.zone) {
+      next.zone = aRecurrenceId.zone;
+    }
+    return next;
+  }
+  /**
+   * Sets up the current instance using members from the passed data object.
+   *
+   * @param {Object} data                               An object with members of the recurrence
+   * @param {frequencyValues=} data.freq                The frequency value
+   * @param {Number=} data.interval                     The INTERVAL value
+   * @param {weekDay=} data.wkst                        The week start value
+   * @param {Time=} data.until                          The end of the recurrence set
+   * @param {Number=} data.count                        The number of occurrences
+   * @param {Array.<Number>=} data.bysecond             The seconds for the BYSECOND part
+   * @param {Array.<Number>=} data.byminute             The minutes for the BYMINUTE part
+   * @param {Array.<Number>=} data.byhour               The hours for the BYHOUR part
+   * @param {Array.<String>=} data.byday                The BYDAY values
+   * @param {Array.<Number>=} data.bymonthday           The days for the BYMONTHDAY part
+   * @param {Array.<Number>=} data.byyearday            The days for the BYYEARDAY part
+   * @param {Array.<Number>=} data.byweekno             The weeks for the BYWEEKNO part
+   * @param {Array.<Number>=} data.bymonth              The month for the BYMONTH part
+   * @param {Array.<Number>=} data.bysetpos             The positionals for the BYSETPOS part
+   */
+  fromData(data) {
+    for (let key in data) {
+      let uckey = key.toUpperCase();
+      if (uckey in partDesign) {
+        if (Array.isArray(data[key])) {
+          this.parts[uckey] = data[key];
+        } else {
+          this.parts[uckey] = [data[key]];
+        }
+      } else {
+        this[key] = data[key];
+      }
+    }
+    if (this.interval && typeof this.interval != "number") {
+      optionDesign.INTERVAL(this.interval, this);
+    }
+    if (this.wkst && typeof this.wkst != "number") {
+      this.wkst = _Recur.icalDayToNumericDay(this.wkst);
+    }
+    if (this.until && !(this.until instanceof Time)) {
+      this.until = Time.fromString(this.until);
+    }
+  }
+  /**
+   * The jCal representation of this recurrence type.
+   * @return {Object}
+   */
+  toJSON() {
+    let res = /* @__PURE__ */ Object.create(null);
+    res.freq = this.freq;
+    if (this.count) {
+      res.count = this.count;
+    }
+    if (this.interval > 1) {
+      res.interval = this.interval;
+    }
+    for (let [k, kparts] of Object.entries(this.parts)) {
+      if (Array.isArray(kparts) && kparts.length == 1) {
+        res[k.toLowerCase()] = kparts[0];
+      } else {
+        res[k.toLowerCase()] = clone2(kparts);
+      }
+    }
+    if (this.until) {
+      res.until = this.until.toString();
+    }
+    if ("wkst" in this && this.wkst !== Time.DEFAULT_WEEK_START) {
+      res.wkst = _Recur.numericDayToIcalDay(this.wkst);
+    }
+    return res;
+  }
+  /**
+   * The string representation of this recurrence rule.
+   * @return {String}
+   */
+  toString() {
+    let str = "FREQ=" + this.freq;
+    if (this.count) {
+      str += ";COUNT=" + this.count;
+    }
+    if (this.interval > 1) {
+      str += ";INTERVAL=" + this.interval;
+    }
+    for (let [k, v] of Object.entries(this.parts)) {
+      str += ";" + k + "=" + v;
+    }
+    if (this.until) {
+      str += ";UNTIL=" + this.until.toICALString();
+    }
+    if ("wkst" in this && this.wkst !== Time.DEFAULT_WEEK_START) {
+      str += ";WKST=" + _Recur.numericDayToIcalDay(this.wkst);
+    }
+    return str;
+  }
+};
+function parseNumericValue(type, min, max, value) {
+  let result = value;
+  if (value[0] === "+") {
+    result = value.slice(1);
+  }
+  result = strictParseInt(result);
+  if (min !== void 0 && value < min) {
+    throw new Error(
+      type + ': invalid value "' + value + '" must be > ' + min
+    );
+  }
+  if (max !== void 0 && value > max) {
+    throw new Error(
+      type + ': invalid value "' + value + '" must be < ' + min
+    );
+  }
+  return result;
+}
+var optionDesign = {
+  FREQ: function(value, dict, fmtIcal) {
+    if (ALLOWED_FREQ.indexOf(value) !== -1) {
+      dict.freq = value;
+    } else {
+      throw new Error(
+        'invalid frequency "' + value + '" expected: "' + ALLOWED_FREQ.join(", ") + '"'
+      );
+    }
+  },
+  COUNT: function(value, dict, fmtIcal) {
+    dict.count = strictParseInt(value);
+  },
+  INTERVAL: function(value, dict, fmtIcal) {
+    dict.interval = strictParseInt(value);
+    if (dict.interval < 1) {
+      dict.interval = 1;
+    }
+  },
+  UNTIL: function(value, dict, fmtIcal) {
+    if (value.length > 10) {
+      dict.until = design.icalendar.value["date-time"].fromICAL(value);
+    } else {
+      dict.until = design.icalendar.value.date.fromICAL(value);
+    }
+    if (!fmtIcal) {
+      dict.until = Time.fromString(dict.until);
+    }
+  },
+  WKST: function(value, dict, fmtIcal) {
+    if (VALID_DAY_NAMES.test(value)) {
+      dict.wkst = Recur.icalDayToNumericDay(value);
+    } else {
+      throw new Error('invalid WKST value "' + value + '"');
+    }
+  }
+};
+var partDesign = {
+  BYSECOND: parseNumericValue.bind(void 0, "BYSECOND", 0, 60),
+  BYMINUTE: parseNumericValue.bind(void 0, "BYMINUTE", 0, 59),
+  BYHOUR: parseNumericValue.bind(void 0, "BYHOUR", 0, 23),
+  BYDAY: function(value) {
+    if (VALID_BYDAY_PART.test(value)) {
+      return value;
+    } else {
+      throw new Error('invalid BYDAY value "' + value + '"');
+    }
+  },
+  BYMONTHDAY: parseNumericValue.bind(void 0, "BYMONTHDAY", -31, 31),
+  BYYEARDAY: parseNumericValue.bind(void 0, "BYYEARDAY", -366, 366),
+  BYWEEKNO: parseNumericValue.bind(void 0, "BYWEEKNO", -53, 53),
+  BYMONTH: parseNumericValue.bind(void 0, "BYMONTH", 1, 12),
+  BYSETPOS: parseNumericValue.bind(void 0, "BYSETPOS", -366, 366)
+};
+var FROM_ICAL_NEWLINE = /\\\\|\\;|\\,|\\[Nn]/g;
+var TO_ICAL_NEWLINE = /\\|;|,|\n/g;
+var FROM_VCARD_NEWLINE = /\\\\|\\,|\\[Nn]/g;
+var TO_VCARD_NEWLINE = /\\|,|\n/g;
+function createTextType(fromNewline, toNewline) {
+  let result = {
+    matches: /.*/,
+    fromICAL: function(aValue, structuredEscape) {
+      return replaceNewline(aValue, fromNewline, structuredEscape);
+    },
+    toICAL: function(aValue, structuredEscape) {
+      let regEx = toNewline;
+      if (structuredEscape)
+        regEx = new RegExp(regEx.source + "|" + structuredEscape, regEx.flags);
+      return aValue.replace(regEx, function(str) {
+        switch (str) {
+          case "\\":
+            return "\\\\";
+          case ";":
+            return "\\;";
+          case ",":
+            return "\\,";
+          case "\n":
+            return "\\n";
+          /* c8 ignore next 2 */
+          default:
+            return str;
+        }
+      });
+    }
+  };
+  return result;
+}
+var DEFAULT_TYPE_TEXT = { defaultType: "text" };
+var DEFAULT_TYPE_TEXT_MULTI = { defaultType: "text", multiValue: "," };
+var DEFAULT_TYPE_TEXT_STRUCTURED = { defaultType: "text", structuredValue: ";" };
+var DEFAULT_TYPE_INTEGER = { defaultType: "integer" };
+var DEFAULT_TYPE_DATETIME_DATE = { defaultType: "date-time", allowedTypes: ["date-time", "date"] };
+var DEFAULT_TYPE_DATETIME = { defaultType: "date-time" };
+var DEFAULT_TYPE_URI = { defaultType: "uri" };
+var DEFAULT_TYPE_UTCOFFSET = { defaultType: "utc-offset" };
+var DEFAULT_TYPE_RECUR = { defaultType: "recur" };
+var DEFAULT_TYPE_DATE_ANDOR_TIME = { defaultType: "date-and-or-time", allowedTypes: ["date-time", "date", "text"] };
+function replaceNewlineReplace(string4) {
+  switch (string4) {
+    case "\\\\":
+      return "\\";
+    case "\\;":
+      return ";";
+    case "\\,":
+      return ",";
+    case "\\n":
+    case "\\N":
+      return "\n";
+    /* c8 ignore next 2 */
+    default:
+      return string4;
+  }
+}
+function replaceNewline(value, newline, structuredEscape) {
+  if (value.indexOf("\\") === -1) {
+    return value;
+  }
+  if (structuredEscape)
+    newline = new RegExp(newline.source + "|\\\\" + structuredEscape, newline.flags);
+  return value.replace(newline, replaceNewlineReplace);
+}
+var commonProperties = {
+  "categories": DEFAULT_TYPE_TEXT_MULTI,
+  "url": DEFAULT_TYPE_URI,
+  "version": DEFAULT_TYPE_TEXT,
+  "uid": DEFAULT_TYPE_TEXT
+};
+var commonValues = {
+  "boolean": {
+    values: ["TRUE", "FALSE"],
+    fromICAL: function(aValue) {
+      switch (aValue) {
+        case "TRUE":
+          return true;
+        case "FALSE":
+          return false;
+        default:
+          return false;
+      }
+    },
+    toICAL: function(aValue) {
+      if (aValue) {
+        return "TRUE";
+      }
+      return "FALSE";
+    }
+  },
+  float: {
+    matches: /^[+-]?\d+\.\d+$/,
+    fromICAL: function(aValue) {
+      let parsed2 = parseFloat(aValue);
+      if (isStrictlyNaN(parsed2)) {
+        return 0;
+      }
+      return parsed2;
+    },
+    toICAL: function(aValue) {
+      return String(aValue);
+    }
+  },
+  integer: {
+    fromICAL: function(aValue) {
+      let parsed2 = parseInt(aValue);
+      if (isStrictlyNaN(parsed2)) {
+        return 0;
+      }
+      return parsed2;
+    },
+    toICAL: function(aValue) {
+      return String(aValue);
+    }
+  },
+  "utc-offset": {
+    toICAL: function(aValue) {
+      if (aValue.length < 7) {
+        return aValue.slice(0, 3) + aValue.slice(4, 6);
+      } else {
+        return aValue.slice(0, 3) + aValue.slice(4, 6) + aValue.slice(7, 9);
+      }
+    },
+    fromICAL: function(aValue) {
+      if (aValue.length < 6) {
+        return aValue.slice(0, 3) + ":" + aValue.slice(3, 5);
+      } else {
+        return aValue.slice(0, 3) + ":" + aValue.slice(3, 5) + ":" + aValue.slice(5, 7);
+      }
+    },
+    decorate: function(aValue) {
+      return UtcOffset.fromString(aValue);
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    }
+  }
+};
+var icalParams = {
+  // Although the syntax is DQUOTE uri DQUOTE, I don't think we should
+  // enforce anything aside from it being a valid content line.
+  //
+  // At least some params require - if multi values are used - DQUOTEs
+  // for each of its values - e.g. delegated-from="uri1","uri2"
+  // To indicate this, I introduced the new k/v pair
+  // multiValueSeparateDQuote: true
+  //
+  // "ALTREP": { ... },
+  // CN just wants a param-value
+  // "CN": { ... }
+  "cutype": {
+    values: ["INDIVIDUAL", "GROUP", "RESOURCE", "ROOM", "UNKNOWN"],
+    allowXName: true,
+    allowIanaToken: true
+  },
+  "delegated-from": {
+    valueType: "cal-address",
+    multiValue: ",",
+    multiValueSeparateDQuote: true
+  },
+  "delegated-to": {
+    valueType: "cal-address",
+    multiValue: ",",
+    multiValueSeparateDQuote: true
+  },
+  // "DIR": { ... }, // See ALTREP
+  "encoding": {
+    values: ["8BIT", "BASE64"]
+  },
+  // "FMTTYPE": { ... }, // See ALTREP
+  "fbtype": {
+    values: ["FREE", "BUSY", "BUSY-UNAVAILABLE", "BUSY-TENTATIVE"],
+    allowXName: true,
+    allowIanaToken: true
+  },
+  // "LANGUAGE": { ... }, // See ALTREP
+  "member": {
+    valueType: "cal-address",
+    multiValue: ",",
+    multiValueSeparateDQuote: true
+  },
+  "partstat": {
+    // TODO These values are actually different per-component
+    values: [
+      "NEEDS-ACTION",
+      "ACCEPTED",
+      "DECLINED",
+      "TENTATIVE",
+      "DELEGATED",
+      "COMPLETED",
+      "IN-PROCESS"
+    ],
+    allowXName: true,
+    allowIanaToken: true
+  },
+  "range": {
+    values: ["THISANDFUTURE"]
+  },
+  "related": {
+    values: ["START", "END"]
+  },
+  "reltype": {
+    values: ["PARENT", "CHILD", "SIBLING"],
+    allowXName: true,
+    allowIanaToken: true
+  },
+  "role": {
+    values: [
+      "REQ-PARTICIPANT",
+      "CHAIR",
+      "OPT-PARTICIPANT",
+      "NON-PARTICIPANT"
+    ],
+    allowXName: true,
+    allowIanaToken: true
+  },
+  "rsvp": {
+    values: ["TRUE", "FALSE"]
+  },
+  "sent-by": {
+    valueType: "cal-address"
+  },
+  "tzid": {
+    matches: /^\//
+  },
+  "value": {
+    // since the value here is a 'type' lowercase is used.
+    values: [
+      "binary",
+      "boolean",
+      "cal-address",
+      "date",
+      "date-time",
+      "duration",
+      "float",
+      "integer",
+      "period",
+      "recur",
+      "text",
+      "time",
+      "uri",
+      "utc-offset"
+    ],
+    allowXName: true,
+    allowIanaToken: true
+  }
+};
+var icalValues = extend2(commonValues, {
+  text: createTextType(FROM_ICAL_NEWLINE, TO_ICAL_NEWLINE),
+  uri: {
+    // TODO
+    /* ... */
+  },
+  "binary": {
+    decorate: function(aString) {
+      return Binary.fromString(aString);
+    },
+    undecorate: function(aBinary) {
+      return aBinary.toString();
+    }
+  },
+  "cal-address": {
+    // needs to be an uri
+  },
+  "date": {
+    decorate: function(aValue, aProp) {
+      if (design.strict) {
+        return Time.fromDateString(aValue, aProp);
+      } else {
+        return Time.fromString(aValue, aProp);
+      }
+    },
+    /**
+     * undecorates a time object.
+     */
+    undecorate: function(aValue) {
+      return aValue.toString();
+    },
+    fromICAL: function(aValue) {
+      if (!design.strict && aValue.length >= 15) {
+        return icalValues["date-time"].fromICAL(aValue);
+      } else {
+        return aValue.slice(0, 4) + "-" + aValue.slice(4, 6) + "-" + aValue.slice(6, 8);
+      }
+    },
+    toICAL: function(aValue) {
+      let len = aValue.length;
+      if (len == 10) {
+        return aValue.slice(0, 4) + aValue.slice(5, 7) + aValue.slice(8, 10);
+      } else if (len >= 19) {
+        return icalValues["date-time"].toICAL(aValue);
+      } else {
+        return aValue;
+      }
+    }
+  },
+  "date-time": {
+    fromICAL: function(aValue) {
+      if (!design.strict && aValue.length == 8) {
+        return icalValues.date.fromICAL(aValue);
+      } else {
+        let result = aValue.slice(0, 4) + "-" + aValue.slice(4, 6) + "-" + aValue.slice(6, 8) + "T" + aValue.slice(9, 11) + ":" + aValue.slice(11, 13) + ":" + aValue.slice(13, 15);
+        if (aValue[15] && aValue[15] === "Z") {
+          result += "Z";
+        }
+        return result;
+      }
+    },
+    toICAL: function(aValue) {
+      let len = aValue.length;
+      if (len == 10 && !design.strict) {
+        return icalValues.date.toICAL(aValue);
+      } else if (len >= 19) {
+        let result = aValue.slice(0, 4) + aValue.slice(5, 7) + // grab the (DDTHH) segment
+        aValue.slice(8, 13) + // MM
+        aValue.slice(14, 16) + // SS
+        aValue.slice(17, 19);
+        if (aValue[19] && aValue[19] === "Z") {
+          result += "Z";
+        }
+        return result;
+      } else {
+        return aValue;
+      }
+    },
+    decorate: function(aValue, aProp) {
+      if (design.strict) {
+        return Time.fromDateTimeString(aValue, aProp);
+      } else {
+        return Time.fromString(aValue, aProp);
+      }
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    }
+  },
+  duration: {
+    decorate: function(aValue) {
+      return Duration.fromString(aValue);
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    }
+  },
+  period: {
+    fromICAL: function(string4) {
+      let parts2 = string4.split("/");
+      parts2[0] = icalValues["date-time"].fromICAL(parts2[0]);
+      if (!Duration.isValueString(parts2[1])) {
+        parts2[1] = icalValues["date-time"].fromICAL(parts2[1]);
+      }
+      return parts2;
+    },
+    toICAL: function(parts2) {
+      parts2 = parts2.slice();
+      if (!design.strict && parts2[0].length == 10) {
+        parts2[0] = icalValues.date.toICAL(parts2[0]);
+      } else {
+        parts2[0] = icalValues["date-time"].toICAL(parts2[0]);
+      }
+      if (!Duration.isValueString(parts2[1])) {
+        if (!design.strict && parts2[1].length == 10) {
+          parts2[1] = icalValues.date.toICAL(parts2[1]);
+        } else {
+          parts2[1] = icalValues["date-time"].toICAL(parts2[1]);
+        }
+      }
+      return parts2.join("/");
+    },
+    decorate: function(aValue, aProp) {
+      return Period.fromJSON(aValue, aProp, !design.strict);
+    },
+    undecorate: function(aValue) {
+      return aValue.toJSON();
+    }
+  },
+  recur: {
+    fromICAL: function(string4) {
+      return Recur._stringToData(string4, true);
+    },
+    toICAL: function(data) {
+      let str = "";
+      for (let [k, val] of Object.entries(data)) {
+        if (k == "until") {
+          if (val.length > 10) {
+            val = icalValues["date-time"].toICAL(val);
+          } else {
+            val = icalValues.date.toICAL(val);
+          }
+        } else if (k == "wkst") {
+          if (typeof val === "number") {
+            val = Recur.numericDayToIcalDay(val);
+          }
+        } else if (Array.isArray(val)) {
+          val = val.join(",");
+        }
+        str += k.toUpperCase() + "=" + val + ";";
+      }
+      return str.slice(0, Math.max(0, str.length - 1));
+    },
+    decorate: function decorate(aValue) {
+      return Recur.fromData(aValue);
+    },
+    undecorate: function(aRecur) {
+      return aRecur.toJSON();
+    }
+  },
+  time: {
+    fromICAL: function(aValue) {
+      if (aValue.length < 6) {
+        return aValue;
+      }
+      let result = aValue.slice(0, 2) + ":" + aValue.slice(2, 4) + ":" + aValue.slice(4, 6);
+      if (aValue[6] === "Z") {
+        result += "Z";
+      }
+      return result;
+    },
+    toICAL: function(aValue) {
+      if (aValue.length < 8) {
+        return aValue;
+      }
+      let result = aValue.slice(0, 2) + aValue.slice(3, 5) + aValue.slice(6, 8);
+      if (aValue[8] === "Z") {
+        result += "Z";
+      }
+      return result;
+    }
+  }
+});
+var icalProperties = extend2(commonProperties, {
+  "action": DEFAULT_TYPE_TEXT,
+  "attach": { defaultType: "uri" },
+  "attendee": { defaultType: "cal-address" },
+  "calscale": DEFAULT_TYPE_TEXT,
+  "class": DEFAULT_TYPE_TEXT,
+  "comment": DEFAULT_TYPE_TEXT,
+  "completed": DEFAULT_TYPE_DATETIME,
+  "contact": DEFAULT_TYPE_TEXT,
+  "created": DEFAULT_TYPE_DATETIME,
+  "description": DEFAULT_TYPE_TEXT,
+  "dtend": DEFAULT_TYPE_DATETIME_DATE,
+  "dtstamp": DEFAULT_TYPE_DATETIME,
+  "dtstart": DEFAULT_TYPE_DATETIME_DATE,
+  "due": DEFAULT_TYPE_DATETIME_DATE,
+  "duration": { defaultType: "duration" },
+  "exdate": {
+    defaultType: "date-time",
+    allowedTypes: ["date-time", "date"],
+    multiValue: ","
+  },
+  "exrule": DEFAULT_TYPE_RECUR,
+  "freebusy": { defaultType: "period", multiValue: "," },
+  "geo": { defaultType: "float", structuredValue: ";" },
+  "last-modified": DEFAULT_TYPE_DATETIME,
+  "location": DEFAULT_TYPE_TEXT,
+  "method": DEFAULT_TYPE_TEXT,
+  "organizer": { defaultType: "cal-address" },
+  "percent-complete": DEFAULT_TYPE_INTEGER,
+  "priority": DEFAULT_TYPE_INTEGER,
+  "prodid": DEFAULT_TYPE_TEXT,
+  "related-to": DEFAULT_TYPE_TEXT,
+  "repeat": DEFAULT_TYPE_INTEGER,
+  "rdate": {
+    defaultType: "date-time",
+    allowedTypes: ["date-time", "date", "period"],
+    multiValue: ",",
+    detectType: function(string4) {
+      if (string4.indexOf("/") !== -1) {
+        return "period";
+      }
+      return string4.indexOf("T") === -1 ? "date" : "date-time";
+    }
+  },
+  "recurrence-id": DEFAULT_TYPE_DATETIME_DATE,
+  "resources": DEFAULT_TYPE_TEXT_MULTI,
+  "request-status": DEFAULT_TYPE_TEXT_STRUCTURED,
+  "rrule": DEFAULT_TYPE_RECUR,
+  "sequence": DEFAULT_TYPE_INTEGER,
+  "status": DEFAULT_TYPE_TEXT,
+  "summary": DEFAULT_TYPE_TEXT,
+  "transp": DEFAULT_TYPE_TEXT,
+  "trigger": { defaultType: "duration", allowedTypes: ["duration", "date-time"] },
+  "tzoffsetfrom": DEFAULT_TYPE_UTCOFFSET,
+  "tzoffsetto": DEFAULT_TYPE_UTCOFFSET,
+  "tzurl": DEFAULT_TYPE_URI,
+  "tzid": DEFAULT_TYPE_TEXT,
+  "tzname": DEFAULT_TYPE_TEXT
+});
+var vcardValues = extend2(commonValues, {
+  text: createTextType(FROM_VCARD_NEWLINE, TO_VCARD_NEWLINE),
+  uri: createTextType(FROM_VCARD_NEWLINE, TO_VCARD_NEWLINE),
+  date: {
+    decorate: function(aValue) {
+      return VCardTime.fromDateAndOrTimeString(aValue, "date");
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    },
+    fromICAL: function(aValue) {
+      if (aValue.length == 8) {
+        return icalValues.date.fromICAL(aValue);
+      } else if (aValue[0] == "-" && aValue.length == 6) {
+        return aValue.slice(0, 4) + "-" + aValue.slice(4);
+      } else {
+        return aValue;
+      }
+    },
+    toICAL: function(aValue) {
+      if (aValue.length == 10) {
+        return icalValues.date.toICAL(aValue);
+      } else if (aValue[0] == "-" && aValue.length == 7) {
+        return aValue.slice(0, 4) + aValue.slice(5);
+      } else {
+        return aValue;
+      }
+    }
+  },
+  time: {
+    decorate: function(aValue) {
+      return VCardTime.fromDateAndOrTimeString("T" + aValue, "time");
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    },
+    fromICAL: function(aValue) {
+      let splitzone = vcardValues.time._splitZone(aValue, true);
+      let zone = splitzone[0], value = splitzone[1];
+      if (value.length == 6) {
+        value = value.slice(0, 2) + ":" + value.slice(2, 4) + ":" + value.slice(4, 6);
+      } else if (value.length == 4 && value[0] != "-") {
+        value = value.slice(0, 2) + ":" + value.slice(2, 4);
+      } else if (value.length == 5) {
+        value = value.slice(0, 3) + ":" + value.slice(3, 5);
+      }
+      if (zone.length == 5 && (zone[0] == "-" || zone[0] == "+")) {
+        zone = zone.slice(0, 3) + ":" + zone.slice(3);
+      }
+      return value + zone;
+    },
+    toICAL: function(aValue) {
+      let splitzone = vcardValues.time._splitZone(aValue);
+      let zone = splitzone[0], value = splitzone[1];
+      if (value.length == 8) {
+        value = value.slice(0, 2) + value.slice(3, 5) + value.slice(6, 8);
+      } else if (value.length == 5 && value[0] != "-") {
+        value = value.slice(0, 2) + value.slice(3, 5);
+      } else if (value.length == 6) {
+        value = value.slice(0, 3) + value.slice(4, 6);
+      }
+      if (zone.length == 6 && (zone[0] == "-" || zone[0] == "+")) {
+        zone = zone.slice(0, 3) + zone.slice(4);
+      }
+      return value + zone;
+    },
+    _splitZone: function(aValue, isFromIcal) {
+      let lastChar = aValue.length - 1;
+      let signChar = aValue.length - (isFromIcal ? 5 : 6);
+      let sign = aValue[signChar];
+      let zone, value;
+      if (aValue[lastChar] == "Z") {
+        zone = aValue[lastChar];
+        value = aValue.slice(0, Math.max(0, lastChar));
+      } else if (aValue.length > 6 && (sign == "-" || sign == "+")) {
+        zone = aValue.slice(signChar);
+        value = aValue.slice(0, Math.max(0, signChar));
+      } else {
+        zone = "";
+        value = aValue;
+      }
+      return [zone, value];
+    }
+  },
+  "date-time": {
+    decorate: function(aValue) {
+      return VCardTime.fromDateAndOrTimeString(aValue, "date-time");
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    },
+    fromICAL: function(aValue) {
+      return vcardValues["date-and-or-time"].fromICAL(aValue);
+    },
+    toICAL: function(aValue) {
+      return vcardValues["date-and-or-time"].toICAL(aValue);
+    }
+  },
+  "date-and-or-time": {
+    decorate: function(aValue) {
+      return VCardTime.fromDateAndOrTimeString(aValue, "date-and-or-time");
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    },
+    fromICAL: function(aValue) {
+      let parts2 = aValue.split("T");
+      return (parts2[0] ? vcardValues.date.fromICAL(parts2[0]) : "") + (parts2[1] ? "T" + vcardValues.time.fromICAL(parts2[1]) : "");
+    },
+    toICAL: function(aValue) {
+      let parts2 = aValue.split("T");
+      return vcardValues.date.toICAL(parts2[0]) + (parts2[1] ? "T" + vcardValues.time.toICAL(parts2[1]) : "");
+    }
+  },
+  timestamp: icalValues["date-time"],
+  "language-tag": {
+    matches: /^[a-zA-Z0-9-]+$/
+    // Could go with a more strict regex here
+  },
+  "phone-number": {
+    fromICAL: function(aValue) {
+      return Array.from(aValue).filter(function(c) {
+        return c === "\\" ? void 0 : c;
+      }).join("");
+    },
+    toICAL: function(aValue) {
+      return Array.from(aValue).map(function(c) {
+        return c === "," || c === ";" ? "\\" + c : c;
+      }).join("");
+    }
+  }
+});
+var vcardParams = {
+  "type": {
+    valueType: "text",
+    multiValue: ","
+  },
+  "value": {
+    // since the value here is a 'type' lowercase is used.
+    values: [
+      "text",
+      "uri",
+      "date",
+      "time",
+      "date-time",
+      "date-and-or-time",
+      "timestamp",
+      "boolean",
+      "integer",
+      "float",
+      "utc-offset",
+      "language-tag"
+    ],
+    allowXName: true,
+    allowIanaToken: true
+  }
+};
+var vcardProperties = extend2(commonProperties, {
+  "adr": { defaultType: "text", structuredValue: ";", multiValue: "," },
+  "anniversary": DEFAULT_TYPE_DATE_ANDOR_TIME,
+  "bday": DEFAULT_TYPE_DATE_ANDOR_TIME,
+  "caladruri": DEFAULT_TYPE_URI,
+  "caluri": DEFAULT_TYPE_URI,
+  "clientpidmap": DEFAULT_TYPE_TEXT_STRUCTURED,
+  "email": DEFAULT_TYPE_TEXT,
+  "fburl": DEFAULT_TYPE_URI,
+  "fn": DEFAULT_TYPE_TEXT,
+  "gender": DEFAULT_TYPE_TEXT_STRUCTURED,
+  "geo": DEFAULT_TYPE_URI,
+  "impp": DEFAULT_TYPE_URI,
+  "key": DEFAULT_TYPE_URI,
+  "kind": DEFAULT_TYPE_TEXT,
+  "lang": { defaultType: "language-tag" },
+  "logo": DEFAULT_TYPE_URI,
+  "member": DEFAULT_TYPE_URI,
+  "n": { defaultType: "text", structuredValue: ";", multiValue: "," },
+  "nickname": DEFAULT_TYPE_TEXT_MULTI,
+  "note": DEFAULT_TYPE_TEXT,
+  "org": { defaultType: "text", structuredValue: ";" },
+  "photo": DEFAULT_TYPE_URI,
+  "related": DEFAULT_TYPE_URI,
+  "rev": { defaultType: "timestamp" },
+  "role": DEFAULT_TYPE_TEXT,
+  "sound": DEFAULT_TYPE_URI,
+  "source": DEFAULT_TYPE_URI,
+  "tel": { defaultType: "uri", allowedTypes: ["uri", "text"] },
+  "title": DEFAULT_TYPE_TEXT,
+  "tz": { defaultType: "text", allowedTypes: ["text", "utc-offset", "uri"] },
+  "xml": DEFAULT_TYPE_TEXT
+});
+var vcard3Values = extend2(commonValues, {
+  binary: icalValues.binary,
+  date: vcardValues.date,
+  "date-time": vcardValues["date-time"],
+  "phone-number": vcardValues["phone-number"],
+  uri: icalValues.uri,
+  text: vcardValues.text,
+  time: icalValues.time,
+  vcard: icalValues.text,
+  "utc-offset": {
+    toICAL: function(aValue) {
+      return aValue.slice(0, 7);
+    },
+    fromICAL: function(aValue) {
+      return aValue.slice(0, 7);
+    },
+    decorate: function(aValue) {
+      return UtcOffset.fromString(aValue);
+    },
+    undecorate: function(aValue) {
+      return aValue.toString();
+    }
+  }
+});
+var vcard3Params = {
+  "type": {
+    valueType: "text",
+    multiValue: ","
+  },
+  "value": {
+    // since the value here is a 'type' lowercase is used.
+    values: [
+      "text",
+      "uri",
+      "date",
+      "date-time",
+      "phone-number",
+      "time",
+      "boolean",
+      "integer",
+      "float",
+      "utc-offset",
+      "vcard",
+      "binary"
+    ],
+    allowXName: true,
+    allowIanaToken: true
+  }
+};
+var vcard3Properties = extend2(commonProperties, {
+  fn: DEFAULT_TYPE_TEXT,
+  n: { defaultType: "text", structuredValue: ";", multiValue: "," },
+  nickname: DEFAULT_TYPE_TEXT_MULTI,
+  photo: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
+  bday: {
+    defaultType: "date-time",
+    allowedTypes: ["date-time", "date"],
+    detectType: function(string4) {
+      return string4.indexOf("T") === -1 ? "date" : "date-time";
+    }
+  },
+  adr: { defaultType: "text", structuredValue: ";", multiValue: "," },
+  label: DEFAULT_TYPE_TEXT,
+  tel: { defaultType: "phone-number" },
+  email: DEFAULT_TYPE_TEXT,
+  mailer: DEFAULT_TYPE_TEXT,
+  tz: { defaultType: "utc-offset", allowedTypes: ["utc-offset", "text"] },
+  geo: { defaultType: "float", structuredValue: ";" },
+  title: DEFAULT_TYPE_TEXT,
+  role: DEFAULT_TYPE_TEXT,
+  logo: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
+  agent: { defaultType: "vcard", allowedTypes: ["vcard", "text", "uri"] },
+  org: DEFAULT_TYPE_TEXT_STRUCTURED,
+  note: DEFAULT_TYPE_TEXT_MULTI,
+  prodid: DEFAULT_TYPE_TEXT,
+  rev: {
+    defaultType: "date-time",
+    allowedTypes: ["date-time", "date"],
+    detectType: function(string4) {
+      return string4.indexOf("T") === -1 ? "date" : "date-time";
+    }
+  },
+  "sort-string": DEFAULT_TYPE_TEXT,
+  sound: { defaultType: "binary", allowedTypes: ["binary", "uri"] },
+  class: DEFAULT_TYPE_TEXT,
+  key: { defaultType: "binary", allowedTypes: ["binary", "text"] }
+});
+var icalSet = {
+  name: "ical",
+  value: icalValues,
+  param: icalParams,
+  property: icalProperties,
+  propertyGroups: false
+};
+var vcardSet = {
+  name: "vcard4",
+  value: vcardValues,
+  param: vcardParams,
+  property: vcardProperties,
+  propertyGroups: true
+};
+var vcard3Set = {
+  name: "vcard3",
+  value: vcard3Values,
+  param: vcard3Params,
+  property: vcard3Properties,
+  propertyGroups: true
+};
+var design = {
+  /**
+   * Can be set to false to make the parser more lenient.
+   */
+  strict: true,
+  /**
+   * The default set for new properties and components if none is specified.
+   * @type {designSet}
+   */
+  defaultSet: icalSet,
+  /**
+   * The default type for unknown properties
+   * @type {String}
+   */
+  defaultType: "unknown",
+  /**
+   * Holds the design set for known top-level components
+   *
+   * @type {Object}
+   * @property {designSet} vcard       vCard VCARD
+   * @property {designSet} vevent      iCalendar VEVENT
+   * @property {designSet} vtodo       iCalendar VTODO
+   * @property {designSet} vjournal    iCalendar VJOURNAL
+   * @property {designSet} valarm      iCalendar VALARM
+   * @property {designSet} vtimezone   iCalendar VTIMEZONE
+   * @property {designSet} daylight    iCalendar DAYLIGHT
+   * @property {designSet} standard    iCalendar STANDARD
+   *
+   * @example
+   * let propertyName = 'fn';
+   * let componentDesign = ICAL.design.components.vcard;
+   * let propertyDetails = componentDesign.property[propertyName];
+   * if (propertyDetails.defaultType == 'text') {
+   *   // Yep, sure is...
+   * }
+   */
+  components: {
+    vcard: vcardSet,
+    vcard3: vcard3Set,
+    vevent: icalSet,
+    vtodo: icalSet,
+    vjournal: icalSet,
+    valarm: icalSet,
+    vtimezone: icalSet,
+    daylight: icalSet,
+    standard: icalSet
+  },
+  /**
+   * The design set for iCalendar (rfc5545/rfc7265) components.
+   * @type {designSet}
+   */
+  icalendar: icalSet,
+  /**
+   * The design set for vCard (rfc6350/rfc7095) components.
+   * @type {designSet}
+   */
+  vcard: vcardSet,
+  /**
+   * The design set for vCard (rfc2425/rfc2426/rfc7095) components.
+   * @type {designSet}
+   */
+  vcard3: vcard3Set,
+  /**
+   * Gets the design set for the given component name.
+   *
+   * @param {String} componentName        The name of the component
+   * @return {designSet}      The design set for the component
+   */
+  getDesignSet: function(componentName) {
+    let isInDesign = componentName && componentName in design.components;
+    return isInDesign ? design.components[componentName] : design.defaultSet;
+  }
+};
+var LINE_ENDING = "\r\n";
+var DEFAULT_VALUE_TYPE = "unknown";
+var RFC6868_REPLACE_MAP = { '"': "^'", "\n": "^n", "^": "^^" };
+function stringify(jCal) {
+  if (typeof jCal[0] == "string") {
+    jCal = [jCal];
+  }
+  let i = 0;
+  let len = jCal.length;
+  let result = "";
+  for (; i < len; i++) {
+    result += stringify.component(jCal[i]) + LINE_ENDING;
+  }
+  return result;
+}
+stringify.component = function(component, designSet) {
+  let name2 = component[0].toUpperCase();
+  let result = "BEGIN:" + name2 + LINE_ENDING;
+  let props = component[1];
+  let propIdx = 0;
+  let propLen = props.length;
+  let designSetName = component[0];
+  if (designSetName === "vcard" && component[1].length > 0 && !(component[1][0][0] === "version" && component[1][0][3] === "4.0")) {
+    designSetName = "vcard3";
+  }
+  designSet = designSet || design.getDesignSet(designSetName);
+  for (; propIdx < propLen; propIdx++) {
+    result += stringify.property(props[propIdx], designSet) + LINE_ENDING;
+  }
+  let comps = component[2] || [];
+  let compIdx = 0;
+  let compLen = comps.length;
+  for (; compIdx < compLen; compIdx++) {
+    result += stringify.component(comps[compIdx], designSet) + LINE_ENDING;
+  }
+  result += "END:" + name2;
+  return result;
+};
+stringify.property = function(property, designSet, noFold) {
+  let name2 = property[0].toUpperCase();
+  let jsName = property[0];
+  let params = property[1];
+  if (!designSet) {
+    designSet = design.defaultSet;
+  }
+  let groupName = params.group;
+  let line2;
+  if (designSet.propertyGroups && groupName) {
+    line2 = groupName.toUpperCase() + "." + name2;
+  } else {
+    line2 = name2;
+  }
+  for (let [paramName, value] of Object.entries(params)) {
+    if (designSet.propertyGroups && paramName == "group") {
+      continue;
+    }
+    let paramDesign = designSet.param[paramName];
+    let multiValue2 = paramDesign && paramDesign.multiValue;
+    if (multiValue2 && Array.isArray(value)) {
+      value = value.map(function(val) {
+        val = stringify._rfc6868Unescape(val);
+        val = stringify.paramPropertyValue(val, paramDesign.multiValueSeparateDQuote);
+        return val;
+      });
+      value = stringify.multiValue(value, multiValue2, "unknown", null, designSet);
+    } else {
+      value = stringify._rfc6868Unescape(value);
+      value = stringify.paramPropertyValue(value);
+    }
+    line2 += ";" + paramName.toUpperCase() + "=" + value;
+  }
+  if (property.length === 3) {
+    return line2 + ":";
+  }
+  let valueType = property[2];
+  let propDetails;
+  let multiValue = false;
+  let structuredValue = false;
+  let isDefault = false;
+  if (jsName in designSet.property) {
+    propDetails = designSet.property[jsName];
+    if ("multiValue" in propDetails) {
+      multiValue = propDetails.multiValue;
+    }
+    if ("structuredValue" in propDetails && Array.isArray(property[3])) {
+      structuredValue = propDetails.structuredValue;
+    }
+    if ("defaultType" in propDetails) {
+      if (valueType === propDetails.defaultType) {
+        isDefault = true;
+      }
+    } else {
+      if (valueType === DEFAULT_VALUE_TYPE) {
+        isDefault = true;
+      }
+    }
+  } else {
+    if (valueType === DEFAULT_VALUE_TYPE) {
+      isDefault = true;
+    }
+  }
+  if (!isDefault) {
+    line2 += ";VALUE=" + valueType.toUpperCase();
+  }
+  line2 += ":";
+  if (multiValue && structuredValue) {
+    line2 += stringify.multiValue(
+      property[3],
+      structuredValue,
+      valueType,
+      multiValue,
+      designSet,
+      structuredValue
+    );
+  } else if (multiValue) {
+    line2 += stringify.multiValue(
+      property.slice(3),
+      multiValue,
+      valueType,
+      null,
+      designSet,
+      false
+    );
+  } else if (structuredValue) {
+    line2 += stringify.multiValue(
+      property[3],
+      structuredValue,
+      valueType,
+      null,
+      designSet,
+      structuredValue
+    );
+  } else {
+    line2 += stringify.value(property[3], valueType, designSet, false);
+  }
+  return noFold ? line2 : foldline(line2);
+};
+stringify.paramPropertyValue = function(value, force) {
+  if (!force && value.indexOf(",") === -1 && value.indexOf(":") === -1 && value.indexOf(";") === -1) {
+    return value;
+  }
+  return '"' + value + '"';
+};
+stringify.multiValue = function(values, delim, type, innerMulti, designSet, structuredValue) {
+  let result = "";
+  let len = values.length;
+  let i = 0;
+  for (; i < len; i++) {
+    if (innerMulti && Array.isArray(values[i])) {
+      result += stringify.multiValue(values[i], innerMulti, type, null, designSet, structuredValue);
+    } else {
+      result += stringify.value(values[i], type, designSet, structuredValue);
+    }
+    if (i !== len - 1) {
+      result += delim;
+    }
+  }
+  return result;
+};
+stringify.value = function(value, type, designSet, structuredValue) {
+  if (type in designSet.value && "toICAL" in designSet.value[type]) {
+    return designSet.value[type].toICAL(value, structuredValue);
+  }
+  return value;
+};
+stringify._rfc6868Unescape = function(val) {
+  return val.replace(/[\n^"]/g, function(x) {
+    return RFC6868_REPLACE_MAP[x];
+  });
+};
+var NAME_INDEX$1 = 0;
+var PROP_INDEX = 1;
+var TYPE_INDEX = 2;
+var VALUE_INDEX = 3;
+var Property = class _Property {
+  /**
+   * Create an {@link ICAL.Property} by parsing the passed iCalendar string.
+   *
+   * @param {String} str            The iCalendar string to parse
+   * @param {designSet=} designSet  The design data to use for this property
+   * @return {Property}             The created iCalendar property
+   */
+  static fromString(str, designSet) {
+    return new _Property(parse4.property(str, designSet));
+  }
+  /**
+   * Creates a new ICAL.Property instance.
+   *
+   * It is important to note that mutations done in the wrapper directly mutate the jCal object used
+   * to initialize.
+   *
+   * Can also be used to create new properties by passing the name of the property (as a String).
+   *
+   * @param {Array|String} jCal         Raw jCal representation OR the new name of the property
+   * @param {Component=} parent         Parent component
+   */
+  constructor(jCal, parent3) {
+    this._parent = parent3 || null;
+    if (typeof jCal === "string") {
+      this.jCal = [jCal, {}, design.defaultType];
+      this.jCal[TYPE_INDEX] = this.getDefaultType();
+    } else {
+      this.jCal = jCal;
+    }
+    this._updateType();
+  }
+  /**
+   * The value type for this property
+   * @type {String}
+   */
+  get type() {
+    return this.jCal[TYPE_INDEX];
+  }
+  /**
+   * The name of this property, in lowercase.
+   * @type {String}
+   */
+  get name() {
+    return this.jCal[NAME_INDEX$1];
+  }
+  /**
+   * The parent component for this property.
+   * @type {Component}
+   */
+  get parent() {
+    return this._parent;
+  }
+  set parent(p) {
+    let designSetChanged = !this._parent || p && p._designSet != this._parent._designSet;
+    this._parent = p;
+    if (this.type == design.defaultType && designSetChanged) {
+      this.jCal[TYPE_INDEX] = this.getDefaultType();
+      this._updateType();
+    }
+  }
+  /**
+   * The design set for this property, e.g. icalendar vs vcard
+   *
+   * @type {designSet}
+   * @private
+   */
+  get _designSet() {
+    return this.parent ? this.parent._designSet : design.defaultSet;
+  }
+  /**
+   * Updates the type metadata from the current jCal type and design set.
+   *
+   * @private
+   */
+  _updateType() {
+    let designSet = this._designSet;
+    if (this.type in designSet.value) {
+      if ("decorate" in designSet.value[this.type]) {
+        this.isDecorated = true;
+      } else {
+        this.isDecorated = false;
+      }
+      if (this.name in designSet.property) {
+        this.isMultiValue = "multiValue" in designSet.property[this.name];
+        this.isStructuredValue = "structuredValue" in designSet.property[this.name];
+      }
+    }
+  }
+  /**
+   * Hydrate a single value. The act of hydrating means turning the raw jCal
+   * value into a potentially wrapped object, for example {@link ICAL.Time}.
+   *
+   * @private
+   * @param {Number} index        The index of the value to hydrate
+   * @return {?Object}             The decorated value.
+   */
+  _hydrateValue(index2) {
+    if (this._values && this._values[index2]) {
+      return this._values[index2];
+    }
+    if (this.jCal.length <= VALUE_INDEX + index2) {
+      return null;
+    }
+    if (this.isDecorated) {
+      if (!this._values) {
+        this._values = [];
+      }
+      return this._values[index2] = this._decorate(
+        this.jCal[VALUE_INDEX + index2]
+      );
+    } else {
+      return this.jCal[VALUE_INDEX + index2];
+    }
+  }
+  /**
+   * Decorate a single value, returning its wrapped object. This is used by
+   * the hydrate function to actually wrap the value.
+   *
+   * @private
+   * @param {?} value         The value to decorate
+   * @return {Object}         The decorated value
+   */
+  _decorate(value) {
+    return this._designSet.value[this.type].decorate(value, this);
+  }
+  /**
+   * Undecorate a single value, returning its raw jCal data.
+   *
+   * @private
+   * @param {Object} value         The value to undecorate
+   * @return {?}                   The undecorated value
+   */
+  _undecorate(value) {
+    return this._designSet.value[this.type].undecorate(value, this);
+  }
+  /**
+   * Sets the value at the given index while also hydrating it. The passed
+   * value can either be a decorated or undecorated value.
+   *
+   * @private
+   * @param {?} value             The value to set
+   * @param {Number} index        The index to set it at
+   */
+  _setDecoratedValue(value, index2) {
+    if (!this._values) {
+      this._values = [];
+    }
+    if (typeof value === "object" && "icaltype" in value) {
+      this.jCal[VALUE_INDEX + index2] = this._undecorate(value);
+      this._values[index2] = value;
+    } else {
+      this.jCal[VALUE_INDEX + index2] = value;
+      this._values[index2] = this._decorate(value);
+    }
+  }
+  /**
+   * Gets a parameter on the property.
+   *
+   * @param {String}        name   Parameter name (lowercase)
+   * @return {Array|String}        Parameter value
+   */
+  getParameter(name2) {
+    if (name2 in this.jCal[PROP_INDEX]) {
+      return this.jCal[PROP_INDEX][name2];
+    } else {
+      return void 0;
+    }
+  }
+  /**
+   * Gets first parameter on the property.
+   *
+   * @param {String}        name   Parameter name (lowercase)
+   * @return {String}        Parameter value
+   */
+  getFirstParameter(name2) {
+    let parameters = this.getParameter(name2);
+    if (Array.isArray(parameters)) {
+      return parameters[0];
+    }
+    return parameters;
+  }
+  /**
+   * Sets a parameter on the property.
+   *
+   * @param {String}       name     The parameter name
+   * @param {Array|String} value    The parameter value
+   */
+  setParameter(name2, value) {
+    let lcname = name2.toLowerCase();
+    if (typeof value === "string" && lcname in this._designSet.param && "multiValue" in this._designSet.param[lcname]) {
+      value = [value];
+    }
+    this.jCal[PROP_INDEX][name2] = value;
+  }
+  /**
+   * Removes a parameter
+   *
+   * @param {String} name     The parameter name
+   */
+  removeParameter(name2) {
+    delete this.jCal[PROP_INDEX][name2];
+  }
+  /**
+   * Get the default type based on this property's name.
+   *
+   * @return {String}     The default type for this property
+   */
+  getDefaultType() {
+    let name2 = this.jCal[NAME_INDEX$1];
+    let designSet = this._designSet;
+    if (name2 in designSet.property) {
+      let details = designSet.property[name2];
+      if ("defaultType" in details) {
+        return details.defaultType;
+      }
+    }
+    return design.defaultType;
+  }
+  /**
+   * Sets type of property and clears out any existing values of the current
+   * type.
+   *
+   * @param {String} type     New iCAL type (see design.*.values)
+   */
+  resetType(type) {
+    this.removeAllValues();
+    this.jCal[TYPE_INDEX] = type;
+    this._updateType();
+  }
+  /**
+   * Finds the first property value.
+   *
+   * @return {Binary | Duration | Period |
+   * Recur | Time | UtcOffset | Geo | string | null}         First property value
+   */
+  getFirstValue() {
+    return this._hydrateValue(0);
+  }
+  /**
+   * Gets all values on the property.
+   *
+   * NOTE: this creates an array during each call.
+   *
+   * @return {Array}          List of values
+   */
+  getValues() {
+    let len = this.jCal.length - VALUE_INDEX;
+    if (len < 1) {
+      return [];
+    }
+    let i = 0;
+    let result = [];
+    for (; i < len; i++) {
+      result[i] = this._hydrateValue(i);
+    }
+    return result;
+  }
+  /**
+   * Removes all values from this property
+   */
+  removeAllValues() {
+    if (this._values) {
+      this._values.length = 0;
+    }
+    this.jCal.length = 3;
+  }
+  /**
+   * Sets the values of the property.  Will overwrite the existing values.
+   * This can only be used for multi-value properties.
+   *
+   * @param {Array} values    An array of values
+   */
+  setValues(values) {
+    if (!this.isMultiValue) {
+      throw new Error(
+        this.name + ": does not not support mulitValue.\noverride isMultiValue"
+      );
+    }
+    let len = values.length;
+    let i = 0;
+    this.removeAllValues();
+    if (len > 0 && typeof values[0] === "object" && "icaltype" in values[0]) {
+      this.resetType(values[0].icaltype);
+    }
+    if (this.isDecorated) {
+      for (; i < len; i++) {
+        this._setDecoratedValue(values[i], i);
+      }
+    } else {
+      for (; i < len; i++) {
+        this.jCal[VALUE_INDEX + i] = values[i];
+      }
+    }
+  }
+  /**
+   * Sets the current value of the property. If this is a multi-value
+   * property, all other values will be removed.
+   *
+   * @param {String|Object} value     New property value.
+   */
+  setValue(value) {
+    this.removeAllValues();
+    if (typeof value === "object" && "icaltype" in value) {
+      this.resetType(value.icaltype);
+    }
+    if (this.isDecorated) {
+      this._setDecoratedValue(value, 0);
+    } else {
+      this.jCal[VALUE_INDEX] = value;
+    }
+  }
+  /**
+   * Returns the Object representation of this component. The returned object
+   * is a live jCal object and should be cloned if modified.
+   * @return {Object}
+   */
+  toJSON() {
+    return this.jCal;
+  }
+  /**
+   * The string representation of this component.
+   * @return {String}
+   */
+  toICALString() {
+    return stringify.property(
+      this.jCal,
+      this._designSet,
+      true
+    );
+  }
+};
+var NAME_INDEX = 0;
+var PROPERTY_INDEX = 1;
+var COMPONENT_INDEX = 2;
+var PROPERTY_NAME_INDEX = 0;
+var PROPERTY_VALUE_INDEX = 3;
+var Component = class _Component {
+  /**
+   * Create an {@link ICAL.Component} by parsing the passed iCalendar string.
+   *
+   * @param {String} str        The iCalendar string to parse
+   */
+  static fromString(str) {
+    return new _Component(parse4.component(str));
+  }
+  /**
+   * Creates a new Component instance.
+   *
+   * @param {Array|String} jCal         Raw jCal component data OR name of new
+   *                                      component
+   * @param {Component=} parent     Parent component to associate
+   */
+  constructor(jCal, parent3) {
+    if (typeof jCal === "string") {
+      jCal = [jCal, [], []];
+    }
+    this.jCal = jCal;
+    this.parent = parent3 || null;
+    if (!this.parent && this.name === "vcalendar") {
+      this._timezoneCache = /* @__PURE__ */ new Map();
+    }
+  }
+  /**
+   * Hydrated properties are inserted into the _properties array at the same
+   * position as in the jCal array, so it is possible that the array contains
+   * undefined values for unhydrdated properties. To avoid iterating the
+   * array when checking if all properties have been hydrated, we save the
+   * count here.
+   *
+   * @type {Number}
+   * @private
+   */
+  _hydratedPropertyCount = 0;
+  /**
+   * The same count as for _hydratedPropertyCount, but for subcomponents
+   *
+   * @type {Number}
+   * @private
+   */
+  _hydratedComponentCount = 0;
+  /**
+   * A cache of hydrated time zone objects which may be used by consumers, keyed
+   * by time zone ID.
+   *
+   * @type {Map}
+   * @private
+   */
+  _timezoneCache = null;
+  /**
+   * @private
+   */
+  _components = null;
+  /**
+   * @private
+   */
+  _properties = null;
+  /**
+   * The name of this component
+   *
+   * @type {String}
+   */
+  get name() {
+    return this.jCal[NAME_INDEX];
+  }
+  /**
+   * The design set for this component, e.g. icalendar vs vcard
+   *
+   * @type {designSet}
+   * @private
+   */
+  get _designSet() {
+    let parentDesign = this.parent && this.parent._designSet;
+    if (!parentDesign && this.name == "vcard") {
+      let versionProp = this.jCal[PROPERTY_INDEX]?.[0];
+      if (versionProp && versionProp[PROPERTY_NAME_INDEX] == "version" && versionProp[PROPERTY_VALUE_INDEX] == "3.0") {
+        return design.getDesignSet("vcard3");
+      }
+    }
+    return parentDesign || design.getDesignSet(this.name);
+  }
+  /**
+   * @private
+   */
+  _hydrateComponent(index2) {
+    if (!this._components) {
+      this._components = [];
+      this._hydratedComponentCount = 0;
+    }
+    if (this._components[index2]) {
+      return this._components[index2];
+    }
+    let comp = new _Component(
+      this.jCal[COMPONENT_INDEX][index2],
+      this
+    );
+    this._hydratedComponentCount++;
+    return this._components[index2] = comp;
+  }
+  /**
+   * @private
+   */
+  _hydrateProperty(index2) {
+    if (!this._properties) {
+      this._properties = [];
+      this._hydratedPropertyCount = 0;
+    }
+    if (this._properties[index2]) {
+      return this._properties[index2];
+    }
+    let prop = new Property(
+      this.jCal[PROPERTY_INDEX][index2],
+      this
+    );
+    this._hydratedPropertyCount++;
+    return this._properties[index2] = prop;
+  }
+  /**
+   * Finds first sub component, optionally filtered by name.
+   *
+   * @param {String=} name        Optional name to filter by
+   * @return {?Component}     The found subcomponent
+   */
+  getFirstSubcomponent(name2) {
+    if (name2) {
+      let i = 0;
+      let comps = this.jCal[COMPONENT_INDEX];
+      let len = comps.length;
+      for (; i < len; i++) {
+        if (comps[i][NAME_INDEX] === name2) {
+          let result = this._hydrateComponent(i);
+          return result;
+        }
+      }
+    } else {
+      if (this.jCal[COMPONENT_INDEX].length) {
+        return this._hydrateComponent(0);
+      }
+    }
+    return null;
+  }
+  /**
+   * Finds all sub components, optionally filtering by name.
+   *
+   * @param {String=} name            Optional name to filter by
+   * @return {Component[]}       The found sub components
+   */
+  getAllSubcomponents(name2) {
+    let jCalLen = this.jCal[COMPONENT_INDEX].length;
+    let i = 0;
+    if (name2) {
+      let comps = this.jCal[COMPONENT_INDEX];
+      let result = [];
+      for (; i < jCalLen; i++) {
+        if (name2 === comps[i][NAME_INDEX]) {
+          result.push(
+            this._hydrateComponent(i)
+          );
+        }
+      }
+      return result;
+    } else {
+      if (!this._components || this._hydratedComponentCount !== jCalLen) {
+        for (; i < jCalLen; i++) {
+          this._hydrateComponent(i);
+        }
+      }
+      return this._components || [];
+    }
+  }
+  /**
+   * Returns true when a named property exists.
+   *
+   * @param {String} name     The property name
+   * @return {Boolean}        True, when property is found
+   */
+  hasProperty(name2) {
+    let props = this.jCal[PROPERTY_INDEX];
+    let len = props.length;
+    let i = 0;
+    for (; i < len; i++) {
+      if (props[i][NAME_INDEX] === name2) {
+        return true;
+      }
+    }
+    return false;
+  }
+  /**
+   * Finds the first property, optionally with the given name.
+   *
+   * @param {String=} name        Lowercase property name
+   * @return {?Property}     The found property
+   */
+  getFirstProperty(name2) {
+    if (name2) {
+      let i = 0;
+      let props = this.jCal[PROPERTY_INDEX];
+      let len = props.length;
+      for (; i < len; i++) {
+        if (props[i][NAME_INDEX] === name2) {
+          let result = this._hydrateProperty(i);
+          return result;
+        }
+      }
+    } else {
+      if (this.jCal[PROPERTY_INDEX].length) {
+        return this._hydrateProperty(0);
+      }
+    }
+    return null;
+  }
+  /**
+   * Returns first property's value, if available.
+   *
+   * @param {String=} name                    Lowercase property name
+   * @return {Binary | Duration | Period |
+   * Recur | Time | UtcOffset | Geo | string | null}         The found property value.
+   */
+  getFirstPropertyValue(name2) {
+    let prop = this.getFirstProperty(name2);
+    if (prop) {
+      return prop.getFirstValue();
+    }
+    return null;
+  }
+  /**
+   * Get all properties in the component, optionally filtered by name.
+   *
+   * @param {String=} name        Lowercase property name
+   * @return {Property[]}    List of properties
+   */
+  getAllProperties(name2) {
+    let jCalLen = this.jCal[PROPERTY_INDEX].length;
+    let i = 0;
+    if (name2) {
+      let props = this.jCal[PROPERTY_INDEX];
+      let result = [];
+      for (; i < jCalLen; i++) {
+        if (name2 === props[i][NAME_INDEX]) {
+          result.push(
+            this._hydrateProperty(i)
+          );
+        }
+      }
+      return result;
+    } else {
+      if (!this._properties || this._hydratedPropertyCount !== jCalLen) {
+        for (; i < jCalLen; i++) {
+          this._hydrateProperty(i);
+        }
+      }
+      return this._properties || [];
+    }
+  }
+  /**
+   * @private
+   */
+  _removeObjectByIndex(jCalIndex, cache2, index2) {
+    cache2 = cache2 || [];
+    if (cache2[index2]) {
+      let obj = cache2[index2];
+      if ("parent" in obj) {
+        obj.parent = null;
+      }
+    }
+    cache2.splice(index2, 1);
+    this.jCal[jCalIndex].splice(index2, 1);
+  }
+  /**
+   * @private
+   */
+  _removeObject(jCalIndex, cache2, nameOrObject) {
+    let i = 0;
+    let objects = this.jCal[jCalIndex];
+    let len = objects.length;
+    let cached2 = this[cache2];
+    if (typeof nameOrObject === "string") {
+      for (; i < len; i++) {
+        if (objects[i][NAME_INDEX] === nameOrObject) {
+          this._removeObjectByIndex(jCalIndex, cached2, i);
+          return true;
+        }
+      }
+    } else if (cached2) {
+      for (; i < len; i++) {
+        if (cached2[i] && cached2[i] === nameOrObject) {
+          this._removeObjectByIndex(jCalIndex, cached2, i);
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+  /**
+   * @private
+   */
+  _removeAllObjects(jCalIndex, cache2, name2) {
+    let cached2 = this[cache2];
+    let objects = this.jCal[jCalIndex];
+    let i = objects.length - 1;
+    for (; i >= 0; i--) {
+      if (!name2 || objects[i][NAME_INDEX] === name2) {
+        this._removeObjectByIndex(jCalIndex, cached2, i);
+      }
+    }
+  }
+  /**
+   * Adds a single sub component.
+   *
+   * @param {Component} component        The component to add
+   * @return {Component}                 The passed in component
+   */
+  addSubcomponent(component) {
+    if (!this._components) {
+      this._components = [];
+      this._hydratedComponentCount = 0;
+    }
+    if (component.parent) {
+      component.parent.removeSubcomponent(component);
+    }
+    let idx = this.jCal[COMPONENT_INDEX].push(component.jCal);
+    this._components[idx - 1] = component;
+    this._hydratedComponentCount++;
+    component.parent = this;
+    return component;
+  }
+  /**
+   * Removes a single component by name or the instance of a specific
+   * component.
+   *
+   * @param {Component|String} nameOrComp    Name of component, or component
+   * @return {Boolean}                            True when comp is removed
+   */
+  removeSubcomponent(nameOrComp) {
+    let removed = this._removeObject(COMPONENT_INDEX, "_components", nameOrComp);
+    if (removed) {
+      this._hydratedComponentCount--;
+    }
+    return removed;
+  }
+  /**
+   * Removes all components or (if given) all components by a particular
+   * name.
+   *
+   * @param {String=} name            Lowercase component name
+   */
+  removeAllSubcomponents(name2) {
+    let removed = this._removeAllObjects(COMPONENT_INDEX, "_components", name2);
+    this._hydratedComponentCount = 0;
+    return removed;
+  }
+  /**
+   * Adds an {@link ICAL.Property} to the component.
+   *
+   * @param {Property} property      The property to add
+   * @return {Property}              The passed in property
+   */
+  addProperty(property) {
+    if (!(property instanceof Property)) {
+      throw new TypeError("must be instance of ICAL.Property");
+    }
+    if (!this._properties) {
+      this._properties = [];
+      this._hydratedPropertyCount = 0;
+    }
+    if (property.parent) {
+      property.parent.removeProperty(property);
+    }
+    let idx = this.jCal[PROPERTY_INDEX].push(property.jCal);
+    this._properties[idx - 1] = property;
+    this._hydratedPropertyCount++;
+    property.parent = this;
+    return property;
+  }
+  /**
+   * Helper method to add a property with a value to the component.
+   *
+   * @param {String}               name         Property name to add
+   * @param {String|Number|Object} value        Property value
+   * @return {Property}                    The created property
+   */
+  addPropertyWithValue(name2, value) {
+    let prop = new Property(name2);
+    prop.setValue(value);
+    this.addProperty(prop);
+    return prop;
+  }
+  /**
+   * Helper method that will update or create a property of the given name
+   * and sets its value. If multiple properties with the given name exist,
+   * only the first is updated.
+   *
+   * @param {String}               name         Property name to update
+   * @param {String|Number|Object} value        Property value
+   * @return {Property}                    The created property
+   */
+  updatePropertyWithValue(name2, value) {
+    let prop = this.getFirstProperty(name2);
+    if (prop) {
+      prop.setValue(value);
+    } else {
+      prop = this.addPropertyWithValue(name2, value);
+    }
+    return prop;
+  }
+  /**
+   * Removes a single property by name or the instance of the specific
+   * property.
+   *
+   * @param {String|Property} nameOrProp     Property name or instance to remove
+   * @return {Boolean}                            True, when deleted
+   */
+  removeProperty(nameOrProp) {
+    let removed = this._removeObject(PROPERTY_INDEX, "_properties", nameOrProp);
+    if (removed) {
+      this._hydratedPropertyCount--;
+    }
+    return removed;
+  }
+  /**
+   * Removes all properties associated with this component, optionally
+   * filtered by name.
+   *
+   * @param {String=} name        Lowercase property name
+   * @return {Boolean}            True, when deleted
+   */
+  removeAllProperties(name2) {
+    let removed = this._removeAllObjects(PROPERTY_INDEX, "_properties", name2);
+    this._hydratedPropertyCount = 0;
+    return removed;
+  }
+  /**
+   * Returns the Object representation of this component. The returned object
+   * is a live jCal object and should be cloned if modified.
+   * @return {Object}
+   */
+  toJSON() {
+    return this.jCal;
+  }
+  /**
+   * The string representation of this component.
+   * @return {String}
+   */
+  toString() {
+    return stringify.component(
+      this.jCal,
+      this._designSet
+    );
+  }
+  /**
+   * Retrieve a time zone definition from the component tree, if any is present.
+   * If the tree contains no time zone definitions or the TZID cannot be
+   * matched, returns null.
+   *
+   * @param {String} tzid     The ID of the time zone to retrieve
+   * @return {Timezone}  The time zone corresponding to the ID, or null
+   */
+  getTimeZoneByID(tzid) {
+    if (this.parent) {
+      return this.parent.getTimeZoneByID(tzid);
+    }
+    if (!this._timezoneCache) {
+      return null;
+    }
+    if (this._timezoneCache.has(tzid)) {
+      return this._timezoneCache.get(tzid);
+    }
+    const zones2 = this.getAllSubcomponents("vtimezone");
+    for (const zone of zones2) {
+      if (zone.getFirstProperty("tzid").getFirstValue() === tzid) {
+        const hydratedZone = new Timezone({
+          component: zone,
+          tzid
+        });
+        this._timezoneCache.set(tzid, hydratedZone);
+        return hydratedZone;
+      }
+    }
+    return null;
+  }
+};
+var RecurExpansion = class {
+  /**
+   * Creates a new ICAL.RecurExpansion instance.
+   *
+   * The options object can be filled with the specified initial values. It can also contain
+   * additional members, as a result of serializing a previous expansion state, as shown in the
+   * example.
+   *
+   * @param {Object} options
+   *        Recurrence expansion options
+   * @param {Time} options.dtstart
+   *        Start time of the event
+   * @param {Component=} options.component
+   *        Component for expansion, required if not resuming.
+   */
+  constructor(options) {
+    this.ruleDates = [];
+    this.exDates = [];
+    this.fromData(options);
+  }
+  /**
+   * True when iteration is fully completed.
+   * @type {Boolean}
+   */
+  complete = false;
+  /**
+   * Array of rrule iterators.
+   *
+   * @type {RecurIterator[]}
+   * @private
+   */
+  ruleIterators = null;
+  /**
+   * Array of rdate instances.
+   *
+   * @type {Time[]}
+   * @private
+   */
+  ruleDates = null;
+  /**
+   * Array of exdate instances.
+   *
+   * @type {Time[]}
+   * @private
+   */
+  exDates = null;
+  /**
+   * Current position in ruleDates array.
+   * @type {Number}
+   * @private
+   */
+  ruleDateInc = 0;
+  /**
+   * Current position in exDates array
+   * @type {Number}
+   * @private
+   */
+  exDateInc = 0;
+  /**
+   * Current negative date.
+   *
+   * @type {Time}
+   * @private
+   */
+  exDate = null;
+  /**
+   * Current additional date.
+   *
+   * @type {Time}
+   * @private
+   */
+  ruleDate = null;
+  /**
+   * Start date of recurring rules.
+   *
+   * @type {Time}
+   */
+  dtstart = null;
+  /**
+   * Last expanded time
+   *
+   * @type {Time}
+   */
+  last = null;
+  /**
+   * Initialize the recurrence expansion from the data object. The options
+   * object may also contain additional members, see the
+   * {@link ICAL.RecurExpansion constructor} for more details.
+   *
+   * @param {Object} options
+   *        Recurrence expansion options
+   * @param {Time} options.dtstart
+   *        Start time of the event
+   * @param {Component=} options.component
+   *        Component for expansion, required if not resuming.
+   */
+  fromData(options) {
+    let start = formatClassType(options.dtstart, Time);
+    if (!start) {
+      throw new Error(".dtstart (ICAL.Time) must be given");
+    } else {
+      this.dtstart = start;
+    }
+    if (options.component) {
+      this._init(options.component);
+    } else {
+      this.last = formatClassType(options.last, Time) || start.clone();
+      if (!options.ruleIterators) {
+        throw new Error(".ruleIterators or .component must be given");
+      }
+      this.ruleIterators = options.ruleIterators.map(function(item) {
+        return formatClassType(item, RecurIterator);
+      });
+      this.ruleDateInc = options.ruleDateInc;
+      this.exDateInc = options.exDateInc;
+      if (options.ruleDates) {
+        this.ruleDates = options.ruleDates.map((item) => formatClassType(item, Time));
+        this.ruleDate = this.ruleDates[this.ruleDateInc];
+      }
+      if (options.exDates) {
+        this.exDates = options.exDates.map((item) => formatClassType(item, Time));
+        this.exDate = this.exDates[this.exDateInc];
+      }
+      if (typeof options.complete !== "undefined") {
+        this.complete = options.complete;
+      }
+    }
+  }
+  /**
+   * Compare two ICAL.Time objects.  When the second parameter is a DATE and the first parameter is
+   * DATE-TIME, strip the time and compare only the days.
+   *
+   * @private
+   * @param {Time} a   The one object to compare
+   * @param {Time} b   The other object to compare
+   */
+  _compare_special(a, b) {
+    if (!a.isDate && b.isDate)
+      return new Time({ year: a.year, month: a.month, day: a.day }).compare(b);
+    return a.compare(b);
+  }
+  /**
+   * Retrieve the next occurrence in the series.
+   * @return {Time}
+   */
+  next() {
+    let iter;
+    let next;
+    let compare;
+    let maxTries = 500;
+    let currentTry = 0;
+    while (true) {
+      if (currentTry++ > maxTries) {
+        throw new Error(
+          "max tries have occurred, rule may be impossible to fulfill."
+        );
+      }
+      next = this.ruleDate;
+      iter = this._nextRecurrenceIter(this.last);
+      if (!next && !iter) {
+        this.complete = true;
+        break;
+      }
+      if (!next || iter && next.compare(iter.last) > 0) {
+        next = iter.last.clone();
+        iter.next();
+      }
+      if (this.ruleDate === next) {
+        this._nextRuleDay();
+      }
+      this.last = next;
+      if (this.exDate) {
+        compare = this._compare_special(this.last, this.exDate);
+        if (compare > 0) {
+          this._nextExDay();
+        }
+        if (compare === 0) {
+          this._nextExDay();
+          continue;
+        }
+      }
+      return this.last;
+    }
+  }
+  /**
+   * Converts object into a serialize-able format. This format can be passed
+   * back into the expansion to resume iteration.
+   * @return {Object}
+   */
+  toJSON() {
+    function toJSON(item) {
+      return item.toJSON();
+    }
+    let result = /* @__PURE__ */ Object.create(null);
+    result.ruleIterators = this.ruleIterators.map(toJSON);
+    if (this.ruleDates) {
+      result.ruleDates = this.ruleDates.map(toJSON);
+    }
+    if (this.exDates) {
+      result.exDates = this.exDates.map(toJSON);
+    }
+    result.ruleDateInc = this.ruleDateInc;
+    result.exDateInc = this.exDateInc;
+    result.last = this.last.toJSON();
+    result.dtstart = this.dtstart.toJSON();
+    result.complete = this.complete;
+    return result;
+  }
+  /**
+   * Extract all dates from the properties in the given component. The
+   * properties will be filtered by the property name.
+   *
+   * @private
+   * @param {Component} component             The component to search in
+   * @param {String} propertyName             The property name to search for
+   * @return {Time[]}                         The extracted dates.
+   */
+  _extractDates(component, propertyName) {
+    let result = [];
+    let props = component.getAllProperties(propertyName);
+    for (let i = 0, len = props.length; i < len; i++) {
+      for (let prop of props[i].getValues()) {
+        let idx = binsearchInsert(
+          result,
+          prop,
+          (a, b) => a.compare(b)
+        );
+        result.splice(idx, 0, prop);
+      }
+    }
+    return result;
+  }
+  /**
+   * Initialize the recurrence expansion.
+   *
+   * @private
+   * @param {Component} component    The component to initialize from.
+   */
+  _init(component) {
+    this.ruleIterators = [];
+    this.last = this.dtstart.clone();
+    if (!component.hasProperty("rdate") && !component.hasProperty("rrule") && !component.hasProperty("recurrence-id")) {
+      this.ruleDate = this.last.clone();
+      this.complete = true;
+      return;
+    }
+    if (component.hasProperty("rdate")) {
+      this.ruleDates = this._extractDates(component, "rdate");
+      if (this.ruleDates[0] && this.ruleDates[0].compare(this.dtstart) < 0) {
+        this.ruleDateInc = 0;
+        this.last = this.ruleDates[0].clone();
+      } else {
+        this.ruleDateInc = binsearchInsert(
+          this.ruleDates,
+          this.last,
+          (a, b) => a.compare(b)
+        );
+      }
+      this.ruleDate = this.ruleDates[this.ruleDateInc];
+    }
+    if (component.hasProperty("rrule")) {
+      let rules = component.getAllProperties("rrule");
+      let i = 0;
+      let len = rules.length;
+      let rule2;
+      let iter;
+      for (; i < len; i++) {
+        rule2 = rules[i].getFirstValue();
+        iter = rule2.iterator(this.dtstart);
+        this.ruleIterators.push(iter);
+        iter.next();
+      }
+    }
+    if (component.hasProperty("exdate")) {
+      this.exDates = this._extractDates(component, "exdate");
+      this.exDateInc = binsearchInsert(
+        this.exDates,
+        this.last,
+        this._compare_special
+      );
+      this.exDate = this.exDates[this.exDateInc];
+    }
+  }
+  /**
+   * Advance to the next exdate
+   * @private
+   */
+  _nextExDay() {
+    this.exDate = this.exDates[++this.exDateInc];
+  }
+  /**
+   * Advance to the next rule date
+   * @private
+   */
+  _nextRuleDay() {
+    this.ruleDate = this.ruleDates[++this.ruleDateInc];
+  }
+  /**
+   * Find and return the recurrence rule with the most recent event and
+   * return it.
+   *
+   * @private
+   * @return {?RecurIterator}    Found iterator.
+   */
+  _nextRecurrenceIter() {
+    let iters = this.ruleIterators;
+    if (iters.length === 0) {
+      return null;
+    }
+    let len = iters.length;
+    let iter;
+    let iterTime;
+    let iterIdx = 0;
+    let chosenIter;
+    for (; iterIdx < len; iterIdx++) {
+      iter = iters[iterIdx];
+      iterTime = iter.last;
+      if (iter.completed) {
+        len--;
+        if (iterIdx !== 0) {
+          iterIdx--;
+        }
+        iters.splice(iterIdx, 1);
+        continue;
+      }
+      if (!chosenIter || chosenIter.last.compare(iterTime) > 0) {
+        chosenIter = iter;
+      }
+    }
+    return chosenIter;
+  }
+};
+var Event2 = class _Event {
+  /**
+   * Creates a new ICAL.Event instance.
+   *
+   * @param {Component=} component              The ICAL.Component to base this event on
+   * @param {Object} [options]                  Options for this event
+   * @param {Boolean=} options.strictExceptions  When true, will verify exceptions are related by
+   *                                              their UUID
+   * @param {Array<Component|Event>=} options.exceptions
+   *          Exceptions to this event, either as components or events. If not
+   *            specified exceptions will automatically be set in relation of
+   *            component's parent
+   */
+  constructor(component, options) {
+    if (!(component instanceof Component)) {
+      options = component;
+      component = null;
+    }
+    if (component) {
+      this.component = component;
+    } else {
+      this.component = new Component("vevent");
+    }
+    this._rangeExceptionCache = /* @__PURE__ */ Object.create(null);
+    this.exceptions = /* @__PURE__ */ Object.create(null);
+    this.rangeExceptions = [];
+    if (options && options.strictExceptions) {
+      this.strictExceptions = options.strictExceptions;
+    }
+    if (options && options.exceptions) {
+      options.exceptions.forEach(this.relateException, this);
+    } else if (this.component.parent && !this.isRecurrenceException()) {
+      this.component.parent.getAllSubcomponents("vevent").forEach(function(event) {
+        if (event.hasProperty("recurrence-id")) {
+          this.relateException(event);
+        }
+      }, this);
+    }
+  }
+  static THISANDFUTURE = "THISANDFUTURE";
+  /**
+   * List of related event exceptions.
+   *
+   * @type {Event[]}
+   */
+  exceptions = null;
+  /**
+   * When true, will verify exceptions are related by their UUID.
+   *
+   * @type {Boolean}
+   */
+  strictExceptions = false;
+  /**
+   * Relates a given event exception to this object.  If the given component
+   * does not share the UID of this event it cannot be related and will throw
+   * an exception.
+   *
+   * If this component is an exception it cannot have other exceptions
+   * related to it.
+   *
+   * @param {Component|Event} obj       Component or event
+   */
+  relateException(obj) {
+    if (this.isRecurrenceException()) {
+      throw new Error("cannot relate exception to exceptions");
+    }
+    if (obj instanceof Component) {
+      obj = new _Event(obj);
+    }
+    if (this.strictExceptions && obj.uid !== this.uid) {
+      throw new Error("attempted to relate unrelated exception");
+    }
+    let id = obj.recurrenceId.toString();
+    this.exceptions[id] = obj;
+    if (obj.modifiesFuture()) {
+      let item = [
+        obj.recurrenceId.toUnixTime(),
+        id
+      ];
+      let idx = binsearchInsert(
+        this.rangeExceptions,
+        item,
+        compareRangeException
+      );
+      this.rangeExceptions.splice(idx, 0, item);
+    }
+  }
+  /**
+   * Checks if this record is an exception and has the RANGE=THISANDFUTURE
+   * value.
+   *
+   * @return {Boolean}        True, when exception is within range
+   */
+  modifiesFuture() {
+    if (!this.component.hasProperty("recurrence-id")) {
+      return false;
+    }
+    let range = this.component.getFirstProperty("recurrence-id").getParameter("range");
+    return range === _Event.THISANDFUTURE;
+  }
+  /**
+   * Finds the range exception nearest to the given date.
+   *
+   * @param {Time} time   usually an occurrence time of an event
+   * @return {?Event}     the related event/exception or null
+   */
+  findRangeException(time7) {
+    if (!this.rangeExceptions.length) {
+      return null;
+    }
+    let utc = time7.toUnixTime();
+    let idx = binsearchInsert(
+      this.rangeExceptions,
+      [utc],
+      compareRangeException
+    );
+    idx -= 1;
+    if (idx < 0) {
+      return null;
+    }
+    let rangeItem = this.rangeExceptions[idx];
+    if (utc < rangeItem[0]) {
+      return null;
+    }
+    return rangeItem[1];
+  }
+  /**
+   * Returns the occurrence details based on its start time.  If the
+   * occurrence has an exception will return the details for that exception.
+   *
+   * NOTE: this method is intend to be used in conjunction
+   *       with the {@link ICAL.Event#iterator iterator} method.
+   *
+   * @param {Time} occurrence               time occurrence
+   * @return {occurrenceDetails}            Information about the occurrence
+   */
+  getOccurrenceDetails(occurrence2) {
+    let id = occurrence2.toString();
+    let utcId = occurrence2.convertToZone(Timezone.utcTimezone).toString();
+    let item;
+    let result = {
+      //XXX: Clone?
+      recurrenceId: occurrence2
+    };
+    if (id in this.exceptions) {
+      item = result.item = this.exceptions[id];
+      result.startDate = item.startDate;
+      result.endDate = item.endDate;
+      result.item = item;
+    } else if (utcId in this.exceptions) {
+      item = this.exceptions[utcId];
+      result.startDate = item.startDate;
+      result.endDate = item.endDate;
+      result.item = item;
+    } else {
+      let rangeExceptionId = this.findRangeException(
+        occurrence2
+      );
+      let end;
+      if (rangeExceptionId) {
+        let exception = this.exceptions[rangeExceptionId];
+        result.item = exception;
+        let startDiff = this._rangeExceptionCache[rangeExceptionId];
+        if (!startDiff) {
+          let original = exception.recurrenceId.clone();
+          let newStart = exception.startDate.clone();
+          original.zone = newStart.zone;
+          startDiff = newStart.subtractDate(original);
+          this._rangeExceptionCache[rangeExceptionId] = startDiff;
+        }
+        let start = occurrence2.clone();
+        start.zone = exception.startDate.zone;
+        start.addDuration(startDiff);
+        end = start.clone();
+        end.addDuration(exception.duration);
+        result.startDate = start;
+        result.endDate = end;
+      } else {
+        end = occurrence2.clone();
+        end.addDuration(this.duration);
+        result.endDate = end;
+        result.startDate = occurrence2;
+        result.item = this;
+      }
+    }
+    return result;
+  }
+  /**
+   * Builds a recur expansion instance for a specific point in time (defaults
+   * to startDate).
+   *
+   * @param {Time=} startTime     Starting point for expansion
+   * @return {RecurExpansion}    Expansion object
+   */
+  iterator(startTime) {
+    return new RecurExpansion({
+      component: this.component,
+      dtstart: startTime || this.startDate
+    });
+  }
+  /**
+   * Checks if the event is recurring
+   *
+   * @return {Boolean}        True, if event is recurring
+   */
+  isRecurring() {
+    let comp = this.component;
+    return comp.hasProperty("rrule") || comp.hasProperty("rdate");
+  }
+  /**
+   * Checks if the event describes a recurrence exception. See
+   * {@tutorial terminology} for details.
+   *
+   * @return {Boolean}    True, if the event describes a recurrence exception
+   */
+  isRecurrenceException() {
+    return this.component.hasProperty("recurrence-id");
+  }
+  /**
+   * Returns the types of recurrences this event may have.
+   *
+   * Returned as an object with the following possible keys:
+   *
+   *    - YEARLY
+   *    - MONTHLY
+   *    - WEEKLY
+   *    - DAILY
+   *    - MINUTELY
+   *    - SECONDLY
+   *
+   * @return {Object.<frequencyValues, Boolean>}
+   *          Object of recurrence flags
+   */
+  getRecurrenceTypes() {
+    let rules = this.component.getAllProperties("rrule");
+    let i = 0;
+    let len = rules.length;
+    let result = /* @__PURE__ */ Object.create(null);
+    for (; i < len; i++) {
+      let value = rules[i].getFirstValue();
+      result[value.freq] = true;
+    }
+    return result;
+  }
+  /**
+   * The uid of this event
+   * @type {String}
+   */
+  get uid() {
+    return this._firstProp("uid");
+  }
+  set uid(value) {
+    this._setProp("uid", value);
+  }
+  /**
+   * The start date
+   * @type {Time}
+   */
+  get startDate() {
+    return this._firstProp("dtstart");
+  }
+  set startDate(value) {
+    this._setTime("dtstart", value);
+  }
+  /**
+   * The end date. This can be the result directly from the property, or the
+   * end date calculated from start date and duration. Setting the property
+   * will remove any duration properties.
+   * @type {Time}
+   */
+  get endDate() {
+    let endDate = this._firstProp("dtend");
+    if (!endDate) {
+      let duration3 = this._firstProp("duration");
+      endDate = this.startDate.clone();
+      if (duration3) {
+        endDate.addDuration(duration3);
+      } else if (endDate.isDate) {
+        endDate.day += 1;
+      }
+    }
+    return endDate;
+  }
+  set endDate(value) {
+    if (this.component.hasProperty("duration")) {
+      this.component.removeProperty("duration");
+    }
+    this._setTime("dtend", value);
+  }
+  /**
+   * The duration. This can be the result directly from the property, or the
+   * duration calculated from start date and end date. Setting the property
+   * will remove any `dtend` properties.
+   * @type {Duration}
+   */
+  get duration() {
+    let duration3 = this._firstProp("duration");
+    if (!duration3) {
+      return this.endDate.subtractDateTz(this.startDate);
+    }
+    return duration3;
+  }
+  set duration(value) {
+    if (this.component.hasProperty("dtend")) {
+      this.component.removeProperty("dtend");
+    }
+    this._setProp("duration", value);
+  }
+  /**
+   * The location of the event.
+   * @type {String}
+   */
+  get location() {
+    return this._firstProp("location");
+  }
+  set location(value) {
+    this._setProp("location", value);
+  }
+  /**
+   * The attendees in the event
+   * @type {Property[]}
+   */
+  get attendees() {
+    return this.component.getAllProperties("attendee");
+  }
+  /**
+   * The event summary
+   * @type {String}
+   */
+  get summary() {
+    return this._firstProp("summary");
+  }
+  set summary(value) {
+    this._setProp("summary", value);
+  }
+  /**
+   * The event description.
+   * @type {String}
+   */
+  get description() {
+    return this._firstProp("description");
+  }
+  set description(value) {
+    this._setProp("description", value);
+  }
+  /**
+   * The event color from [rfc7986](https://datatracker.ietf.org/doc/html/rfc7986)
+   * @type {String}
+   */
+  get color() {
+    return this._firstProp("color");
+  }
+  set color(value) {
+    this._setProp("color", value);
+  }
+  /**
+   * The organizer value as an uri. In most cases this is a mailto: uri, but
+   * it can also be something else, like urn:uuid:...
+   * @type {String}
+   */
+  get organizer() {
+    return this._firstProp("organizer");
+  }
+  set organizer(value) {
+    this._setProp("organizer", value);
+  }
+  /**
+   * The sequence value for this event. Used for scheduling
+   * see {@tutorial terminology}.
+   * @type {Number}
+   */
+  get sequence() {
+    return this._firstProp("sequence");
+  }
+  set sequence(value) {
+    this._setProp("sequence", value);
+  }
+  /**
+   * The recurrence id for this event. See {@tutorial terminology} for details.
+   * @type {Time}
+   */
+  get recurrenceId() {
+    return this._firstProp("recurrence-id");
+  }
+  set recurrenceId(value) {
+    this._setTime("recurrence-id", value);
+  }
+  /**
+   * Set/update a time property's value.
+   * This will also update the TZID of the property.
+   *
+   * TODO: this method handles the case where we are switching
+   * from a known timezone to an implied timezone (one without TZID).
+   * This does _not_ handle the case of moving between a known
+   *  (by TimezoneService) timezone to an unknown timezone...
+   *
+   * We will not add/remove/update the VTIMEZONE subcomponents
+   *  leading to invalid ICAL data...
+   * @private
+   * @param {String} propName     The property name
+   * @param {Time} time           The time to set
+   */
+  _setTime(propName, time7) {
+    let prop = this.component.getFirstProperty(propName);
+    if (!prop) {
+      prop = new Property(propName);
+      this.component.addProperty(prop);
+    }
+    if (time7.zone === Timezone.localTimezone || time7.zone === Timezone.utcTimezone) {
+      prop.removeParameter("tzid");
+    } else {
+      prop.setParameter("tzid", time7.zone.tzid);
+    }
+    prop.setValue(time7);
+  }
+  _setProp(name2, value) {
+    this.component.updatePropertyWithValue(name2, value);
+  }
+  _firstProp(name2) {
+    return this.component.getFirstPropertyValue(name2);
+  }
+  /**
+   * The string representation of this event.
+   * @return {String}
+   */
+  toString() {
+    return this.component.toString();
+  }
+};
+function compareRangeException(a, b) {
+  if (a[0] > b[0]) return 1;
+  if (b[0] > a[0]) return -1;
+  return 0;
+}
+var ComponentParser = class {
+  /**
+   * Creates a new ICAL.ComponentParser instance.
+   *
+   * @param {Object=} options                   Component parser options
+   * @param {Boolean} options.parseEvent        Whether events should be parsed
+   * @param {Boolean} options.parseTimezeone    Whether timezones should be parsed
+   */
+  constructor(options) {
+    if (typeof options === "undefined") {
+      options = {};
+    }
+    for (let [key, value] of Object.entries(options)) {
+      this[key] = value;
+    }
+  }
+  /**
+   * When true, parse events
+   *
+   * @type {Boolean}
+   */
+  parseEvent = true;
+  /**
+   * When true, parse timezones
+   *
+   * @type {Boolean}
+   */
+  parseTimezone = true;
+  /* SAX like events here for reference */
+  /**
+   * Fired when parsing is complete
+   * @callback
+   */
+  oncomplete = (
+    /* c8 ignore next */
+    function() {
+    }
+  );
+  /**
+   * Fired if an error occurs during parsing.
+   *
+   * @callback
+   * @param {Error} err details of error
+   */
+  onerror = (
+    /* c8 ignore next */
+    function(err) {
+    }
+  );
+  /**
+   * Fired when a top level component (VTIMEZONE) is found
+   *
+   * @callback
+   * @param {Timezone} component     Timezone object
+   */
+  ontimezone = (
+    /* c8 ignore next */
+    function(component) {
+    }
+  );
+  /**
+   * Fired when a top level component (VEVENT) is found.
+   *
+   * @callback
+   * @param {Event} component    Top level component
+   */
+  onevent = (
+    /* c8 ignore next */
+    function(component) {
+    }
+  );
+  /**
+   * Process a string or parse ical object.  This function itself will return
+   * nothing but will start the parsing process.
+   *
+   * Events must be registered prior to calling this method.
+   *
+   * @param {Component|String|Object} ical      The component to process,
+   *        either in its final form, as a jCal Object, or string representation
+   */
+  process(ical) {
+    if (typeof ical === "string") {
+      ical = parse4(ical);
+    }
+    if (!(ical instanceof Component)) {
+      ical = new Component(ical);
+    }
+    let components = ical.getAllSubcomponents();
+    let i = 0;
+    let len = components.length;
+    let component;
+    for (; i < len; i++) {
+      component = components[i];
+      switch (component.name) {
+        case "vtimezone":
+          if (this.parseTimezone) {
+            let tzid = component.getFirstPropertyValue("tzid");
+            if (tzid) {
+              this.ontimezone(new Timezone({
+                tzid,
+                component
+              }));
+            }
+          }
+          break;
+        case "vevent":
+          if (this.parseEvent) {
+            this.onevent(new Event2(component));
+          }
+          break;
+        default:
+          continue;
+      }
+    }
+    this.oncomplete();
+  }
+};
+var ICALmodule = {
+  /**
+   * The number of characters before iCalendar line folding should occur
+   * @type {Number}
+   * @default 75
+   */
+  foldLength: 75,
+  debug: false,
+  /**
+   * The character(s) to be used for a newline. The default value is provided by
+   * rfc5545.
+   * @type {String}
+   * @default "\r\n"
+   */
+  newLineChar: "\r\n",
+  Binary,
+  Component,
+  ComponentParser,
+  Duration,
+  Event: Event2,
+  Period,
+  Property,
+  Recur,
+  RecurExpansion,
+  RecurIterator,
+  Time,
+  Timezone,
+  TimezoneService,
+  UtcOffset,
+  VCardTime,
+  parse: parse4,
+  stringify,
+  design,
+  helpers
+};
+
+// server/lib/calendar.ts
+function offsetMinutes2(at, tz) {
+  const parts2 = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((p) => [p.type, p.value])
+  );
+  const asUtc = Date.UTC(+parts2.year, +parts2.month - 1, +parts2.day, +parts2.hour, +parts2.minute, +parts2.second);
+  return Math.round((asUtc - at.getTime()) / 6e4);
+}
+function startOfDay(date6, tz = appTz()) {
+  const [y, m, d] = date6.split("-").map(Number);
+  let guess = Date.UTC(y, m - 1, d);
+  for (let i = 0; i < 2; i++) guess = Date.UTC(y, m - 1, d) - offsetMinutes2(new Date(guess), tz) * 6e4;
+  return new Date(guess);
+}
+function clockIn(at, tz = appTz()) {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at);
+}
+function eventsOnDay(ics, calendarId, date6, tz = appTz()) {
+  return eventsInRange(ics, calendarId, date6, date6, tz);
+}
+var parsed = /* @__PURE__ */ new Map();
+function parse5(ics) {
+  for (const [, p] of parsed) if (p.text === ics) return p.root;
+  const root = new ICALmodule.Component(ICALmodule.parse(ics));
+  for (const z2 of root.getAllSubcomponents("vtimezone")) ICALmodule.TimezoneService.register(z2);
+  if (parsed.size >= 24) parsed.delete(parsed.keys().next().value);
+  parsed.set(`${Date.now()}:${Math.random()}`, { text: ics, root });
+  return root;
+}
+function eventsInRange(ics, calendarId, first, last, tz = appTz()) {
+  const from = startOfDay(first, tz);
+  const to = startOfDay(addDays(last, 1), tz);
+  const date6 = first;
+  const until = addDays(last, 1);
+  const root = parse5(ics);
+  const series = /* @__PURE__ */ new Map();
+  const changed = [];
+  for (const v of root.getAllSubcomponents("vevent")) {
+    const e = new ICALmodule.Event(v);
+    if (e.isRecurrenceException()) changed.push(e);
+    else series.set(e.uid, e);
+  }
+  for (const e of changed) {
+    const master = series.get(e.uid);
+    if (master) master.relateException(e);
+    else series.set(`${e.uid}:${e.recurrenceId}`, e);
+  }
+  const out = [];
+  const add = (id, start, end, item) => {
+    const status2 = String(item.component.getFirstPropertyValue("status") ?? "").toUpperCase();
+    if (status2 === "CANCELLED") return;
+    const title = item.summary?.trim() || "Busy";
+    const location = item.location?.trim() || null;
+    if (start.isDate) {
+      const s2 = start.toString().slice(0, 10);
+      const e2 = end ? end.toString().slice(0, 10) : addDays(s2, 1);
+      if (s2 < until && date6 < (e2 > s2 ? e2 : addDays(s2, 1))) out.push({ id, calendarId, title, start: s2, end: e2 > s2 ? e2 : addDays(s2, 1), allDay: true, location });
+      return;
+    }
+    const s = start.toJSDate();
+    const e = end ? end.toJSDate() : new Date(s.getTime() + 30 * 6e4);
+    if (e > from && s < to) out.push({ id, calendarId, title, start: s.toISOString(), end: e.toISOString(), allDay: false, location });
+  };
+  for (const [key, ev] of series) {
+    if (!ev.isRecurring()) {
+      add(key, ev.startDate, ev.endDate, ev);
+      continue;
+    }
+    const it = ev.iterator();
+    for (let n = 0, next = it.next(); next && n < 4e4; n++, next = it.next()) {
+      const occ = ev.getOccurrenceDetails(next);
+      if (occ.startDate.isDate ? occ.startDate.toString().slice(0, 10) >= until : occ.startDate.toJSDate() >= to) break;
+      add(`${key}@${next.toString()}`, occ.startDate, occ.endDate, occ.item);
+    }
+  }
+  return out.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start.localeCompare(b.start));
+}
+var FRESH_MS = 10 * 6e4;
+var BACKOFF_MS = 5 * 6e4;
+var cache = /* @__PURE__ */ new Map();
+var resting = /* @__PURE__ */ new Map();
+var RateLimited = class extends Error {
+};
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function privateAddress(ip) {
+  const v = isIP(ip);
+  if (v === 4) {
+    const [a, b] = ip.split(".").map(Number);
+    return a === 0 || a === 10 || a === 127 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 198 && (b === 18 || b === 19) || a >= 224;
+  }
+  if (v === 6) {
+    const x = ip.toLowerCase();
+    if (x === "::" || x === "::1") return true;
+    const mapped = x.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return privateAddress(mapped[1]);
+    return /^(fc|fd|fe8|fe9|fea|feb|ff)/.test(x);
+  }
+  return true;
+}
+async function checkPublicUrl(raw2) {
+  const url2 = new URL(raw2);
+  if (url2.protocol !== "https:") throw new Error("Use the https calendar link");
+  const host = url2.hostname.replace(/^\[|\]$/g, "");
+  if (/^(localhost|.*\.local|.*\.internal)$/i.test(host)) throw new Error("That link points somewhere private");
+  if (!isIP(host) && process.env.NODE_ENV === "test") return url2;
+  const addrs = isIP(host) ? [{ address: host }] : await lookup2(host, { all: true }).catch(() => []);
+  if (!addrs.length) throw new Error("We couldn\u2019t find that calendar\u2019s website");
+  if (addrs.some((a) => privateAddress(a.address))) throw new Error("That link points somewhere private");
+  return url2;
+}
+async function publicFetch(raw2, init) {
+  let url2 = raw2;
+  for (let hop = 0; hop < 4; hop++) {
+    await checkPublicUrl(url2);
+    const res = await fetch(url2, { ...init, redirect: "manual" });
+    const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
+    if (!next) return res;
+    url2 = new URL(next, url2).toString();
+  }
+  throw new Error("That calendar link redirects too many times");
+}
+async function download(url2) {
+  for (let attempt = 0; ; attempt++) {
+    const res = await publicFetch(url2, {
+      signal: AbortSignal.timeout(1e4),
+      headers: { Accept: "text/calendar, */*", "User-Agent": "Mozilla/5.0 (compatible; DoinMyBest/1.0; +https://doinmybest.com)" }
+    });
+    if ((res.status === 429 || res.status === 503) && attempt < 1) {
+      const wait = Math.min(2, Number(res.headers.get("retry-after")) || 0) * 1e3 || 1500;
+      await sleep(wait);
+      continue;
+    }
+    if (res.status === 429 || res.status === 503) throw new RateLimited("Google is limiting requests right now; it will retry shortly");
+    if (!res.ok) throw new Error(res.status === 404 ? "The calendar link no longer works" : `The calendar returned an error (${res.status})`);
+    const text2 = await res.text();
+    if (text2.length > 15e6) throw new Error("That calendar is too large");
+    if (!text2.includes("BEGIN:VCALENDAR")) throw new Error("That link isn\u2019t an iCal calendar");
+    return text2;
+  }
+}
+var MAX_FEEDS = 200;
+var refreshing = /* @__PURE__ */ new Map();
+function refresh(url2) {
+  const running2 = refreshing.get(url2);
+  if (running2) return running2;
+  const job = (async () => {
+    try {
+      const text2 = await download(url2);
+      cache.delete(url2);
+      cache.set(url2, { at: Date.now(), text: text2 });
+      if (cache.size > MAX_FEEDS) cache.delete(cache.keys().next().value);
+      resting.delete(url2);
+      return text2;
+    } catch (e) {
+      if (e instanceof RateLimited) resting.set(url2, Date.now() + BACKOFF_MS);
+      throw e;
+    } finally {
+      refreshing.delete(url2);
+    }
+  })();
+  refreshing.set(url2, job);
+  return job;
+}
+async function fetchIcs(url2, force = false) {
+  const hit = cache.get(url2);
+  if (!force && hit && Date.now() - hit.at < FRESH_MS) return hit.text;
+  const restUntil = resting.get(url2) ?? 0;
+  if (Date.now() < restUntil) {
+    if (hit) return hit.text;
+    throw new RateLimited("Google is limiting requests right now; it will retry shortly");
+  }
+  if (!force && hit) {
+    refresh(url2).catch(() => {
+    });
+    return hit.text;
+  }
+  return refresh(url2);
+}
+function forget(url2) {
+  cache.delete(url2);
+  resting.delete(url2);
+}
+
+// server/api/calendar.ts
+var getCalendars = () => getSetting("calendars", []);
+var saveCalendars = (list) => setSetting("calendars", list.length ? list : null);
+var masked = (url2) => {
+  const u = new URL(url2);
+  return `${u.host}${u.pathname.length > 18 ? `${u.pathname.slice(0, 12)}\u2026` : u.pathname}`;
+};
+var color = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var icsUrl = external_exports.string().trim().transform((s) => s.replace(/^webcals?:\/\//i, "https://")).pipe(external_exports.string().url().refine((s) => s.startsWith("https://"), "Use the https calendar link"));
+var calendarApi = new Hono3();
+calendarApi.get("/calendars", async (c) => {
+  const list = await getCalendars();
+  return c.json(list.map(({ url: url2, ...rest }) => ({ ...rest, link: masked(url2) })));
+});
+calendarApi.post("/calendars", async (c) => {
+  const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60), url: icsUrl, color }).parse(await c.req.json());
+  let pending = false;
+  try {
+    await checkPublicUrl(body.url);
+  } catch (e) {
+    return c.json({ error: `Couldn\u2019t use that link: ${e.message}` }, 400);
+  }
+  try {
+    eventsOnDay(await fetchIcs(body.url, true), "check", clientDate(void 0));
+  } catch (e) {
+    if (e instanceof RateLimited && /^https:\/\/calendar\.google\.com\/calendar\/ical\//.test(body.url)) pending = true;
+    else return c.json({ error: `Couldn\u2019t read that calendar: ${e.message}` }, 400);
+  }
+  const list = await getCalendars();
+  const cal = { id: randomUUID2(), ...body };
+  await saveCalendars([...list, cal]);
+  return c.json({ id: cal.id, name: cal.name, color: cal.color, link: masked(cal.url), pending }, 201);
+});
+calendarApi.patch("/calendars/:id", async (c) => {
+  const body = external_exports.object({ name: external_exports.string().trim().min(1).max(60).optional(), color: color.optional() }).parse(await c.req.json());
+  const list = await getCalendars();
+  const i = list.findIndex((x) => x.id === c.req.param("id"));
+  if (i < 0) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  list[i] = { ...list[i], ...body };
+  await saveCalendars(list);
+  return c.json({ ok: true });
+});
+calendarApi.delete("/calendars/:id", async (c) => {
+  const list = await getCalendars();
+  const gone = list.find((x) => x.id === c.req.param("id"));
+  if (gone) forget(gone.url);
+  await saveCalendars(list.filter((x) => x.id !== c.req.param("id")));
+  return c.json({ ok: true });
+});
+async function birthdaysBetween(from, to) {
+  const rows = await db.select({ id: people.id, name: people.name, birthday: people.birthday }).from(people).where(isNotNull(people.birthday));
+  const out = [];
+  const years = /* @__PURE__ */ new Set([Number(from.slice(0, 4)), Number(to.slice(0, 4))]);
+  for (const r of rows) {
+    const b = r.birthday;
+    const m = b.slice(-5, -3);
+    const d = b.slice(-2);
+    const born = b.startsWith("--") ? null : Number(b.slice(0, 4));
+    for (const y of years) {
+      const leap = new Date(Date.UTC(y, 2, 0)).getUTCDate() === 29;
+      const day2 = m === "02" && d === "29" && !leap ? "28" : d;
+      const date6 = `${y}-${m}-${day2}`;
+      if (date6 < from || date6 > to) continue;
+      const age = born && y > born ? y - born : null;
+      const first = r.name.split(/\s+/)[0];
+      out.push({
+        id: `birthday:${r.id}:${date6}`,
+        source: "birthday",
+        personId: r.id,
+        age,
+        eventId: null,
+        calendarId: "birthdays",
+        calendar: "Birthdays",
+        color: "",
+        title: age ? `${first} turns ${age}` : `${first}\u2019s birthday`,
+        start: date6,
+        end: addDays(date6, 1),
+        allDay: true,
+        location: null,
+        area: null,
+        recurrence: null,
+        people: [{ id: r.id, name: r.name }]
+      });
+    }
+  }
+  return out;
+}
+var MAX_RANGE = 62;
+calendarApi.get("/events", async (c) => {
+  const from = c.req.query("from") ? clientDate(c.req.query("from")) : clientDate(c.req.query("date"));
+  let to = c.req.query("to") ? clientDate(c.req.query("to")) : from;
+  if (to < from) return c.json({ error: "That range ends before it starts. Check the dates." }, 400);
+  if (addDays(from, MAX_RANGE) < to) to = addDays(from, MAX_RANGE);
+  const days2 = [];
+  for (let d = from; d <= to; d = addDays(d, 1)) days2.push(d);
+  const list = await getCalendars();
+  const seen = /* @__PURE__ */ new Set();
+  const out = (await ownOccurrences(from, to)).filter((o) => days2.some((d) => touchesDay(o, d)));
+  const errors = [];
+  await Promise.all(
+    list.map(async (cal) => {
+      try {
+        const ics = await fetchIcs(cal.url);
+        for (const e of eventsInRange(ics, cal.id, from, to)) {
+          if (seen.has(`${cal.id}:${e.id}`)) continue;
+          seen.add(`${cal.id}:${e.id}`);
+          out.push({ ...e, source: "calendar", eventId: null, color: cal.color, calendar: cal.name, area: null, recurrence: null, people: [] });
+        }
+      } catch (e) {
+        errors.push({ calendar: cal.name, error: e.message });
+      }
+    })
+  );
+  out.sort(byStart);
+  const birthdays = c.req.query("birthdays") === "1" ? await birthdaysBetween(from, to) : [];
+  return c.json({ connected: list.length, events: [...birthdays, ...out].sort((a, b) => byStart(a, b)), errors });
+});
+calendarApi.post("/events/note", async (c) => {
+  const body = external_exports.object({ title: external_exports.string().trim().min(1).max(300), start: external_exports.string(), end: external_exports.string(), allDay: external_exports.boolean() }).parse(await c.req.json());
+  const date6 = body.allDay ? body.start.slice(0, 10) : new Intl.DateTimeFormat("en-CA", { timeZone: appTz() }).format(new Date(body.start));
+  if (!isDate(date6)) return c.json({ error: "That date doesn\u2019t look right. Use one like 2026-12-05." }, 400);
+  const startTime = body.allDay ? null : clockIn(new Date(body.start));
+  const endTime = body.allDay ? null : clockIn(new Date(body.end));
+  const same2 = await db.select().from(notes).where(and(eq(notes.kind, "meeting"), eq(notes.date, date6), eq(notes.title, body.title)));
+  const existing = same2.find((n) => (n.startTime?.slice(0, 5) ?? null) === startTime);
+  if (existing) return c.json({ id: existing.id });
+  const [row] = await db.insert(notes).values({ kind: "meeting", title: body.title, date: date6, startTime, endTime, body: "" }).returning();
+  return c.json({ id: row.id }, 201);
+});
+
+// server/api/events.ts
+var time5 = external_exports.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use a time like 13:30");
+var day = external_exports.string().refine(isDate, "Use a date like 2026-12-05");
+var EventInput = external_exports.object({
+  title: external_exports.string().trim().min(1).max(300),
+  date: day,
+  endDate: day.nullable().optional(),
+  startTime: time5.nullable().optional(),
+  endTime: time5.nullable().optional(),
+  location: external_exports.string().trim().max(300).nullable().optional(),
+  area: external_exports.string().trim().min(1).max(60).nullable().optional(),
+  recurrence: external_exports.string().refine(isValidRule, "Unknown repeat rule").nullable().optional(),
+  until: day.nullable().optional(),
+  body: external_exports.string().max(2e5).optional(),
+  personIds: external_exports.array(external_exports.string().uuid()).max(100).optional()
+});
+function tidy(input2, cur) {
+  const out = { ...input2 };
+  if (out.startTime === null) out.endTime = null;
+  const start = out.startTime ?? cur?.startTime;
+  if (out.endTime && start && out.endTime === start && !out.endDate) out.endTime = null;
+  const date6 = out.date ?? cur?.date;
+  if (out.endDate && date6 && out.endDate <= date6) out.endDate = null;
+  if (out.recurrence === null) out.until = null;
+  for (const k of ["location"]) if (out[k] === "") out[k] = null;
+  return out;
+}
+async function setPeople2(eventId, ids) {
+  if (!ids) return;
+  await db.delete(eventPeople).where(eq(eventPeople.eventId, eventId));
+  const unique = [...new Set(ids)];
+  if (unique.length) await db.insert(eventPeople).values(unique.map((personId) => ({ eventId, personId }))).onConflictDoNothing();
+}
+async function eventOut(id) {
+  const [e] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+  if (!e) return null;
+  const who = await db.select({ id: people.id, name: people.name }).from(eventPeople).innerJoin(people, eq(eventPeople.personId, people.id)).where(eq(eventPeople.eventId, id));
+  const backlinks = await db.execute(
+    sql`select id, kind, title, date from notes where id in (select from_id from links where to_id = ${id}) order by updated_at desc`
+  );
+  return {
+    event: { ...e, repeat: describeRule(e.recurrence) },
+    people: who,
+    backlinks: backlinks.rows
+  };
+}
+var eventsApi = new Hono3();
+eventsApi.post("/events", async (c) => {
+  const raw2 = await c.req.json();
+  const id = clientId(raw2);
+  const prev = await already(events, id);
+  if (prev) return c.json(prev);
+  const { personIds, ...input2 } = tidy(EventInput.parse(raw2));
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.insert(events).values({ ...input2, ...id ? { id } : {} }).returning();
+  await setPeople2(row.id, personIds);
+  if (row.body) await saveLinks(db, row.id, row.body);
+  return c.json(row, 201);
+});
+eventsApi.get("/events/with-notes", async (c) => {
+  const rows = await db.select({
+    id: events.id,
+    title: events.title,
+    date: events.date,
+    startTime: events.startTime,
+    area: events.area,
+    recurrence: events.recurrence,
+    updatedAt: events.updatedAt
+  }).from(events).where(sql`length(trim(${events.body})) > 0`).orderBy(sql`${events.date} desc`, sql`${events.startTime} desc nulls last`).limit(300);
+  return c.json(rows);
+});
+eventsApi.get("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const out = await eventOut(c.req.param("id"));
+  return out ? c.json(out) : c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+});
+eventsApi.patch("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  const id = c.req.param("id");
+  const [cur] = await db.select().from(events).where(eq(events.id, id)).limit(1);
+  if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
+  const { personIds, ...input2 } = tidy(EventInput.partial().parse(await c.req.json()), cur);
+  if (input2.area) await requireArea(input2.area);
+  const [row] = await db.update(events).set({ ...input2, updatedAt: /* @__PURE__ */ new Date() }).where(eq(events.id, id)).returning();
+  if (input2.title !== void 0 && input2.title !== cur.title) await relabelMentions(db, "event", id, row.title);
+  await setPeople2(id, personIds);
+  if (input2.body !== void 0) await saveLinks(db, id, row.body);
+  return c.json(row);
+});
+eventsApi.delete("/events/:id{[0-9a-fA-F-]{36}}", async (c) => {
+  await db.delete(events).where(eq(events.id, c.req.param("id")));
+  return c.json({ ok: true });
+});
+
+// server/api/areas.ts
+var areasApi = new Hono3();
+var color2 = external_exports.string().regex(/^#[0-9a-fA-F]{6}$/);
+var icon = external_exports.string().regex(/^[a-zA-Z]{1,30}$/);
+var name = external_exports.string().trim().min(1).max(40).refine((s) => /[a-z0-9]/i.test(s), "Give the area a name with a letter or number in it");
+var same = (a, b) => a.toLowerCase().replace(/[^a-z0-9]/g, "") === b.toLowerCase().replace(/[^a-z0-9]/g, "");
+areasApi.get("/areas", async (c) => {
+  const list = await listAreas();
+  const open2 = await db.select({ area: tasks.area, n: sql`count(*)::int` }).from(tasks).where(and(isNull(tasks.parentId), inArray(tasks.status, ["open", "waiting"]))).groupBy(tasks.area);
+  const noteCounts = await db.select({ area: notes.area, n: sql`count(*)::int` }).from(notes).where(eq(notes.kind, "note")).groupBy(notes.area);
+  return c.json(
+    list.map((a) => ({
+      ...a,
+      open: open2.find((r) => r.area === a.id)?.n ?? 0,
+      notes: noteCounts.find((r) => r.area === a.id)?.n ?? 0
+    }))
+  );
+});
+areasApi.post("/areas", async (c) => {
+  const body = external_exports.object({ name, icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
+  const list = await listAreas();
+  if (list.length >= AREA_CAP) return c.json({ error: `You can have up to ${AREA_CAP} areas for now. Remove one to make room.` }, 400);
+  if (list.some((a) => same(a.name, body.name))) return c.json({ error: `There's already an area called ${body.name}` }, 400);
+  const id = slugFor(body.name, new Set(list.map((a) => a.id)));
+  const [row] = await db.insert(areas).values({ id, name: body.name, icon: body.icon ?? "folder", color: body.color ?? "#6B7280", sort: Math.max(-1, ...list.map((a) => a.sort)) + 1 }).returning();
+  return c.json(row, 201);
+});
+areasApi.patch("/areas/:id", async (c) => {
+  const body = external_exports.object({ name: name.optional(), icon: icon.optional(), color: color2.optional() }).parse(await c.req.json());
+  const cur = await requireArea(c.req.param("id"));
+  if (body.name) {
+    const clash = (await listAreas()).find((a) => a.id !== cur.id && same(a.name, body.name));
+    if (clash) return c.json({ error: `There's already an area called ${body.name}` }, 400);
+  }
+  const [row] = await db.update(areas).set({ ...body, updatedAt: /* @__PURE__ */ new Date() }).where(eq(areas.id, cur.id)).returning();
+  return c.json(row);
+});
+areasApi.put("/areas/order", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string()).max(AREA_CAP) }).parse(await c.req.json());
+  for (const [i, id] of ids.entries()) await db.update(areas).set({ sort: i }).where(eq(areas.id, id));
+  return c.json({ ok: true });
+});
+areasApi.delete("/areas/:id", async (c) => {
+  const cur = await requireArea(c.req.param("id"));
+  const moveTo = c.req.query("moveTo") || null;
+  if (moveTo === cur.id) return c.json({ error: "Pick a different area to move things into" }, 400);
+  if (moveTo) await requireArea(moveTo);
+  await db.update(tasks).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(tasks.area, cur.id));
+  await db.update(notes).set({ area: moveTo, updatedAt: /* @__PURE__ */ new Date() }).where(eq(notes.area, cur.id));
+  await db.delete(areas).where(eq(areas.id, cur.id));
+  return c.json({ ok: true, movedTo: moveTo });
+});
+
+// server/api/days.ts
+init_pg_core();
+
+// server/lib/progress.ts
+function progressOf(x) {
+  if (x.planned > 0) return Math.min(1, Math.max(0, x.credit / x.planned));
+  return x.extra > 0 ? 1 - Math.exp(-x.extra / 4) : 0;
+}
+var STEP_WEIGHT = 0.25;
+var UNPLANNED_WEIGHT = 0.5;
+var STEP_CAP = 0.8;
+var MIX_MAX = 4;
+function sharesOf(work) {
+  const sorted = [...work.entries()].filter(([, w]) => w > 0).sort((a, b) => b[1] - a[1]).slice(0, MIX_MAX);
+  const total = sorted.reduce((s, [, w]) => s + w, 0);
+  return { total, mix: total ? sorted.map(([id, w]) => ({ id, share: w / total })) : [] };
+}
+
+// server/api/days.ts
+var daysApi = new Hono3();
+function dateParam(d) {
+  if (!isDate(d)) throw new HTTPException(400, { message: "Use a date like 2026-12-05" });
+  return d;
+}
+async function doneOn(date6) {
+  const parent3 = alias(tasks, "parent");
+  return db.select({
+    id: tasks.id,
+    title: tasks.title,
+    area: sql`coalesce(${tasks.area}, ${parent3.area})`,
+    completedAt: tasks.completedAt
+  }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(eq(tasks.status, "done"), sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`)).orderBy(tasks.completedAt);
+}
+daysApi.get("/days/:date/done", async (c) => c.json(await doneOn(dateParam(c.req.param("date")))));
+var NO_AREA = "#9C9A92";
+async function progressOn(date6) {
+  const parent3 = alias(tasks, "parent");
+  const completedOn2 = sql`(${tasks.completedAt} at time zone ${appTz()})::date = ${date6}::date`;
+  const [done, open2, stepCounts, areaRows] = await Promise.all([
+    // Finished today: done items, plus repeating ones that rolled forward today.
+    db.select({
+      id: tasks.id,
+      parentId: tasks.parentId,
+      dueDate: tasks.dueDate,
+      startDate: tasks.startDate,
+      recurrence: tasks.recurrence,
+      area: sql`coalesce(${tasks.area}, ${parent3.area})`
+    }).from(tasks).leftJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(completedOn2, or(eq(tasks.status, "done"), isNotNull(tasks.recurrence)))),
+    // Still on today's plan.
+    db.select({ id: tasks.id }).from(tasks).where(and(isNull(tasks.parentId), eq(tasks.status, "open"), eq(tasks.dueDate, date6))),
+    // Steps on today's open tasks: how far along each one is.
+    db.select({ parentId: parent3.id, total: sql`count(*)::int`, done: sql`count(*) filter (where ${tasks.status} = 'done')::int` }).from(tasks).innerJoin(parent3, eq(tasks.parentId, parent3.id)).where(and(isNull(parent3.parentId), eq(parent3.status, "open"), eq(parent3.dueDate, date6))).groupBy(parent3.id),
+    db.select({ id: areas.id, color: areas.color }).from(areas)
+  ]);
+  const top = done.filter((r) => !r.parentId);
+  const steps = done.filter((r) => r.parentId);
+  const planned = (r) => r.dueDate === date6 || !!r.recurrence || !!r.startDate && r.startDate <= date6 && !!r.dueDate && r.dueDate > date6;
+  const plannedDone = top.filter(planned).length;
+  const unplannedDone = top.length - plannedDone;
+  const doneIds = new Set(top.map((r) => r.id));
+  const openIds = new Set(open2.map((r) => r.id));
+  const looseSteps = steps.filter((r) => !doneIds.has(r.parentId) && !openIds.has(r.parentId)).length;
+  const partial2 = stepCounts.reduce((sum, r) => sum + (r.total ? r.done / r.total * STEP_CAP : 0), 0);
+  const parts2 = {
+    planned: open2.length + plannedDone,
+    credit: plannedDone + partial2 + UNPLANNED_WEIGHT * (unplannedDone + STEP_WEIGHT * looseSteps),
+    extra: unplannedDone + STEP_WEIGHT * looseSteps
+  };
+  const work = /* @__PURE__ */ new Map();
+  for (const r of top) work.set(r.area, (work.get(r.area) ?? 0) + 1);
+  for (const r of steps) if (!doneIds.has(r.parentId)) work.set(r.area, (work.get(r.area) ?? 0) + STEP_WEIGHT);
+  const { total, mix } = sharesOf(work);
+  const colors = new Map(areaRows.map((a) => [a.id, a.color]));
+  return {
+    progress: progressOf(parts2),
+    ...parts2,
+    done: top.length,
+    work: total,
+    mix: mix.map((m) => ({ id: m.id, color: m.id ? colors.get(m.id) ?? NO_AREA : NO_AREA, share: m.share }))
+  };
+}
+daysApi.get("/days/:date/progress", async (c) => c.json(await progressOn(dateParam(c.req.param("date")))));
+
+// server/lib/messages.ts
+async function notify(db2, m) {
+  const rows = await db2.insert(messages).values({ kind: m.kind, title: m.title, body: m.body ?? null, link: m.link ?? null, key: m.key ?? null, readAt: m.read ? /* @__PURE__ */ new Date() : null }).onConflictDoNothing({ target: messages.key }).returning({ id: messages.id });
+  return rows.length > 0;
+}
+var recapKey = (weekEnd) => `recap:${addDays(weekEnd, -6)}`;
+async function catchUpMessages(db2, ready, recapSeen, today = todayIn()) {
+  let since = await getSetting("messagesSince", null);
+  if (!since) {
+    since = today;
+    await setSetting("messagesSince", since);
+  }
+  await notify(db2, {
+    kind: "welcome",
+    key: "welcome",
+    title: "Welcome in",
+    body: "Glad you\u2019re here. Take the quick tour any time to see where everything lives.",
+    link: "/tour"
+  });
+  if (addDays(ready, -6) >= since) {
+    await notify(db2, {
+      kind: "recap",
+      key: recapKey(ready),
+      title: "Your recap is ready",
+      body: "Take a minute to look back at everything you got done this week.",
+      link: `/recap?week=${ready}`,
+      read: recapSeen === ready
+    });
+  }
+}
+async function listMessages(db2) {
+  const rows = await db2.select().from(messages).where(isNull(messages.hiddenAt)).orderBy(desc(messages.createdAt), desc(messages.id));
+  return {
+    messages: rows.map(({ hiddenAt: _hidden, ...m }) => ({ ...m, createdAt: m.createdAt.toISOString(), readAt: m.readAt?.toISOString() ?? null })),
+    unread: rows.filter((m) => !m.readAt).length
+  };
+}
+async function markRecapRead(db2, weekEnd) {
+  await db2.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(sql`${messages.key} = ${recapKey(weekEnd)} and ${messages.readAt} is null`);
+}
+
+// server/api/recap.ts
+init_pg_core();
+var recapApi = new Hono3();
+async function recapSchedule() {
+  return {
+    recapDay: await getSetting("recapDay", 0),
+    recapHour: await getSetting("recapHour", 18),
+    recapSeen: await getSetting("recapSeen", null)
+  };
+}
+function weekEndFor(d, day2) {
+  return addDays(d, (day2 - weekday(d) + 7) % 7);
+}
+function hourIn(tz = appTz()) {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", hourCycle: "h23" }).format(/* @__PURE__ */ new Date()));
+}
+function lastReady(today, hour, day2, at) {
+  if (weekday(today) === day2 && hour >= at) return today;
+  const back = (weekday(today) - day2 + 7) % 7 || 7;
+  return addDays(today, -back);
+}
+function countWords(body) {
+  const text2 = body.replace(/\[\[(?:[a-z]+:[0-9a-f-]{36}\|)?([^\]|]*)(?:\|[^\]]*)?\]\]/gi, " $1 ").replace(/\]\([^)]*\)/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/gm, " ").replace(/[#>*_`~[\]]/g, " ");
+  return text2.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu)?.length ?? 0;
+}
+var parent2 = alias(tasks, "parent");
+var local = () => sql`(${tasks.completedAt} at time zone ${appTz()})`;
+var localDate = () => sql`to_char(${local()}::date, 'YYYY-MM-DD')`;
+var doneBetween = (from, to) => and(eq(tasks.status, "done"), sql`${local()}::date between ${from}::date and ${to}::date`);
+async function doneCount(from, to) {
+  const [r] = await db.select({ n: sql`count(*)::int` }).from(tasks).where(doneBetween(from, to));
+  return Number(r?.n ?? 0);
+}
+async function recapFor(weekEnd, today = todayIn()) {
+  const start = addDays(weekEnd, -6);
+  const end = weekEnd < today ? weekEnd : today;
+  const partial2 = end < weekEnd;
+  const prevStart = addDays(start, -7);
+  const prevEnd = addDays(end, -7);
+  const [week, prevWeek, month, year] = await Promise.all([
+    doneCount(start, end),
+    doneCount(prevStart, prevEnd),
+    doneCount(`${end.slice(0, 8)}01`, end),
+    doneCount(`${end.slice(0, 4)}-01-01`, end)
+  ]);
+  const rows = await db.select({
+    date: localDate(),
+    hour: sql`extract(hour from ${local()})::int`,
+    area: sql`coalesce(${tasks.area}, ${parent2.area})`
+  }).from(tasks).leftJoin(parent2, eq(tasks.parentId, parent2.id)).where(doneBetween(start, end));
+  const days2 = Array.from({ length: 7 }, (_, i) => ({ date: addDays(start, i), done: 0 }));
+  const byArea = /* @__PURE__ */ new Map();
+  const byHour = /* @__PURE__ */ new Map();
+  for (const r of rows) {
+    const d = days2.find((x) => x.date === r.date);
+    if (d) d.done++;
+    if (r.area) byArea.set(r.area, (byArea.get(r.area) ?? 0) + 1);
+    byHour.set(Number(r.hour), (byHour.get(Number(r.hour)) ?? 0) + 1);
+  }
+  const unfiled = rows.filter((r) => !r.area).length;
+  const areaRows = byArea.size ? await db.select().from(areas).where(inArray(areas.id, [...byArea.keys()])) : [];
+  const areaStats = areaRows.map((a) => ({ id: a.id, name: a.name, color: a.color, icon: a.icon, done: byArea.get(a.id) ?? 0 })).sort((a, b) => b.done - a.done || a.name.localeCompare(b.name));
+  const busiest = days2.reduce((best, d) => d.done && (!best || d.done > best.done) ? d : best, null);
+  const peakHour = [...byHour.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0] ?? null;
+  const dayOf2 = new Intl.DateTimeFormat("en-CA", { timeZone: appTz(), year: "numeric", month: "2-digit", day: "2-digit" });
+  const occ = (await ownOccurrences(start, end)).filter((o) => {
+    const day2 = o.allDay ? o.start.slice(0, 10) : dayOf2.format(new Date(o.start));
+    return day2 >= start && day2 <= end;
+  });
+  const seen = /* @__PURE__ */ new Map();
+  for (const o of occ) for (const p of o.people) seen.set(p.id, { ...p, times: (seen.get(p.id)?.times ?? 0) + 1 });
+  const people2 = [...seen.values()].sort((a, b) => b.times - a.times || a.name.localeCompare(b.name));
+  const created = sql`(${notes.createdAt} at time zone ${appTz()})::date between ${start}::date and ${end}::date`;
+  const written = await db.select({ kind: notes.kind, body: notes.body, isNew: sql`${created}` }).from(notes).where(sql`(${notes.kind} = 'daily' and ${notes.date} between ${start} and ${end}) or (${notes.kind} <> 'daily' and ${created})`);
+  const notesCreated = written.filter((n) => n.kind !== "daily" && n.isNew).length;
+  const words = written.reduce((n, x) => n + countWords(x.body), 0);
+  const hs = await db.select().from(habits).where(eq(habits.archived, false)).orderBy(habits.sort);
+  const logs = hs.length ? await db.select().from(habitLogs).where(and(inArray(habitLogs.habitId, hs.map((h) => h.id)), sql`${habitLogs.date} between ${start} and ${end}`)) : [];
+  const habitStats = hs.map((h) => ({ id: h.id, name: h.name, met: logs.filter((l) => l.habitId === h.id && l.value >= h.target).length })).filter((h) => h.met > 0);
+  return {
+    start,
+    end,
+    weekEnd,
+    partial: partial2,
+    done: { week, prevWeek, month, year },
+    days: days2,
+    areas: areaStats,
+    unfiled,
+    busiest,
+    peakHour,
+    events: { count: occ.length, people: people2 },
+    notes: { created: notesCreated, words },
+    habits: habitStats,
+    dayCount: days2.filter((d) => d.date <= end).length
+  };
+}
+recapApi.get("/recap/settings", async (c) => {
+  const s = await recapSchedule();
+  const ready = lastReady(todayIn(), hourIn(), s.recapDay, s.recapHour);
+  const since = await getSetting("messagesSince", null) ?? todayIn();
+  const theirs = addDays(ready, -6) >= since;
+  return c.json({ ...s, ready, unseen: theirs && s.recapSeen !== ready });
+});
+recapApi.patch("/recap/settings", async (c) => {
+  const body = external_exports.object({
+    recapDay: external_exports.number().int().min(0).max(6).optional(),
+    recapHour: external_exports.number().int().min(0).max(23).optional(),
+    recapSeen: external_exports.string().refine(isDate).optional()
+  }).parse(await c.req.json());
+  for (const [k, v] of Object.entries(body)) await setSetting(k, v);
+  if (body.recapSeen) await markRecapRead(db, body.recapSeen);
+  return c.json({ ok: true });
+});
+recapApi.get("/recap", async (c) => {
+  const q = c.req.query("week");
+  if (q !== void 0 && !isDate(q)) throw new HTTPException(400, { message: "Use a date like 2026-12-06" });
+  const { recapDay } = await recapSchedule();
+  const today = todayIn();
+  return c.json(await recapFor(weekEndFor(q ?? today, recapDay), today));
+});
+
+// server/api/messages.ts
+var messagesApi = new Hono3();
+var isId = (s) => /^[0-9a-f-]{36}$/i.test(s);
+messagesApi.get("/messages", async (c) => {
+  const s = await recapSchedule();
+  const today = todayIn();
+  await catchUpMessages(db, lastReady(today, hourIn(), s.recapDay, s.recapHour), s.recapSeen, today);
+  return c.json(await listMessages(db));
+});
+messagesApi.post("/messages/read-all", async (c) => {
+  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(isNull(messages.readAt));
+  return c.json({ ok: true });
+});
+messagesApi.post("/messages/:id/read", async (c) => {
+  const id = c.req.param("id");
+  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  await db.update(messages).set({ readAt: /* @__PURE__ */ new Date() }).where(and(eq(messages.id, id), isNull(messages.readAt)));
+  return c.json({ ok: true });
+});
+messagesApi.delete("/messages/:id", async (c) => {
+  const id = c.req.param("id");
+  if (!isId(id)) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  const gone = await db.update(messages).set({ hiddenAt: /* @__PURE__ */ new Date(), readAt: sql`coalesce(${messages.readAt}, now())` }).where(and(eq(messages.id, id), isNull(messages.hiddenAt))).returning({ id: messages.id });
+  if (!gone.length) return c.json({ error: "We couldn\u2019t find that message." }, 404);
+  return c.json({ ok: true });
+});
+
+// server/lib/collection.ts
+var count2 = (key, target) => (s) => {
+  const current = Math.min(target, Number(s[key]));
+  return { met: current >= target, progress: { current, target } };
+};
+var flag = (key) => (s) => ({ met: Boolean(s[key]) });
+var plural2 = (n, one, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+var tasks_ = (n) => ({ hint: `Finish ${plural2(n, "task")}`, rule: count2("tasksDone", n) });
+var days_ = (n) => ({ hint: `Get something done on ${plural2(n, "different day")}`, rule: count2("daysActive", n) });
+var streak_ = (n) => ({ hint: `Keep a habit going ${n} days in a row`, rule: count2("bestStreak", n) });
+var CATALOG = [
+  // Day lines
+  { id: "line:none", section: "line", name: "Plain line", hint: "", free: true },
+  { id: "line:comet", section: "line", name: "Comet", hint: "", free: true },
+  { id: "line:garden", section: "line", name: "Garden", ...tasks_(5) },
+  { id: "line:fireflies", section: "line", name: "Fireflies", ...tasks_(25) },
+  { id: "line:bunting", section: "line", name: "Bunting", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
+  { id: "line:paperPlane", section: "line", name: "Paper plane", hint: "Get things done in 3 areas in one day", rule: count2("maxAreasInDay", 3) },
+  { id: "line:birds", section: "line", name: "Birds on a wire", ...tasks_(100) },
+  { id: "line:plasma", section: "line", name: "Plasma", ...tasks_(250) },
+  { id: "line:stardust", section: "line", name: "Stardust", ...tasks_(15) },
+  { id: "line:kite", section: "line", name: "Kite tail", ...days_(10) },
+  { id: "line:leaves", section: "line", name: "Leaves", ...tasks_(40) },
+  { id: "line:confetti", section: "line", name: "Confetti", hint: "Finish 10 tasks in one day", rule: count2("bestDay", 10) },
+  // Themes
+  { id: "theme:paper", section: "theme", name: "Paper", hint: "", free: true },
+  { id: "theme:night", section: "theme", name: "Night", hint: "Add your first event", rule: count2("eventsAdded", 1) },
+  { id: "theme:sage", section: "theme", name: "Sage", hint: "Write your first note", rule: count2("notesWritten", 1) },
+  { id: "theme:dusk", section: "theme", name: "Dusk", hint: "Open your first weekly recap", rule: flag("recapOpened") },
+  { id: "theme:ocean", section: "theme", name: "Ocean", ...tasks_(50) },
+  { id: "theme:moss", section: "theme", name: "Moss", ...streak_(7) },
+  { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
+  { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
+  { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count2("notesWritten", 10) },
+  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count2("peopleAdded", 10) },
+  { id: "theme:tracker", section: "theme", name: "Used Future", ...days_(20) },
+  { id: "theme:parchment", section: "theme", name: "Parchment & Dice", ...streak_(14) },
+  { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
+  { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count2("eventsAdded", 25) },
+  { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count2("notesWritten", 25) },
+  { id: "theme:neon", section: "theme", name: "Neon Static", ...tasks_(300) },
+  { id: "theme:crystal", section: "theme", name: "Crystal Menu", ...days_(45) },
+  { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count2("eventsAdded", 50) },
+  { id: "theme:hellforge", section: "theme", name: "Hellforge", ...tasks_(750) },
+  { id: "theme:peony", section: "theme", name: "Peony", hint: "Write 5 notes", rule: count2("notesWritten", 5) },
+  { id: "theme:lilac", section: "theme", name: "Lilac Hour", ...streak_(10) },
+  { id: "theme:rosegold", section: "theme", name: "Rose Gold", ...days_(10) },
+  { id: "theme:shire", section: "theme", name: "Second Breakfast", ...days_(30) },
+  { id: "theme:spiral", section: "theme", name: "Downward Spiral", ...tasks_(200) },
+  { id: "theme:kida", section: "theme", name: "Kid A", hint: "Write 15 notes", rule: count2("notesWritten", 15) },
+  { id: "theme:hudson", section: "theme", name: "Talk to Me, Hudson!", ...tasks_(150) },
+  // Colors
+  { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
+  { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
+  { id: "accent:#1C1C1E", section: "accent", name: "Ink", hint: "", free: true },
+  { id: "accent:#B4532A", section: "accent", name: "Rust", ...tasks_(10) },
+  { id: "accent:#7A4FB5", section: "accent", name: "Violet", hint: "Add someone to People", rule: count2("peopleAdded", 1) },
+  { id: "accent:#2F7D32", section: "accent", name: "Green", hint: "Hit a habit goal", rule: flag("habitMet") },
+  { id: "accent:#B8336A", section: "accent", name: "Rose", ...tasks_(150) },
+  { id: "accent:#C08A1E", section: "accent", name: "Gold", ...streak_(30) },
+  {
+    id: "accent:custom",
+    section: "accent",
+    name: "Any color",
+    hint: "Unlock every other color",
+    rule: () => ({ met: false })
+    // decided after the others, below
+  },
+  // Dots
+  { id: "dot:classic", section: "dot", name: "Classic", hint: "", free: true },
+  { id: "dot:heart", section: "dot", name: "Heart", ...days_(14) },
+  { id: "dot:plane", section: "dot", name: "Arrow", ...tasks_(75) },
+  { id: "dot:sun", section: "dot", name: "Sun", hint: "A surprise unlocks this one", by: "surprise:early-bird" },
+  { id: "dot:star", section: "dot", name: "Star", hint: "A surprise unlocks this one", by: "surprise:night-owl" },
+  // Figures: little animated people in place of the dot
+  { id: "dot:walk", section: "dot", name: "Walking", hint: "", free: true },
+  { id: "dot:jog", section: "dot", name: "Jogging", ...tasks_(20) },
+  { id: "dot:dog", section: "dot", name: "Walking the dog", ...days_(3) },
+  { id: "dot:wheelchair", section: "dot", name: "Wheelchair", ...tasks_(35) },
+  { id: "dot:surf", section: "dot", name: "Surfing", ...streak_(5) },
+  { id: "dot:skate", section: "dot", name: "Skateboard", ...tasks_(60) },
+  { id: "dot:stroller", section: "dot", name: "Stroller", ...days_(15) },
+  { id: "dot:swim", section: "dot", name: "Swimming", ...streak_(10) },
+  { id: "dot:together", section: "dot", name: "Together", ...days_(25) },
+  { id: "dot:hover", section: "dot", name: "Hoverboard", ...tasks_(125) },
+  { id: "dot:moto", section: "dot", name: "Motorcycle", ...tasks_(175) },
+  { id: "dot:astro", section: "dot", name: "Astronaut", ...tasks_(1e3) },
+  { id: "dot:parkour", section: "dot", name: "Parkour!", hint: "A surprise unlocks this one", by: "surprise:big-day" },
+  { id: "dot:rain", section: "dot", name: "Rainy day", hint: "Open the app while it\u2019s raining (add your town in Weather)", rule: flag("rainyDay") },
+  // Finish moments
+  { id: "finish:pop", section: "finish", name: "Pop", hint: "", free: true },
+  { id: "finish:ripple", section: "finish", name: "Ripple", ...days_(7) },
+  { id: "finish:bloom", section: "finish", name: "Bloom", ...tasks_(200) },
+  { id: "finish:confetti", section: "finish", name: "Confetti", hint: "A surprise unlocks this one", by: "surprise:big-day" },
+  // Breather
+  { id: "play:bubbles", section: "play", name: "Bubble wrap", hint: "", free: true },
+  { id: "play:spinner", section: "play", name: "Spinner", hint: "", free: true },
+  { id: "play:switches", section: "play", name: "Switches", hint: "", free: true },
+  { id: "play:breathe", section: "play", name: "Breathe", hint: "", free: true },
+  { id: "play:lights", section: "play", name: "Lights out", ...days_(2) },
+  { id: "play:ripples", section: "play", name: "Ripples", hint: "Hit a habit goal", rule: flag("habitMet") },
+  { id: "play:tiles", section: "play", name: "Sliding tiles", ...tasks_(20) },
+  { id: "play:sand", section: "play", name: "Zen garden", ...days_(5) },
+  { id: "play:doodle", section: "play", name: "Doodle", hint: "Write your first note", rule: count2("notesWritten", 1) },
+  { id: "play:sort", section: "play", name: "Color sort", ...tasks_(60) },
+  { id: "play:popit", section: "play", name: "Pop it", hint: "Clear out Catch up", rule: flag("catchupCleared") },
+  { id: "play:rain", section: "play", name: "Rain", ...days_(10) },
+  // Recap looks
+  { id: "recap:classic", section: "recap", name: "Classic", hint: "", free: true },
+  { id: "recap:polaroid", section: "recap", name: "Polaroid", ...days_(30) },
+  { id: "recap:neon", section: "recap", name: "Neon", ...tasks_(400) },
+  // Badges
+  { id: "badge:tasks-10", section: "badge", name: "10 tasks", ...tasks_(10) },
+  { id: "badge:tasks-100", section: "badge", name: "100 tasks", ...tasks_(100) },
+  { id: "badge:tasks-500", section: "badge", name: "500 tasks", ...tasks_(500) },
+  { id: "badge:tasks-1000", section: "badge", name: "1,000 tasks", ...tasks_(1e3) },
+  { id: "badge:streak-7", section: "badge", name: "7-day streak", ...streak_(7) },
+  { id: "badge:streak-30", section: "badge", name: "30-day streak", ...streak_(30) },
+  { id: "badge:streak-100", section: "badge", name: "100-day streak", ...streak_(100) },
+  { id: "badge:five-of-seven", section: "badge", name: "Five of seven", hint: "Get something done 5 days in one week", rule: flag("fiveOfSeven") },
+  { id: "badge:catchup-clear", section: "badge", name: "All caught up", hint: "Clear out Catch up", rule: flag("catchupCleared") },
+  { id: "badge:welcome-back", section: "badge", name: "Welcome back", hint: "Come back after a week away and get something done", rule: flag("cameBack") },
+  // Surprises
+  { id: "surprise:early-bird", section: "surprise", name: "Early bird", hint: "Finished something before 7 AM", surprise: true, rule: flag("earlyBird") },
+  { id: "surprise:night-owl", section: "surprise", name: "Night owl", hint: "Finished something after 11 PM", surprise: true, rule: flag("nightOwl") },
+  { id: "surprise:new-year", section: "surprise", name: "Fresh start", hint: "Got something done on New Year\u2019s Day", surprise: true, rule: flag("newYear") },
+  { id: "surprise:big-day", section: "surprise", name: "Big day", hint: "Finished 15 tasks in one day", surprise: true, rule: count2("bestDay", 15) },
+  { id: "surprise:all-areas", section: "surprise", name: "Full spread", hint: "Got something done in every area in one day", surprise: true, rule: flag("allAreas") },
+  // App icons
+  { id: "icon:classic", section: "icon", name: "Classic", hint: "", free: true },
+  { id: "icon:night", section: "icon", name: "Night", hint: "Coming with the iPhone app", placeholder: true },
+  { id: "icon:gold", section: "icon", name: "Gold", hint: "Coming with the iPhone app", placeholder: true }
+];
+var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
+var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
+var FLAGS = ["catchupCleared", "rainyDay"];
+var parts = () => new Intl.DateTimeFormat("en-CA", {
+  timeZone: appTz(),
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+  hour: "numeric",
+  hourCycle: "h23"
+});
+function localOf(at) {
+  const p = Object.fromEntries(parts().formatToParts(at).map((x) => [x.type, x.value]));
+  return { date: `${p.year}-${p.month}-${p.day}`, hour: Number(p.hour) };
+}
+var dayNum = (d) => Math.round(Date.parse(`${d}T12:00:00Z`) / 864e5);
+function statsFrom(input2) {
+  const byDay = /* @__PURE__ */ new Map();
+  for (const d of input2.done) {
+    const day2 = byDay.get(d.date) ?? { n: 0, areas: /* @__PURE__ */ new Set() };
+    day2.n++;
+    if (d.area) day2.areas.add(d.area);
+    byDay.set(d.date, day2);
+  }
+  const days2 = [...byDay.keys()].map(dayNum).sort((a, b) => a - b);
+  let fiveOfSeven = false;
+  for (let i = 0, j = 0; i < days2.length; i++) {
+    while (days2[i] - days2[j] > 6) j++;
+    if (i - j + 1 >= 5) fiveOfSeven = true;
+  }
+  let cameBack = false;
+  for (let i = 1; i < days2.length; i++) if (days2[i] - days2[i - 1] >= 8) cameBack = true;
+  const dayList = [...byDay.entries()];
+  return {
+    tasksDone: input2.done.length,
+    daysActive: byDay.size,
+    maxAreasInDay: Math.max(0, ...dayList.map(([, d]) => d.areas.size)),
+    fiveOfSeven,
+    cameBack,
+    bestStreak: input2.bestStreak,
+    habitMet: input2.habitMet,
+    notesWritten: input2.notesWritten,
+    eventsAdded: input2.eventsAdded,
+    peopleAdded: input2.peopleAdded,
+    recapOpened: input2.recapOpened,
+    catchupCleared: input2.catchupCleared,
+    rainyDay: input2.rainyDay,
+    earlyBird: input2.done.some((d) => d.hour < 7),
+    nightOwl: input2.done.some((d) => d.hour >= 23),
+    newYear: input2.done.some((d) => d.date.endsWith("-01-01")),
+    bestDay: Math.max(0, ...dayList.map(([, d]) => d.n)),
+    allAreas: input2.areaCount >= 3 && dayList.some(([, d]) => d.areas.size >= input2.areaCount)
+  };
+}
+async function loadStats(db2, state) {
+  const today = todayIn();
+  const [doneRows, areaRows, habitRows, logRows, [noteCount], [eventCount], [peopleCount], recapSeen] = await Promise.all([
+    db2.select({ at: tasks.completedAt, area: tasks.area, parentId: tasks.parentId }).from(tasks).where(and(eq(tasks.status, "done"), isNotNull(tasks.completedAt))),
+    db2.select({ id: areas.id }).from(areas),
+    db2.select({ id: habits.id, target: habits.target, days: habits.days }).from(habits),
+    db2.select().from(habitLogs),
+    db2.select({ n: sql`count(*)::int` }).from(notes).where(sql`(${notes.kind} = 'note' and (${notes.title} <> '' or ${notes.body} <> '')) or (${notes.kind} = 'daily' and trim(${notes.body}) <> '')`),
+    db2.select({ n: sql`count(*)::int` }).from(events),
+    db2.select({ n: sql`count(*)::int` }).from(people),
+    getSetting("recapSeen", null)
+  ]);
+  const parentArea = /* @__PURE__ */ new Map();
+  const parents = doneRows.filter((r) => r.parentId).map((r) => r.parentId);
+  if (parents.length) {
+    const rows = await db2.select({ id: tasks.id, area: tasks.area }).from(tasks).where(inArray(tasks.id, [...new Set(parents)]));
+    for (const r of rows) parentArea.set(r.id, r.area);
+  }
+  const done = doneRows.map((r) => ({ ...localOf(r.at), area: r.area ?? (r.parentId ? parentArea.get(r.parentId) ?? null : null) }));
+  let bestStreak = 0;
+  let habitMet = false;
+  for (const h of habitRows) {
+    const met = new Set(logRows.filter((l) => l.habitId === h.id && l.value >= h.target).map((l) => l.date));
+    if (!met.size) continue;
+    habitMet = true;
+    const from = [...met].sort()[0];
+    bestStreak = Math.max(bestStreak, streakOf(met, h.days, today, from).best);
+  }
+  return statsFrom({
+    done,
+    areaCount: areaRows.length,
+    bestStreak,
+    habitMet,
+    notesWritten: noteCount?.n ?? 0,
+    eventsAdded: eventCount?.n ?? 0,
+    peopleAdded: peopleCount?.n ?? 0,
+    recapOpened: !!recapSeen,
+    catchupCleared: !!state.flags?.catchupCleared,
+    rainyDay: !!state.flags?.rainyDay
+  });
+}
+function earnedFrom(s) {
+  const out = /* @__PURE__ */ new Set();
+  for (const i of CATALOG) if (i.rule?.(s).met) out.add(i.id);
+  for (const i of CATALOG) if (i.by && out.has(i.by)) out.add(i.id);
+  if (LOCKED_ACCENTS.every((id) => out.has(id))) out.add("accent:custom");
+  return out;
+}
+var SECTION_WORD = {
+  line: "day line",
+  theme: "theme",
+  accent: "color",
+  dot: "dot",
+  finish: "finish moment",
+  play: "Breather",
+  recap: "recap look",
+  badge: "badge",
+  surprise: "surprise",
+  icon: "app icon"
+};
+function messageFor(i) {
+  if (i.section === "surprise") return { title: `You found a surprise: ${i.name}`, body: `${i.hint}. Look what turned up in your Collection.` };
+  if (i.section === "badge") return { title: `New badge: ${i.name}`, body: "Nicely done. It\u2019s on your shelf in Collection." };
+  if (i.section === "play") return { title: `Unlocked: ${i.name}`, body: "A new Breather is ready whenever you need a minute." };
+  return { title: `Unlocked: ${i.name}`, body: `A new ${SECTION_WORD[i.section]} is yours. Take a look in your Collection.` };
+}
+async function readState() {
+  return getSetting("collection", null);
+}
+async function evaluate(db2, now = /* @__PURE__ */ new Date()) {
+  const prev = await readState();
+  const first = !prev?.started;
+  const state = prev ?? { unlocked: {}, seen: [], flags: {} };
+  if (first) state.started = now.toISOString();
+  const stats = await loadStats(db2, state);
+  const earned = earnedFrom(stats);
+  const fresh = [...earned].filter((id) => !state.unlocked[id]);
+  if (fresh.length || first) {
+    const at = now.toISOString();
+    for (const id of fresh) state.unlocked[id] = at;
+    if (first) state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...fresh])];
+    await setSetting("collection", state);
+    if (first && fresh.length) {
+      await notify(db2, {
+        kind: "unlock",
+        key: "unlock:history",
+        title: "You\u2019ve already earned a few things",
+        body: `Your past work counts: ${plural2(fresh.length, "thing")} unlocked so far. Take a look in your Collection.`,
+        link: "/collection"
+      });
+    } else {
+      for (const id of fresh) {
+        const item = BY_ID.get(id);
+        await notify(db2, { kind: "unlock", key: `unlock:${id}`, link: "/collection", ...messageFor(item) });
+      }
+    }
+  }
+  return { state, stats };
+}
+function viewOf(state, stats) {
+  const seen = new Set(state.seen);
+  const items2 = CATALOG.map((i) => {
+    const unlockedAt = i.free ? null : state.unlocked[i.id] ?? null;
+    const unlocked = !!i.free || !!unlockedAt;
+    const hidden = i.surprise && !unlocked;
+    const progress2 = !unlocked && !i.placeholder ? i.rule?.(stats).progress : void 0;
+    return {
+      id: i.id,
+      section: i.section,
+      name: hidden ? "? ? ?" : i.name,
+      hint: hidden ? "A surprise. It finds you." : i.hint,
+      free: !!i.free,
+      surprise: !!i.surprise,
+      placeholder: !!i.placeholder,
+      unlocked,
+      unlockedAt,
+      progress: progress2 ?? null,
+      /** Unlocked but not celebrated yet. */
+      fresh: unlocked && !i.free && !seen.has(i.id)
+    };
+  });
+  const countable = items2.filter((i) => !i.placeholder);
+  return { items: items2, found: countable.filter((i) => i.unlocked).length, total: countable.length };
+}
+async function markSeen(ids) {
+  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
+  state.seen = [.../* @__PURE__ */ new Set([...state.seen, ...ids.filter((id) => BY_ID.has(id))])];
+  await setSetting("collection", state);
+}
+async function setFlag(name2, now = /* @__PURE__ */ new Date()) {
+  const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };
+  if (state.flags?.[name2]) return false;
+  state.flags = { ...state.flags ?? {}, [name2]: now.toISOString() };
+  await setSetting("collection", state);
+  return true;
+}
+
+// server/api/collection.ts
+var collectionApi = new Hono3();
+collectionApi.get("/collection", async (c) => {
+  const { state, stats } = await evaluate(db);
+  return c.json(viewOf(state, stats));
+});
+collectionApi.post("/collection/seen", async (c) => {
+  const { ids } = external_exports.object({ ids: external_exports.array(external_exports.string().max(60)).max(200) }).parse(await c.req.json());
+  await markSeen(ids);
+  return c.json({ ok: true });
+});
+collectionApi.post("/collection/flag", async (c) => {
+  const { name: name2 } = external_exports.object({ name: external_exports.enum(FLAGS) }).parse(await c.req.json());
+  await setFlag(name2);
+  return c.json({ ok: true });
+});
+
+// server/export/zip.ts
+import { deflateRawSync } from "node:zlib";
+var CRC_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 3988292384 ^ c >>> 1 : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(buf) {
+  let c = 4294967295;
+  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ c >>> 8;
+  return (c ^ 4294967295) >>> 0;
+}
+function dosStamp(parts2) {
+  const year = Math.min(Math.max(parts2.year, 1980), 2107);
+  return {
+    time: parts2.hour << 11 | parts2.minute << 5 | Math.floor(parts2.second / 2),
+    date: year - 1980 << 9 | parts2.month << 5 | parts2.day
+  };
+}
+function wallClock(at, timeZone) {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(at).map((x) => [x.type, Number(x.value)])
+  );
+  return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second };
+}
+var UTF8 = 2048;
+var MADE_BY = 3 << 8 | 20;
+var FILE_MODE = 33188 << 16;
+var DIR_MODE = 16877 << 16 | 16;
+function zipFiles(files, opts = {}) {
+  const { time: time7, date: date6 } = dosStamp(wallClock(opts.at ?? /* @__PURE__ */ new Date(), opts.timeZone ?? "UTC"));
+  const entries = [];
+  const dirs = /* @__PURE__ */ new Set();
+  for (const [path5, content] of files) {
+    const parts2 = path5.split("/");
+    for (let i = 1; i < parts2.length; i++) {
+      const dir = `${parts2.slice(0, i).join("/")}/`;
+      if (dirs.has(dir)) continue;
+      dirs.add(dir);
+      entries.push({ name: Buffer.from(dir, "utf8"), data: Buffer.alloc(0), method: 0, crc: 0, size: 0, dir: true });
+    }
+    const raw2 = Buffer.from(content, "utf8");
+    const packed = raw2.length > 64 ? deflateRawSync(raw2, { level: 9 }) : null;
+    const deflate = !!packed && packed.length < raw2.length;
+    entries.push({ name: Buffer.from(path5, "utf8"), data: deflate ? packed : raw2, method: deflate ? 8 : 0, crc: crc32(raw2), size: raw2.length, dir: false });
+  }
+  if (entries.length > 65535) throw new Error("Too many files for one zip");
+  const chunks = [];
+  const central = [];
+  let offset = 0;
+  for (const e of entries) {
+    const local2 = Buffer.alloc(30);
+    local2.writeUInt32LE(67324752, 0);
+    local2.writeUInt16LE(20, 4);
+    local2.writeUInt16LE(UTF8, 6);
+    local2.writeUInt16LE(e.method, 8);
+    local2.writeUInt16LE(time7, 10);
+    local2.writeUInt16LE(date6, 12);
+    local2.writeUInt32LE(e.crc, 14);
+    local2.writeUInt32LE(e.data.length, 18);
+    local2.writeUInt32LE(e.size, 22);
+    local2.writeUInt16LE(e.name.length, 26);
+    local2.writeUInt16LE(0, 28);
+    chunks.push(local2, e.name, e.data);
+    const head = Buffer.alloc(46);
+    head.writeUInt32LE(33639248, 0);
+    head.writeUInt16LE(MADE_BY, 4);
+    head.writeUInt16LE(20, 6);
+    head.writeUInt16LE(UTF8, 8);
+    head.writeUInt16LE(e.method, 10);
+    head.writeUInt16LE(time7, 12);
+    head.writeUInt16LE(date6, 14);
+    head.writeUInt32LE(e.crc, 16);
+    head.writeUInt32LE(e.data.length, 20);
+    head.writeUInt32LE(e.size, 24);
+    head.writeUInt16LE(e.name.length, 28);
+    head.writeUInt32LE((e.dir ? DIR_MODE : FILE_MODE) >>> 0, 38);
+    head.writeUInt32LE(offset, 42);
+    central.push(head, e.name);
+    offset += local2.length + e.name.length + e.data.length;
+  }
+  const cdSize = central.reduce((n, b) => n + b.length, 0);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(101010256, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(cdSize, 12);
+  end.writeUInt32LE(offset, 16);
+  const out = new Uint8Array(offset + cdSize + end.length);
+  let at = 0;
+  for (const b of [...chunks, ...central, end]) {
+    out.set(b, at);
+    at += b.length;
+  }
+  return out;
+}
+
+// server/api/data.ts
+var KEEP = ["ownerId", "captureToken", "vaultDirty", "vaultLastSync", "vaultLastError", "tz"];
+function scrub(key, value) {
+  if (key !== "calendars" || !Array.isArray(value)) return value;
+  return value.map((cal) => {
+    if (!cal || typeof cal !== "object") return cal;
+    const { url: _url2, ...rest } = cal;
+    return rest;
+  });
+}
+async function exportAll() {
+  const [a, t, n, p, mp, e, ep, l, ls, li, h, hl, d, m, s] = await Promise.all([
+    db.select().from(areas),
+    db.select().from(tasks),
+    db.select().from(notes),
+    db.select().from(people),
+    db.select().from(meetingPeople),
+    db.select().from(events),
+    db.select().from(eventPeople),
+    db.select().from(links),
+    db.select().from(lists),
+    db.select().from(listItems),
+    db.select().from(habits),
+    db.select().from(habitLogs),
+    db.select().from(days),
+    db.select().from(messages),
+    db.select().from(settings).where(notInArray(settings.key, KEEP))
+  ]);
+  return {
+    app: "Doin\u2019 My Best",
+    version: 1,
+    exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    areas: a,
+    tasks: t,
+    notes: n,
+    people: p,
+    events: e,
+    eventPeople: ep,
+    notePeople: mp,
+    links: l,
+    lists: ls,
+    listItems: li,
+    habits: h,
+    habitLogs: hl,
+    days: d,
+    messages: m,
+    settings: Object.fromEntries(s.map((r) => [r.key, scrub(r.key, r.value)]))
+  };
+}
+async function resetAll() {
+  await db.transaction(async (tx) => {
+    await tx.delete(eventPeople);
+    await tx.delete(meetingPeople);
+    await tx.delete(links);
+    await tx.delete(listItems);
+    await tx.delete(habitLogs);
+    await tx.delete(tasks);
+    await tx.delete(notes);
+    await tx.delete(events);
+    await tx.delete(people);
+    await tx.delete(lists);
+    await tx.delete(habits);
+    await tx.delete(days);
+    await tx.delete(messages);
+    await tx.delete(counters);
+    await tx.delete(areas);
+    await tx.delete(settings).where(notInArray(settings.key, KEEP));
+  });
+  await seedAreas();
+  await seed();
+}
+var dataApi = new Hono3();
+dataApi.get("/export", async (c) => {
+  const body = JSON.stringify(await exportAll(), null, 2);
+  c.header("Content-Type", "application/json; charset=utf-8");
+  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.json"`);
+  c.header("Cache-Control", "no-store");
+  return c.body(body);
+});
+dataApi.get("/export/markdown", async (c) => {
+  const at = /* @__PURE__ */ new Date();
+  const zip = zipFiles(await renderVault({ madeAt: at }), { at, timeZone: appTz() });
+  c.header("Content-Type", "application/zip");
+  c.header("Content-Disposition", `attachment; filename="doin-my-best-${todayIn()}.zip"`);
+  c.header("Cache-Control", "no-store");
+  return c.body(zip);
+});
+dataApi.post("/reset", async (c) => {
+  const { confirm } = await c.req.json().catch(() => ({ confirm: void 0 }));
+  if ((confirm ?? "").trim().toLowerCase() !== "start fresh") throw new HTTPException(400, { message: "Type \u201Cstart fresh\u201D to confirm." });
+  await resetAll();
+  return c.json({ ok: true });
+});
+
+// server/api/graph.ts
+var graphApi = new Hono3();
+var dayLabel = (d) => {
+  if (!d) return "Daily note";
+  const [y, m, day2] = d.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, day2)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+};
+async function buildGraph(opts = {}) {
+  const [noteRows, taskRows, personRows, eventRows, linkRows, meetRows, evPeopleRows] = await Promise.all([
+    db.select({ id: notes.id, kind: notes.kind, title: notes.title, date: notes.date, area: notes.area, taskId: notes.taskId }).from(notes),
+    db.select({ id: tasks.id, title: tasks.title, area: tasks.area, status: tasks.status, parentId: tasks.parentId }).from(tasks),
+    db.select({ id: people.id, name: people.name, area: people.area }).from(people),
+    db.select({ id: events.id, title: events.title, area: events.area }).from(events),
+    db.select().from(links),
+    db.select().from(meetingPeople),
+    db.select().from(eventPeople)
+  ]);
+  const all = /* @__PURE__ */ new Map();
+  for (const n of noteRows) {
+    const daily = n.kind === "daily";
+    all.set(n.id, { id: n.id, type: daily ? "daily" : "note", label: daily ? dayLabel(n.date) : n.title?.trim() || "Untitled note", area: n.area, ...daily ? { date: n.date } : {} });
+  }
+  const taskArea = new Map(taskRows.map((t) => [t.id, t.area]));
+  for (const t of taskRows) {
+    const area2 = t.area ?? (t.parentId ? taskArea.get(t.parentId) ?? null : null);
+    all.set(t.id, { id: t.id, type: "task", label: t.title, area: area2, done: t.status === "done" });
+  }
+  for (const p of personRows) all.set(p.id, { id: p.id, type: "person", label: p.name, area: p.area });
+  for (const e of eventRows) all.set(e.id, { id: e.id, type: "event", label: e.title, area: e.area });
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  const connect4 = (a, b) => {
+    if (!b || a === b || !all.has(a) || !all.has(b)) return;
+    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ source: a, target: b });
+  };
+  for (const l of linkRows) connect4(l.fromId, l.toId);
+  for (const m of meetRows) connect4(m.noteId, m.personId);
+  for (const e of evPeopleRows) connect4(e.eventId, e.personId);
+  for (const n of noteRows) connect4(n.id, n.taskId);
+  const used = /* @__PURE__ */ new Set();
+  for (const l of out) {
+    used.add(l.source);
+    used.add(l.target);
+  }
+  const nodes = [...all.values()].filter((n) => used.has(n.id) || opts.unlinked && n.type === "note");
+  return { nodes, links: out };
+}
+graphApi.get("/graph", async (c) => c.json(await buildGraph({ unlinked: c.req.query("unlinked") === "1" })));
 
 // server/api/push.ts
 import { randomBytes as randomBytes4 } from "node:crypto";

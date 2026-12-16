@@ -177,7 +177,14 @@ export function AccountSection() {
         </div>
       </section>
 
-      {!data.isOwner && <DeleteAccount email={data.email} />}
+      {data.isOwner ? (
+        <section className="section" style={{ gap: 6 }}>
+          <h2 className="h2">Delete account</h2>
+          <p className="muted small">This is the owner’s account, which the whole app runs on, so it can’t be deleted from here. Everyone else sees a Delete account button in this spot.</p>
+        </section>
+      ) : (
+        <DeleteAccount email={data.email} />
+      )}
     </>
   );
 }
@@ -191,7 +198,10 @@ function DeleteAccount({ email }: { email: string | null }) {
       <h2 className="h2">Delete account</h2>
       {!open ? (
         <>
-          <p className="muted small">Removes your account and everything in it, for good. You may want to download an export first.</p>
+          <p className="muted small">
+            Removes your account and everything in it, for good, right away. A Doin’ More subscription is canceled with it, so you won’t be charged again. You may
+            want to download an export first.
+          </p>
           <div className="field-row">
             <a className="btn ghost" href={`${BASE}/export`}>
               <Icon name="download" size={16} /> Export first
@@ -224,7 +234,7 @@ function DeleteAccount({ email }: { email: string | null }) {
               Delete everything
             </button>
             <button type="button" className="btn ghost" onClick={() => (setOpen(false), setTyped(''))}>
-              Nevermind
+              Keep my account
             </button>
           </div>
         </form>

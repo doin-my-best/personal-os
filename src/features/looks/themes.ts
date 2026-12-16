@@ -531,6 +531,13 @@ export const PRESET_IDS = [...PRESETS.map((p) => p.id), 'custom' as const];
 export const presetById = (id: string | null | undefined) =>
   id === 'custom' ? customPreset() : (PRESETS.find((p) => p.id === id) ?? PRESETS[0]);
 
+/** Nudges a quiet text color toward the main text until it reads at 4.5:1 on both the page and the cards. */
+export const readable = (quiet: string, text: string, bg: string, surface: string) => {
+  let c = quiet;
+  for (let i = 1; i <= 20 && (contrast(c, bg) < 4.5 || contrast(c, surface) < 4.5); i++) c = mix(quiet, text, i * 0.05);
+  return c;
+};
+
 const vars = (x: Tones) =>
   [
     `--bg:${x.bg}`,
@@ -540,8 +547,8 @@ const vars = (x: Tones) =>
     `--line:${x.line}`,
     `--line-2:${x.line2}`,
     `--text:${x.text}`,
-    `--text-2:${x.text2}`,
-    `--text-3:${x.text3}`,
+    `--text-2:${readable(x.text2, x.text, x.bg, x.surface)}`,
+    `--text-3:${readable(x.text3, x.text, x.bg, x.surface)}`,
     `--chip:${x.chip}`,
     `--chip-text:${x.chipText}`,
     `--check:${x.check}`,

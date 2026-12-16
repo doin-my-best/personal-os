@@ -57,8 +57,21 @@
 }
 .ph-top .ph-aside .catchup-line {
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+/* On a phone the catch-up link always reads whole; the greeting beside it gives way instead. */
+@media (max-width: 819px) {
+  .ph-top .ph-aside {
+    flex: none;
+  }
+  .ph-top > .eyebrow {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .catchup-line .cu-on {
+    display: none;
+  }
 }
 @media (max-width: 400px) {
   .eyebrow.brand-eyebrow .brand-glyph {

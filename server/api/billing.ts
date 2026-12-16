@@ -40,6 +40,14 @@ type Billing = {
 const getBilling = () => getSetting<Billing>('billing', {});
 const saveBilling = (b: Billing) => setSetting('billing', b);
 
+/** When an account is deleted: stop its subscription at Stripe right away, so nobody is charged for an account that's gone. */
+export async function cancelBillingForDeletion() {
+  const s = stripe();
+  const b = await getBilling();
+  if (!s || !b.subscriptionId) return;
+  await s.subscriptions.cancel(b.subscriptionId).catch((e) => console.error('cancel on delete failed', e));
+}
+
 let client: Stripe | null | undefined;
 export function stripe(): Stripe | null {
   if (client === undefined) client = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;

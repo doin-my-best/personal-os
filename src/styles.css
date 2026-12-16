@@ -7,7 +7,7 @@
   --line-2: #e2dfd8;
   --text: #1c1c1e;
   --text-2: #64646a;
-  --text-3: #85858b;
+  --text-3: #707076;
   --chip: #f1efea;
   --chip-text: #57544e;
   --check: #c4c1ba;
@@ -333,7 +333,7 @@ kbd {
     height: var(--tabbar);
     padding: 0 6px;
     border-radius: calc(var(--tabbar) / 2);
-    background: color-mix(in srgb, var(--surface) 74%, transparent);
+    background: color-mix(in srgb, var(--surface) 94%, transparent);
     backdrop-filter: blur(24px) saturate(1.8);
     -webkit-backdrop-filter: blur(24px) saturate(1.8);
     box-shadow:
@@ -5873,4 +5873,7 @@ button.td-field:hover,
 }
 .today-group:first-of-type {
   margin-top: 2px;
+}
+.drawer:focus {
+  outline: none;
 }

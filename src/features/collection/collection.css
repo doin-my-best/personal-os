@@ -501,8 +501,19 @@
   animation: unlock-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 @media (min-width: 1024px) {
+  /* Out of the way in the corner on wide screens, not over what you're working on. */
   .unlock {
-    bottom: 32px;
+    bottom: 24px;
+    left: auto;
+    right: 24px;
+    transform: none;
+    animation-name: unlock-in-corner;
+  }
+}
+@keyframes unlock-in-corner {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
   }
 }
 .unlock-art {

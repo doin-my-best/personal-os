@@ -72,54 +72,83 @@ function seen(id: string) {
 /** Wait while the intro, the tour, or any open sheet or dialog is on screen. */
 const busy = () => introPlaying() || !!document.querySelector('.ob, .sheet-capture.open, [role="dialog"]');
 
+/** Places it never interrupts: while you're choosing settings or paying, planning your morning, or already looking. */
+const QUIET = ['/settings', '/collection', '/daybreak', '/doin-more', '/more'];
+
 export function UnlockMoment() {
   const { data } = useCollection();
   const nav = useNavigate();
   const { pathname } = useLocation();
   const [clear, setClear] = useState(!busy());
-  const item = data?.items.find((i) => i.fresh && !i.placeholder);
+  const fresh = data?.items.filter((i) => i.fresh && !i.placeholder) ?? [];
+  const quiet = QUIET.some((p) => pathname.startsWith(p));
+  /** What's on screen right now. It's marked seen the moment it shows, so it never follows you anywhere. */
+  const [shown, setShown] = useState<{ items: CollectionItem[]; at: string } | null>(null);
+  const [paused, setPaused] = useState(false);
 
-  // Wait out the opening animation and the tour.
+  // Wait out the opening animation, the tour, and any open sheet.
   useEffect(() => {
-    if (!item) return;
+    if (!fresh.length) return;
     const t = window.setInterval(() => setClear(!busy()), 800);
     return () => window.clearInterval(t);
-  }, [item]);
+  }, [fresh.length]);
 
-  // Left alone, it counts as seen after a while and the next one (if any) gets its turn.
+  // Show once, here, and mark everything new as seen right away. Several at once become one note.
   useEffect(() => {
-    if (!item || !clear) return;
-    const t = window.setTimeout(() => seen(item.id), 12_000);
-    return () => window.clearTimeout(t);
-  }, [item, clear]);
+    if (shown || !fresh.length || !clear || quiet) return;
+    setShown({ items: fresh, at: pathname });
+    for (const i of fresh) seen(i.id);
+  }, [shown, fresh, clear, quiet, pathname]);
 
-  if (!item || !clear || pathname.startsWith('/collection')) return null;
-  const to = `/collection?item=${encodeURIComponent(item.id)}`;
+  // It fades on its own after a few seconds (not while you're hovering or focused on it)...
+  useEffect(() => {
+    if (!shown || paused) return;
+    const t = window.setTimeout(() => setShown(null), 6000);
+    return () => window.clearTimeout(t);
+  }, [shown, paused]);
+  // ...and it stays on the page where it was earned.
+  useEffect(() => {
+    if (shown && pathname !== shown.at) setShown(null);
+  }, [pathname, shown]);
+
+  if (!shown) return null;
+  const many = shown.items.length > 1;
+  const item = shown.items[0];
+  const to = many ? '/collection' : `/collection?item=${encodeURIComponent(item.id)}`;
   return (
-    <div className="unlock" role="status" aria-live="polite" key={item.id}>
+    <div
+      className="unlock"
+      role="status"
+      aria-live="polite"
+      key={item.id}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+    >
       <span className="unlock-art" aria-hidden="true">
         <Preview item={item} />
       </span>
       <span className="unlock-main">
-        <span className="unlock-eyebrow">{EYEBROW[item.section] ?? 'Unlocked'}</span>
-        <span className="unlock-name">{item.name}</span>
-        <span className="unlock-hint">
-          {item.section === 'surprise'
-            ? item.hint
-            : [earnedBy(item.hint) ?? 'It’s yours now.', WHERE[item.section] ?? 'Nicely done.'].join(' ')}
-        </span>
+        <span className="unlock-eyebrow">{many ? `${shown.items.length} new things are yours` : (EYEBROW[item.section] ?? 'Unlocked')}</span>
+        <span className="unlock-name">{many ? shown.items.map((i) => i.name).slice(0, 3).join(', ') + (shown.items.length > 3 ? ', and more' : '') : item.name}</span>
+        {!many && (
+          <span className="unlock-hint">
+            {item.section === 'surprise' ? item.hint : [earnedBy(item.hint) ?? 'It’s yours now.', WHERE[item.section] ?? 'Nicely done.'].join(' ')}
+          </span>
+        )}
         <span className="unlock-actions">
           <button
             type="button"
             className="btn primary sm"
             onClick={() => {
-              seen(item.id);
+              setShown(null);
               nav(to);
             }}
           >
             Take a look
           </button>
-          <button type="button" className="btn ghost sm" onClick={() => seen(item.id)}>
+          <button type="button" className="btn ghost sm" onClick={() => setShown(null)}>
             Nice
           </button>
         </span>
