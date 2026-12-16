@@ -302,23 +302,65 @@ function SettingsHome() {
   const navigate = useNavigate();
   const dev = useDevMode();
   const { data: settings } = useSettings();
+  // A group's page lays its tiles out at 150px or wider, 10px apart, across this same width; the maps match it.
+  const homeGrid = useRef<HTMLUListElement>(null);
+  const [cols, setCols] = useState(2);
+  useLayoutEffect(() => {
+    const el = homeGrid.current;
+    if (!el) return;
+    // Asks the browser: a hidden copy of a group page's grid, at this width, says how many columns it gets.
+    const fit = () => {
+      const probe = el.parentElement?.querySelector<HTMLElement>('.set-grid-probe');
+      const n = probe ? getComputedStyle(probe).gridTemplateColumns.split(' ').filter(Boolean).length : 2;
+      setCols(Math.max(1, n));
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
     <div className="page narrow settings-tier">
       <PageHeader title="Settings" />
       {/* Doin' More leads, full width, above the groups. */}
       <MoreTile />
-      {/* The groups as small tiles, so all of them fit on one phone screen. */}
-      <ul className="set-grid groups compact">
-        {GROUPS.map((g) => (
-          <li key={g.id}>
-            <Link to={`/settings/${g.id}`} className="set-tile group-tile" data-grow style={{ '--group': g.color } as CSSProperties} title={g.blurb}>
-              <span className="set-ic">
-                <Icon name={g.icon} size={19} />
-              </span>
-              <span className="set-name">{g.label}</span>
-            </Link>
-          </li>
+      {/* The groups as small tiles, so all of them fit on one phone screen. Each carries a little map of the page
+          it opens, laid out with the same number of columns that page will have on this screen. */}
+      <ul className="set-grid set-grid-probe" aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <li key={i} />
         ))}
+      </ul>
+      <ul className="set-grid groups compact" ref={homeGrid}>
+        {GROUPS.map((g) => {
+          const items = g.items.filter((x) => !x.feature || on(x.feature));
+          return (
+            <li key={g.id}>
+              <Link
+                to={`/settings/${g.id}`}
+                className="set-tile group-tile"
+                style={{ '--group': g.color } as CSSProperties}
+                title={g.blurb}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                  e.preventDefault();
+                  const minis = [...e.currentTarget.querySelectorAll<HTMLElement>('.set-mini i')];
+                  zoomNavigate(g.id, minis, () => navigate(`/settings/${g.id}`), `/settings|${e.currentTarget.getAttribute('href')}`);
+                }}
+              >
+                <span className="set-ic">
+                  <Icon name={g.icon} size={19} />
+                </span>
+                <span className="set-name">{g.label}</span>
+                <span className="set-mini" aria-label={`${items.length} settings`} style={{ gridTemplateColumns: `repeat(${Math.min(cols, items.length)}, 7px)` }}>
+                  {items.map((x) => (
+                    <i key={x.id} />
+                  ))}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       {/* For the owner's testing only: everything unlocked on this device. Nobody else sees it. */}
       {settings?.isOwner && (

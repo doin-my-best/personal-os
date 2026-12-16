@@ -6224,3 +6224,24 @@ button.td-field:hover,
 .more-plan-note {
   margin: 0 14px 14px 41px;
 }
+/* On a compact tile, the little map sits at the right, centered. */
+.set-grid.groups.compact .set-tile {
+  padding-right: 14px;
+}
+.set-grid.groups.compact .set-mini {
+  position: static;
+  margin-left: auto;
+  flex: none;
+  grid-auto-rows: 5px;
+  gap: 2px;
+}
+.set-grid.groups.compact .set-mini i {
+  border-radius: 1.5px;
+}
+/* Measures a group page's columns at this width; never seen. */
+.set-grid.set-grid-probe {
+  height: 0;
+  margin: 0;
+  overflow: hidden;
+  visibility: hidden;
+}

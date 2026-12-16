@@ -111,7 +111,7 @@ export function heroNavigate(from: HTMLElement, key: string, go: () => void, ret
 
 /* ---------- a little map zooming into the screen it maps ---------- */
 
-let zoom: { key: string; rects: DOMRect[]; at: number } | null = null;
+let zoom: { key: string; rects: DOMRect[]; colors: string[]; at: number } | null = null;
 
 /**
  * Goes to a new screen whose tiles zoom out of a small map of them (a Settings group's little grid of
@@ -120,7 +120,7 @@ let zoom: { key: string; rects: DOMRect[]; at: number } | null = null;
  */
 export function zoomNavigate(key: string, minis: HTMLElement[], go: () => void, returnKey?: string) {
   if (stillMotion() || !minis.length) return go();
-  zoom = { key, rects: minis.map((m) => m.getBoundingClientRect()), at: performance.now() };
+  zoom = { key, rects: minis.map((m) => m.getBoundingClientRect()), colors: minis.map((m) => getComputedStyle(m).backgroundColor), at: performance.now() };
   heroKey = 'zoom';
   landing = returnKey ?? null;
   flushSync(go);
@@ -145,26 +145,35 @@ export function zoomInto(key: string, tiles: HTMLElement[]) {
   for (const t of tiles) t.style.opacity = '';
   if (!z || z.key !== key || performance.now() - z.at > 1500) return done();
   let last: Animation | null = null;
+  // The map's first rectangle sets the order: tiles spread out from where you tapped, row by row.
+  const first = tiles[0]?.getBoundingClientRect();
   tiles.forEach((t, i) => {
     const from = z.rects[i];
     if (!from) return;
     const to = t.getBoundingClientRect();
     if (!to.width || !to.height) return;
-    const timing = { duration: 480, delay: i * 28, easing: EASE_OUT, fill: 'backwards' as const };
+    const row = first ? Math.round((to.top - first.top) / Math.max(1, to.height)) : 0;
+    const col = first ? Math.round((to.left - first.left) / Math.max(1, to.width)) : i;
+    const timing = { duration: 560, delay: (row + col) * 34, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' as const };
+    const bg = getComputedStyle(t).backgroundColor;
+    // Each tile starts as its own little rectangle, in the map's color, and grows into place, turning into the tile.
     last = t.animate(
       [
         {
           transformOrigin: '0 0',
           transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-          opacity: 0.55,
+          backgroundColor: z.colors[i] || bg,
+          borderColor: 'transparent',
+          boxShadow: 'none',
         },
-        { transformOrigin: '0 0', transform: 'none', opacity: 1 },
+        { offset: 0.55, backgroundColor: bg },
+        { transformOrigin: '0 0', transform: 'none', backgroundColor: bg },
       ],
       timing,
     );
     // What's inside the tile comes in once it's big enough to read, so nothing looks squashed on the way.
     for (const child of t.children)
-      (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], timing);
+      (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], timing);
   });
   if (last) (last as Animation).finished.then(done, done);
   else done();
