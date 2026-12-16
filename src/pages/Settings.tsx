@@ -1179,7 +1179,6 @@ const PREF_PAGES: Record<string, PrefPage> = {
         h: 'New things',
         rows: [
           { kind: 'soon', label: 'Default area', note: 'Pre-pick an area for new tasks and events.' },
-          { kind: 'soon', label: 'New tasks land on', note: 'Today, or no date.' },
           { kind: 'soon', label: 'Swipe actions', note: 'What a swipe left or right does on a task.' },
         ],
       },
