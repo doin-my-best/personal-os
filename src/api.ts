@@ -911,7 +911,8 @@ export function useRemove() {
         };
         const onHide = () => document.visibilityState === 'hidden' && void commit();
         document.addEventListener('visibilitychange', onHide);
-        const timer = window.setTimeout(() => void commit(), 5000);
+        // Held as long as the Undo is on screen.
+        const timer = window.setTimeout(() => void commit(), 12000);
         ui.toast(label, {
           label: 'Undo',
           run: () => {
@@ -924,6 +925,42 @@ export function useRemove() {
           },
         });
       }),
+    [qc, ui],
+  );
+}
+
+/** Deletes several at once, held back as long as their one Undo is on screen (like useRemove). */
+export function useRemoveMany() {
+  const qc = useQueryClient();
+  const ui = useUI();
+  return useCallback(
+    (paths: { path: string; id: string }[], label: string) => {
+      for (const p of paths) forgetItem(qc, p.id);
+      let settled = false;
+      const commit = async () => {
+        if (settled) return;
+        settled = true;
+        document.removeEventListener('visibilitychange', onHide);
+        try {
+          await Promise.all(paths.map((p) => outbox.push({ path: p.path, method: 'DELETE' })));
+        } finally {
+          scheduleRefresh();
+        }
+      };
+      const onHide = () => document.visibilityState === 'hidden' && void commit();
+      document.addEventListener('visibilitychange', onHide);
+      const timer = window.setTimeout(() => void commit(), 12000);
+      ui.toast(label, {
+        label: 'Undo',
+        run: () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
+          document.removeEventListener('visibilitychange', onHide);
+          scheduleRefresh(0);
+        },
+      });
+    },
     [qc, ui],
   );
 }

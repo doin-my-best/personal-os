@@ -23,6 +23,7 @@ export function TasksPage() {
   const { data: counts } = useApi<{ catchup?: number }>('/api/counts', ['counts', today()]);
   const { data: all } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
   const undated = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !t.dueDate).length : null;
+  const overdue = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !!t.dueDate && t.dueDate < today()).length : null;
   const repeating = all ? all.tasks.filter((t) => t.status !== 'done' && t.status !== 'dropped' && !!t.recurrence).length : null;
   const waiting = counts?.catchup ?? 0;
   const opts = useTaskOptions();
@@ -58,11 +59,6 @@ export function TasksPage() {
           </Link>
         ))}
       </div>
-      {noArea > 0 && (
-        <Link to="/tasks/none" className="no-area-link small muted">
-          No area · {noArea}
-        </Link>
-      )}
       {/* Other ways to look at tasks: a plain list, so they read as places to go rather than more areas. */}
       <section className="section">
         <h2 className="h2">Views</h2>
@@ -81,10 +77,22 @@ export function TasksPage() {
               <Icon name="chevron" size={14} />
             </Link>
           )}
+          <Link to="/tasks/view/overdue" className="view-row">
+            <Icon name="clock" size={18} />
+            <span>Overdue</span>
+            <span className="view-note">{overdue ?? ''}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
           <Link to="/tasks/view/no-date" className="view-row">
             <Icon name="calendarOff" size={18} />
             <span>No date</span>
             <span className="view-note">{undated ?? ''}</span>
+            <Icon name="chevron" size={14} />
+          </Link>
+          <Link to="/tasks/none" className="view-row">
+            <Icon name="folder" size={18} />
+            <span>No area</span>
+            <span className="view-note">{noArea}</span>
             <Icon name="chevron" size={14} />
           </Link>
           <Link to="/tasks/view/repeating" className="view-row">

@@ -317,7 +317,24 @@ export function ReorderList<T extends { id: string }>({
           <button
             type="button"
             className="drag-handle"
-            aria-label="Drag to reorder"
+            tabIndex={-1}
+            aria-label={`Drag to move ${(item as { title?: string }).title ?? "this"}`}
+            onKeyDown={(e) => {
+              // The keyboard way to reorder: arrows move it one place, and focus stays with it.
+              if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+              e.preventDefault();
+              const at = orderRef.current.findIndex((x) => x.id === item.id);
+              const to = e.key === 'ArrowUp' ? at - 1 : at + 1;
+              if (to < 0 || to >= orderRef.current.length) return;
+              const next = [...orderRef.current];
+              const [moved] = next.splice(at, 1);
+              next.splice(to, 0, moved);
+              setOrder(next);
+              onReorder(next.map((x) => x.id));
+              const el = e.currentTarget;
+              requestAnimationFrame(() => el.focus());
+              announce(`Moved to ${to + 1} of ${next.length}`);
+            }}
             onPointerDown={(e) => {
               if (e.pointerType === 'touch') return;
               e.preventDefault();
@@ -392,4 +409,19 @@ export function ReorderList<T extends { id: string }>({
       })}
     </ul>
   );
+}
+
+/** A short spoken note for screen readers (a polite live region shared by the app). */
+export function announce(text: string) {
+  let el = document.getElementById('dmb-announce');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dmb-announce';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.className = 'sr-only';
+    document.body.appendChild(el);
+  }
+  el.textContent = '';
+  window.setTimeout(() => (el!.textContent = text), 30);
 }

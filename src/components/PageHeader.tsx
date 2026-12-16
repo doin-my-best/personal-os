@@ -38,6 +38,13 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
   const titleRef = useRef<HTMLDivElement>(null);
   const [tucked, setTucked] = useState(false);
   const small = typeof title === 'string' ? title : null;
+  // Each page names the browser tab (and what a screen reader hears first): "Tasks · Doin' My Best".
+  useEffect(() => {
+    if (!small) return;
+    const before = document.title;
+    document.title = `${small} · Doin’ My Best`;
+    return () => void (document.title = before);
+  }, [small]);
   useEffect(() => {
     const el = titleRef.current;
     if (!el || !small || typeof IntersectionObserver === 'undefined') return;

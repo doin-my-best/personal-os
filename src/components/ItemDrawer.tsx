@@ -20,7 +20,7 @@ import {
   useApi,
 } from '../api';
 import { useAreas } from '../areas';
-import { useDismiss, useUI } from '../ui';
+import { useDismiss, useIsMobile, useUI } from '../ui';
 import { TimeInput } from './TimeInput';
 import { Icon, type IconName } from './Icon';
 import { PageHeader } from './PageHeader';
@@ -146,6 +146,8 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
   const opts = useTaskOptions();
   // The Start switch: on when there's a start date, or while you're picking one.
   const [startOn, setStartOn] = useState(false);
+  const mobile = useIsMobile();
+  const [more, setMore] = useState(false);
   const [pendingStart, setPendingStart] = useState<string | null>(null);
   const { data } = useApi<TaskDetailData>(`/api/tasks/${id}`, ['task', id]);
   const [local, setLocal] = useState<Partial<TaskItem>>({});
@@ -216,6 +218,17 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     else if (!t.dueDate) setPendingStart(today());
   };
 
+  // On a phone the sheet stays short: Due, Area, and Status always, the rest once they hold something or you ask.
+  const folded = mobile && !more;
+  const shows = (has: boolean) => !folded || has;
+  const hidden = [
+    startsOn && !shows(!!t.startDate || startOn) ? 'start' : '',
+    t.dueDate && !shows(!!t.dueTime) ? 'time' : '',
+    (opts.repeat || !!t.recurrence) && !shows(!!t.recurrence) ? 'repeat' : '',
+    (opts.priority || !!t.flagged) && !shows(!!t.flagged) ? 'priority' : '',
+    opts.subtasks && (canNest || isSub) && !shows(isSub) ? 'part of' : '',
+  ].filter(Boolean);
+
   const fields = (
     <>
       {/* The details, one row each, all built the same way: an icon and a label, then one field box. */}
@@ -232,7 +245,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           <QuickDue value={t.dueDate} onChange={setDue} />
         </Prop>
 
-        {startsOn && (
+        {startsOn && shows(!!t.startDate || startOn) && (
           <Prop icon="arrowRight" label="Start early" hint={startHint}>
             <div className={`td-field td-field-date${startOn ? '' : ' off'}`}>
               {startOn ? (
@@ -273,7 +286,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           </Prop>
         )}
 
-        {t.dueDate && (
+        {t.dueDate && shows(!!t.dueTime) && (
           <Prop icon="clock" label="Time">
             <TimeField value={t.dueTime ?? null} onChange={(dueTime) => save({ dueTime })} />
           </Prop>
@@ -305,7 +318,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
           </Prop>
         )}
 
-        {(opts.repeat || !!t.recurrence) && (
+ {(opts.repeat || !!t.recurrence) && shows(!!t.recurrence) && (
         <Prop icon="repeat" label="Repeat" htmlFor={`rep-${t.id}`}>
           <div className="td-field td-field-select">
             <select id={`rep-${t.id}`} value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
@@ -322,7 +335,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         </Prop>
         )}
 
-        {(opts.priority || !!t.flagged) && (
+        {(opts.priority || !!t.flagged) && shows(!!t.flagged) && (
         <Prop icon="flag" label="Priority">
           <div className="td-field">
             <span className={`td-field-text${t.flagged ? '' : ' muted'}`}>{t.flagged ? 'On' : 'Off'}</span>
@@ -340,10 +353,15 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
         </Prop>
         )}
 
-        {opts.subtasks && (canNest || isSub) && (
+        {opts.subtasks && (canNest || isSub) && shows(isSub) && (
           <Prop icon="corner" label="Part of">
             <ParentPicker taskId={t.id} value={t.parentId ?? null} onChange={(parentId) => save({ parentId })} />
           </Prop>
+        )}
+        {hidden.length > 0 && (
+          <button type="button" className="td-more" onClick={() => setMore(true)}>
+            <Icon name="plus" size={14} /> More: {hidden.join(', ')}
+          </button>
         )}
       </div>
 
@@ -396,15 +414,16 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
       )}
 
       <div className="td-foot">
-        <button
-          className="btn primary"
-          onClick={async () => {
-            await save({ status: t.status === 'done' ? 'open' : 'done' });
-            if (t.status !== 'done' && !t.recurrence) onClose?.();
-          }}
-        >
-          <Icon name="check" size={16} /> {t.status === 'done' ? 'Reopen' : 'Mark done'}
-        </button>
+        {asPage && (
+          <button
+            className="btn primary"
+            onClick={async () => {
+              await save({ status: t.status === 'done' ? 'open' : 'done' });
+            }}
+          >
+            <Icon name="check" size={16} /> {t.status === 'done' ? 'Reopen' : 'Mark done'}
+          </button>
+        )}
         <button
           className="btn ghost danger"
           onClick={async () => {
@@ -443,11 +462,26 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
     );
   }
 
+  const doneBtn = (
+    <button
+      type="button"
+      className={`td-done${t.status === 'done' ? ' on' : ''}`}
+      aria-pressed={t.status === 'done'}
+      onClick={async () => {
+        await save({ status: t.status === 'done' ? 'open' : 'done' });
+        if (t.status !== 'done' && !t.recurrence) onClose?.();
+      }}
+    >
+      <Icon name="check" size={15} stroke={2.2} /> {t.status === 'done' ? 'Done' : 'Mark done'}
+    </button>
+  );
+
   return (
     <div className="detail task-detail">
       <div className="detail-top">
         {chip ?? <span />}
         <span style={{ flex: 1 }} />
+        {doneBtn}
         <Link to={`/t/${t.id}`} className="icon-btn" aria-label="Open as page" onClick={onClose}>
           <Icon name="expand" size={16} />
         </Link>
@@ -515,6 +549,7 @@ function AreaPicker({ value, onChange }: { value: string | null; onChange: (id: 
         style={value ? ({ '--area': areas.color(value) } as CSSProperties) : undefined}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={`Area: ${value ? areas.name(value) : 'none'}. Change area`}
         onClick={() => setOpen((o) => !o)}
       >
         <span className="td-field-text">

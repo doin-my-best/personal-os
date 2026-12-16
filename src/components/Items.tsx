@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { parseQuick, parseTaskWhen } from '../../server/lib/quickadd';
 import type { CSSProperties, ReactNode } from 'react';
-import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, parseDate, newId, patchItem, today, useAct, useApi, workingLabel } from '../api';
+import { type Item, addDays, clockLabel, friendlyDate, holdRefresh, parseDate, newId, patchItem, today, useAct, useApi, useRemove, workingLabel } from '../api';
 import { useAreas } from '../areas';
 import { announceDone, areaOf, buzz, finishBuzz, finishDelay } from '../features/finish';
 import { useUI } from '../ui';
@@ -14,6 +14,7 @@ import { menuProps } from './ContextMenu';
 import { useTaskMenu } from './TaskMenu';
 import { defaultOpen, statusOf } from '../lib/taskOptions';
 import { ReorderList, SwipeRow } from './Swipe';
+import { rememberRow, rowsOnPage, selection, useSelection } from '../lib/selection';
 import { TimeInput } from './TimeInput';
 import { useSettings, useTaskOptions } from '../settings';
 
@@ -22,10 +23,27 @@ export function TitleText({ text }: { text: string }) {
   return <>{text}</>;
 }
 
-export function Check({ on, waiting, square, star, onClick, label }: { on?: boolean; waiting?: boolean; square?: boolean; star?: boolean; onClick: () => void; label: string }) {
+export function Check({
+  on,
+  waiting,
+  square,
+  star,
+  onClick,
+  label,
+  tabIndex,
+}: {
+  on?: boolean;
+  waiting?: boolean;
+  square?: boolean;
+  star?: boolean;
+  onClick: () => void;
+  label: string;
+  tabIndex?: number;
+}) {
   return (
     <button
       type="button"
+      tabIndex={tabIndex}
       className={`check${on ? ' on' : ''}${waiting ? ' waiting' : ''}${square ? ' square' : ''}${star && !on ? ' star' : ''}`}
       aria-label={label}
       aria-pressed={!!on}
@@ -119,6 +137,70 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     }
   };
 
+  const remove = useRemove();
+  const pickedNow = useSelection().has(item.id);
+  rememberRow(item);
+
+  /** Keys on a row: move between rows, pick several, and act on a task without opening it. */
+  const onRowKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.metaKey || e.ctrlKey) return;
+    const k = e.key;
+    const rows = Array.from(document.querySelectorAll<HTMLButtonElement>('.main .row.task .row-main'));
+    const at = rows.indexOf(e.currentTarget);
+    const go = (d: number) => {
+      const next = rows[at + d];
+      if (!next) return;
+      if (e.shiftKey) {
+        selection.add(item);
+        const it = rowsOnPage().find((x) => x.id === next.closest<HTMLElement>('.row.task')?.dataset.id)?.item;
+        if (it) selection.add(it);
+      }
+      next.focus();
+    };
+    const due = (d: string | null, label: string) => {
+      const was = item.dueDate;
+      act(patchItem(item, { dueDate: d }))
+        .then(() => ui.toast(label, { label: 'Undo', run: () => void act(patchItem(item, { dueDate: was })) }))
+        .catch((err) => ui.toast((err as Error).message));
+    };
+    if (e.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
+      // Alt with an arrow moves the task in a list you can reorder.
+      const h = e.currentTarget.closest('.row.task')?.querySelector<HTMLElement>('.drag-handle');
+      if (!h) return;
+      e.preventDefault();
+      h.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+      requestAnimationFrame(() => e.currentTarget?.isConnected && e.currentTarget.focus());
+      return;
+    }
+    if (e.altKey) return;
+    if (k === 'ArrowDown' || k === 'j') go(1);
+    else if (k === 'ArrowUp' || k === 'k') go(-1);
+    else if (k === 'ArrowRight' && item.subTotal > 0 && !openSteps) toggleSteps();
+    else if (k === 'ArrowLeft' && openSteps) toggleSteps();
+    else if (k === 'x') void toggle();
+    else if (k === 't') due(today(), 'Due today');
+    else if (k === 'm') due(addDays(today(), 1), 'Moved to tomorrow');
+    else if (k === 'w') due(nextMonday(), 'Moved to next week');
+    else if (k === 'Delete' || k === 'Backspace') void remove(`/api/tasks/${item.id}`, item.id, 'Task deleted').catch(() => ui.toast('Couldn’t delete that. Try again.'));
+    else if (k === 'Escape' && selection.size()) selection.clear();
+    else return;
+    e.preventDefault();
+  };
+  /** Ctrl or ⌘ click picks one more; Shift click picks a run; a plain click opens it (and lets go of any picks). */
+  const onRowClick = (e: React.MouseEvent) => {
+    if (e.metaKey || e.ctrlKey) {
+      e.preventDefault();
+      return selection.toggle(item);
+    }
+    if (e.shiftKey) {
+      e.preventDefault();
+      window.getSelection()?.removeAllRanges();
+      return selection.range(item, rowsOnPage());
+    }
+    selection.clear();
+    ui.openItem(item);
+  };
+
   const tomorrow = async () => {
     const was = item.dueDate;
     try {
@@ -134,7 +216,8 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
     <SwipeRow disabled={done || completing} onDone={() => void toggle()} onTomorrow={() => void tomorrow()} onPick={() => ui.openItem(item)}>
     <div
       {...menuProps(() => taskMenu(item, { toggle: () => void toggle(), isPick }), `Actions for ${item.title}`)}
-      className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}`}
+      data-id={item.id}
+      className={`row task${completing ? ' done-anim' : ''}${done ? ' is-done' : ''}${handle ? ' has-handle' : ''}${pickedNow ? ' picked' : ''}`}
       style={completing && finishArea ? ({ '--area-c': areas.color(finishArea) } as CSSProperties) : undefined}
     >
       {handle}
@@ -143,8 +226,16 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
         star={isPick}
         onClick={() => void toggle()}
         label={done ? `Reopen ${item.title}` : `Complete ${item.title}${isPick ? ', one of today’s picks' : ''}`}
+        tabIndex={-1}
       />
-      <button type="button" className="row-main" onClick={() => ui.openItem(item)}>
+      <button
+        type="button"
+        className="row-main"
+        aria-selected={pickedNow || undefined}
+        aria-keyshortcuts="x t m w Delete"
+        onClick={onRowClick}
+        onKeyDown={onRowKey}
+      >
         <span className="row-title">
           <TitleText text={item.title} />
           {item.flagged && (
@@ -160,7 +251,7 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
               {item.parentTitle}
             </span>
           )}
-          {showArea && !item.parentId && item.area && <AreaTag id={item.area} />}
+          {showArea && !item.parentId && item.area && <AreaTag id={item.area} quiet />}
           {showStatus && (
             <span className="status-tag" style={{ '--st': showStatus.color } as CSSProperties}>
               {showStatus.label}
@@ -174,8 +265,6 @@ export function ItemRow({ item, showDate = true, showParent = true, showArea = t
             ) : (
               // Tapping the count opens the steps under the task (it sits inside the row's button, so it's a span).
               <span
-                role="button"
-                tabIndex={0}
                 className={`subcount steps-toggle${openSteps ? ' on' : ''}`}
                 aria-expanded={openSteps}
                 aria-label={`${item.subTotal - item.subOpen} of ${item.subTotal} sub-tasks done. ${openSteps ? 'Hide' : 'Show'} sub-tasks`}
@@ -574,6 +663,7 @@ export function AddTask({
           )}
         </div>
       )}
+      {mode === 'task' && !!v.trim() && <Understood text={v} />}
       {dueChips && (focused || !!v || !!due) && <DueChips value={due} parentDue={dueChips.parentDue ?? null} onPick={(d) => (setDue(d), input.current?.focus())} />}
       {open && (
         <div className={`add-areas${nudge ? ' nudge' : ''}`}>
@@ -656,5 +746,28 @@ function DueChips({ value, parentDue, onPick }: { value: string | null; parentDu
         </label>
       )}
     </div>
+  );
+}
+
+/** Next Monday (a week from today if today is Monday). */
+export function nextMonday() {
+  const t = today();
+  const dow = parseDate(t).getDay();
+  return addDays(t, (8 - dow) % 7 || 7);
+}
+
+/** What the add row understood from your words, as you type: the day, the time, and priority. */
+function Understood({ text }: { text: string }) {
+  const p = parseTaskWhen(text, today());
+  const bits = [p.date && friendlyDate(p.date), p.time && clockLabel(p.time), p.flagged && 'Priority'].filter(Boolean) as string[];
+  if (!bits.length) return null;
+  return (
+    <p className="add-understood small" aria-live="polite">
+      {bits.map((b) => (
+        <span key={b} className="pill on">
+          {b}
+        </span>
+      ))}
+    </p>
   );
 }

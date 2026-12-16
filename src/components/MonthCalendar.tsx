@@ -81,7 +81,7 @@ export function MonthCalendar({
           </button>
         )}
       </div>
-      <div className="cal-grid" role="grid" aria-label={label}>
+      <div className="cal-grid" role="group" aria-label={label}>
         {[...DOW.slice(ws), ...DOW.slice(0, ws)].map((d, i) => (
           <span key={i} className="cal-dow" aria-hidden="true">
             {d}

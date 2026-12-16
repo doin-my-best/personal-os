@@ -50,8 +50,17 @@
   pointer-events: none;
   transition: transform 0.25s ease, opacity 0.25s ease;
 }
-.deck-card.behind.d2 > * {
+.deck-card.behind > * {
   visibility: hidden;
+}
+/* On a wide screen the tilted card has room to lean past the column instead of being cut off. */
+@media (min-width: 820px) {
+  .page.catchup {
+    overflow-x: visible;
+  }
+  .deck {
+    margin-inline: 24px;
+  }
 }
 .deck-card.top {
   z-index: 3;
@@ -297,7 +306,18 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 36px;
+  padding: 0 10px;
+  margin: 0 -10px;
+  border-radius: 999px;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   color: var(--text-3);
+}
+.swipe-guide .sg:hover,
+.swipe-guide .sg.on {
+  background: var(--hover);
 }
 .swipe-guide .sg.never {
   color: var(--danger, #c0392b);

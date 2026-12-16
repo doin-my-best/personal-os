@@ -50,7 +50,7 @@ export function ParentPicker({
 
   if (!open)
     return (
-      <button type="button" className="select parent-current" aria-haspopup="listbox" onClick={() => setOpen(true)}>
+      <button type="button" className="select parent-current" aria-haspopup="listbox" aria-label={`Part of: ${current ? current.title : 'none'}. Change`} onClick={() => setOpen(true)}>
         <span className={current ? '' : 'muted'}>{current ? current.title : 'None'}</span>
         <Icon name="chevron" size={14} />
       </button>

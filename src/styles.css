@@ -272,8 +272,11 @@ kbd {
   flex-direction: column;
   gap: 28px;
 }
+/* Reading pages stay a comfortable width, but start at the same left edge as the wide ones, so titles never jump
+   sideways as you move between sections. */
 .page.narrow {
   max-width: 760px;
+  margin-left: max(0px, calc((100% - 1120px) / 2));
 }
 
 .tabbar {
@@ -3605,8 +3608,8 @@ button.add-row {
   height: 17px;
   padding: 0 4px;
   border-radius: 9px;
-  background: #e0663f;
-  color: #fff;
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 11px;
   font-weight: 600;
   line-height: 17px;
@@ -3771,10 +3774,7 @@ button.add-row {
   }
 }
 
-/* Working toward a deadline: a gentle accent, never alarm red. */
-.row .when.working {
-  color: var(--accent-text);
-}
+/* Dates on a row all read the same quiet way, deadline countdowns included; only late ones stand out. */
 
 /* Features: everything that's turned on, as calm cards. */
 .features-hub {
@@ -5548,16 +5548,62 @@ button.td-field:hover,
   border-top: 1px solid var(--line);
 }
 
-/* On a phone, every label sits above its field. */
+/* On a phone: one line per detail, the label on the left and its value on the right, without a box inside the box. */
 @media (max-width: 520px) {
   .td-prop {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
-    padding: 8px 12px 12px;
+    grid-template-columns: 96px minmax(0, 1fr);
+    column-gap: 8px;
+    padding: 6px 12px;
   }
   .td-prop-head {
-    height: 32px;
+    gap: 8px;
   }
+  .td-props .td-field {
+    border-color: transparent;
+    background: none;
+    padding: 0 4px;
+  }
+}
+
+/* Rarely used details, folded away on a phone until you ask. */
+.td-more {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+  font-size: 13.5px;
+  text-align: left;
+}
+.td-more:hover {
+  color: var(--text);
+}
+
+/* Mark done, up top where your thumb is. */
+.td-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+.td-done:hover {
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.td-done.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-contrast, #fff);
 }
 
 /* Daybreak's add row: an Add button at the end, and a short "Added" moment over the row afterward. */
@@ -5876,4 +5922,179 @@ button.td-field:hover,
 }
 .drawer:focus {
   outline: none;
+}
+
+/* The phone schedule's finished events: still there, just faded. */
+.later.past {
+  opacity: 0.55;
+}
+.past-toggle {
+  align-self: flex-start;
+  padding: 6px 2px;
+  color: var(--text-2);
+}
+
+/* Keyboard users can jump past the sidebar; it only shows when it has focus. */
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-2);
+  color: var(--text);
+  transform: translateY(-160%);
+}
+.skip-link:focus {
+  transform: none;
+}
+.main:focus {
+  outline: none;
+}
+
+/* Bigger tap areas on phones, without changing how anything looks: a fingertip-sized (44px) target around small controls. */
+@media (pointer: coarse) {
+  .row .check,
+  .row .area-tag,
+  .ag-add-link,
+  .feed-add,
+  .td-field-x {
+    position: relative;
+  }
+  .row .check::after,
+  .ag-add-link::after,
+  .td-field-x::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
+  .row .area-tag::after {
+    content: '';
+    position: absolute;
+    inset: -12px -6px;
+  }
+}
+
+/* Picked tasks, and the bar that acts on them. */
+.row.task.picked {
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.bulk-bar {
+  position: fixed;
+  z-index: 90;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 16px;
+  border-radius: 14px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 12px 34px rgb(0 0 0 / 0.22);
+  animation: cm-in 0.14s ease-out;
+}
+.bulk-count {
+  margin-right: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bulk-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: inherit;
+}
+.bulk-btn:hover,
+.bulk-btn:focus-visible {
+  background: color-mix(in srgb, var(--bg) 16%, transparent);
+}
+.bulk-btn.danger {
+  color: color-mix(in srgb, #ff8a7a 80%, var(--bg));
+}
+.bulk-x {
+  color: inherit;
+}
+.add-understood {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 8px 32px;
+}
+.add-understood .pill {
+  font-size: 12px;
+  padding: 1px 9px;
+}
+.cm-keys {
+  flex: none;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-2);
+  font: 600 11px/17px inherit;
+  font-family: inherit;
+  text-align: center;
+  color: var(--text-3);
+}
+
+/* The ? card of shortcuts. */
+.overlay.sc-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.shortcuts {
+  width: min(760px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 22px 24px 26px;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 0.2);
+  outline: none;
+}
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px 28px;
+}
+.shortcuts dl {
+  margin: 6px 0 0;
+}
+.sc-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13.5px;
+  border-top: 1px solid var(--line);
+}
+.sc-row dd {
+  margin: 0;
+  color: var(--text-2);
+}
+.sc-row kbd {
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
 }

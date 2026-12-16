@@ -14,6 +14,8 @@ export type MenuEntry =
       /** A color dot instead of an icon (areas). */
       dot?: string;
       hint?: string;
+      /** Its keyboard shortcut, shown on the right. */
+      keys?: string;
       checked?: boolean;
       danger?: boolean;
       disabled?: boolean;
@@ -194,6 +196,7 @@ function List({
               </span>
               <span className="cm-label">{e.label}</span>
               {e.hint && <span className="cm-hint">{e.hint}</span>}
+              {e.keys && <kbd className="cm-keys">{e.keys}</kbd>}
               {e.checked && <Icon name="check" size={14} className="cm-check" />}
               {(e.sub || e.panel) && <Icon name="chevronRight" size={14} className="cm-more" />}
             </button>

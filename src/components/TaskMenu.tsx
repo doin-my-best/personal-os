@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type Item, addDays, friendlyDate, parseDate, patchItem, today, useAct, useRemove } from '../api';
+import { type Item, addDays, friendlyDate, newId, parseDate, patchItem, today, useAct, useRemove } from '../api';
 import { useAreas } from '../areas';
 import { useSettings, useTaskOptions } from '../settings';
 import { statusOf } from '../lib/taskOptions';
@@ -40,6 +40,8 @@ export function useTaskMenu() {
     const t = today();
     const tmw = addDays(t, 1);
     const nw = nextWeek();
+    // The coming Saturday (today, if it's Saturday).
+    const sat = addDays(t, (6 - parseDate(t).getDay() + 7) % 7);
     const fail = (e: unknown) => ui.toast((e as Error).message);
 
     const due = (d: string | null) => {
@@ -66,9 +68,10 @@ export function useTaskMenu() {
         icon: 'calendar',
         hint: item.dueDate ? friendlyDate(item.dueDate) : 'No date',
         sub: [
-          { label: 'Today', icon: 'today', hint: weekday(t), checked: item.dueDate === t, run: () => due(t) },
-          { label: 'Tomorrow', icon: 'sun', hint: weekday(tmw), checked: item.dueDate === tmw, run: () => due(tmw) },
-          { label: 'Next week', icon: 'arrowRight', hint: friendlyDate(nw), checked: item.dueDate === nw, run: () => due(nw) },
+          { label: 'Today', icon: 'today', hint: weekday(t), keys: 'T', checked: item.dueDate === t, run: () => due(t) },
+          { label: 'Tomorrow', icon: 'sun', hint: weekday(tmw), keys: 'M', checked: item.dueDate === tmw, run: () => due(tmw) },
+          ...(sat !== tmw ? [{ label: 'This weekend', icon: 'calendar' as const, hint: friendlyDate(sat), checked: item.dueDate === sat, run: () => due(sat) }] : []),
+          { label: 'Next week', icon: 'arrowRight', hint: friendlyDate(nw), keys: 'W', checked: item.dueDate === nw, run: () => due(nw) },
           { label: 'Pick a date', icon: 'calendar', panel: (close) => <DatePanel value={item.dueDate} onPick={(d) => (close(), due(d))} /> },
           ...(item.dueDate ? (['sep', { label: 'No date', icon: 'calendarOff', run: () => due(null) }] as MenuEntry[]) : []),
         ],
@@ -112,10 +115,46 @@ export function useTaskMenu() {
             })),
           },
       'sep',
-      { label: done ? 'Reopen' : 'Mark done', icon: 'check', run: opts.toggle },
-      { label: 'Open details', icon: 'expand', run: () => ui.openItem(item) },
+      { label: done ? 'Reopen' : 'Mark done', icon: 'check', keys: 'X', run: opts.toggle },
+      { label: 'Open details', icon: 'expand', keys: '↵', run: () => ui.openItem(item) },
+      ...(taskOpts.subtasks && !step
+        ? [
+            {
+              label: 'Add sub-task',
+              icon: 'plus' as const,
+              run: () => {
+                ui.openItem(item);
+                // Once the sheet is open, straight to its "Add a sub-task" box.
+                window.setTimeout(() => document.querySelector<HTMLInputElement>('.drawer input[placeholder="Add a sub-task"]')?.focus(), 350);
+              },
+            },
+          ]
+        : []),
+      {
+        label: 'Duplicate',
+        icon: 'tilesPlus',
+        run: () =>
+          void act({
+            path: '/api/tasks',
+            method: 'POST',
+            body: {
+              id: newId(),
+              title: item.title,
+              area: item.area,
+              dueDate: item.dueDate,
+              dueTime: item.dueTime,
+              startDate: item.startDate,
+              flagged: item.flagged,
+              recurrence: item.recurrence,
+              body: item.body,
+              parentId: item.parentId,
+            },
+          })
+            .then(() => ui.toast('Duplicated'))
+            .catch(fail),
+      },
       'sep',
-      { label: 'Delete', icon: 'trash', danger: true, run: () => void remove(`/api/tasks/${item.id}`, item.id, 'Task deleted').catch(fail) },
+      { label: 'Delete', icon: 'trash', danger: true, keys: 'Del', run: () => void remove(`/api/tasks/${item.id}`, item.id, 'Task deleted').catch(fail) },
     ];
   };
 }

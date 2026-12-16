@@ -90263,14 +90263,15 @@ function parseDate(c, today, dayRe = DAY_RE) {
 }
 function parseTaskWhen(input2, today) {
   let text2 = ` ${input2.replace(/\s+/g, " ").trim()} `;
-  const flagged = /\s!(?=\s)/.test(text2);
-  if (flagged) text2 = text2.replace(/\s!(?=\s)/g, " ");
+  const PRI = /\s(?:!{1,3}|p1)(?=\s)/gi;
+  const flagged = PRI.test(text2);
+  if (flagged) text2 = text2.replace(PRI, " ");
   const c = { text: text2 };
   const t = parseTime(c);
   let date6 = parseDate(c, today, FULL_DAY_RE);
   if (t && !date6) date6 = today;
   const title = c.text.replace(/\s+/g, " ").replace(/(?:\s+(?:on|by|due|this|next|at))+\s*$/i, "").replace(/\s+([,.!?])/g, "$1").replace(/^[\s,.-]+|[\s,-]+$/g, "").trim();
-  if (!title) return { title: input2.replace(/(^|\s)!(?=\s|$)/g, " ").trim() || input2.trim(), date: null, time: null, flagged };
+  if (!title) return { title: input2.replace(/(^|\s)(?:!{1,3}|p1)(?=\s|$)/gi, " ").trim() || input2.trim(), date: null, time: null, flagged };
   return { title, date: date6, time: t ? hhmm(t.start) : null, flagged };
 }
 

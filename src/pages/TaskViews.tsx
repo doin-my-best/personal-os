@@ -1,17 +1,18 @@
 import { type CSSProperties, useMemo, useState } from 'react';
-import { type TaskItem, clockLabel, friendlyDate, patchItem, useAct, useApi } from '../api';
+import { type TaskItem, friendlyDate, patchItem, today, useAct, useApi } from '../api';
 import { useAreas } from '../areas';
 import { Icon } from '../components/Icon';
 import { PageHeader } from '../components/PageHeader';
 import { Check, ItemList, TitleText } from '../components/Items';
 import { rhythm } from '../lib/repeat';
 import { useUI } from '../ui';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { statusOf } from '../lib/taskOptions';
 import { useTaskOptions } from '../settings';
+import { useFeatures } from '../features/registry';
 import './task-views.css';
 
-type TasksData = { tasks: TaskItem[] };
+type TasksData = { tasks: TaskItem[]; done?: TaskItem[] };
 const active = (t: TaskItem) => t.status !== 'done' && t.status !== 'dropped';
 
 /* ---------- No date: everything open that hasn't been given a day ---------- */
@@ -24,6 +25,23 @@ export function NoDatePage() {
       <PageHeader title="No date" back={{ to: '/tasks', label: 'Tasks' }} />
       <p className="small muted">Open tasks that haven’t been given a day yet.</p>
       <section className="section">{data && <ItemList items={list} showDate={false} empty="Everything has a day. Nicely done." />}</section>
+    </div>
+  );
+}
+
+/* ---------- Overdue: everything past its day, oldest first, as a plain list (Catch up is the card-by-card way) ---------- */
+
+export function OverduePage() {
+  const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
+  const t = today();
+  const list = (data?.tasks ?? []).filter((x) => active(x) && !!x.dueDate && x.dueDate < t).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
+  return (
+    <div className="page narrow">
+      <PageHeader title="Overdue" back={{ to: '/tasks', label: 'Tasks' }} />
+      <p className="small muted">
+        Past their day, oldest first. For one at a time, try <Link to="/catch-up">Catch up</Link>.
+      </p>
+      <section className="section">{data && <ItemList items={list} empty="Nothing overdue. Nicely done." />}</section>
     </div>
   );
 }
@@ -65,10 +83,16 @@ export function StatusPage() {
   const { data } = useApi<TasksData>('/api/actions?area=all', ['actions', 'all']);
   const opts = useTaskOptions();
   const [only, setOnly] = useState<string | null>(null);
-  const open = (data?.tasks ?? []).filter(active);
-  const groups = opts.statusList
-    .filter((x) => !x.done)
-    .map((x) => ({ ...x, items: open.filter((t) => statusOf(t, opts.statusList)?.id === x.id) }));
+  // Soonest due first in every group (undated last), and finished ones from the past week under the done status.
+  const byDue = (a: TaskItem, b: TaskItem) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') || a.title.localeCompare(b.title);
+  const open = (data?.tasks ?? []).filter(active).sort(byDue);
+  const weekAgo = Date.now() - 7 * 86400000;
+  const recentDone = (data?.done ?? []).filter((t) => t.completedAt && new Date(t.completedAt).getTime() >= weekAgo);
+  const doneLabel = opts.statusList.find((x) => x.done);
+  const groups = [
+    ...opts.statusList.filter((x) => !x.done).map((x) => ({ ...x, items: open.filter((t) => statusOf(t, opts.statusList)?.id === x.id) })),
+    ...(doneLabel ? [{ ...doneLabel, label: `${doneLabel.label} (past week)`, items: recentDone }] : []),
+  ];
   const shown = groups.filter((g) => (only ? g.id === only : g.items.length));
   if (!opts.statuses) return <Navigate to="/tasks" replace />;
   return (
@@ -102,8 +126,8 @@ export function StatusPage() {
 
 /* ---------- All tasks, as a table ---------- */
 
-type SortKey = 'due' | 'area' | 'title';
-type DateFilter = 'any' | 'dated' | 'undated';
+type SortKey = 'due' | 'area' | 'title' | 'status' | 'priority';
+type DateFilter = 'any' | 'dated' | 'undated' | 'overdue';
 const PAGE = 25;
 
 export function AllTasksPage() {
@@ -111,6 +135,8 @@ export function AllTasksPage() {
   const areas = useAreas();
   const ui = useUI();
   const act = useAct();
+  const opts = useTaskOptions();
+  const startsOn = useFeatures().on('startdates');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'due', dir: 1 });
   const [area, setArea] = useState('all');
   const [dated, setDated] = useState<DateFilter>('any');
@@ -119,11 +145,12 @@ export function AllTasksPage() {
 
   const rows = useMemo(() => {
     const name = (id: string | null) => (id ? (areas.get(id)?.name ?? '') : '￿');
+    const stIndex = (x: TaskItem) => opts.statusList.findIndex((st) => st.id === statusOf(x, opts.statusList)?.id);
     const list = (data?.tasks ?? []).filter(
       (x) =>
         active(x) &&
         (area === 'all' || (area === 'none' ? !x.area : x.area === area)) &&
-        (dated === 'any' || (dated === 'dated' ? !!x.dueDate : !x.dueDate)),
+        (dated === 'any' || (dated === 'dated' ? !!x.dueDate : dated === 'undated' ? !x.dueDate : !!x.dueDate && x.dueDate < today())),
     );
     const byDue = (a: TaskItem, b: TaskItem) => {
       // Undated tasks always sit at the bottom, whichever way the dates run.
@@ -136,9 +163,13 @@ export function AllTasksPage() {
         ? byDue(a, b) || byTitle(a, b)
         : sort.key === 'area'
           ? name(a.area).localeCompare(name(b.area)) * sort.dir || byDue(a, b)
-          : byTitle(a, b) * sort.dir,
+          : sort.key === 'status'
+            ? (stIndex(a) - stIndex(b)) * sort.dir || byDue(a, b)
+            : sort.key === 'priority'
+              ? (Number(!!b.flagged) - Number(!!a.flagged)) * sort.dir || byDue(a, b)
+              : byTitle(a, b) * sort.dir,
     );
-  }, [data, areas, sort, area, dated]);
+  }, [data, areas, sort, area, dated, opts.statusList]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const at = Math.min(page, pages - 1);
@@ -151,6 +182,11 @@ export function AllTasksPage() {
     set(v);
     setPage(0);
   };
+  /** A change made right in a cell, with Undo. */
+  const edit = (x: TaskItem, change: Partial<TaskItem>, before: Partial<TaskItem>, said: string) =>
+    act(patchItem(x, change))
+      .then(() => ui.toast(said, { label: 'Undo', run: () => void act(patchItem(x, before)) }))
+      .catch((e) => ui.toast((e as Error).message));
 
   const complete = async (item: TaskItem) => {
     setChecking((s) => new Set(s).add(item.id));
@@ -169,17 +205,19 @@ export function AllTasksPage() {
     }
   };
 
-  const head = (key: SortKey, label: string) => (
-    <th aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'}>
+  const head = (key: SortKey, label: string, cls?: string) => (
+    <th aria-sort={sort.key === key ? (sort.dir === 1 ? 'ascending' : 'descending') : 'none'} className={cls}>
       <button type="button" className={`tt-sort${sort.key === key ? ' on' : ''}`} onClick={() => sortBy(key)}>
         {label}
         {sort.key === key && <Icon name={sort.dir === 1 ? 'arrowUp' : 'arrowDown'} size={12} stroke={2.4} />}
       </button>
     </th>
   );
+  // Cells you can change in place don't also open the task.
+  const stay = { onClick: (e: React.MouseEvent) => e.stopPropagation() };
 
   return (
-    <div className="page narrow">
+    <div className="page">
       <PageHeader title="All tasks" back={{ to: '/tasks', label: 'Tasks' }} />
       <div className="tt-filters">
         <label className="tt-pick">
@@ -199,54 +237,116 @@ export function AllTasksPage() {
           <select value={dated} onChange={(e) => filter(setDated)(e.target.value as DateFilter)}>
             <option value="any">Any date</option>
             <option value="dated">Has a date</option>
+            <option value="overdue">Overdue</option>
             <option value="undated">No date</option>
           </select>
         </label>
+        <span className="small faint tt-tip">Change a date, area, status, or priority right in the table.</span>
       </div>
 
       {data && !rows.length ? (
         <p className="empty">Nothing matches. Try another filter.</p>
       ) : (
         <div className="tt-wrap">
-          <table className="tt">
-            <colgroup>
-              <col className="tt-c-check" />
-              <col className="tt-c-due" />
-              <col className="tt-c-area" />
-              <col />
-            </colgroup>
+          <table className="tt tt-full">
             <thead>
               <tr>
-                <th>
+                <th className="tt-c-check">
                   <span className="sr-only">Done</span>
                 </th>
-                {head('due', 'Due')}
-                {head('area', 'Area')}
                 {head('title', 'Task')}
+                {head('due', 'Due', 'tt-c-due')}
+                {startsOn && <th className="tt-c-start tt-more tt-plain">Start</th>}
+                {head('area', 'Area', 'tt-c-area')}
+                {opts.statuses && head('status', 'Status', 'tt-c-status tt-more')}
+                {opts.priority && head('priority', 'Priority', 'tt-c-pri tt-more')}
+                {opts.subtasks && <th className="tt-c-subs tt-more tt-plain">Sub-tasks</th>}
               </tr>
             </thead>
             <tbody>
               {shown.map((x) => {
-                const color = x.area ? areas.color(x.area) : undefined;
+                const st = statusOf(x, opts.statusList);
                 return (
                   <tr key={x.id} onClick={() => ui.openItem(x)}>
-                    <td className="tt-check">
+                    <td className="tt-check" {...stay}>
                       <Check on={checking.has(x.id)} onClick={() => void complete(x)} label={`Complete ${x.title}`} />
-                    </td>
-                    <td className={`tt-due${x.dueDate ? '' : ' none'}`}>{x.dueDate ? friendlyDate(x.dueDate) : 'No date'}
-                      {x.dueTime && <span className="tt-time">{clockLabel(x.dueTime)}</span>}</td>
-                    <td>
-                      {x.area ? (
-                        <span className="tt-area" style={{ '--area': color } as CSSProperties} title={areas.get(x.area)?.name} aria-label={areas.get(x.area)?.name}>
-                          <Icon name={areas.icon(x.area)} size={13} />
-                        </span>
-                      ) : (
-                        <span className="tt-area none" title="No area" aria-label="No area" />
-                      )}
                     </td>
                     <td className="tt-title">
                       <TitleText text={x.title} />
                     </td>
+                    <td className="tt-due" {...stay}>
+                      <input
+                        type="date"
+                        className={`tt-cell${x.dueDate && x.dueDate < today() ? ' late' : ''}${x.dueDate ? '' : ' empty'}`}
+                        aria-label={`Due date for ${x.title}`}
+                        value={x.dueDate ?? ''}
+                        onChange={(e) => void edit(x, { dueDate: e.target.value || null }, { dueDate: x.dueDate }, e.target.value ? `Due ${friendlyDate(e.target.value).toLowerCase()}` : 'Date cleared')}
+                      />
+                    </td>
+                    {startsOn && (
+                      <td className="tt-more" {...stay}>
+                        <input
+                          type="date"
+                          className={`tt-cell${x.startDate ? '' : ' empty'}`}
+                          aria-label={`Start date for ${x.title}`}
+                          value={x.startDate ?? ''}
+                          max={x.dueDate ?? undefined}
+                          onChange={(e) => void edit(x, { startDate: e.target.value || null }, { startDate: x.startDate }, e.target.value ? 'Start set' : 'Start cleared')}
+                        />
+                      </td>
+                    )}
+                    <td {...stay}>
+                      <select
+                        className="tt-cell"
+                        aria-label={`Area for ${x.title}`}
+                        value={x.area ?? ''}
+                        disabled={!!x.parentId}
+                        style={x.area ? ({ '--area': areas.color(x.area) } as CSSProperties) : undefined}
+                        onChange={(e) =>
+                          void edit(x, { area: e.target.value || null }, { area: x.area }, e.target.value ? `Moved to ${areas.name(e.target.value)}` : 'Area cleared')
+                        }
+                      >
+                        <option value="">None</option>
+                        {areas.areas.map((a) => (
+                          <option key={a.id} value={a.id}>
+                            {a.name}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    {opts.statuses && (
+                      <td className="tt-more" {...stay}>
+                        <select
+                          className="tt-cell tt-status"
+                          aria-label={`Status for ${x.title}`}
+                          value={st?.id ?? ''}
+                          style={{ '--st': st?.color } as CSSProperties}
+                          onChange={(e) =>
+                            void edit(x, { stage: e.target.value }, { stage: st?.id ?? null, status: x.status }, `Set to ${opts.statusList.find((o) => o.id === e.target.value)?.label}`)
+                          }
+                        >
+                          {opts.statusList.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </td>
+                    )}
+                    {opts.priority && (
+                      <td className="tt-more" {...stay}>
+                        <button
+                          type="button"
+                          className={`tt-flag${x.flagged ? ' on' : ''}`}
+                          aria-pressed={!!x.flagged}
+                          aria-label={`Priority for ${x.title}`}
+                          onClick={() => void edit(x, { flagged: !x.flagged }, { flagged: x.flagged }, x.flagged ? 'Priority off' : 'Priority on')}
+                        >
+                          <Icon name="flag" size={14} stroke={2} />
+                        </button>
+                      </td>
+                    )}
+                    {opts.subtasks && <td className="tt-more small muted">{x.subTotal ? `${x.subTotal - x.subOpen} of ${x.subTotal}` : ''}</td>}
                   </tr>
                 );
               })}

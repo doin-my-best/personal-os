@@ -16,6 +16,8 @@ import { DaybreakPage } from './features/daybreak/Daybreak';
 import { applyBodyFont, applyFont, useSettings } from './settings';
 import { UIProvider, useIsMobile } from './ui';
 import { ContextMenuHost } from './components/ContextMenu';
+import { BulkBar } from './components/BulkBar';
+import { Shortcuts } from './components/Shortcuts';
 import { applyPreset, presetBg, presetById, setCustomTheme } from './features/looks/themes';
 import { SUPPORTER_FINISHES } from './features/looks/finishIds';
 import { useSupporter } from './lib/supporter';
@@ -71,6 +73,7 @@ const AllTasksPage = lazy(() => loadTaskViews().then((m) => ({ default: m.AllTas
 const NoDatePage = lazy(() => loadTaskViews().then((m) => ({ default: m.NoDatePage })));
 const RepeatingPage = lazy(() => loadTaskViews().then((m) => ({ default: m.RepeatingPage })));
 const StatusPage = lazy(() => loadTaskViews().then((m) => ({ default: m.StatusPage })));
+const OverduePage = lazy(() => loadTaskViews().then((m) => ({ default: m.OverduePage })));
 const loadWeatherPage = () => import('./features/weather/WeatherPage');
 const WeatherPage = lazy(() => loadWeatherPage().then((m) => ({ default: m.WeatherPage })));
 const loadHabitsPage = () => import('./features/habits/HabitsPage');
@@ -304,6 +307,9 @@ function Shell() {
     <UIProvider onOpenItem={openItem} onOpenCapture={openCapture} onOpenPalette={() => setPalette(true)}>
       <div className="top-shield" aria-hidden="true" />
       <div className="app">
+        <a className="skip-link" href="#main" onClick={(e) => (e.preventDefault(), document.getElementById('main')?.focus())}>
+          Skip to content
+        </a>
         <nav className="sidebar" aria-label="Main">
           <div className="brand">
             <span className="mark">
@@ -348,7 +354,7 @@ function Shell() {
           </NavLink>
         </nav>
 
-        <main className="main">
+        <main className="main" id="main" tabIndex={-1}>
           <PageMotion>
           <Suspense fallback={<div className="page-loading" />}>
           <Routes>
@@ -358,6 +364,7 @@ function Shell() {
             <Route path="/tasks/view/all" element={<AllTasksPage />} />
             <Route path="/tasks/view/repeating" element={<RepeatingPage />} />
             <Route path="/tasks/view/status" element={<StatusPage />} />
+            <Route path="/tasks/view/overdue" element={<OverduePage />} />
             <Route path="/tasks/:area" element={<AreaTasksPage />} />
             <Route path="/t/:id" element={<TaskPage />} />
             <Route path="/catch-up" element={<CatchUpPage />} />
@@ -417,6 +424,8 @@ function Shell() {
       </div>
 
       <ContextMenuHost />
+      <BulkBar />
+      <Shortcuts />
       <CaptureSheet ref={sheetInput} open={mobile && capture} kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />
       {!mobile && capture && <CaptureModal kind={kind} setKind={setKind} preset={preset} onClose={() => setCapture(false)} />}
       {newMenu && <NewMenu onChoose={choose} onClose={() => setNewMenu(false)} />}

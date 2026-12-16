@@ -265,8 +265,12 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
   const nowMin = date === today() ? now.getHours() * 60 + now.getMinutes() : -1;
   const allDay = slots.filter((s) => s.start === null);
   const upcoming = slots.filter((s) => s.start !== null && s.end! > nowMin);
+  const past = slots.filter((s) => s.start !== null && s.end! <= nowMin);
   const [next, ...later] = upcoming;
   const [adding, setAdding] = useState<EventDraft | null>(null);
+  // Finished events stay findable, faded: open on their own once the day's calendar is over, a tap away before that.
+  const [showPast, setShowPast] = useState(false);
+  const pastOpen = showPast || !next;
   /** Open time between one event and the next, when there's half an hour or more of it. */
   const gapBefore = (i: number) => {
     const prevEnd = Math.max(nowMin, ...upcoming.slice(0, i + 1).map((s) => s.end!));
@@ -303,8 +307,26 @@ export function UpNext({ meetings, date }: { meetings: Meeting[]; date: string }
         </button>
       ) : (
         <p className="small muted" style={{ padding: '4px 2px' }}>
-          {slots.length ? 'That’s it for today’s calendar.' : 'Nothing on the calendar today.'}
+          {past.length ? `All done on the calendar today.` : slots.length ? 'That’s it for today’s calendar.' : 'Nothing on the calendar today.'}
         </p>
+      )}
+      {past.length > 0 && next && (
+        <button type="button" className="past-toggle small" aria-expanded={showPast} onClick={() => setShowPast(!showPast)}>
+          {showPast ? 'Hide earlier' : `Earlier today · ${past.length}`}
+        </button>
+      )}
+      {past.length > 0 && pastOpen && (
+        <ul className="later past" aria-label="Earlier today">
+          {past.map((s) => (
+            <li key={s.key}>
+              <button onClick={() => void open(s)}>
+                <span className="dot" style={{ background: s.color ?? 'var(--work)' }} />
+                <span className="later-time">{clock(s.start!)}</span>
+                <span className="later-title">{s.title}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
       {later.length > 0 && (
         <ul className="later">

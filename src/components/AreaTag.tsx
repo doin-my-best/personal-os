@@ -8,7 +8,20 @@ import { Icon } from './Icon';
  * area: tasks by default, or notes with `on="notes"`. It sits inside rows that are links or buttons
  * themselves, so it acts as a link without being a nested <a>.
  */
-export function AreaTag({ id, iconOnly = false, on = 'tasks', static: still = false }: { id: string; iconOnly?: boolean; on?: 'tasks' | 'notes'; static?: boolean }) {
+export function AreaTag({
+  id,
+  iconOnly = false,
+  on = 'tasks',
+  static: still = false,
+  quiet = false,
+}: {
+  id: string;
+  iconOnly?: boolean;
+  on?: 'tasks' | 'notes';
+  static?: boolean;
+  /** Inside a row that's already a button: still clickable, but not a second control for keyboards and screen readers. */
+  quiet?: boolean;
+}) {
   const areas = useAreas();
   const nav = useNavigate();
   const a = areas.get(id);
@@ -32,10 +45,10 @@ export function AreaTag({ id, iconOnly = false, on = 'tasks', static: still = fa
       className="area-tag linked"
       style={style}
       title={`Show ${a.name}`}
-      role="link"
-      tabIndex={0}
+      role={quiet ? undefined : 'link'}
+      tabIndex={quiet ? undefined : 0}
       onClick={go}
-      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
+      onKeyDown={quiet ? undefined : (e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
     >
       <Icon name={areas.icon(id)} size={12} stroke={2} />
       {!iconOnly && a.name}

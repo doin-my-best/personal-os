@@ -238,8 +238,10 @@ export function parseQuick(input: string, opts: { today: string; areas?: QuickAr
  */
 export function parseTaskWhen(input: string, today: string): { title: string; date: string | null; time: string | null; flagged: boolean } {
   let text = ` ${input.replace(/\s+/g, ' ').trim()} `;
-  const flagged = /\s!(?=\s)/.test(text);
-  if (flagged) text = text.replace(/\s!(?=\s)/g, ' ');
+  // Priority: a standalone "!" (or "!!", "!!!"), or "p1", anywhere in the line.
+  const PRI = /\s(?:!{1,3}|p1)(?=\s)/gi;
+  const flagged = PRI.test(text);
+  if (flagged) text = text.replace(PRI, ' ');
   const c: Cut = { text };
   const t = parseTime(c);
   let date = parseDate(c, today, FULL_DAY_RE);
@@ -251,6 +253,6 @@ export function parseTaskWhen(input: string, today: string): { title: string; da
     .replace(/^[\s,.-]+|[\s,-]+$/g, '')
     .trim();
   // A line that's only a date or time isn't a task title: keep the words as typed.
-  if (!title) return { title: input.replace(/(^|\s)!(?=\s|$)/g, ' ').trim() || input.trim(), date: null, time: null, flagged };
+  if (!title) return { title: input.replace(/(^|\s)(?:!{1,3}|p1)(?=\s|$)/gi, ' ').trim() || input.trim(), date: null, time: null, flagged };
   return { title, date, time: t ? hhmm(t.start) : null, flagged };
 }

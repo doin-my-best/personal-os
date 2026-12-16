@@ -243,19 +243,20 @@ export function CatchUpDeck({
       {top && (
         <>
           <p className="catchup-hint muted small">These slipped past their day. It happens. Swipe each card to give it a new home.</p>
-          <div className="swipe-guide" aria-hidden>
-            <span className="sg done">
+          {/* The same four choices as buttons, for tapping, clicking, screen readers, switch and voice control. */}
+          <div className="swipe-guide" role="group" aria-label={`Send ${top.title}`}>
+            <button type="button" className="sg done" onClick={() => void send(top, { to: 'done' })}>
               <Icon name="arrowLeft" size={14} stroke={2} /> Done
-            </span>
-            <span className="sg to-later">
+            </button>
+            <button type="button" className={`sg to-later${choosing ? ' on' : ''}`} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
               <Icon name="arrowUp" size={14} stroke={2} /> Later
-            </span>
-            <span className="sg never">
+            </button>
+            <button type="button" className="sg never" aria-label="Nevermind (deletes it)" onClick={() => void send(top, { to: 'never' })}>
               <Icon name="arrowDown" size={14} stroke={2} /> Nevermind
-            </span>
-            <span className="sg today">
+            </button>
+            <button type="button" className="sg today" onClick={() => void send(top, { to: 'today' })}>
               Today <Icon name="arrowRight" size={14} stroke={2} />
-            </span>
+            </button>
           </div>
           <div className="deck" aria-live="polite">
             {deck
@@ -274,11 +275,11 @@ export function CatchUpDeck({
           </div>
 
           {choosing ? (
-            <div className="catchup-tiers" role="group" aria-label="Later">
+            <div className="catchup-tiers" role="group" aria-label="How much later">
               {tiers.map((tier, i) => (
-                <button key={tier.label} className="btn sm" onClick={() => send(top, { to: 'later', tier: i })}>
+                <button key={tier.label} className="btn sm" autoFocus={i === 0} onClick={() => send(top, { to: 'later', tier: i })}>
                   {tier.label}
-                  <span className="faint">{shortDate(tier.date)}</span>
+                  {tier.date !== 'someday' && <span className="faint">{shortDate(tier.date)}</span>}
                 </button>
               ))}
               <button className="btn sm ghost" onClick={() => setChoosing(false)}>
@@ -287,7 +288,7 @@ export function CatchUpDeck({
             </div>
           ) : null}
 
-          <p className="catchup-keys small faint">← done · → today · ↑ later (↑ ↓ to pick, return to send) · ↓ nevermind</p>
+          <p className="catchup-keys small faint">Arrow keys work too. Press ↑ again to go further out, then return.</p>
           {deck.length > 1 && (
             <button className="btn ghost sm catchup-all" onClick={allToToday}>
               Bring all {deck.length} to today

@@ -929,12 +929,6 @@ function AgendaDay({ day, items, onNew }: { day: string; items: Item[]; onNew: (
           {label}
           {(label === 'Today' || label === 'Tomorrow' || label === 'Yesterday') && <span className="feed-date"> · {date}</span>}
         </span>
-        {/* Adding is for today; other days get added from the + button or by tapping a day. */}
-        {day === today() && (
-          <button className="icon-btn feed-add" aria-label={`New event, ${label}`} onClick={() => onNew(day)}>
-            <Icon name="plus" size={16} />
-          </button>
-        )}
       </h2>
       {items.length ? (
         <ul className="rows agenda">

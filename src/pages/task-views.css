@@ -201,3 +201,95 @@
   background: var(--st);
   vertical-align: 1px;
 }
+
+/* All tasks: the wide table with cells you can change in place. */
+.tt-tip {
+  align-self: center;
+  margin-left: auto;
+}
+.tt-full .tt-c-check {
+  width: 44px;
+}
+.tt-full .tt-c-due,
+.tt-full .tt-c-start {
+  width: 150px;
+}
+.tt-full .tt-c-area,
+.tt-full .tt-c-status {
+  width: 150px;
+}
+.tt-full .tt-c-pri {
+  width: 80px;
+}
+.tt-full .tt-c-subs {
+  width: 96px;
+}
+.tt-cell {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+}
+.tt-cell:hover,
+.tt-cell:focus-visible {
+  border-color: var(--line-2);
+  background: var(--surface);
+}
+.tt-cell.late {
+  color: var(--danger, #b3261e);
+}
+select.tt-cell[style*='--area'] {
+  color: color-mix(in srgb, var(--area) 75%, var(--text));
+}
+.tt-status {
+  color: color-mix(in srgb, var(--st) 80%, var(--text));
+}
+.tt-flag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  color: var(--text-3);
+  opacity: 0.55;
+}
+.tt-flag:hover {
+  opacity: 1;
+}
+.tt-flag.on {
+  color: var(--accent);
+  opacity: 1;
+}
+/* On a phone the table keeps to the essentials. */
+@media (max-width: 819px) {
+  .tt-full .tt-more {
+    display: none;
+  }
+  .tt-tip {
+    display: none;
+  }
+}
+@media (max-width: 819px) {
+  .tt-full .tt-c-due {
+    width: 112px;
+  }
+  .tt-full .tt-c-area {
+    width: 96px;
+  }
+}
+.tt-full th.tt-plain {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  padding-left: 10px;
+}
+/* An empty date cell stays blank until you point at it. */
+.tt-cell.empty:not(:hover):not(:focus) {
+  color: transparent;
+}

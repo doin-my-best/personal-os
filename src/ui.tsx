@@ -26,10 +26,41 @@ export function UIProvider({
 }) {
   const [msg, setMsg] = useState<{ text: string; action?: { label: string; run: () => void } } | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  /** The last thing that can be undone, for Ctrl+Z (or ⌘Z) until something else replaces it. */
+  const lastUndo = useRef<{ label: string; run: () => void } | null>(null);
+  const [held, setHeld] = useState(false);
   const toast = useCallback((text: string, action?: { label: string; run: () => void }) => {
     setMsg({ text, action });
+    lastUndo.current = action?.label === 'Undo' ? action : null;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setMsg(null), action ? 5000 : 2200);
+    // An Undo stays up long enough to read and reach (12s); plain notes are brief.
+    timer.current = window.setTimeout(() => setMsg(null), action ? 12000 : 2600);
+  }, []);
+  // While you hover or tab onto it, it waits for you.
+  useEffect(() => {
+    if (!held || !msg) return;
+    window.clearTimeout(timer.current);
+    return () => {
+      timer.current = window.setTimeout(() => setMsg(null), 4000);
+    };
+  }, [held, msg]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return;
+      const el = e.target as HTMLElement;
+      // Typing keeps its own undo.
+      if (/input|textarea|select/i.test(el.tagName) || el.isContentEditable) return;
+      const u = lastUndo.current;
+      if (!u) return;
+      e.preventDefault();
+      lastUndo.current = null;
+      u.run();
+      setMsg({ text: 'Undone' });
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setMsg(null), 2000);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
   // A change from earlier (maybe before the app was closed) that the server wouldn't take.
   useEffect(() => {
@@ -43,13 +74,14 @@ export function UIProvider({
     <Ctx.Provider value={{ toast, openItem: onOpenItem, openCapture: onOpenCapture, openPalette: onOpenPalette }}>
       {children}
       {msg && (
-        <div className="toast" role="status">
+        <div className="toast" role="status" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
           {msg.text}
           {msg.action && (
             <button
               className="toast-action"
               onClick={() => {
                 msg.action!.run();
+                if (lastUndo.current === msg.action) lastUndo.current = null;
                 setMsg(null);
               }}
             >
