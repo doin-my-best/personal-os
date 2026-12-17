@@ -3,10 +3,11 @@ import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { ZodError } from 'zod';
 import { auth, requireAuth, sessionTenant, tidyAuth } from './auth.js';
-import { withTenant } from './db/tenant.js';
+import { inRequest, withTenant } from './db/tenant.js';
 import { currentPlan } from './api/plan.js';
 import { APP_ICON_IDS } from '../src/features/looks/icons.js';
 import { items } from './api/items.js';
@@ -37,6 +38,13 @@ process.on('unhandledRejection', (e) => console.error('unhandled rejection:', (e
 import { gettingStartedApi } from './api/gettingStarted.js';
 
 export const app = new Hono();
+// Every request is marked as one, so a query that forgets to pick an account inside someone else's request
+// stops instead of reading the owner's data (see tenant.ts).
+app.use('*', (c, next) => inRequest(next));
+// Requests stay a sensible size: 2 MB for everyday saves, more for bringing back a full backup.
+const tooBig = bodyLimit({ maxSize: 2 * 1024 * 1024, onError: (c) => c.json({ error: 'That’s too big to send in one go.' }, 413) });
+const backupSize = bodyLimit({ maxSize: 60 * 1024 * 1024, onError: (c) => c.json({ error: 'That backup file is too big to bring in.' }, 413) });
+app.use('/api/*', (c, next) => (c.req.path.endsWith('/api/import') ? backupSize(c, next) : tooBig(c, next)));
 
 app.onError((err, c) => {
   if (err instanceof ZodError) return c.json({ error: err.issues.map((i) => i.message).join('; ') }, 400);
