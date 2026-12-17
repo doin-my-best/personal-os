@@ -284,6 +284,10 @@ export const sessions = pgTable('sessions', {
   userId: uuid('user_id'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  /** The browser it signed in from, to name the device in Settings › Devices. */
+  userAgent: text('user_agent'),
+  /** When it was last used, updated at most every few minutes. */
+  lastSeenAt: timestamp('last_seen_at', { withTimezone: true }),
 });
 
 /** A one-time sign-in code sent by email: only its hash is kept, it expires in 10 minutes, and wrong guesses are counted. */

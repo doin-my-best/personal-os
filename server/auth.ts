@@ -5,7 +5,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
-import { and, desc, eq, gt, lt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, ne, sql } from 'drizzle-orm';
 import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import { Hono, type Context, type MiddlewareHandler } from 'hono';
@@ -79,7 +79,7 @@ async function takeChallenge(c: Context): Promise<string | null> {
 async function startSession(c: Context, userId: string) {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await db.insert(sessions).values({ tokenHash: hash(token), expiresAt, userId });
+  await db.insert(sessions).values({ tokenHash: hash(token), expiresAt, userId, userAgent: (c.req.header('user-agent') ?? '').slice(0, 400) || null, lastSeenAt: new Date() });
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'Lax',
@@ -99,7 +99,20 @@ export async function sessionTenant(c: Context): Promise<Tenant | null> {
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
     .where(and(eq(sessions.tokenHash, hash(token)), gt(sessions.expiresAt, new Date())));
+  if (row) void noteSeen(hash(token), c.req.header('user-agent'));
   return row ?? null;
+}
+
+/** Marks a sign-in as used just now, at most once every ten minutes, so Devices can say when each was last active. */
+const seenAt = new Map<string, number>();
+async function noteSeen(tokenHash: string, ua?: string) {
+  const now = Date.now();
+  if (now - (seenAt.get(tokenHash) ?? 0) < 10 * 60_000) return;
+  seenAt.set(tokenHash, now);
+  if (seenAt.size > 5000) seenAt.clear();
+  await db.update(sessions).set({ lastSeenAt: new Date(now) }).where(eq(sessions.tokenHash, tokenHash)).catch(() => {});
+  // Sign-ins from before Devices existed learn their browser the next time they're used.
+  if (ua) await db.update(sessions).set({ userAgent: ua.slice(0, 400) }).where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.userAgent))).catch(() => {});
 }
 
 export async function isAuthed(c: Context): Promise<boolean> {
@@ -412,6 +425,50 @@ auth.delete('/passkeys/:id', requireAuth, async (c) => {
   await db.delete(credentials).where(and(eq(credentials.id, c.req.param('id')), eq(credentials.userId, currentTenant()!.userId)));
   return c.json({ ok: true });
 });
+
+/** Where this account is signed in: each sign-in, named from its browser, newest use first. */
+auth.get('/devices', requireAuth, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  const mine = token ? hash(token) : null;
+  const me = currentTenant()!;
+  const rows = await db
+    .select()
+    .from(sessions)
+    .where(and(eq(sessions.userId, me.userId), gt(sessions.expiresAt, new Date())));
+  const list = rows
+    .map((r) => ({
+      id: r.tokenHash.slice(0, 16),
+      name: deviceFromAgent(r.userAgent),
+      kind: deviceKind(r.userAgent),
+      signedIn: r.createdAt.toISOString(),
+      lastSeen: (r.lastSeenAt ?? r.createdAt).toISOString(),
+      current: r.tokenHash === mine,
+    }))
+    .sort((a, b) => Number(b.current) - Number(a.current) || b.lastSeen.localeCompare(a.lastSeen));
+  return c.json({ devices: list });
+});
+
+/** Signs out one device. Not this one: Sign out does that. */
+auth.delete('/devices/:id', requireAuth, async (c) => {
+  const id = c.req.param('id');
+  if (!/^[A-Za-z0-9_-]{16}$/.test(id)) return c.json({ error: 'Not found' }, 404);
+  const token = getCookie(c, SESSION_COOKIE);
+  const me = currentTenant()!;
+  const rows = await db.select({ tokenHash: sessions.tokenHash }).from(sessions).where(eq(sessions.userId, me.userId));
+  const hit = rows.find((r) => r.tokenHash.startsWith(id) && (!token || r.tokenHash !== hash(token)));
+  if (!hit) return c.json({ error: 'Not found' }, 404);
+  await db.delete(sessions).where(eq(sessions.tokenHash, hit.tokenHash));
+  return c.json({ ok: true });
+});
+
+/** A plain name for a browser, like “iPhone, Safari” or “Windows, Chrome.” */
+export function deviceFromAgent(ua: string | null) {
+  if (!ua) return 'A device from before this list';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X|Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /CrOS/.test(ua) ? 'Chromebook' : /Linux/.test(ua) ? 'Linux' : 'A computer';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\/|FxiOS/.test(ua) ? 'Firefox' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'a browser';
+  return `${os}, ${br}`;
+}
+const deviceKind = (ua: string | null) => (!ua ? 'other' : /iPhone|Android.*Mobile/.test(ua) ? 'phone' : /iPad|Android/.test(ua) ? 'tablet' : 'computer');
 
 /** Signs out every device but this one. */
 auth.post('/sign-out-others', requireAuth, async (c) => {

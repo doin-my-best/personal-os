@@ -6355,3 +6355,27 @@ button.td-field:hover,
   overflow: hidden;
   will-change: transform, opacity;
 }
+/* Settings › Devices */
+.device-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.device-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--group, var(--accent)) 14%, transparent);
+  color: var(--group, var(--accent-text));
+  flex: none;
+}
+.device-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

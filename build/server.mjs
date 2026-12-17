@@ -68124,7 +68124,11 @@ var sessions = pgTable("sessions", {
   tokenHash: text("token_hash").primaryKey(),
   userId: uuid3("user_id"),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow()
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** The browser it signed in from, to name the device in Settings › Devices. */
+  userAgent: text("user_agent"),
+  /** When it was last used, updated at most every few minutes. */
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true })
 });
 var emailCodes = pgTable("email_codes", {
   id: uuid3("id").primaryKey().defaultRandom(),
@@ -89277,7 +89281,7 @@ async function takeChallenge(c) {
 async function startSession(c, userId) {
   const token = randomBytes3(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 864e5);
-  await shared.insert(sessions).values({ tokenHash: hash2(token), expiresAt, userId });
+  await shared.insert(sessions).values({ tokenHash: hash2(token), expiresAt, userId, userAgent: (c.req.header("user-agent") ?? "").slice(0, 400) || null, lastSeenAt: /* @__PURE__ */ new Date() });
   setCookie(c, SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "Lax",
@@ -89291,7 +89295,19 @@ async function sessionTenant(c) {
   const token = getCookie(c, SESSION_COOKIE);
   if (!token) return null;
   const [row] = await shared.select({ userId: users.id, schema: users.schema }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(and(eq(sessions.tokenHash, hash2(token)), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
+  if (row) void noteSeen(hash2(token), c.req.header("user-agent"));
   return row ?? null;
+}
+var seenAt = /* @__PURE__ */ new Map();
+async function noteSeen(tokenHash, ua) {
+  const now = Date.now();
+  if (now - (seenAt.get(tokenHash) ?? 0) < 10 * 6e4) return;
+  seenAt.set(tokenHash, now);
+  if (seenAt.size > 5e3) seenAt.clear();
+  await shared.update(sessions).set({ lastSeenAt: new Date(now) }).where(eq(sessions.tokenHash, tokenHash)).catch(() => {
+  });
+  if (ua) await shared.update(sessions).set({ userAgent: ua.slice(0, 400) }).where(and(eq(sessions.tokenHash, tokenHash), isNull(sessions.userAgent))).catch(() => {
+  });
 }
 function safeEqual(a, b) {
   const x = Buffer.from(a);
@@ -89543,6 +89559,39 @@ auth.delete("/passkeys/:id", requireAuth, async (c) => {
   await shared.delete(credentials).where(and(eq(credentials.id, c.req.param("id")), eq(credentials.userId, currentTenant().userId)));
   return c.json({ ok: true });
 });
+auth.get("/devices", requireAuth, async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  const mine = token ? hash2(token) : null;
+  const me = currentTenant();
+  const rows = await shared.select().from(sessions).where(and(eq(sessions.userId, me.userId), gt(sessions.expiresAt, /* @__PURE__ */ new Date())));
+  const list = rows.map((r) => ({
+    id: r.tokenHash.slice(0, 16),
+    name: deviceFromAgent(r.userAgent),
+    kind: deviceKind(r.userAgent),
+    signedIn: r.createdAt.toISOString(),
+    lastSeen: (r.lastSeenAt ?? r.createdAt).toISOString(),
+    current: r.tokenHash === mine
+  })).sort((a, b) => Number(b.current) - Number(a.current) || b.lastSeen.localeCompare(a.lastSeen));
+  return c.json({ devices: list });
+});
+auth.delete("/devices/:id", requireAuth, async (c) => {
+  const id = c.req.param("id");
+  if (!/^[A-Za-z0-9_-]{16}$/.test(id)) return c.json({ error: "Not found" }, 404);
+  const token = getCookie(c, SESSION_COOKIE);
+  const me = currentTenant();
+  const rows = await shared.select({ tokenHash: sessions.tokenHash }).from(sessions).where(eq(sessions.userId, me.userId));
+  const hit = rows.find((r) => r.tokenHash.startsWith(id) && (!token || r.tokenHash !== hash2(token)));
+  if (!hit) return c.json({ error: "Not found" }, 404);
+  await shared.delete(sessions).where(eq(sessions.tokenHash, hit.tokenHash));
+  return c.json({ ok: true });
+});
+function deviceFromAgent(ua) {
+  if (!ua) return "A device from before this list";
+  const os2 = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /CrOS/.test(ua) ? "Chromebook" : /Linux/.test(ua) ? "Linux" : "A computer";
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\/|FxiOS/.test(ua) ? "Firefox" : /Chrome\/|CriOS/.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : "a browser";
+  return `${os2}, ${br}`;
+}
+var deviceKind = (ua) => !ua ? "other" : /iPhone|Android.*Mobile/.test(ua) ? "phone" : /iPad|Android/.test(ua) ? "tablet" : "computer";
 auth.post("/sign-out-others", requireAuth, async (c) => {
   const token = getCookie(c, SESSION_COOKIE);
   const me = currentTenant();
