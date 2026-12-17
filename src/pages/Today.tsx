@@ -203,13 +203,13 @@ export function TodayPage() {
             </h2>
             {full && !kept && movable.length > 0 && (
               <div className="full-day" role="status">
-                {/* With stars, the unstarred ones are the obvious ones to move. With none, moving everything wouldn't
-                    help, so it asks you to pick what stays first. */}
+                {/* With stars, the unstarred ones are the obvious ones to move. With none, it just asks, and you pick
+                    the ones to move from little pills. */}
                 <span>
-                  {picksFirst.length} tasks? That’s a full day!{' '}
+                  {picksFirst.length} tasks? That’s a full day. Cut yourself some slack and{' '}
                   {starredAny
-                    ? `Wanna move the ${movable.length} unstarred one${movable.length === 1 ? '' : 's'} to tomorrow?`
-                    : 'Wanna pick what stays today and move the rest to tomorrow?'}
+                    ? `move the ${movable.length} unstarred one${movable.length === 1 ? '' : 's'} to tomorrow?`
+                    : 'move a few to tomorrow?'}
                 </span>
                 {!pickingStays && (
                   <span className="full-day-actions">
@@ -222,11 +222,11 @@ export function TodayPage() {
                       type="button"
                       className={`btn ${starredAny ? 'ghost ' : ''}sm`}
                       onClick={() => {
-                        setStaying(new Set(dueToday.filter((t) => stars?.has(t.id)).map((t) => t.id)));
+                        setStaying(new Set(starredAny ? movable.map((t) => t.id) : []));
                         setPickingStays(true);
                       }}
                     >
-                      {starredAny ? 'Choose' : 'Choose what stays'}
+                      Choose
                     </button>
                     <button type="button" className="btn ghost sm" onClick={keep}>
                       Keep them
@@ -235,35 +235,39 @@ export function TodayPage() {
                 )}
                 {pickingStays && (
                   <div className="full-day-pick">
-                    <ul role="group" aria-label="Stays today">
-                      {dueToday.map((t) => (
-                        <li key={t.id}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={staying.has(t.id)}
-                              onChange={() =>
-                                setStaying((s0) => {
-                                  const n = new Set(s0);
-                                  if (n.has(t.id)) n.delete(t.id);
-                                  else n.add(t.id);
-                                  return n;
-                                })
-                              }
-                            />
-                            <span>{t.title}</span>
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
+                    <p className="small muted">Tap the ones to move.</p>
+                    <div className="fd-pills" role="group" aria-label="Move to tomorrow">
+                      {dueToday.map((t) => {
+                        const on = staying.has(t.id);
+                        return (
+                          <button
+                            key={t.id}
+                            type="button"
+                            className={`fd-pill${on ? ' on' : ''}`}
+                            aria-pressed={on}
+                            onClick={() =>
+                              setStaying((s0) => {
+                                const n = new Set(s0);
+                                if (n.has(t.id)) n.delete(t.id);
+                                else n.add(t.id);
+                                return n;
+                              })
+                            }
+                          >
+                            <span className="fd-pill-t">{t.title}</span>
+                            {on && <Icon name="chevron" size={13} />}
+                          </button>
+                        );
+                      })}
+                    </div>
                     <span className="full-day-actions">
                       <button
                         type="button"
                         className="btn sm primary"
-                        disabled={staying.size === dueToday.length}
-                        onClick={() => void moveAlong(dueToday.filter((t) => !staying.has(t.id)))}
+                        disabled={staying.size === 0}
+                        onClick={() => void moveAlong(dueToday.filter((t) => staying.has(t.id)))}
                       >
-                        Move {dueToday.length - staying.size} to tomorrow
+                        {staying.size ? `Move ${staying.size} to tomorrow` : 'Move to tomorrow'}
                       </button>
                       <button type="button" className="btn ghost sm" onClick={() => setPickingStays(false)}>
                         Cancel

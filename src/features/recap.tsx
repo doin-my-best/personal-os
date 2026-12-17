@@ -342,8 +342,20 @@ export function RecapPage() {
             <h1 className="rc-huge">One sec…</h1>
           </div>
         )}
-        {card && i < last && <span className="rc-hint">Tap to keep going</span>}
+        {card && i < last && (
+          <span className="rc-hint">
+            <span className="rc-touch">Tap to keep going</span>
+            <span className="rc-mouse">Click or press → to keep going</span>
+          </span>
+        )}
       </div>
+      {/* On a computer, arrows beside the card, since tapping its edge isn't how a mouse thinks. */}
+      <button type="button" className="rc-step prev" aria-label="Previous card" disabled={i === 0} onClick={() => setI((n) => Math.max(0, n - 1))}>
+        <Icon name="back" size={22} />
+      </button>
+      <button type="button" className="rc-step next" aria-label="Next card" disabled={i >= last} onClick={() => setI((n) => Math.min(last, n + 1))}>
+        <Icon name="chevron" size={22} />
+      </button>
     </div>
   );
 }

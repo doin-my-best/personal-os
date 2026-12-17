@@ -30,7 +30,7 @@ export type PushPrefs = {
   tasks: boolean;
   /** "HH:MM" for the morning Daybreak nudge, or null. */
   daybreak: string | null;
-  /** Sunday evening, when the week's recap is ready. */
+  /** When the week's recap is ready, on the day and hour set in Settings › Recap. */
   recap: boolean;
   quiet: boolean;
   quietFrom: string;
@@ -135,8 +135,11 @@ export async function checkDue(now = new Date()): Promise<{ due: number; sent: n
     due.push({ id: `daybreak:${today}`, title: 'Good morning', body: 'Take a minute to plan your day.', url: '/daybreak' });
   }
   if (p.recap) {
-    const weekday = new Intl.DateTimeFormat('en-US', { timeZone: appTz(), weekday: 'short' }).format(now);
-    if (weekday === 'Sun' && within(instant(today, '18:00'))) due.push({ id: `recap:${today}`, title: 'Your week, in review', body: 'Your weekly recap is ready.', url: '/recap' });
+    // On the day and hour picked in Settings › Recap.
+    const day = await getSetting<number>('recapDay', 0);
+    const hour = await getSetting<number>('recapHour', 18);
+    const weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(new Intl.DateTimeFormat('en-US', { timeZone: appTz(), weekday: 'short' }).format(now));
+    if (weekday === day && within(instant(today, `${String(hour).padStart(2, '0')}:00`))) due.push({ id: `recap:${today}`, title: 'Your week, in review', body: 'Your weekly recap is ready.', url: '/recap' });
   }
 
   // The promise on the Doin' More page: a heads-up 3 days before a free trial ends.

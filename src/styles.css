@@ -3783,13 +3783,22 @@ button.add-row {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  /* Every tile the height of the tallest, so the grid reads as even squares. */
+  grid-auto-rows: 1fr;
   gap: 10px;
 }
+.features-hub > li {
+  display: flex;
+}
 .features-hub-card {
+  flex: 1;
   display: grid;
   grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
   gap: 2px 12px;
-  align-items: center;
+  /* Text starts at the top in every tile, so names and lines sit level across a row. */
+  align-items: start;
+  align-content: start;
   padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -3802,6 +3811,7 @@ button.add-row {
 }
 .features-hub-card svg {
   grid-row: span 2;
+  margin-top: 1px;
   color: var(--accent-text);
 }
 .features-hub-name {
@@ -6251,26 +6261,43 @@ button.td-field:hover,
   flex-direction: column;
   gap: 10px;
 }
-.full-day-pick ul {
-  list-style: none;
+.full-day-pick p {
   margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 2px 12px;
 }
-.full-day-pick label {
+/* The day's tasks as pills; a tapped one fills in with an arrow, headed for tomorrow. */
+.fd-pills {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  color: var(--text);
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.full-day-pick input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--accent);
-  flex: none;
+.fd-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.fd-pill-t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fd-pill:hover {
+  border-color: var(--accent);
+}
+.fd-pill.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #fff);
 }
 /* The little map's color, fading off a tile as it grows into place. */
 .zoom-tint {
@@ -6289,4 +6316,9 @@ button.td-field:hover,
 }
 .zoom-ghosts .set-tile {
   overflow: hidden;
+}
+.zoom-ghosts .zoom-sheet {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
 }

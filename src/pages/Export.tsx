@@ -67,7 +67,7 @@ export function ExportPage() {
             ) : (
               <>Backup to GitHub is on. The first copy is on its way. </>
             )}
-            {vault && <Link to="/settings/backup">Settings › Backup</Link>}
+            {vault && <Link to="/settings/backup">Settings › GitHub backup</Link>}
           </span>
         </p>
         <p className="small faint">Calendar links and sign-in details stay private in both.</p>

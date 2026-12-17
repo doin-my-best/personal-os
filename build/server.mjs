@@ -101136,8 +101136,10 @@ async function checkDue(now = /* @__PURE__ */ new Date()) {
     due.push({ id: `daybreak:${today}`, title: "Good morning", body: "Take a minute to plan your day.", url: "/daybreak" });
   }
   if (p.recap) {
-    const weekday4 = new Intl.DateTimeFormat("en-US", { timeZone: appTz(), weekday: "short" }).format(now);
-    if (weekday4 === "Sun" && within(instant(today, "18:00"))) due.push({ id: `recap:${today}`, title: "Your week, in review", body: "Your weekly recap is ready.", url: "/recap" });
+    const day2 = await getSetting("recapDay", 0);
+    const hour = await getSetting("recapHour", 18);
+    const weekday4 = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(new Intl.DateTimeFormat("en-US", { timeZone: appTz(), weekday: "short" }).format(now));
+    if (weekday4 === day2 && within(instant(today, `${String(hour).padStart(2, "0")}:00`))) due.push({ id: `recap:${today}`, title: "Your week, in review", body: "Your weekly recap is ready.", url: "/recap" });
   }
   const plan = await currentPlan(now);
   if (plan.tier === "trial" && plan.until) {

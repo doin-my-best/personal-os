@@ -20,7 +20,7 @@ import '../features/weather/weather.css';
 import { AreasSection, PeopleSettingsSection } from './SettingsAreas';
 import { HobbyListsSection } from './SettingsHobbies';
 import { HabitsSection } from '../features/habits/HabitSettings';
-import { RecapSettingsSection } from '../features/recap';
+import { RecapSettingsSection, useRecapSettings } from '../features/recap';
 import { playIntro } from '../features/intro/Intro';
 import { FontPicker } from './FontPicker';
 import { TimelinePicker } from '../features/timeline/TimelinePicker';
@@ -61,7 +61,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'calendars', label: 'Calendars', icon: 'calendar', hint: 'Optional: connect Google or iCloud' },
   { id: 'habits', label: 'Habits', icon: 'flame', hint: 'What you track, which days, and your streaks' },
   { id: 'lists', label: 'Hobbies', icon: 'hobbies', hint: 'Your hobby lists' },
-  { id: 'backup', label: 'Backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
+  { id: 'backup', label: 'GitHub backup', icon: 'backup', hint: 'Markdown copy to GitHub' },
   { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', hint: 'Capture from anywhere' },
   { id: 'signin', label: 'Account', icon: 'lock', hint: 'Email and passkeys' },
   { id: 'fresh', label: 'Start fresh', icon: 'sync', hint: 'Clear everything and begin again' },
@@ -70,7 +70,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'sound', label: 'Sound and haptics', icon: 'headphones', hint: 'Small sounds and taps' },
   { id: 'tabs', label: 'Phone tab bar', icon: 'phone', hint: 'The bar along the bottom on phones' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', hint: 'Reminders and nudges' },
-  { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens and where new things go' },
+  { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens' },
   { id: 'devices', label: 'Devices', icon: 'laptop', hint: 'Where you’re signed in' },
 ];
 
@@ -112,6 +112,8 @@ type Entry = {
   to?: string;
   onClick?: () => void;
   feature?: FeatureId;
+  /** Only the owner sees it (it needs secrets set on the server). */
+  owner?: boolean;
 };
 type Group = { id: string; label: string; icon: IconName; color: string; blurb: string; items: Entry[] };
 
@@ -208,7 +210,7 @@ const GROUPS: Group[] = [
       { id: 'calendars', label: 'Calendars', icon: 'calendar', to: '/settings/calendars' },
       { id: 'weather', label: 'Weather', icon: 'cloudSun', to: '/settings/weather', feature: 'weather' },
       { id: 'shortcut', label: 'iPhone Shortcut', icon: 'phone', to: '/settings/shortcut' },
-      { id: 'backup', label: 'GitHub backup', icon: 'backup', to: '/settings/backup' },
+      { id: 'backup', label: 'GitHub backup', icon: 'backup', to: '/settings/backup', owner: true },
     ],
   },
   {
@@ -325,7 +327,11 @@ function SettingsHome() {
     const g = GROUPS.find((x) => zoomOutPending(x.id));
     if (!el || !g) return;
     const minis = [...el.querySelectorAll<HTMLElement>(`a[href$="/settings/${g.id}"] .set-mini i`)];
-    const frame = requestAnimationFrame(() => zoomOutInto(g.id, minis));
+    const page = el.closest<HTMLElement>('.settings-tier');
+    const around = [...(page?.querySelectorAll<HTMLElement>('.more-tile, .set-grid.groups > li > a, .dev-toggle') ?? [])].filter(
+      (t) => !t.getAttribute('href')?.endsWith(`/settings/${g.id}`),
+    );
+    const frame = requestAnimationFrame(() => zoomOutInto(g.id, minis, around));
     return () => cancelAnimationFrame(frame);
   }, []);
   return (
@@ -342,7 +348,7 @@ function SettingsHome() {
       </ul>
       <ul className="set-grid groups compact" ref={homeGrid}>
         {GROUPS.map((g) => {
-          const items = g.items.filter((x) => !x.feature || on(x.feature));
+          const items = g.items.filter((x) => (!x.feature || on(x.feature)) && (!x.owner || settings?.isOwner));
           return (
             <li key={g.id}>
               <Link
@@ -414,7 +420,7 @@ function GroupPage({ group }: { group: Group }) {
   const { on } = useFeatures();
   const { data } = useApi<Settings>('/api/settings');
   const unread = useUnread();
-  const items = group.items.filter((x) => !x.feature || on(x.feature));
+  const items = group.items.filter((x) => (!x.feature || on(x.feature)) && (!x.owner || data?.isOwner));
   // Arriving from the group's little map: the tiles zoom out of it.
   const grid = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -488,7 +494,17 @@ function GroupPage({ group }: { group: Group }) {
   );
 }
 
-const DATE_HINT: Record<string, string> = { short: 'Tue, Dec 8', us: '12/8/2026', eu: '8/12/2026', iso: '2026-12-08' };
+/** Today's date in each format, so the tile shows what you'll actually see. */
+const DATE_HINT: Record<string, string> = (() => {
+  const d = new Date();
+  const [y, m, day] = [d.getFullYear(), d.getMonth() + 1, d.getDate()];
+  return {
+    short: d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+    us: `${m}/${day}/${y}`,
+    eu: `${day}/${m}/${y}`,
+    iso: `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+  };
+})();
 
 /**
  * Opening a section with a hash (like /settings/appearance#themes, from the Collection) scrolls to that part
@@ -886,7 +902,7 @@ function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Set
           </div>
         </div>
         <p className="small faint" style={{ margin: 0 }}>
-          Times are 12 or 24 hour, set in Appearance.
+          Times are 12 or 24 hour, set in Date & Time.
         </p>
       </section>
 
@@ -1177,7 +1193,7 @@ const PREF_PAGES: Record<string, PrefPage> = {
     ],
   },
   language: {
-    lead: 'The words the app uses, and the conventions of where you live.',
+    lead: 'Where your week starts, with the app’s language and number format coming later.',
     device: true,
     groups: [
       { h: 'Language', rows: [{ kind: 'soon', label: 'App language', note: 'English for now. Spanish and French are likely first.' }] },
@@ -1186,7 +1202,6 @@ const PREF_PAGES: Record<string, PrefPage> = {
         rows: [
           { kind: 'seg', pref: 'weekStart', label: 'Week starts on', note: 'For the calendar’s weeks and month grid.', options: [[0, 'Sunday'], [1, 'Monday'], [6, 'Saturday']] },
           { kind: 'soon', label: 'Number format', note: '1,234.5 or 1.234,5.' },
-          { kind: 'soon', label: 'Time zone', note: 'Follow this device, or stay in one zone when you travel.' },
         ],
       },
     ],
@@ -1217,7 +1232,7 @@ const PREF_PAGES: Record<string, PrefPage> = {
     ],
   },
   defaults: {
-    lead: 'Where the app opens, and where new things go.',
+    lead: 'Where the app opens.',
     device: true,
     groups: [
       {
@@ -1444,6 +1459,9 @@ function NotificationsSection() {
     await refetch();
   };
   const p = data?.prefs;
+  const { data: recapSet } = useRecapSettings();
+  const rh = recapSet?.recapHour ?? 18;
+  const recapWhen = `${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][recapSet?.recapDay ?? 0]} at ${rh === 0 ? 'midnight' : rh === 12 ? 'noon' : `${rh % 12} ${rh < 12 ? 'AM' : 'PM'}`}`;
 
   return (
     <>
@@ -1526,7 +1544,7 @@ function NotificationsSection() {
               <PushSwitch label="Daybreak" note="A morning nudge to plan your day." on={!!p.daybreak} set={(v) => setP({ daybreak: v ? '08:00' : null })}>
                 {p.daybreak && <input type="time" className="input push-time" value={p.daybreak} onChange={(e) => e.target.value && setP({ daybreak: e.target.value })} aria-label="Daybreak time" />}
               </PushSwitch>
-              <PushSwitch label="Recap" note="Sunday at 6 PM, when your week in review is ready." on={p.recap} set={(v) => setP({ recap: v })} />
+              <PushSwitch label="Recap" note={`${recapWhen}, when your week in review is ready.`} on={p.recap} set={(v) => setP({ recap: v })} />
               <PushSwitch label="Quiet hours" note="Nothing comes through in this window." on={p.quiet} set={(v) => setP({ quiet: v })}>
                 {p.quiet && (
                   <span className="push-range">
@@ -1605,7 +1623,8 @@ const ALL_ZONES: string[] = (() => {
     return [];
   }
 })();
-const zoneLabel = (tz: string) => tz.replaceAll('_', ' ').replace('/', ': ').replaceAll('/', ', ');
+/** Just the city, like New York, or Indiana, Indianapolis for the zones that have a region in the middle. */
+const zoneLabel = (tz: string) => (tz.includes('/') ? tz.split('/').slice(1) : [tz]).join(', ').replaceAll('_', ' ');
 const nowIn = (tz: string) => {
   try {
     return new Date().toLocaleTimeString(undefined, { timeZone: tz, hour: 'numeric', minute: '2-digit' });

@@ -224,6 +224,12 @@ export function zoomOutFrom(key: string, tiles: HTMLElement[]) {
     layer.appendChild(g);
     return g;
   });
+  // A sheet the color of the page sits behind the copies, so Settings isn't showing yet while they start to move.
+  const area = document.querySelector('main.main')?.getBoundingClientRect();
+  const sheet = document.createElement('div');
+  sheet.className = 'zoom-sheet';
+  if (area) sheet.style.cssText = `left:${Math.max(0, area.left)}px;top:0;right:0;bottom:0`;
+  layer.prepend(sheet);
   document.body.appendChild(layer);
   shrink = { key, layer, ghosts, at: performance.now() };
   heroKey = 'zoom';
@@ -239,9 +245,22 @@ export function zoomOutPending(key: string) {
 }
 
 /** On Settings: each copied tile shrinks into its little rectangle, taking on the map's color as it lands. */
-export function zoomOutInto(key: string, minis: HTMLElement[]) {
+export function zoomOutInto(key: string, minis: HTMLElement[], around: HTMLElement[] = []) {
   const z = shrink;
   if (!z || z.key !== key) return clearShrink();
+  // Settings comes up through the sheet as the tiles fold away, and its other tiles settle in, a touch small
+  // at first, so the whole screen arrives together rather than sitting there underneath.
+  const sheet = z.layer.querySelector<HTMLElement>('.zoom-sheet');
+  sheet?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0 }], { duration: 520, easing: 'ease-out', fill: 'forwards' });
+  around.forEach((t, i) =>
+    t.animate(
+      [
+        { transform: 'scale(0.94)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 420, delay: 120 + i * 25, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+    ),
+  );
   const first = z.ghosts[0]?.getBoundingClientRect();
   const steps = z.ghosts.map((g) => {
     const r = g.getBoundingClientRect();
@@ -274,7 +293,7 @@ export function zoomOutInto(key: string, minis: HTMLElement[]) {
     tint.className = 'zoom-tint';
     tint.style.background = getComputedStyle(minis[i]).backgroundColor;
     g.appendChild(tint);
-    tint.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], timing);
+    tint.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { ...timing, fill: 'both' });
   });
   if (last) (last as Animation).finished.then(clearShrink, clearShrink);
   else clearShrink();

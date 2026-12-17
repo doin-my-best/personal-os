@@ -93,7 +93,7 @@ export function DaySpanSection({
           ? `Your day hasn't started yet. A ${hours % 1 ? hours.toFixed(1) : hours}-hour day ahead.`
           : at >= 1
             ? 'Your day is done. The line stays full until tomorrow.'
-            : `Right now you're ${Math.round(at * 100)}% through a ${hours % 1 ? hours.toFixed(1) : hours}-hour day.`}
+            : `Right now you’re ${Math.round(at * 100)}% through ${/^(8|11|18)(\.|$)/.test(String(hours % 1 ? hours.toFixed(1) : hours)) ? 'an' : 'a'} ${hours % 1 ? hours.toFixed(1) : hours}-hour day.`}
       </p>
     </section>
   );

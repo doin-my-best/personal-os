@@ -77,7 +77,7 @@ export function HabitsSection() {
     <>
       <section className="section">
         <p className="small muted">
-          Add, edit, and order your habits here. Checking them off and seeing how they've gone lives on the <Link to="/habits">Habits page</Link>.
+          Add, edit, and order your habits here. Checking them off and seeing how they’ve gone lives on the <Link to="/habits">Habits page</Link>.
         </p>
         {data && !active.length && !adding && <p className="muted">No habits yet. Start with one, like a walk or a glass of water.</p>}
         {active.length > 0 && (
