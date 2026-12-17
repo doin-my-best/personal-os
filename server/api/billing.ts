@@ -28,6 +28,8 @@ export const PRICE_KEYS = {
   lifeFounding: 'doinmore_lifetime_founding',
 } as const;
 export const YEAR_AMOUNTS = [24, 30, 36, 42, 48, 54, 60, 66, 72];
+/** Sales tax through Stripe Tax: off until the dashboard side is ready, then STRIPE_TAX=on in the server's secrets. */
+export const taxOn = () => process.env.STRIPE_TAX === 'on';
 /** While true, lifetime is offered at the founding price. */
 export const FOUNDING = true;
 
@@ -227,6 +229,12 @@ billingApi.post('/billing/checkout', async (c) => {
         success_url: `${back}?checkout=done`,
         cancel_url: `${back}?checkout=canceled`,
         client_reference_id: currentTenant()?.userId ?? 'doinmybest',
+        // Sales tax on top of the price, worked out by Stripe Tax from the billing address, once it's turned on
+        // (STRIPE_TAX=on, after Stripe Tax is set up in the dashboard). The address is saved on the customer so
+        // renewals are taxed the same way.
+        ...(taxOn()
+          ? { automatic_tax: { enabled: true }, billing_address_collection: 'auto' as const, customer_update: { address: 'auto' as const, name: 'auto' as const } }
+          : {}),
         ...(plan === 'life' ? { invoice_creation: { enabled: true } } : {}),
       },
       { idempotencyKey: `checkout-${key}` },

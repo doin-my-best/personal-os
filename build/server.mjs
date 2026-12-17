@@ -89112,6 +89112,7 @@ var PRICE_KEYS = {
   lifeFounding: "doinmore_lifetime_founding"
 };
 var YEAR_AMOUNTS = [24, 30, 36, 42, 48, 54, 60, 66, 72];
+var taxOn = () => process.env.STRIPE_TAX === "on";
 var FOUNDING = true;
 var getBilling = () => getSetting("billing", {});
 var saveBilling = (b) => setSetting("billing", b);
@@ -89263,6 +89264,10 @@ billingApi.post("/billing/checkout", async (c) => {
         success_url: `${back}?checkout=done`,
         cancel_url: `${back}?checkout=canceled`,
         client_reference_id: currentTenant()?.userId ?? "doinmybest",
+        // Sales tax on top of the price, worked out by Stripe Tax from the billing address, once it's turned on
+        // (STRIPE_TAX=on, after Stripe Tax is set up in the dashboard). The address is saved on the customer so
+        // renewals are taxed the same way.
+        ...taxOn() ? { automatic_tax: { enabled: true }, billing_address_collection: "auto", customer_update: { address: "auto", name: "auto" } } : {},
         ...plan === "life" ? { invoice_creation: { enabled: true } } : {}
       },
       { idempotencyKey: `checkout-${key}` }

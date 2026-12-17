@@ -411,6 +411,7 @@ export function DoinMorePage() {
               </button>
             </form>
           )}
+          <p className="more-fine more-tax">Prices are before sales tax, which is added at checkout where it applies.</p>
           <p className="more-fine">
             {!plan?.active && !plan?.trialUsed
               ? 'No card. You’re never charged unless you pick a plan.'
