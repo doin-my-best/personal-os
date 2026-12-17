@@ -748,16 +748,29 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('shortcut') && (
       <section className="section" style={{ gap: 10 }}>
-        <h2 className="h2">iPhone shortcut</h2>
-        <p className="muted small">For a Share Sheet or Siri shortcut: POST JSON {'{"text": "…"}'} to this address with the key below as a Bearer token.</p>
-        <div className="field">
-          <span className="label">Address</span>
-          <CopyField value={endpoint} />
-        </div>
-        <div className="field">
-          <span className="label">Key</span>
-          <CopyField value={data.captureToken} secret />
-        </div>
+        <p className="muted">Add a task from anywhere on your iPhone: by asking Siri, from the Action button, or from a Home Screen icon. It takes about two minutes to set up.</p>
+        <ol className="sc-steps">
+          <li>
+            <b>Start a shortcut.</b> Open the Shortcuts app, tap +, and name it something easy to say, like “Add to my list.”
+          </li>
+          <li>
+            <b>Ask what to add.</b> Search for the <i>Ask for Input</i> action and add it. Type a question in it, like “What’s on your mind?”
+          </li>
+          <li>
+            <b>Send it here.</b> Add <i>Get Contents of URL</i>, then paste this address in place of the URL:
+            <CopyField value={endpoint} />
+          </li>
+          <li>
+            <b>Fill in the details.</b> In that same action, tap the arrow to see more. Set <i>Method</i> to POST. Under <i>Headers</i>, add one called <code>Authorization</code> and paste this as its value:
+            <CopyField value={`Bearer ${data.captureToken}`} secret />
+            Under <i>Request Body</i>, choose JSON, add a text field called <code>text</code>, and set its value to <i>Provided Input</i>.
+          </li>
+          <li>
+            <b>Try it.</b> Tap ▶ and type something. It lands in your tasks, and a date or #area you type works just like in the app.
+          </li>
+        </ol>
+        <p className="muted small">Then say “Hey Siri, add to my list,” put it on your Action button, or tap Share › Add to Home Screen in the shortcut’s settings for an icon.</p>
+        <p className="muted small">Keep the key private, since anyone with it can add tasks for you. If it gets out, make a new one, and the old one stops working.</p>
         <div>
           <button
             className="btn sm ghost"
