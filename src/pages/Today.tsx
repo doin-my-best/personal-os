@@ -661,6 +661,7 @@ function AddToToday({
   onToggle: (id: TodayModule, on: boolean) => void;
   onClose: () => void;
 }) {
+  const tap = useFreshTapGuard();
   const feats = useFeatures();
   // A switch for every tile: on means it's on Today. The order is set when the sheet opens (what you can add
   // first, then what's already there) and holds still while you flip switches, so nothing jumps around.
@@ -698,7 +699,7 @@ function AddToToday({
     );
   };
   return toBody(
-    <div className="tile-sheet-back" onClick={onClose}>
+    <div className="tile-sheet-back" onClick={() => tap.settled() && onClose()} onClickCapture={tap.guard}>
       <div className="tile-sheet" role="dialog" aria-label="Add to Today" onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
           <h2 className="h2">Add to Today</h2>
@@ -782,6 +783,7 @@ function TileSheet(props: {
 
 /** Pick the four shortcuts, in the order you tap them. */
 function ChooseShortcuts({ onClose }: { onClose: () => void }) {
+  const tap = useFreshTapGuard();
   const { on, settings } = useFeatures();
   const act = useAct();
   const saved = (settings?.shortcuts ?? ['search', 'newnote', 'groceries', 'breather']) as ShortcutId[];
@@ -803,7 +805,7 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return toBody(
-    <div className="tile-sheet-back" onClick={onClose}>
+    <div className="tile-sheet-back" onClick={() => tap.settled() && onClose()} onClickCapture={tap.guard}>
       <div className="tile-sheet" role="dialog" aria-label="Choose shortcuts" onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
           <h2 className="h2">Shortcuts</h2>
@@ -830,6 +832,21 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
 }
 
 /** Name a countdown or count up and pick its day. */
+/**
+ * On a phone, the tap that opens a sheet also sends a click a moment later, and that click lands on whatever
+ * the sheet just put under your finger. For the first moment, clicks are swallowed.
+ */
+function useFreshTapGuard(ms = 450) {
+  const opened = useRef(Date.now());
+  const settled = () => Date.now() - opened.current > ms;
+  const guard = (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+    if (settled()) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  return { settled, guard };
+}
+
 function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClose: () => void }) {
   const { data: settings } = useSettings();
   const act = useAct();
@@ -837,6 +854,9 @@ function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClo
   const [label, setLabel] = useState(saved?.label ?? '');
   const [date, setDate] = useState(saved?.date ?? '');
   const up = kind === 'countup';
+  const { settled, guard } = useFreshTapGuard();
+  // Clearing takes two taps, so one stray tap can't wipe it.
+  const [sure, setSure] = useState(false);
   const save = (next: Settings['counters']) => {
     void act({ path: '/api/settings', method: 'PATCH', body: { counters: next } });
     onClose();
@@ -847,8 +867,9 @@ function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClo
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
   return toBody(
-    <div className="tile-sheet-back" onClick={onClose}>
+    <div className="tile-sheet-back" onClick={() => settled() && onClose()}>
       <form
+        onClickCapture={guard}
         className="tile-sheet counter-editor"
         role="dialog"
         aria-label={up ? 'Count up' : 'Countdown'}
@@ -882,12 +903,13 @@ function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClo
               type="button"
               className="btn ghost"
               onClick={() => {
+                if (!sure) return setSure(true);
                 const rest = { ...(settings?.counters ?? {}) };
                 delete rest[kind];
                 save(rest);
               }}
             >
-              Clear
+              {sure ? 'Tap again to clear' : 'Clear'}
             </button>
           )}
           <button type="submit" className="btn primary" disabled={!date}>

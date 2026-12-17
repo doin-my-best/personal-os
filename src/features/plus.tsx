@@ -26,9 +26,8 @@ export const THINGS: {
   { thing: 'person', label: 'Person', icon: 'user', key: 'p' },
 ];
 
-/** Tasks go straight to the box you type in (its area chips are right there), and people aren't filed in areas,
-    so only events and notes ask where first. Typing can never land on an area picker by mistake. */
-const needsArea = (t: NewThing) => t === 'event' || t === 'note';
+/** Everything goes straight to its add sheet now, and the area is picked there, with the other details. */
+const needsArea = (_t: NewThing) => false;
 const thingOf = (t: NewThing) => THINGS.find((x) => x.thing === t)!;
 const buzz = () => {
   try {
@@ -36,18 +35,20 @@ const buzz = () => {
   } catch {}
 };
 
-/** Turns a choice into the right next screen. Tasks open the capture sheet, which the caller owns. */
-export function useChoose(openTask: (area: string | null) => void) {
+/** Turns a choice into the right next screen. Tasks and notes open the add sheet, which the caller owns. */
+export function useChoose(openSheet: (kind: 'task' | 'note', area: string | null) => void) {
   const nav = useNavigate();
   return useCallback(
     ({ thing, area }: NewChoice) => {
-      const q = area ? `area=${encodeURIComponent(area)}` : '';
-      if (thing === 'task') openTask(area);
-      else if (thing === 'note') nav(`/notes/new${q ? `?${q}` : ''}`);
+      // On an area's own page, new things start in that area.
+      const here = area ?? (/\/tasks\/([^/]+)$/.exec(location.pathname)?.[1] ?? null);
+      const inArea = here && !['view', 'all'].includes(here) ? decodeURIComponent(here) : null;
+      const q = inArea ? `area=${encodeURIComponent(inArea)}` : '';
+      if (thing === 'task' || thing === 'note') openSheet(thing, inArea);
       else if (thing === 'event') nav(`/calendar?new=1${q ? `&${q}` : ''}`);
-      else nav('/people?new=1');
+      else nav(`/people?new=1${q ? `&${q}` : ''}`);
     },
-    [nav, openTask],
+    [nav, openSheet],
   );
 }
 

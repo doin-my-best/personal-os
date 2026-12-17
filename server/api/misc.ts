@@ -18,6 +18,7 @@ import { resolveLink } from '../lib/links.js';
 import { getCaptureToken, getSetting, setSetting, withSettings } from '../lib/settings.js';
 import { syncVault, vaultStatus } from '../export/vault.js';
 import { createTask } from './items.js';
+import { isValidRule } from '../lib/recurrence.js';
 import { APP_ICON_IDS } from '../../src/features/looks/icons.js';
 import { TAB_IDS } from '../../src/features/tabIds.js';
 import { STATUS_LABEL_MAX, STATUS_MAX, taskOptions } from '../../src/lib/taskOptions.js';
@@ -319,6 +320,10 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
       startTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
       endTime: z.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
       id: z.string().uuid().optional(),
+      // From the add sheet's extra row (each one only when it's turned on in Settings › Tasks).
+      flagged: z.boolean().optional(),
+      startDate: z.string().refine(isDate).nullable().optional(),
+      recurrence: z.string().max(60).refine(isValidRule, 'Unknown repeat rule').nullable().optional(),
     })
     .parse(await c.req.json());
   const today = clientDate(body.date ?? c.req.query('date'));
@@ -343,12 +348,13 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
     return c.json({ kind: 'jot', date: today }, 201);
   }
   if (kind === 'note' || kind === 'meeting') {
+    if (body.area) await requireArea(body.area);
     const [row] = await db
       .insert(notes)
       .values(
         kind === 'meeting'
           ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId }
-          : { kind, title: body.text, body: '', ...withId },
+          : { kind, title: body.text, body: '', ...(body.area ? { area: body.area } : {}), ...withId },
       )
       .returning();
     return c.json({ kind, note: row }, 201);
@@ -383,7 +389,9 @@ misc.post('/capture', requireAuthOrCaptureToken, async (c) => {
           ? body.dueDate
           : (parsed.dueDate ?? (!body.parentId && taskOptions(await getSetting('tasks', null)).newTaskDate === 'today' ? today : null)),
       dueTime: parsed.dueTime,
-      flagged: parsed.flagged,
+      flagged: body.flagged || parsed.flagged,
+      ...(body.startDate ? { startDate: body.startDate } : {}),
+      ...(body.recurrence ? { recurrence: body.recurrence } : {}),
     },
     today,
     id,

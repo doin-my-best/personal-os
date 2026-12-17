@@ -1,7 +1,7 @@
 import { toBody } from '../lib/toBody';
 import { type CSSProperties, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { type Area, type TaskDetailData, addDays, api, friendlyDate, newId, today, useAct, useApi } from '../api';
+import { type Area, type TaskDetailData, addDays, api, friendlyDate, newId, parseDate, today, useAct, useApi } from '../api';
 import { parseCapture } from '../../server/lib/capture';
 import { useAreas } from '../areas';
 import { sectionsOf } from '../lib/outline';
@@ -9,6 +9,10 @@ import { useDismiss, useUI } from '../ui';
 import { TimeInput } from './TimeInput';
 import { shiftEnd } from '../lib/clock';
 import { Icon, type IconName } from './Icon';
+import { AreaChips } from './AreaPick';
+import { REPEATS } from './ItemDrawer';
+import { nextMonday } from './Items';
+import { useFeatures } from '../features/registry';
 import { useTaskOptions } from '../settings';
 import { norm } from '../lib/settingsSearch';
 import { openSetting, useSettingsSearch } from '../lib/useSettingsSearch';
@@ -50,9 +54,13 @@ export const CaptureForm = forwardRef<
       if (preset) setArea(preset.area);
     }, [preset]);
     const [when, setWhen] = useState<string | null>(null);
+    const [flagged, setFlagged] = useState(false);
+    const [repeat, setRepeat] = useState('');
+    const [start, setStart] = useState<string | null>(null);
     const taskOpts = useTaskOptions();
+    const startsOn = useFeatures().on('startdates');
     const [date, setDate] = useState(today());
-    const [{ start, end }, setTimes] = useState(nextHour);
+    const [{ start: from, end }, setTimes] = useState(nextHour);
     const meta = KINDS.find((k) => k.kind === kind) ?? KINDS[0];
     const t = today();
     // Jots go under a heading of today's note; the last one you picked is remembered.
@@ -80,17 +88,29 @@ export const CaptureForm = forwardRef<
       const id = newId();
       const body =
         kind === 'task'
-          ? { id, kind, text, ...(area ? { area } : {}), ...(when ? { dueDate: when } : {}) }
+          ? {
+              id,
+              kind,
+              text,
+              ...(area ? { area } : {}),
+              ...(when ? { dueDate: when } : {}),
+              ...(flagged ? { flagged: true } : {}),
+              ...(repeat ? { recurrence: repeat } : {}),
+              ...(start ? { startDate: start } : {}),
+            }
           : kind === 'meeting'
-            ? { id, kind, text, meetingDate: date, startTime: start || null, endTime: end || null }
+            ? { id, kind, text, meetingDate: date, startTime: from || null, endTime: end || null }
             : kind === 'jot'
               ? { id, kind, text, heading: under || null }
-              : { id, kind, text };
+              : { id, kind, text, ...(area ? { area } : {}) };
       act({ path: '/api/capture', body }).catch((e) => ui.toast((e as Error).message));
       const typed = text;
       setText('');
-      setArea(null);
+      setArea(preset?.area ?? null);
       setWhen(null);
+      setFlagged(false);
+      setRepeat('');
+      setStart(null);
       onDone();
       if (kind === 'jot') return ui.toast(under ? `Added under ${under}` : 'Added to today’s note');
       if (kind === 'note' || kind === 'meeting') return nav(`/notes/${id}?fresh=1`);
@@ -103,6 +123,19 @@ export const CaptureForm = forwardRef<
       ui.toast(`Added to ${due === t ? 'Today' : due ? friendlyDate(due) : inArea ? areas.name(inArea) : 'Tasks'}`);
     };
 
+    // What the words already say (a #tag or "friday"), shown on the chips until you tap one yourself.
+    const read = useMemo(() => (text.trim() && (kind === 'task' || kind === 'note') ? parseCapture(text, t, areas.areas) : null), [text, kind, t, areas.areas]);
+    const shownArea = area ?? (read && 'area' in read ? (read.area ?? null) : null);
+    const shownWhen = when ?? (read && read.kind === 'task' ? (read.dueDate ?? null) : null);
+    const sat = addDays(t, (6 - parseDate(t).getDay() + 7) % 7);
+    const dueChoices: [string, string][] = [
+      ['Today', t],
+      ['Tomorrow', addDays(t, 1)],
+      ...(sat !== t && sat !== addDays(t, 1) ? ([['This weekend', sat]] as [string, string][]) : []),
+      ['Next week', nextMonday()],
+    ];
+    const picked = !!shownWhen && !dueChoices.some(([, d]) => d === shownWhen);
+
     return (
       <form
         className="capture-form"
@@ -112,7 +145,9 @@ export const CaptureForm = forwardRef<
         }}
       >
         {preset?.locked ? (
-          <p className="eyebrow capture-locked">New {meta.label.toLowerCase()}</p>
+          <h2 className="sheet-title">
+            <Icon name={meta.icon} size={17} /> New {meta.label.toLowerCase()}
+          </h2>
         ) : (
         <div className="seg capture-kinds" role="tablist" aria-label="What to add">
           {KINDS.map((k) => (
@@ -140,34 +175,62 @@ export const CaptureForm = forwardRef<
           enterKeyHint="done"
           autoComplete="off"
         />
+        {(kind === 'task' || kind === 'note') && (
+          <AreaChips value={shownArea} onPick={setArea} none={{ onNone: () => setArea(null) }} label={`Area for this ${meta.label.toLowerCase()}`} />
+        )}
         {kind === 'task' && (
           <>
-            <div className="chip-row" aria-label="Area">
-              {areas.areas.map((a) => (
+            <div className="chip-row" role="group" aria-label="Due">
+              {dueChoices.map(([label, d]) => (
                 <button
-                  key={a.id}
+                  key={label}
                   type="button"
-                  className={`pill area-pill${area === a.id ? ' on' : ''}`}
-                  style={{ '--area': a.color } as CSSProperties}
+                  className={`pill${shownWhen === d ? ' on' : ''}`}
+                  aria-pressed={shownWhen === d}
                   onPointerDown={(e) => e.preventDefault()}
-                  onClick={() => setArea(area === a.id ? null : a.id)}
+                  onClick={() => setWhen(when === d ? null : d)}
                 >
-                  <Icon name={areas.icon(a.id)} size={14} /> {a.name}
-                </button>
-              ))}
-            </div>
-            <div className="chip-row" aria-label="When">
-              {(
-                [
-                  ['Today', t],
-                  ['Tomorrow', addDays(t, 1)],
-                ] as const
-              ).map(([label, d]) => (
-                <button key={label} type="button" className={`pill${when === d ? ' on' : ''}`} onPointerDown={(e) => e.preventDefault()} onClick={() => setWhen(when === d ? null : d)}>
                   {label}
                 </button>
               ))}
+              <label className={`pill pick-pill${picked ? ' on' : ''}`}>
+                <Icon name="calendar" size={13} /> {picked ? friendlyDate(shownWhen!) : 'Pick a date'}
+                <input type="date" value={when ?? ''} onChange={(e) => setWhen(e.target.value || null)} aria-label="Pick a due date" />
+              </label>
             </div>
+            {(taskOpts.priority || taskOpts.repeat || startsOn) && (
+              <div className="chip-row capture-extras" role="group" aria-label="More for this task">
+                {taskOpts.priority && (
+                  <button
+                    type="button"
+                    className={`pill quiet${flagged ? ' on' : ''}`}
+                    aria-pressed={flagged}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => setFlagged((f) => !f)}
+                  >
+                    <Icon name="flag" size={13} /> Priority
+                  </button>
+                )}
+                {taskOpts.repeat && (
+                  <label className={`pill quiet pick-pill${repeat ? ' on' : ''}`}>
+                    <Icon name="repeat" size={13} /> {repeat ? REPEATS.find(([v]) => v === repeat)?.[1] : 'Repeat'}
+                    <select value={repeat} onChange={(e) => setRepeat(e.target.value)} aria-label="Repeat">
+                      {REPEATS.map(([v, l]) => (
+                        <option key={v} value={v}>
+                          {l}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {startsOn && (
+                  <label className={`pill quiet pick-pill${start ? ' on' : ''}`}>
+                    <Icon name="arrowRight" size={13} /> {start ? `Starts ${friendlyDate(start)}` : 'Start'}
+                    <input type="date" value={start ?? ''} max={shownWhen ?? undefined} onChange={(e) => setStart(e.target.value || null)} aria-label="Start date" />
+                  </label>
+                )}
+              </div>
+            )}
           </>
         )}
         {kind === 'jot' && headings.length > 0 && (
@@ -182,9 +245,9 @@ export const CaptureForm = forwardRef<
         {kind === 'meeting' && (
           <div className="meeting-fields">
             <input className="input date" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
-            <TimeInput value={start} onChange={(v) => setTimes({ start: v, end: shiftEnd(start, end, v) })} aria-label="Start" />
+            <TimeInput value={from} onChange={(v) => setTimes({ start: v, end: shiftEnd(from, end, v) })} aria-label="Start" />
             <span className="muted">to</span>
-            <TimeInput value={end} from={start} onChange={(v) => setTimes({ start, end: v })} aria-label="End" />
+            <TimeInput value={end} from={from} onChange={(v) => setTimes({ start: from, end: v })} aria-label="End" />
           </div>
         )}
         <div className="field-row" style={{ justifyContent: 'flex-end' }}>

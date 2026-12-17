@@ -90964,7 +90964,11 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     meetingDate: external_exports.string().refine(isDate).optional(),
     startTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
     endTime: external_exports.string().regex(/^\d{2}:\d{2}$/).nullable().optional(),
-    id: external_exports.string().uuid().optional()
+    id: external_exports.string().uuid().optional(),
+    // From the add sheet's extra row (each one only when it's turned on in Settings › Tasks).
+    flagged: external_exports.boolean().optional(),
+    startDate: external_exports.string().refine(isDate).nullable().optional(),
+    recurrence: external_exports.string().max(60).refine(isValidRule, "Unknown repeat rule").nullable().optional()
   }).parse(await c.req.json());
   const today = clientDate(body.date ?? c.req.query("date"));
   const id = body.id;
@@ -90986,8 +90990,9 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
     return c.json({ kind: "jot", date: today }, 201);
   }
   if (kind === "note" || kind === "meeting") {
+    if (body.area) await requireArea(body.area);
     const [row] = await db.insert(notes).values(
-      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId } : { kind, title: body.text, body: "", ...withId }
+      kind === "meeting" ? { kind, title: body.text, date: body.meetingDate ?? today, startTime: body.startTime ?? null, endTime: body.endTime ?? null, ...withId } : { kind, title: body.text, body: "", ...body.area ? { area: body.area } : {}, ...withId }
     ).returning();
     return c.json({ kind, note: row }, 201);
   }
@@ -91011,7 +91016,9 @@ misc.post("/capture", requireAuthOrCaptureToken, async (c) => {
       // No date anywhere: Settings › Tasks › New tasks says whether it lands on today.
       dueDate: body.dueDate !== void 0 ? body.dueDate : parsed2.dueDate ?? (!body.parentId && taskOptions(await getSetting("tasks", null)).newTaskDate === "today" ? today : null),
       dueTime: parsed2.dueTime,
-      flagged: parsed2.flagged
+      flagged: body.flagged || parsed2.flagged,
+      ...body.startDate ? { startDate: body.startDate } : {},
+      ...body.recurrence ? { recurrence: body.recurrence } : {}
     },
     today,
     id

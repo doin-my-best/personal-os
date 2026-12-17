@@ -9,6 +9,7 @@ import { useAreas } from '../areas';
 import { TimeInput } from '../components/TimeInput';
 import { eventStart, fmtMinutes, plus30, shiftEnd } from '../lib/clock';
 import { Icon } from '../components/Icon';
+import { AreaChips } from '../components/AreaPick';
 import { type DayMarks, MonthCalendar, monthOf } from '../components/MonthCalendar';
 import { NoteEditor } from '../components/NoteEditor';
 import { PageHeader } from '../components/PageHeader';
@@ -459,8 +460,8 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
     if (!q?.title) return;
     // Events need an area, as they do everywhere else.
     if (!area) {
-      setMenu('area');
       ui.toast('Pick an area for this event.');
+      document.querySelector<HTMLElement>('.quick-add .area-chips [tabindex="0"]')?.focus();
       return;
     }
     // It shows on the calendar right away; the save happens in the background.
@@ -599,19 +600,6 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
               ),
               aria: `Time: ${time ? hm(time.start) : 'all day'}. Change it`,
             },
-            area
-              ? {
-                  id: 'area',
-                  on: true,
-                  style: { '--ev': areas.color(area) } as React.CSSProperties,
-                  label: (
-                    <>
-                      <i className="quick-dot" /> {areas.name(area)}
-                    </>
-                  ),
-                  aria: `Area: ${areas.name(area)}. Change it`,
-                }
-              : { id: 'area', on: false, quiet: true, label: <>+ Area</>, aria: 'Add an area' },
           ]}
           extra={
             <>
@@ -657,6 +645,8 @@ function QuickAdd({ open: shown, inputRef, onDone, defaultDate, defaultArea }: Q
           }
         />
       )}
+      {/* Every event lives in an area: the same chips as the task and note sheets, so it's one tap here too. */}
+      <AreaChips value={area} onPick={(a) => setOv((o) => ({ ...o, area: a }))} label="Area for this event" />
       <div className="quick-foot">
         <button type="button" className="quick-more" onClick={more}>
           More options <Icon name="chevronRight" size={13} />
@@ -700,7 +690,9 @@ function EventSheet({ open, onClose, inputRef, defaultDate, defaultArea }: { onC
       <>
         {open && <div className="scrim" onClick={onClose} />}
         <div className={`sheet-capture event-sheet${open ? ' open' : ''}`} style={{ bottom: lift, paddingBottom: lift ? 12 : undefined }} aria-hidden={!open}>
-          <p className="event-sheet-title">New event</p>
+          <h2 className="sheet-title">
+            <Icon name="calendar" size={17} /> New event
+          </h2>
           {body}
         </div>
       </>
@@ -709,7 +701,9 @@ function EventSheet({ open, onClose, inputRef, defaultDate, defaultArea }: { onC
   return toBody(
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panel} className="palette event-sheet" role="dialog" aria-label="New event" style={{ padding: 16 }}>
-        <p className="event-sheet-title">New event</p>
+        <h2 className="sheet-title">
+          <Icon name="calendar" size={17} /> New event
+        </h2>
         {body}
       </div>
     </div>

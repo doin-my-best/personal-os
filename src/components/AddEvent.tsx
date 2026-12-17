@@ -75,8 +75,8 @@ export function AddEventPanel({ date, draft, sheet, onClose }: { date: string; d
       <div className="sheet-scrim" onClick={onClose} />
       <div className="ev-sheet" role="dialog" aria-modal="true" aria-labelledby="ev-sheet-title">
         <div className="ev-sheet-head">
-          <h2 id="ev-sheet-title" className="h2">
-            Add an event
+          <h2 id="ev-sheet-title" className="sheet-title">
+            <Icon name="calendar" size={17} /> New event
           </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />

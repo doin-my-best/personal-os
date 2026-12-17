@@ -1252,6 +1252,13 @@ button.chip.num {
 .area-chip:hover {
   border-color: var(--area-fg);
 }
+.area-chip.none {
+  --area: var(--text-3);
+  border-style: dashed;
+}
+.area-chip.none.on {
+  border-style: solid;
+}
 .area-chip.on {
   background: color-mix(in srgb, var(--area) 14%, var(--surface));
   border-color: var(--area-fg);
@@ -6484,4 +6491,39 @@ button.td-field:hover,
   height: 34px;
   margin: 0;
   flex: none;
+}
+/* The add sheets: a title that says what you're making, and pills that hold a native picker. */
+.sheet-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.sheet-title svg {
+  color: var(--accent-text);
+}
+.pick-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.pick-pill input,
+.pick-pill select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+  font-size: 16px;
+}
+.pill.quiet:not(.on) {
+  border-style: dashed;
+}
+.pill svg {
+  vertical-align: -2px;
 }

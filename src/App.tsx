@@ -266,8 +266,8 @@ function Shell() {
   // The + rings and New menu pick what and where; a task then opens the capture form in that area.
   const choose = useChoose(
     useCallback(
-      (area: string | null) => {
-        openCapture('task');
+      (k: 'task' | 'note', area: string | null) => {
+        openCapture(k);
         setPreset({ area, seed: Date.now(), locked: true });
       },
       [openCapture],

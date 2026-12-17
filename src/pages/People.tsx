@@ -307,8 +307,8 @@ export function NewPerson({
       <div className="sheet-scrim" onClick={onClose} />
       <form className="person-sheet" role="dialog" aria-modal="true" aria-labelledby="new-person-title" onSubmit={save}>
         <div className="person-sheet-head">
-          <h2 id="new-person-title" className="h2">
-            New person
+          <h2 id="new-person-title" className="sheet-title">
+            <Icon name="user" size={17} /> New person
           </h2>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             <Icon name="x" size={18} />
