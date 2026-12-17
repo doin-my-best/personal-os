@@ -155,25 +155,39 @@ export function zoomInto(key: string, tiles: HTMLElement[]) {
     const row = first ? Math.round((to.top - first.top) / Math.max(1, to.height)) : 0;
     const col = first ? Math.round((to.left - first.left) / Math.max(1, to.width)) : i;
     const timing = { duration: 560, delay: (row + col) * 34, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' as const };
-    const bg = getComputedStyle(t).backgroundColor;
-    // Each tile starts as its own little rectangle, in the map's color, and grows into place, turning into the tile.
+    // Only transform and opacity move, so the browser's compositor does all the work and it stays smooth.
+    t.style.willChange = 'transform';
     last = t.animate(
       [
         {
           transformOrigin: '0 0',
           transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})`,
-          backgroundColor: z.colors[i] || bg,
-          borderColor: 'transparent',
-          boxShadow: 'none',
         },
-        { offset: 0.55, backgroundColor: bg },
-        { transformOrigin: '0 0', transform: 'none', backgroundColor: bg },
+        { transformOrigin: '0 0', transform: 'none' },
       ],
       timing,
     );
+    last.finished.then(
+      () => (t.style.willChange = ''),
+      () => (t.style.willChange = ''),
+    );
+    // The map's color rides on top as a layer that fades away, so the rectangle turns into the tile without
+    // repainting the tile itself on every frame.
+    if (z.colors[i]) {
+      const tint = document.createElement('span');
+      tint.className = 'zoom-tint';
+      tint.style.background = z.colors[i];
+      t.appendChild(tint);
+      const fade = tint.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { ...timing, fill: 'both' });
+      fade.finished.then(
+        () => tint.remove(),
+        () => tint.remove(),
+      );
+    }
     // What's inside the tile comes in once it's big enough to read, so nothing looks squashed on the way.
     for (const child of t.children)
-      (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], timing);
+      if (!(child as HTMLElement).classList.contains('zoom-tint'))
+        (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.5 }, { opacity: 1 }], timing);
   });
   if (last) (last as Animation).finished.then(done, done);
   else done();

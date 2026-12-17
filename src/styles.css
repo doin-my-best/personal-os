@@ -6272,3 +6272,11 @@ button.td-field:hover,
   accent-color: var(--accent);
   flex: none;
 }
+/* The little map's color, fading off a tile as it grows into place. */
+.zoom-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
