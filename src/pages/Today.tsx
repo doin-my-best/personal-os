@@ -128,9 +128,14 @@ export function TodayPage() {
   const full = !!fullAt && picksFirst.length > fullAt;
   const visible = full && !showAll ? picksFirst.slice(0, fullAt) : picksFirst;
   // What the offer would move: due today, not starred, and not something you've started ahead of its date.
-  const movable = picksFirst.filter((t) => !stars?.has(t.id) && t.dueDate === d && !t.parentId);
-  const moveAlong = async () => {
-    const list = movable;
+  // Everything due today (sub-tasks too); what the offer moves is whatever isn't starred, or what you leave unchecked.
+  const dueToday = picksFirst.filter((t) => t.dueDate === d);
+  const movable = dueToday.filter((t) => !stars?.has(t.id));
+  const starredAny = dueToday.some((t) => stars?.has(t.id));
+  const [pickingStays, setPickingStays] = useState(false);
+  const [staying, setStaying] = useState<Set<string>>(new Set());
+  const moveAlong = async (list = movable) => {
+    setPickingStays(false);
     const tmw = addDays(d, 1);
     try {
       await Promise.all(list.map((t) => act(patchItem(t, { dueDate: tmw }))));
@@ -198,17 +203,74 @@ export function TodayPage() {
             </h2>
             {full && !kept && movable.length > 0 && (
               <div className="full-day" role="status">
+                {/* With stars, the unstarred ones are the obvious ones to move. With none, moving everything wouldn't
+                    help, so it asks you to pick what stays first. */}
                 <span>
-                  That’s a full day: {picksFirst.length} things. Move the {movable.length} unstarred one{movable.length === 1 ? '' : 's'} due today to tomorrow?
+                  {picksFirst.length} tasks? That’s a full day!{' '}
+                  {starredAny
+                    ? `Wanna move the ${movable.length} unstarred one${movable.length === 1 ? '' : 's'} to tomorrow?`
+                    : 'Wanna pick what stays today and move the rest to tomorrow?'}
                 </span>
-                <span className="full-day-actions">
-                  <button type="button" className="btn sm" onClick={() => void moveAlong()}>
-                    Move to tomorrow
-                  </button>
-                  <button type="button" className="btn ghost sm" onClick={keep}>
-                    Keep them
-                  </button>
-                </span>
+                {!pickingStays && (
+                  <span className="full-day-actions">
+                    {starredAny && (
+                      <button type="button" className="btn sm" onClick={() => void moveAlong()}>
+                        Move {movable.length} to tomorrow
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn ${starredAny ? 'ghost ' : ''}sm`}
+                      onClick={() => {
+                        setStaying(new Set(dueToday.filter((t) => stars?.has(t.id)).map((t) => t.id)));
+                        setPickingStays(true);
+                      }}
+                    >
+                      {starredAny ? 'Choose' : 'Choose what stays'}
+                    </button>
+                    <button type="button" className="btn ghost sm" onClick={keep}>
+                      Keep them
+                    </button>
+                  </span>
+                )}
+                {pickingStays && (
+                  <div className="full-day-pick">
+                    <ul role="group" aria-label="Stays today">
+                      {dueToday.map((t) => (
+                        <li key={t.id}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={staying.has(t.id)}
+                              onChange={() =>
+                                setStaying((s0) => {
+                                  const n = new Set(s0);
+                                  if (n.has(t.id)) n.delete(t.id);
+                                  else n.add(t.id);
+                                  return n;
+                                })
+                              }
+                            />
+                            <span>{t.title}</span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                    <span className="full-day-actions">
+                      <button
+                        type="button"
+                        className="btn sm primary"
+                        disabled={staying.size === dueToday.length}
+                        onClick={() => void moveAlong(dueToday.filter((t) => !staying.has(t.id)))}
+                      >
+                        Move {dueToday.length - staying.size} to tomorrow
+                      </button>
+                      <button type="button" className="btn ghost sm" onClick={() => setPickingStays(false)}>
+                        Cancel
+                      </button>
+                    </span>
+                  </div>
+                )}
               </div>
             )}
             {(() => {
