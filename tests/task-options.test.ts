@@ -68,3 +68,4 @@ test('statuses and done move together, and the options save with limits', async 
   const c = (await call('POST', '/api/capture', { kind: 'task', text: 'Call the vendor' }, me)).data;
   assert.ok(c.task.dueDate);
 });
+

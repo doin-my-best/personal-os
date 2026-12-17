@@ -90148,7 +90148,9 @@ var TaskInput = external_exports.object({
   recurrence: rule.nullable().optional(),
   body: external_exports.string().max(5e5).optional(),
   sort: external_exports.number().int().optional(),
-  stage: external_exports.string().max(40).nullable().optional()
+  stage: external_exports.string().max(40).nullable().optional(),
+  /** Catch up: when you say it's already done, it counts on the day it was planned for, not the day you said so. */
+  doneOn: dateStr.optional()
 });
 async function statusList() {
   const o = taskOptions(await getSetting("tasks", null));
@@ -90171,6 +90173,7 @@ async function checkParent(parentId, selfId) {
 }
 var keepStart = (start, due) => start && due && start <= due ? start : null;
 async function createTask(input2, today, id) {
+  delete input2.doneOn;
   const values = { ...input2, ...id ? { id } : {}, completedAt: input2.status === "done" ? /* @__PURE__ */ new Date() : null };
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
   if (!values.dueDate) values.dueTime = null;
@@ -90232,7 +90235,9 @@ items.patch("/tasks/:id", async (c) => {
   const input2 = TaskInput.partial().parse(await c.req.json());
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
   if (!cur) return c.json({ error: "We couldn\u2019t find that. It may have been deleted." }, 404);
-  const set2 = { ...input2, updatedAt: /* @__PURE__ */ new Date() };
+  const { doneOn: doneOn2, ...fields } = input2;
+  const set2 = { ...fields, updatedAt: /* @__PURE__ */ new Date() };
+  const doneAt = () => doneOn2 && doneOn2 < today ? instant(doneOn2, "12:00") : /* @__PURE__ */ new Date();
   const list = input2.stage !== void 0 || input2.status ? await statusList() : null;
   if (list) {
     const label = input2.stage ? list.find((x) => x.id === input2.stage) : void 0;
@@ -90268,7 +90273,7 @@ items.patch("/tasks/:id", async (c) => {
       set2.completedAt = /* @__PURE__ */ new Date();
       if (list) set2.stage = defaultOpen(list)?.id ?? null;
     } else if (input2.status === "done" || input2.status === "dropped") {
-      set2.completedAt = /* @__PURE__ */ new Date();
+      set2.completedAt = doneAt();
       if (input2.status === "done")
         await db.update(tasks).set({ status: "done", completedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date(), ...list ? { stage: defaultDone(list)?.id ?? null } : {} }).where(and(eq(tasks.parentId, id), inArray(tasks.status, ["open", "waiting", "someday"])));
     } else set2.completedAt = null;

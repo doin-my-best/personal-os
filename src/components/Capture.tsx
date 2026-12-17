@@ -10,6 +10,7 @@ import { TimeInput } from './TimeInput';
 import { shiftEnd } from '../lib/clock';
 import { Icon, type IconName } from './Icon';
 import { AreaChips } from './AreaPick';
+import { getPrefs } from '../lib/prefs';
 import { REPEATS } from './ItemDrawer';
 import { nextMonday } from './Items';
 import { useFeatures } from '../features/registry';
@@ -48,7 +49,7 @@ export const CaptureForm = forwardRef<
     const ui = useUI();
     const nav = useNavigate();
     const [text, setText] = useState('');
-    const [area, setArea] = useState<Area | null>(preset?.area ?? null);
+    const [area, setArea] = useState<Area | null>(preset?.area ?? (getPrefs().defaultArea || null));
     const areas = useAreas();
     useEffect(() => {
       if (preset) setArea(preset.area);
@@ -106,7 +107,7 @@ export const CaptureForm = forwardRef<
       act({ path: '/api/capture', body }).catch((e) => ui.toast((e as Error).message));
       const typed = text;
       setText('');
-      setArea(preset?.area ?? null);
+      setArea(preset?.area ?? (getPrefs().defaultArea || null));
       setWhen(null);
       setFlagged(false);
       setRepeat('');

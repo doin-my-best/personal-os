@@ -162,7 +162,7 @@ export function CatchUpDeck({
       // Done: finished, just never checked off. It goes through the usual check-off, so repeats roll on.
       if (dest.to === 'done') {
         try {
-          await api(`/api/tasks/${item.id}`, { method: 'PATCH', body: { status: 'done' } });
+          await api(`/api/tasks/${item.id}`, { method: 'PATCH', body: { status: 'done', ...(item.dueDate ? { doneOn: item.dueDate } : {}) } });
           ui.toast('Marked done', {
             label: 'Undo',
             run: () =>

@@ -1,6 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './plus.css';
+import { getPrefs } from '../lib/prefs';
 import { useNavigate } from 'react-router-dom';
 import { type AreaInfo } from '../api';
 import { useAreas } from '../areas';
@@ -42,7 +43,7 @@ export function useChoose(openSheet: (kind: 'task' | 'note', area: string | null
     ({ thing, area }: NewChoice) => {
       // On an area's own page, new things start in that area.
       const here = area ?? (/\/tasks\/([^/]+)$/.exec(location.pathname)?.[1] ?? null);
-      const inArea = here && !['view', 'all'].includes(here) ? decodeURIComponent(here) : null;
+      const inArea = (here && !['view', 'all'].includes(here) ? decodeURIComponent(here) : null) || getPrefs().defaultArea || null;
       const q = inArea ? `area=${encodeURIComponent(inArea)}` : '';
       if (thing === 'task' || thing === 'note') openSheet(thing, inArea);
       else if (thing === 'event') nav(`/calendar?new=1${q ? `&${q}` : ''}`);

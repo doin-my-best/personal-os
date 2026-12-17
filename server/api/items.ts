@@ -1,3 +1,4 @@
+import { instant } from '../lib/events.js';
 import { and, asc, desc, eq, getTableColumns, gt, inArray, isNotNull, isNull, lt, lte, ne, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { Hono } from 'hono';
@@ -329,6 +330,8 @@ const TaskInput = z.object({
   body: z.string().max(500_000).optional(),
   sort: z.number().int().optional(),
   stage: z.string().max(40).nullable().optional(),
+  /** Catch up: when you say it's already done, it counts on the day it was planned for, not the day you said so. */
+  doneOn: dateStr.optional(),
 });
 
 /** Your status labels, when they're on; null when they're off. */
@@ -359,6 +362,7 @@ async function checkParent(parentId: string, selfId?: string) {
 const keepStart = (start: string | null | undefined, due: string | null | undefined) => (start && due && start <= due ? start : null);
 
 export async function createTask(input: z.infer<typeof TaskInput>, today?: string, id?: string) {
+  delete (input as { doneOn?: string }).doneOn;
   const values: typeof tasks.$inferInsert = { ...input, ...(id ? { id } : {}), completedAt: input.status === 'done' ? new Date() : null };
   // A time needs a day (today, if none was given), and no day means no time.
   if (values.dueTime && !values.dueDate) values.dueDate = today ?? null;
@@ -441,7 +445,10 @@ items.patch('/tasks/:id', async (c) => {
   const input = TaskInput.partial().parse(await c.req.json());
   const [cur] = await db.select().from(tasks).where(eq(tasks.id, id));
   if (!cur) return c.json({ error: 'We couldn’t find that. It may have been deleted.' }, 404);
-  const set: Partial<typeof tasks.$inferInsert> = { ...input, updatedAt: new Date() };
+  const { doneOn, ...fields } = input;
+  const set: Partial<typeof tasks.$inferInsert> = { ...fields, updatedAt: new Date() };
+  // Noon on the planned day, so it lands on that day in every recap and count. Never a future day.
+  const doneAt = () => (doneOn && doneOn < today ? instant(doneOn, '12:00') : new Date());
 
   // Statuses and done move together: a done status checks the task off, checking it off sets the done
   // status, and reopening (or an open status on a finished task) puts it back to an open one.
@@ -489,7 +496,7 @@ items.patch('/tasks/:id', async (c) => {
       // Back to the start for the next one.
       if (list) set.stage = defaultOpen(list)?.id ?? null;
     } else if (input.status === 'done' || input.status === 'dropped') {
-      set.completedAt = new Date();
+      set.completedAt = doneAt();
       if (input.status === 'done')
         await db
           .update(tasks)

@@ -25,6 +25,8 @@ export type Prefs = {
   haptics: boolean;
   /** Which screen the app opens to. */
   startScreen: '/' | '/tasks' | '/calendar' | '/notes';
+  /** The area new tasks, notes, and events start in ('' for none). An area's own page still wins. */
+  defaultArea: string;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -42,6 +44,7 @@ export const DEFAULT_PREFS: Prefs = {
   soundStyle: 'soft',
   haptics: true,
   startScreen: '/',
+  defaultArea: '',
 };
 
 const KEY = 'dmb-prefs';
