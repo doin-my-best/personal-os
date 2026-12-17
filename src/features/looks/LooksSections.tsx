@@ -3,7 +3,7 @@ import { BrandMark } from '../../components/BrandMark';
 import { Icon } from '../../components/Icon';
 import type { DotStyle, FinishStyle, RecapLook, Settings } from '../../settings';
 import { LockBadge } from '../collection/LockBadge';
-import { useLockHint, useUnlocked } from '../collection/useUnlocked';
+import { useKept, useLockHint, useUnlocked } from '../collection/useUnlocked';
 import { buzz } from '../finish';
 import { FIGURE_OFFSET, FIGURES, FigureCanvas, type FigureId } from './figures';
 import { useNavigate } from 'react-router-dom';
@@ -41,8 +41,10 @@ function LookTile({
   const collected = useUnlocked()(id);
   const hint = useLockHint()(id);
   const supporter = useSupporter();
+  const kept = useKept()(id);
   const navigate = useNavigate();
-  const unlocked = paid ? supporter : collected;
+  // A pack look you earned before it joined the pack stays yours.
+  const unlocked = paid ? supporter || kept : collected;
   return (
     <button
       type="button"
@@ -57,7 +59,7 @@ function LookTile({
         {children}
       </span>
       <span className="look-name">{name}</span>
-      {paid && !supporter && (
+      {paid && !unlocked && (
         <span className="more-badge">
           <Icon name="sparkle" size={11} /> Doin’ More
         </span>
@@ -100,7 +102,8 @@ function ThemePreview({ p }: { p: Preset }) {
 
 export function ThemesSection({ value, save, custom }: { value: string; save: Save; custom?: Settings['customTheme'] }) {
   const free = PRESETS.filter((p) => !p.supporter);
-  const pack = PRESETS.filter((p) => p.supporter);
+  // The original four first, then the looks that joined the pack later.
+  const pack = PRESETS.filter((p) => p.supporter).sort((a, b) => Number(!!a.grandfathered) - Number(!!b.grandfathered));
   const pick = (p: Preset) => save({ themePreset: p.id, accent: p.accent, headerFont: p.headerFont, bodyFont: p.bodyFont });
   return (
     <>

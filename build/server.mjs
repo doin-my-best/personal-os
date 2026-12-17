@@ -99385,23 +99385,18 @@ var CATALOG = [
   { id: "theme:sunrise", section: "theme", name: "Sunrise", hint: "A surprise unlocks this one", by: "surprise:all-areas" },
   { id: "theme:mono", section: "theme", name: "Mono", ...tasks_(500) },
   { id: "theme:pastel", section: "theme", name: "Pastel Hotel", hint: "Write 10 notes", rule: count2("notesWritten", 10) },
-  { id: "theme:pocket", section: "theme", name: "Pocket Green", hint: "Add 10 people", rule: count2("peopleAdded", 10) },
   { id: "theme:tracker", section: "theme", name: "Used Future", ...days_(20) },
   { id: "theme:parchment", section: "theme", name: "Parchment & Dice", ...streak_(14) },
   { id: "theme:campgold", section: "theme", name: "Camp Gold", ...streak_(21) },
   { id: "theme:antigrav", section: "theme", name: "Anti-Grav", hint: "Add 25 events", rule: count2("eventsAdded", 25) },
   { id: "theme:nightvision", section: "theme", name: "Night Vision", hint: "Write 25 notes", rule: count2("notesWritten", 25) },
   { id: "theme:neon", section: "theme", name: "Neon Static", ...tasks_(300) },
-  { id: "theme:crystal", section: "theme", name: "Crystal Menu", ...days_(45) },
   { id: "theme:systemgray", section: "theme", name: "System Gray", hint: "Add 50 events", rule: count2("eventsAdded", 50) },
-  { id: "theme:hellforge", section: "theme", name: "Hellforge", ...tasks_(750) },
   { id: "theme:peony", section: "theme", name: "Peony", hint: "Write 5 notes", rule: count2("notesWritten", 5) },
   { id: "theme:lilac", section: "theme", name: "Lilac Hour", ...streak_(10) },
   { id: "theme:rosegold", section: "theme", name: "Rose Gold", ...days_(10) },
-  { id: "theme:shire", section: "theme", name: "Second Breakfast", ...days_(30) },
   { id: "theme:spiral", section: "theme", name: "Downward Spiral", ...tasks_(200) },
   { id: "theme:kida", section: "theme", name: "Kid A", hint: "Write 15 notes", rule: count2("notesWritten", 15) },
-  { id: "theme:hudson", section: "theme", name: "Talk to Me, Hudson!", ...tasks_(150) },
   // Colors
   { id: "accent:#1F6F68", section: "accent", name: "Teal", hint: "", free: true },
   { id: "accent:#3E5FCB", section: "accent", name: "Blue", hint: "", free: true },
@@ -99485,6 +99480,7 @@ var CATALOG = [
   { id: "icon:gold", section: "icon", name: "Gold", hint: "Coming with the iPhone app", placeholder: true }
 ];
 var BY_ID = new Map(CATALOG.map((i) => [i.id, i]));
+var MOVED_TO_PACK = ["theme:crystal", "theme:hellforge", "theme:hudson", "theme:pocket", "theme:shire"];
 var LOCKED_ACCENTS = CATALOG.filter((i) => i.section === "accent" && !i.free && i.id !== "accent:custom").map((i) => i.id);
 var FLAGS = ["catchupCleared", "rainyDay"];
 var parts = () => new Intl.DateTimeFormat("en-CA", {
@@ -99660,7 +99656,8 @@ function viewOf(state, stats) {
     };
   });
   const countable = items2.filter((i) => !i.placeholder);
-  return { items: items2, found: countable.filter((i) => i.unlocked).length, total: countable.length };
+  const kept = MOVED_TO_PACK.filter((id) => state.unlocked[id]);
+  return { items: items2, found: countable.filter((i) => i.unlocked).length, total: countable.length, kept };
 }
 async function markSeen(ids) {
   const state = await readState() ?? { unlocked: {}, seen: [], flags: {} };

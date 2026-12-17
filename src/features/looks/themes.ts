@@ -67,6 +67,8 @@ export type Preset = {
   more?: boolean;
   /** Part of the Doin' More pack: for supporters, apart from the Collection. */
   supporter?: boolean;
+  /** Earned in the Collection once, now in the pack: anyone who earned it before keeps it. */
+  grandfathered?: boolean;
 };
 
 const t = (
@@ -503,6 +505,18 @@ PRESETS.push(
     dark: { bg: '#170f17', surface: '#221722', text: '#f3e3ef' },
   }),
 );
+
+/**
+ * Five of the game and movie looks joined the pack (Doin' More). Anyone who earned one before keeps it; see
+ * MOVED_TO_PACK on the server. They show after the original four.
+ */
+export const MOVED_TO_PACK = ['crystal', 'hellforge', 'hudson', 'pocket', 'shire'];
+for (const p of PRESETS)
+  if (MOVED_TO_PACK.includes(p.id)) {
+    p.supporter = true;
+    p.grandfathered = true;
+    p.more = false;
+  }
 
 /** Your own theme, made in the theme maker. Stands in until your colors arrive. */
 export const CUSTOM: Preset = {

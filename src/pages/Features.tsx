@@ -64,6 +64,16 @@ export function FeaturesIndex() {
 
 /* ---------- One feature: the switch first, then what it is and what you get ---------- */
 
+/** Where each feature's own options live, for the Settings button beside Open. */
+const OPTIONS: Record<string, string> = {
+  recap: '/settings/recap',
+  weather: '/settings/weather',
+  habits: '/settings/habits',
+  hobbies: '/settings/lists',
+  people: '/settings/people',
+  daybreak: '/settings/notifications',
+};
+
 const tileNames = (f: Feature) => f.tiles.map((t) => TODAY_MODULES[t as TodayModule]).filter(Boolean);
 
 export function FeaturePage({ id }: { id: string }) {
@@ -102,9 +112,16 @@ export function FeaturePage({ id }: { id: string }) {
         </div>
       )}
       {isOn && (
-        <Link to={f.route} className="btn feat-open">
-          Open {f.name} <Icon name="arrowRight" size={15} />
-        </Link>
+        <div className="feat-actions">
+          <Link to={f.route} className="btn feat-open">
+            Open {f.name} <Icon name="arrowRight" size={15} />
+          </Link>
+          {OPTIONS[f.id] && (
+            <Link to={OPTIONS[f.id]} className="btn ghost feat-open" data-grow>
+              <Icon name="settings" size={15} /> Settings
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

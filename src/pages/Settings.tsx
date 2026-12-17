@@ -177,12 +177,11 @@ const GROUPS: Group[] = [
     label: 'Day',
     icon: 'today',
     color: '#C08A1E',
-    blurb: 'Today, habits, and your week',
+    blurb: 'Today, notifications, habits, and your week',
     items: [
       { id: 'today', label: 'Today', icon: 'today', to: '/settings/today' },
       { id: 'notifications', label: 'Notifications', icon: 'bell', to: '/settings/notifications' },
       { id: 'habits', label: 'Habits', icon: 'flame', to: '/settings/habits', feature: 'habits' },
-      { id: 'daybreak', label: 'Daybreak', icon: 'coffee', to: '/settings/features/daybreak?from=day', feature: 'daybreak' },
       { id: 'recap', label: 'Recap', icon: 'sparkle', to: '/settings/recap', feature: 'recap' },
     ],
   },

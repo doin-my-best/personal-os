@@ -117,3 +117,8 @@
   opacity: 0.55;
 }
 
+.feat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

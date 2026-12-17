@@ -9,7 +9,7 @@ process.env.NODE_ENV = 'test';
 const { app } = await import('../server/index.js');
 const { db } = await import('../server/db/client.js');
 const { tasks } = await import('../server/db/schema.js');
-const { CATALOG, earnedFrom, statsFrom, localOf } = await import('../server/lib/collection.js');
+const { CATALOG, MOVED_TO_PACK, earnedFrom, statsFrom, localOf, viewOf } = await import('../server/lib/collection.js');
 
 async function call(method: string, path: string, body?: unknown) {
   const res = await app.request(path, {
@@ -138,4 +138,14 @@ test('collection: opening the app while it rains unlocks the Rainy day figure', 
   assert.equal((await call('POST', '/api/collection/flag', { name: 'rainyDay' })).status, 200);
   const after = (await call('GET', '/api/collection')).data;
   assert.equal(after.items.find((i: any) => i.id === 'dot:rain').unlocked, true);
+});
+
+test('themes that moved into Doin’ More: nobody earns them now, and anyone who did keeps them', () => {
+  for (const id of MOVED_TO_PACK) assert.ok(!CATALOG.some((i) => i.id === id), `${id} is no longer in the Collection`);
+  const lots = statsFrom({ ...blank, done: Array.from({ length: 900 }, (_, n) => ({ date: `2026-0${1 + (n % 9)}-${String(1 + (n % 28)).padStart(2, '0')}`, hour: 9, area: null })) });
+  const earned = earnedFrom(lots);
+  for (const id of MOVED_TO_PACK) assert.ok(!earned.has(id), `${id} can't be earned anymore`);
+  const view = viewOf({ unlocked: { 'theme:hellforge': '2026-11-01T00:00:00Z', 'theme:night': '2026-11-01T00:00:00Z' }, seen: [] }, lots);
+  assert.deepEqual(view.kept, ['theme:hellforge']);
+  assert.equal(viewOf({ unlocked: {}, seen: [] }, lots).kept.length, 0);
 });

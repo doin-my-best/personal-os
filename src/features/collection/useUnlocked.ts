@@ -27,6 +27,8 @@ export type CollectionView = {
   items: CollectionItem[];
   found: number;
   total: number;
+  /** Looks that moved into Doin' More after you earned them: yours to keep. */
+  kept?: string[];
 };
 
 export const COLLECTION_KEY = ['collection'];
@@ -152,3 +154,14 @@ export function useLockHint(): (id: string) => string | null {
 
 /** Remember a one-time first, like emptying Catch up. */
 export const markFirst = (name: 'catchupCleared' | 'rainyDay') => api('/api/collection/flag', { method: 'POST', body: { name } }).catch(() => {});
+
+/**
+ * For looks that moved into Doin' More after people had earned them: true if you earned it before (or it's the
+ * one you're using). Until the Collection loads, the one in use counts, so nothing flickers.
+ */
+export function useKept(): (id: string) => boolean {
+  const { data } = useCollection();
+  const { data: settings } = useSettings();
+  const chosen = chosenIds(settings as Chosen | undefined);
+  return (x) => (data ? !!data.kept?.includes(x) : chosen.has(x));
+}

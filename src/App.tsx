@@ -21,6 +21,7 @@ import { Shortcuts } from './components/Shortcuts';
 import { applyPreset, presetBg, presetById, setCustomTheme } from './features/looks/themes';
 import { SUPPORTER_FINISHES } from './features/looks/finishIds';
 import { useSupporter } from './lib/supporter';
+import { useKept } from './features/collection/useUnlocked';
 import './features/looks/looks.css';
 import { MessagesPage, useUnread } from './features/messages';
 import { FEATURES, useFeatures } from './features/registry';
@@ -112,7 +113,10 @@ function useTheme() {
   const { data } = useSettings();
   // Doin' More looks only show while you're a supporter; otherwise the original look stands in.
   const supporter = useSupporter();
-  const preset = data && (supporter || !presetById(data.themePreset).supporter) ? data.themePreset : 'paper';
+  const kept = useKept();
+  // A look that moved into Doin' More after you earned it stays yours.
+  const ok = (id: string) => supporter || !presetById(id).supporter || (!!presetById(id).grandfathered && kept(`theme:${id}`));
+  const preset = data?.themePreset && ok(data.themePreset) ? data.themePreset : 'paper';
   const finish = data?.finishStyle && (supporter || !SUPPORTER_FINISHES.has(data.finishStyle)) ? data.finishStyle : 'pop';
   useEffect(() => {
     // Your Home Screen icon: the phone reads this when the app is added to the Home Screen.
