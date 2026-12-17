@@ -1,7 +1,7 @@
 import path from 'node:path';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import * as schema from './schema.js';
-import { type Exec, migrateAll, setOpener, tenantDb } from './tenant.js';
+import { type Exec, assertOwnerFallbackOk, migrateAll, setOpener, tenantDb } from './tenant.js';
 
 export type DB = NodePgDatabase<typeof schema>;
 
@@ -109,7 +109,10 @@ export const sharedExec = exec;
 /** Everything else: the current person's own tables. */
 export const db: DB = new Proxy(base, {
   get(target, prop) {
-    const t = (tenantDb() as DB | undefined) ?? target;
+    const mine = tenantDb() as DB | undefined;
+    // No person's connection: only the owner's own requests and background work may use public.
+    if (!mine) assertOwnerFallbackOk();
+    const t = mine ?? target;
     const v = Reflect.get(t, prop, t);
     return typeof v === 'function' ? v.bind(t) : v;
   },

@@ -12,7 +12,7 @@ import { Hono, type Context, type MiddlewareHandler } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { migrationsFolder, onOneConnection, shared as db } from './db/client.js';
 import { challenges, credentials, emailCodes, sessions, users } from './db/schema.js';
-import { type Tenant, createUser, currentTenant, dropSchema, isTimeZone, withTenant } from './db/tenant.js';
+import { type Tenant, createUser, currentTenant, dropSchema, isTimeZone, markRequestFor, withTenant } from './db/tenant.js';
 import { codeEmail, sendMail } from './lib/mail.js';
 import { seed } from './lib/seed.js';
 import { beginGettingStarted } from './api/gettingStarted.js';
@@ -130,6 +130,7 @@ export const requireAuth: MiddlewareHandler = async (c, next) => {
   if (currentTenant()) return next();
   const t = await sessionTenant(c);
   if (!t) return c.json({ error: 'Not signed in' }, 401);
+  markRequestFor(t);
   await withTenant(t, async () => {
     await next();
     await afterChange(c);
@@ -149,21 +150,25 @@ async function afterChange(c: Context) {
 export const requireAuthOrCaptureToken: MiddlewareHandler = async (c, next) => {
   if (currentTenant()) return next();
   const t = await sessionTenant(c);
-  if (t)
+  if (t) {
+    markRequestFor(t);
     return withTenant(t, async () => {
       await next();
       await afterChange(c);
     });
+  }
   const header = c.req.header('authorization') ?? '';
   const given = header.replace(/^Bearer\s+/i, '');
   if (given) {
     for (const p of await allTenants()) {
       const token = await withTenant(p, () => getCaptureToken());
-      if (safeEqual(given, token))
+      if (safeEqual(given, token)) {
+        markRequestFor(p);
         return withTenant(p, async () => {
           await next();
           await afterChange(c);
         });
+      }
     }
   }
   return c.json({ error: 'Not signed in' }, 401);
@@ -316,13 +321,32 @@ export async function tidyAuth() {
   }
 }
 function ipAllowed(c: Context) {
-  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'local';
+  // The first forwarded-for address. Cloudflare's own header isn't used: if a Worker sits in front, it can hold
+  // the Worker's address for everyone, and then one busy hour would stop sign-ups for all. The per-email and
+  // site-wide caps cover what a faked address could get around.
+  const ip = c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || c.req.header('cf-connecting-ip')?.trim() || 'local';
   const now = Date.now();
   const list = (recentByIp.get(ip) ?? []).filter((t) => now - t < 60 * 60_000);
   if (list.length >= 20) return false;
   list.push(now);
   recentByIp.set(ip, list);
   return true;
+}
+
+/** A site-wide limit, adjustable with a server secret of the same name. */
+const limit = (name: string, fallback: number) => {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+};
+
+/**
+ * New accounts each get their own set of tables, so they're the expensive thing to flood. Past this many in an
+ * hour, sign-up pauses for a bit (signing in to an existing account is never affected).
+ */
+async function newAccountsAllowed() {
+  const since = new Date(Date.now() - 60 * 60_000);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(gt(users.createdAt, since));
+  return n < limit('SIGNUP_HOURLY_LIMIT', 60);
 }
 
 async function sendCode(email: string) {
@@ -332,6 +356,9 @@ async function sendCode(email: string) {
     .from(emailCodes)
     .where(and(eq(emailCodes.email, email), gt(emailCodes.createdAt, since)));
   if (n >= 5) throw new HTTPException(429, { message: 'That’s a lot of codes. Try again in a little while.' });
+  // And a ceiling for the whole site, so a flood of sign-up emails can't run through the mail quota.
+  const [{ all }] = await db.select({ all: sql<number>`count(*)::int` }).from(emailCodes).where(gt(emailCodes.createdAt, since));
+  if (all >= limit('CODES_HOURLY_LIMIT', 300)) throw new HTTPException(429, { message: 'Lots of people are signing in right now. Try again in a few minutes.' });
   const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
   await db.delete(emailCodes).where(and(eq(emailCodes.email, email), lt(emailCodes.expiresAt, new Date())));
   await db.insert(emailCodes).values({ email, codeHash: hash(`${email}:${code}`), expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000) });
@@ -372,6 +399,8 @@ auth.post('/email/verify', async (c) => {
   let [u] = await db.select().from(users).where(eq(users.email, email.data));
   let isNew = false;
   if (!u) {
+    if (!(await newAccountsAllowed()))
+      return c.json({ error: 'So many people are signing up right now that new accounts are paused for a bit. Try again in an hour.' }, 503);
     const t = await onOneConnection((exec) => createUser(exec, migrationsFolder, email.data));
     // A fresh account gets the same starters everyone does (a Play list, and so on), and the time zone
     // of the device they signed up on.

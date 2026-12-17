@@ -72,6 +72,12 @@ export async function tickToken() {
   });
 }
 
+/** How a notification leaves the server. Tests swap in a stand-in so nothing goes out over the network. */
+let sender: (sub: Sub, body: string) => Promise<unknown> = (sub, body) => webpush.sendNotification(sub, body, { TTL: 60 * 30 });
+export function setPushSenderForTests(fn: (sub: { endpoint: string }, body: string) => Promise<unknown>) {
+  sender = fn;
+}
+
 /** Sends to every device, dropping any the phone has since turned off. */
 export async function sendAll(payload: { title: string; body: string; url?: string; tag?: string }) {
   keys();
@@ -81,7 +87,7 @@ export async function sendAll(payload: { title: string; body: string; url?: stri
   const keep: Sub[] = [];
   for (const s of list) {
     try {
-      await webpush.sendNotification(s, JSON.stringify(payload), { TTL: 60 * 30 });
+      await sender(s, JSON.stringify(payload));
       sent++;
       keep.push(s);
     } catch (e) {

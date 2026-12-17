@@ -26,7 +26,7 @@ export type Exec = (text: string) => Promise<{ rows: Record<string, unknown>[] }
 
 export type Tenant = { userId: string; schema: string };
 
-type Store = Tenant & { db: unknown; tz: string | null };
+type Store = Tenant & { db: unknown; tz: string | null; turn: { over: boolean } };
 const als = new AsyncLocalStorage<Store>();
 
 /** The person this request (or background job) is working for, if any. */
@@ -35,6 +35,40 @@ export const currentTenant = (): Tenant | null => {
   return s ? { userId: s.userId, schema: s.schema } : null;
 };
 export const tenantDb = () => als.getStore()?.db;
+
+/* ---------- the guard: no quiet fallback to the owner's data inside someone else's request ---------- */
+
+/**
+ * Every web request runs inside one of these. `who` is filled in once the request knows who's signed in.
+ * Code that reaches for the database outside any person's turn (`db` with no tenant) falls back to `public`,
+ * which is the owner's data. That's right for startup and background work, and for the owner's own requests,
+ * but inside anyone else's request (or a signed-out one) it would be a leak, so it throws instead.
+ */
+type Req = { who: Tenant | null; ownerSchema: boolean };
+const reqAls = new AsyncLocalStorage<Req>();
+
+/** Wraps one web request. */
+export const inRequest = <T>(fn: () => Promise<T>) => reqAls.run({ who: null, ownerSchema: false }, fn);
+
+/** Records who this request is for, once they're known. */
+export function markRequestFor(t: Tenant) {
+  const r = reqAls.getStore();
+  if (r) {
+    r.who = t;
+    r.ownerSchema = t.schema === 'public';
+  }
+}
+
+/**
+ * Called when a query has no person's connection to use. Outside a web request (startup, timers, jobs that
+ * didn't pick a person) the owner's `public` is the long-standing default. Inside a request it's allowed
+ * only when the owner is the one signed in.
+ */
+export function assertOwnerFallbackOk() {
+  const r = reqAls.getStore();
+  if (!r || r.ownerSchema) return;
+  throw new Error('No account is set for this query, so it was stopped rather than reading the owner’s data.');
+}
 
 /** The current person's time zone, if they've set one (loaded once when their turn starts). */
 export const currentTz = (): string | null => als.getStore()?.tz ?? null;
@@ -83,15 +117,35 @@ export const setOpener = (o: Opener) => {
 /** Runs `fn` as this person. Nested calls for the same person reuse the connection they already have. */
 export async function withTenant<T>(t: Tenant, fn: () => Promise<T>): Promise<T> {
   const cur = als.getStore();
-  if (cur && cur.schema === t.schema) return fn();
+  // A turn that's already over (a timer set during it, running later) gets a fresh connection of its own.
+  if (cur && cur.schema === t.schema && !cur.turn.over) return fn();
   if (!opener) throw new Error('Database not ready');
   const { db, close } = await opener(safeSchema(t.schema));
+  const turn = { over: false };
   try {
     const tz = await loadTz(db);
-    return await als.run({ ...t, db, tz }, fn);
+    // Work that runs on after this turn ends (a timer, an unawaited promise) keeps this person, with a
+    // connection that's been handed back: it fails rather than falling back to someone else's data.
+    return await als.run({ ...t, db: guardAfterClose(db, t, turn), tz, turn }, fn);
   } finally {
+    turn.over = true;
     await close();
   }
+}
+
+/**
+ * Wraps a person's connection so it refuses to be used once their turn is over. Without this, a late
+ * query would go out on a connection that may already be serving someone else.
+ */
+function guardAfterClose(db: unknown, t: Tenant, turn: { over: boolean }) {
+  const target = db as object;
+  return new Proxy(target, {
+    get(obj, prop) {
+      if (turn.over) throw new Error(`A query for ${t.schema} ran after its request ended.`);
+      const v = Reflect.get(obj, prop, obj);
+      return typeof v === 'function' ? v.bind(obj) : v;
+    },
+  });
 }
 
 /* ---------- migrations ---------- */
