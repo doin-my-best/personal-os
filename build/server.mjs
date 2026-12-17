@@ -89127,13 +89127,17 @@ function stripe() {
   if (client === void 0) client = process.env.STRIPE_SECRET_KEY ? new stripe_esm_node_default(process.env.STRIPE_SECRET_KEY) : null;
   return client;
 }
+var stripeMode = () => /^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? "") ? "live" : "test";
+var currentCustomer = (b) => b.customerId && (b.customerMode ?? "test") === stripeMode() ? b.customerId : void 0;
 async function customerId(s) {
   const b = await getBilling();
-  if (b.customerId) return b.customerId;
+  const have = currentCustomer(b);
+  if (have) return have;
+  const mode = stripeMode();
   const key = await getSetting("billing:customerKey", null) ?? randomUUID();
   await setSetting("billing:customerKey", key);
-  const c = await s.customers.create({ metadata: { app: "doinmybest", account: currentTenant()?.userId ?? "" } }, { idempotencyKey: `customer-${key}` });
-  await saveBilling({ ...await getBilling(), customerId: c.id });
+  const c = await s.customers.create({ metadata: { app: "doinmybest", account: currentTenant()?.userId ?? "" } }, { idempotencyKey: `customer-${mode}-${key}` });
+  await saveBilling({ ...await getBilling(), customerId: c.id, customerMode: mode });
   return c.id;
 }
 async function priceId(s, lookup3) {
@@ -89233,7 +89237,7 @@ stripeWebhook.post("/stripe/webhook", async (c) => {
 var billingApi = new Hono3();
 billingApi.get("/billing", async (c) => {
   const b = await getBilling();
-  return c.json({ ready: !!stripe(), founding: FOUNDING, yearAmounts: YEAR_AMOUNTS, hasCustomer: !!b.customerId });
+  return c.json({ ready: !!stripe(), founding: FOUNDING, yearAmounts: YEAR_AMOUNTS, hasCustomer: !!currentCustomer(b) });
 });
 var checkoutForm = external_exports.object({
   plan: external_exports.enum(["month", "year", "life"]),
@@ -89284,9 +89288,10 @@ billingApi.get("/billing/portal", async (c) => {
   const s = stripe();
   const back = `${publicOrigin(c)}/os/settings/more`;
   const b = await getBilling();
-  if (!s || !b.customerId) return c.redirect(`${back}?portal=unavailable`, 303);
+  const cust = currentCustomer(b);
+  if (!s || !cust) return c.redirect(`${back}?portal=unavailable`, 303);
   try {
-    const portal = await s.billingPortal.sessions.create({ customer: b.customerId, return_url: back });
+    const portal = await s.billingPortal.sessions.create({ customer: cust, return_url: back });
     return c.redirect(portal.url, 303);
   } catch (e) {
     console.error("portal failed:", e.message);
@@ -89296,8 +89301,8 @@ billingApi.get("/billing/portal", async (c) => {
 billingApi.post("/billing/refresh", async (c) => {
   const s = stripe();
   const b = await getBilling();
-  if (s && b.customerId) {
-    const subs2 = await s.subscriptions.list({ customer: b.customerId, status: "all", limit: 3 });
+  if (s && currentCustomer(b)) {
+    const subs2 = await s.subscriptions.list({ customer: currentCustomer(b), status: "all", limit: 3 });
     const best = subs2.data.find((x) => x.status === "active" || x.status === "past_due") ?? subs2.data[0];
     if (best) await applySubscription(best);
     const recent = Object.values(b.ops ?? {}).filter((o) => o.sessionId);

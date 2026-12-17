@@ -35,6 +35,8 @@ export const FOUNDING = true;
 
 type Billing = {
   customerId?: string;
+  /** Whether customerId is from live or test mode. Older records are from testing. */
+  customerMode?: 'live' | 'test';
   subscriptionId?: string;
   /** Checkout operations by their idempotency key, so a repeated tap reuses the same session. */
   ops?: Record<string, { sessionId?: string; url?: string; created: string }>;
@@ -62,13 +64,20 @@ export function setStripeForTests(fake: unknown) {
 
 
 /** The customer for this app's account, made once and remembered. */
+/** Live keys start sk_live_ or rk_live_; anything else is testing. */
+export const stripeMode = (): 'live' | 'test' => (/^(sk|rk)_live_/.test(process.env.STRIPE_SECRET_KEY ?? '') ? 'live' : 'test');
+/** The customer on file, if it belongs to the mode the keys are in now. A test customer means nothing to live Stripe. */
+const currentCustomer = (b: Billing) => (b.customerId && (b.customerMode ?? 'test') === stripeMode() ? b.customerId : undefined);
+
 async function customerId(s: Stripe) {
   const b = await getBilling();
-  if (b.customerId) return b.customerId;
+  const have = currentCustomer(b);
+  if (have) return have;
+  const mode = stripeMode();
   const key = (await getSetting<string | null>('billing:customerKey', null)) ?? randomUUID();
   await setSetting('billing:customerKey', key);
-  const c = await s.customers.create({ metadata: { app: 'doinmybest', account: currentTenant()?.userId ?? '' } }, { idempotencyKey: `customer-${key}` });
-  await saveBilling({ ...(await getBilling()), customerId: c.id });
+  const c = await s.customers.create({ metadata: { app: 'doinmybest', account: currentTenant()?.userId ?? '' } }, { idempotencyKey: `customer-${mode}-${key}` });
+  await saveBilling({ ...(await getBilling()), customerId: c.id, customerMode: mode });
   return c.id;
 }
 
@@ -192,7 +201,7 @@ export const billingApi = new Hono();
 
 billingApi.get('/billing', async (c) => {
   const b = await getBilling();
-  return c.json({ ready: !!stripe(), founding: FOUNDING, yearAmounts: YEAR_AMOUNTS, hasCustomer: !!b.customerId });
+  return c.json({ ready: !!stripe(), founding: FOUNDING, yearAmounts: YEAR_AMOUNTS, hasCustomer: !!currentCustomer(b) });
 });
 
 const checkoutForm = z.object({
@@ -253,9 +262,10 @@ billingApi.get('/billing/portal', async (c) => {
   const s = stripe();
   const back = `${publicOrigin(c)}/os/settings/more`;
   const b = await getBilling();
-  if (!s || !b.customerId) return c.redirect(`${back}?portal=unavailable`, 303);
+  const cust = currentCustomer(b);
+  if (!s || !cust) return c.redirect(`${back}?portal=unavailable`, 303);
   try {
-    const portal = await s.billingPortal.sessions.create({ customer: b.customerId, return_url: back });
+    const portal = await s.billingPortal.sessions.create({ customer: cust, return_url: back });
     return c.redirect(portal.url, 303);
   } catch (e) {
     console.error('portal failed:', (e as Error).message);
@@ -267,8 +277,8 @@ billingApi.get('/billing/portal', async (c) => {
 billingApi.post('/billing/refresh', async (c) => {
   const s = stripe();
   const b = await getBilling();
-  if (s && b.customerId) {
-    const subs = await s.subscriptions.list({ customer: b.customerId, status: 'all', limit: 3 });
+  if (s && currentCustomer(b)) {
+    const subs = await s.subscriptions.list({ customer: currentCustomer(b)!, status: 'all', limit: 3 });
     const best = subs.data.find((x) => x.status === 'active' || x.status === 'past_due') ?? subs.data[0];
     if (best) await applySubscription(best);
     const recent = Object.values(b.ops ?? {}).filter((o) => o.sessionId);
