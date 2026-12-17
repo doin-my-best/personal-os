@@ -1,3 +1,4 @@
+import { toBody } from '../../lib/toBody';
 import { type CSSProperties, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { type Habit, today, useApi } from '../../api';
@@ -161,7 +162,7 @@ function HabitSummary({ h, onClose }: { h: Habit; onClose: () => void }) {
   const s = h.summary;
   const month = s?.month;
   const monthName = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1];
-  return (
+  return toBody(
     <>
       <div className="sheet-scrim" onClick={onClose} />
       <div className="hp-sheet" role="dialog" aria-modal="true" aria-labelledby="hp-sheet-title" style={{ '--hb': color } as CSSProperties}>

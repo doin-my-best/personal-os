@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { NoteTips } from '../components/NoteTips';
 import { GettingStarted } from '../features/gettingstarted/GettingStarted';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -696,7 +697,7 @@ function AddToToday({
       </li>
     );
   };
-  return (
+  return toBody(
     <div className="tile-sheet-back" onClick={onClose}>
       <div className="tile-sheet" role="dialog" aria-label="Add to Today" onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
@@ -742,7 +743,7 @@ function TileSheet(props: {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return (
+  return toBody(
     <div className="tile-sheet-back" onClick={() => Date.now() - opened.current > 450 && onClose()}>
       <div className="tile-sheet" role="dialog" aria-label={TODAY_MODULES[props.id]} onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
@@ -801,7 +802,7 @@ function ChooseShortcuts({ onClose }: { onClose: () => void }) {
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return (
+  return toBody(
     <div className="tile-sheet-back" onClick={onClose}>
       <div className="tile-sheet" role="dialog" aria-label="Choose shortcuts" onClick={(e) => e.stopPropagation()}>
         <div className="tile-sheet-head">
@@ -845,7 +846,7 @@ function CounterEditor({ kind, onClose }: { kind: 'countdown' | 'countup'; onClo
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [onClose]);
-  return (
+  return toBody(
     <div className="tile-sheet-back" onClick={onClose}>
       <form
         className="tile-sheet counter-editor"

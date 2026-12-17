@@ -3935,14 +3935,15 @@ button.add-row {
 }
 
 /* ---------- moving between screens ---------- */
+/* Backwards, not both: a screen that keeps its slide applied after it lands traps fixed sheets inside it. */
 .page-motion {
-  animation: page-fade 0.22s ease both;
+  animation: page-fade 0.22s ease backwards;
 }
 .page-motion.from-right {
-  animation: page-from-right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: page-from-right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .page-motion.from-left {
-  animation: page-from-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: page-from-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 /* A screen a tile grew into is already moving as one piece: nothing inside it moves on its own. */
 .page-motion.still,

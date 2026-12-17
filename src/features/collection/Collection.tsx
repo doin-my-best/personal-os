@@ -3,6 +3,7 @@
  * its story (what it is, how you earned it or how to), and looks link to the one place they're set, so there's
  * never a second place to change anything.
  */
+import { toBody } from '../../lib/toBody';
 import { type CSSProperties, useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { api, queryClient } from '../../api';
@@ -298,7 +299,7 @@ function Detail({ item, inUse, onClose }: { item: CollectionItem; inUse: boolean
     ref.current?.focus();
   }, []);
   const where = item.unlocked && !item.placeholder ? WHERE[item.section] : undefined;
-  return (
+  return toBody(
     <>
       <div className="coll-scrim" onClick={onClose} />
       <div className="coll-detail" role="dialog" aria-modal="true" aria-labelledby="coll-detail-name" ref={ref} tabIndex={-1}>

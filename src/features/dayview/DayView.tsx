@@ -1,3 +1,4 @@
+import { toBody } from '../../lib/toBody';
 import { fmtDate } from '../../lib/clock';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -144,7 +145,7 @@ function DayView({ date }: { date: string }) {
   const title = d.toLocaleDateString(undefined, { weekday: 'long', month: mobile ? 'short' : 'long', day: 'numeric' });
   const enter = slide.current === 1 ? ' in-next' : slide.current === -1 ? ' in-prev' : '';
 
-  return (
+  return toBody(
     <div className="dv" ref={layer} role="dialog" aria-modal="true" aria-labelledby="dv-title" tabIndex={-1}>
       <div className={`dv-head${scrolled ? ' scrolled' : ''}`}>
         <div className="dv-inner">

@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { type CSSProperties, type ChangeEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { growFrom, pressedOrigin, stillMotion } from '../lib/grow';
 import { useFeatures } from '../features/registry';
@@ -702,7 +703,7 @@ export function TaskDrawer({ task, onClose }: { task: TaskItem; onClose: () => v
   }, [onClose]);
   useDismiss(true, close);
   useDialogFocus(drawer);
-  return (
+  return toBody(
     <div className="overlay" ref={overlay} onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div className="drawer" ref={drawer} role="dialog" aria-modal="true" aria-label={`Task: ${task.title}`} tabIndex={-1}>
         <TaskDetail key={task.id} id={task.id} initial={task} onClose={close} />

@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { Fragment, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { friendlyDate, today, useAct, useApi, useRemove, newId } from '../api';
@@ -301,7 +302,7 @@ export function NewPerson({
       });
     else nav(`/people/${id}`);
   };
-  return (
+  return toBody(
     <>
       <div className="sheet-scrim" onClick={onClose} />
       <form className="person-sheet" role="dialog" aria-modal="true" aria-labelledby="new-person-title" onSubmit={save}>

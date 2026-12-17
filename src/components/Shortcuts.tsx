@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { useEffect, useRef, useState } from 'react';
 import { useDialogFocus } from './ItemDrawer';
 import { Icon } from './Icon';
@@ -67,7 +68,7 @@ export function Shortcuts() {
 
 function Card({ card, onClose }: { card: React.RefObject<HTMLDivElement | null>; onClose: () => void }) {
   useDialogFocus(card);
-  return (
+  return toBody(
     <div className="overlay sc-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="shortcuts" ref={card} role="dialog" aria-modal="true" aria-labelledby="sc-h" tabIndex={-1}>
         <div className="shortcuts-head">

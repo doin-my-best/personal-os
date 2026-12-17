@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { getPrefs } from '../lib/prefs';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -705,7 +706,7 @@ function EventSheet({ open, onClose, inputRef, defaultDate, defaultArea }: { onC
       </>
     );
   if (!open) return null;
-  return (
+  return toBody(
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={panel} className="palette event-sheet" role="dialog" aria-label="New event" style={{ padding: 16 }}>
         <p className="event-sheet-title">New event</p>

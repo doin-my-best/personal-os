@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { fmtMinutes } from '../lib/clock';
 /**
  * The weekly recap: a few bold, full-screen cards about your week, in the spirit of a year-in-review,
@@ -316,7 +317,7 @@ export function RecapPage() {
   };
 
   const card = cards[Math.min(i, last)];
-  return (
+  return toBody(
     <div className={`recap look-${look}`} role="dialog" aria-label="Your recap">
       <div
         className="rc-card"

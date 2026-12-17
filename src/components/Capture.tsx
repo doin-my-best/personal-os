@@ -1,3 +1,4 @@
+import { toBody } from '../lib/toBody';
 import { type CSSProperties, forwardRef, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { type Area, type TaskDetailData, addDays, api, friendlyDate, newId, today, useAct, useApi } from '../api';
@@ -251,7 +252,7 @@ export function CaptureModal({
   const input = useRef<HTMLInputElement>(null);
   useDismiss(true, onClose);
   useEffect(() => input.current?.focus(), [kind]);
-  return (
+  return toBody(
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="palette" role="dialog" aria-label="Add" style={{ padding: 16 }}>
         <CaptureForm ref={input} kind={kind} setKind={setKind} onDone={onClose} preset={preset} />
@@ -342,7 +343,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
 
   useEffect(() => setSel(0), [q, results.length, settingHits.length]);
 
-  return (
+  return toBody(
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="palette" role="dialog" aria-label="Search">
         <div className="palette-input">
