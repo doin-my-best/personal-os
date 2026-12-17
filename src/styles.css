@@ -6344,3 +6344,14 @@ button.td-field:hover,
   border-radius: 5px;
   background: var(--surface-2, rgba(0, 0, 0, 0.05));
 }
+/* A settings page folding back into its tile. */
+.zoom-ghosts .fold-panel {
+  position: fixed;
+  overflow: hidden;
+  background: var(--bg);
+  will-change: transform;
+}
+.tile-ghost {
+  overflow: hidden;
+  will-change: transform, opacity;
+}

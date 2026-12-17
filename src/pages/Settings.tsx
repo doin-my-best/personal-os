@@ -4,7 +4,7 @@ import { type Prefs, setPref, usePrefs } from '../lib/prefs';
 import { DoinMorePage } from './DoinMore';
 import { chime, tick } from '../lib/sound';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { zoomInto, zoomNavigate, zoomOutFrom, zoomOutInto, zoomOutPending, zoomPending, whenPopped } from '../lib/grow';
+import { foldFrom, foldInto, foldPending, tileOpen, zoomInto, zoomNavigate, zoomOutFrom, zoomOutInto, zoomOutPending, zoomPending, whenPopped } from '../lib/grow';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
@@ -272,6 +272,7 @@ export function SettingsPage() {
           <PageHeader back={back} title={<TierTitle icon="box" label="All features" />} />
         )}
         {f ? <FeaturePage id={rawSub!} /> : <FeaturesIndex />}
+        <FoldBack to={back.to} />
       </div>
     );
   }
@@ -282,8 +283,29 @@ export function SettingsPage() {
     <div className="page narrow settings-tier" style={{ '--group': tint.color } as CSSProperties}>
       <PageHeader back={back} title={<TierTitle icon={look?.icon ?? meta.icon} label={look?.label ?? meta.label} />} />
       <SettingsSection id={current} sub={sub} />
+      <FoldBack to={back.to} />
     </div>
   );
+}
+
+/** On a settings page: heading back to its group (the back link or the browser's back), the page folds into its tile. */
+function FoldBack({ to }: { to: string }) {
+  useEffect(() => {
+    const self = location.pathname + location.search;
+    const isGroup = (path: string) => path.replace(/\/$/, '').endsWith(to);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.<HTMLAnchorElement>('a[href]');
+      if (a && !a.target && isGroup(new URL(a.href).pathname)) foldFrom(self);
+    };
+    const stop = whenPopped(() => isGroup(location.pathname) && foldFrom(self));
+    document.addEventListener('click', onClick, true);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      stop();
+    };
+  }, [to]);
+  return null;
 }
 
 /** A settings page's title: the item's icon in its group's color, then its name. */
@@ -421,6 +443,7 @@ function GroupPage({ group }: { group: Group }) {
   const { data } = useApi<Settings>('/api/settings');
   const unread = useUnread();
   const items = group.items.filter((x) => (!x.feature || on(x.feature)) && (!x.owner || data?.isOwner));
+  const navigate = useNavigate();
   // Arriving from the group's little map: the tiles zoom out of it.
   const grid = useRef<HTMLUListElement>(null);
   useLayoutEffect(() => {
@@ -428,6 +451,16 @@ function GroupPage({ group }: { group: Group }) {
     const tiles = [...grid.current.querySelectorAll<HTMLElement>(':scope > li > .set-tile')];
     for (const t of tiles) t.style.opacity = '0';
     const frame = requestAnimationFrame(() => zoomInto(group.id, tiles));
+    return () => cancelAnimationFrame(frame);
+  }, [group.id]);
+  // Back from one of its pages: that page folds into its tile.
+  useLayoutEffect(() => {
+    const key = foldPending();
+    if (!key || !grid.current) return;
+    const tiles = [...grid.current.querySelectorAll<HTMLElement>(':scope > li > .set-tile')];
+    const tile = tiles.find((t) => t.getAttribute('href') === key) ?? null;
+    if (tile) tile.style.opacity = '0';
+    const frame = requestAnimationFrame(() => foldInto(tile, tiles.filter((t) => t !== tile)));
     return () => cancelAnimationFrame(frame);
   }, [group.id]);
   // Heading back to Settings (the back link, the sidebar, or the browser's back): the tiles fold back into the map.
@@ -478,9 +511,23 @@ function GroupPage({ group }: { group: Group }) {
           return (
             <li key={x.id}>
               {x.to ? (
-                <Link to={x.to} className="set-tile" data-grow>
-                  {inner}
-                </Link>
+                x.to.startsWith('/settings/') ? (
+                  <Link
+                    to={x.to}
+                    className="set-tile"
+                    onClick={(e) => {
+                      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                      e.preventDefault();
+                      tileOpen(e.currentTarget, () => navigate(x.to!));
+                    }}
+                  >
+                    {inner}
+                  </Link>
+                ) : (
+                  <Link to={x.to} className="set-tile" data-grow>
+                    {inner}
+                  </Link>
+                )
               ) : (
                 <button type="button" className="set-tile" onClick={x.onClick}>
                   {inner}

@@ -299,6 +299,159 @@ export function zoomOutInto(key: string, minis: HTMLElement[], around: HTMLEleme
   else clearShrink();
 }
 
+/* ---------- a settings tile opening into its page, and the page folding back into the tile ---------- */
+
+const contentArea = () => {
+  const m = document.querySelector('main.main')?.getBoundingClientRect();
+  const left = m && m.left > 0 ? m.left : 0;
+  return { left, top: 0, width: window.innerWidth - left, height: window.innerHeight };
+};
+const scaleTo = (from: DOMRect | { left: number; top: number; width: number; height: number }, to: typeof from) =>
+  `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`;
+
+/** The new page's parts rise in one after another, as if they came out of the tile. */
+function riseIn(root: ParentNode, delay = 140) {
+  const parts = [...root.querySelectorAll<HTMLElement>('main .page > *')].slice(0, 10);
+  parts.forEach((el, i) =>
+    el.animate(
+      [
+        { opacity: 0, transform: 'translateY(14px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { duration: 380, delay: delay + i * 45, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+    ),
+  );
+}
+
+/**
+ * Opens a settings page from its tile: a copy of the tile swells to fill the screen and melts away as the page's
+ * parts rise in underneath. Only transform and opacity move, so it stays smooth.
+ */
+export function tileOpen(tile: HTMLElement, go: () => void) {
+  if (stillMotion()) return go();
+  const r = tile.getBoundingClientRect();
+  const area = contentArea();
+  const page = tile.closest<HTMLElement>('.settings-tier');
+  const ghost = tile.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('href');
+  ghost.classList.add('tile-ghost');
+  ghost.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:60;pointer-events:none`;
+  if (page) ghost.style.setProperty('--group', getComputedStyle(page).getPropertyValue('--group'));
+  document.body.appendChild(ghost);
+  heroKey = 'zoom';
+  landing = null;
+  const timing = { duration: 460, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' as const };
+  // Corners and edge ease off as it grows, so they don't stretch with it.
+  const radius = getComputedStyle(tile).borderTopLeftRadius || '14px';
+  ghost.animate(
+    [
+      { transformOrigin: '0 0', transform: 'none', borderRadius: radius, borderColor: getComputedStyle(tile).borderTopColor },
+      { borderColor: 'transparent', offset: 0.3 },
+      { transformOrigin: '0 0', transform: scaleTo(r, area), borderRadius: '0px', borderColor: 'transparent' },
+    ],
+    timing,
+  );
+  for (const child of ghost.children) (child as HTMLElement).animate([{ opacity: 1 }, { opacity: 0, offset: 0.25 }, { opacity: 0 }], timing);
+  const fade = ghost.animate([{ opacity: 1 }, { opacity: 1, offset: 0.35 }, { opacity: 0 }], { duration: 460, easing: 'ease-out', fill: 'forwards' });
+  requestAnimationFrame(() => {
+    flushSync(go);
+    riseIn(document, 120);
+  });
+  const done = () => {
+    ghost.remove();
+    if (heroKey === 'zoom') heroKey = null;
+  };
+  fade.finished.then(done, done);
+}
+
+let folding: { to: string; layer: HTMLElement; panel: HTMLElement; at: number } | null = null;
+const clearFold = () => {
+  folding?.layer.remove();
+  folding = null;
+  if (heroKey === 'zoom') heroKey = null;
+};
+
+/**
+ * Leaving a settings page for its group: a copy of the page stays on top while the group comes in underneath.
+ * `foldInto` then shrinks it into the tile it came from. `self` is this page's address, to find that tile.
+ */
+export function foldFrom(self: string) {
+  if (stillMotion()) return;
+  clearFold();
+  const area = contentArea();
+  const pageEl = document.querySelector<HTMLElement>('main .page');
+  const layer = document.createElement('div');
+  layer.className = 'zoom-ghosts';
+  const sheet = document.createElement('div');
+  sheet.className = 'zoom-sheet';
+  sheet.style.cssText = `left:${area.left}px;top:0;right:0;bottom:0`;
+  const panel = document.createElement('div');
+  panel.className = 'fold-panel';
+  panel.style.cssText = `left:${area.left}px;top:0;width:${area.width}px;height:${area.height}px`;
+  if (pageEl) {
+    const copy = pageEl.cloneNode(true) as HTMLElement;
+    const pr = pageEl.getBoundingClientRect();
+    copy.style.cssText = `position:absolute;left:${pr.left - area.left}px;top:${pr.top}px;width:${pr.width}px;margin:0`;
+    copy.classList.add('fold-copy');
+    panel.appendChild(copy);
+  }
+  layer.append(sheet, panel);
+  document.body.appendChild(layer);
+  folding = { to: self, layer, panel, at: performance.now() };
+  heroKey = 'zoom';
+  landing = null;
+  window.setTimeout(() => {
+    if (folding && performance.now() - folding.at >= 1400) clearFold();
+  }, 1500);
+}
+
+/** On the group page: which tile the page should fold into, if one is on its way. */
+export function foldPending() {
+  return folding && performance.now() - folding.at < 1400 ? folding.to : null;
+}
+
+export function foldInto(tile: HTMLElement | null, around: HTMLElement[] = []) {
+  const f = folding;
+  if (!f || !tile) return clearFold();
+  const to = tile.getBoundingClientRect();
+  const area = contentArea();
+  const radius = parseFloat(getComputedStyle(tile).borderTopLeftRadius) || 14;
+  const sx = to.width / area.width;
+  const sy = to.height / area.height;
+  const timing = { duration: 480, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' as const };
+  // The real tile comes up under the copy for the last stretch, so it lands crisp, edge and all.
+  tile.style.opacity = '';
+  tile.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { ...timing, fill: 'both' });
+  f.panel.animate([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: 480, easing: 'linear', fill: 'forwards' });
+  // The copy's color turns from the page's to the tile's as it lands, and its corners round off to the tile's.
+  f.panel.style.setProperty('--tile-bg', getComputedStyle(tile).backgroundColor);
+  const last = f.panel.animate(
+    [
+      { transformOrigin: '0 0', transform: 'none', borderRadius: '0px' },
+      { transformOrigin: '0 0', transform: scaleTo(area, to), borderRadius: `${radius / sx}px / ${radius / sy}px` },
+    ],
+    timing,
+  );
+  f.panel.querySelector('.fold-copy')?.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing);
+  const tint = document.createElement('span');
+  tint.className = 'zoom-tint';
+  tint.style.background = 'var(--tile-bg)';
+  f.panel.appendChild(tint);
+  tint.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.8 }, { opacity: 1 }], { ...timing, fill: 'both' });
+  f.layer.querySelector('.zoom-sheet')?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: 480, easing: 'ease-out', fill: 'forwards' });
+  around.forEach((t, i) =>
+    t.animate(
+      [
+        { transform: 'scale(0.94)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
+      { duration: 420, delay: 100 + i * 25, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' },
+    ),
+  );
+  const done = () => clearFold();
+  last.finished.then(done, done);
+}
+
 /**
  * The browser's back button. This listener goes in before the router's own, so a screen can still see itself as
  * it leaves. `whenPopped` sets what runs; it hands back a way to stop.
