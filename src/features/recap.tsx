@@ -371,7 +371,7 @@ export function RecapSettingsSection() {
     await qc.invalidateQueries({ queryKey: ['recap-settings'] });
   };
   return (
-    <section className="section" style={{ gap: 12 }}>
+    <section className="section" id="recap-when" style={{ gap: 12 }}>
       <p className="muted" style={{ margin: 0 }}>
         Once a week, a few cards on what you got done, where your time went, and what you wrote. It shows up on Today
         when it’s ready.

@@ -46,7 +46,7 @@ export function AccountSection() {
 
   return (
     <>
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="email" style={{ gap: 10 }}>
         <h2 className="h2">Email</h2>
         {!editing ? (
           <div className="field-row">
@@ -98,7 +98,7 @@ export function AccountSection() {
         )}
       </section>
 
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="passkeys" style={{ gap: 10 }}>
         <h2 className="h2">Passkeys</h2>
         <p className="muted small">Sign in with Face ID, Touch ID, or your device’s lock. Add one on each device you use.</p>
         {data.passkeys.length > 0 && (
@@ -149,7 +149,7 @@ export function AccountSection() {
         </div>
       </section>
 
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="sign-out" style={{ gap: 10 }}>
         <h2 className="h2">Signing out</h2>
         <div className="field-row">
           <button
@@ -178,7 +178,7 @@ export function AccountSection() {
       </section>
 
       {data.isOwner ? (
-        <section className="section" style={{ gap: 6 }}>
+        <section className="section" id="delete-account" style={{ gap: 6 }}>
           <h2 className="h2">Delete account</h2>
           <p className="muted small">This is the owner’s account, which the whole app runs on, so it can’t be deleted from here. Everyone else sees a Delete account button in this spot.</p>
         </section>
@@ -194,7 +194,7 @@ function DeleteAccount({ email }: { email: string | null }) {
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState('');
   return (
-    <section className="section" style={{ gap: 10 }}>
+    <section className="section" id="delete-account" style={{ gap: 10 }}>
       <h2 className="h2">Delete account</h2>
       {!open ? (
         <>

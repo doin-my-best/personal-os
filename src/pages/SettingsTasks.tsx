@@ -38,7 +38,7 @@ export function TasksSection({ data, set }: { data: Settings; set: (b: Partial<S
 
   return (
     <>
-      <section className="section">
+      <section className="section" id="task-parts">
         <h2 className="h2">What a task has</h2>
         <ul className="rows">
           <Toggle
@@ -54,7 +54,7 @@ export function TasksSection({ data, set }: { data: Settings; set: (b: Partial<S
         <p className="small faint">Turning one off hides it everywhere. Anything you already set is kept, in case you turn it back on.</p>
       </section>
 
-      <section className="section">
+      <section className="section" id="new-tasks">
         <h2 className="h2">New tasks</h2>
         <p className="small muted">When you add a task without a date, where should it go?</p>
         <div className="seg" role="group" aria-label="Date for new tasks">
@@ -68,7 +68,7 @@ export function TasksSection({ data, set }: { data: Settings; set: (b: Partial<S
         <span className="small faint">A date you type (“friday”) or pick always wins. Tasks added on Today land on today either way.</span>
       </section>
 
-      <section className="section">
+      <section className="section" id="full-day">
         <h2 className="h2">A full day</h2>
         <p className="small muted">
           When Today has more than this many tasks, it offers to move the unstarred ones to tomorrow, and the list folds after that many.
@@ -82,7 +82,7 @@ export function TasksSection({ data, set }: { data: Settings; set: (b: Partial<S
         </div>
       </section>
 
-      <section className="section">
+      <section className="section" id="statuses">
         <ul className="rows">
           <Toggle
             label="Statuses"

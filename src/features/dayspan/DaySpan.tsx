@@ -53,7 +53,7 @@ export function DaySpanSection({
   const hours = (minutesOf(e) - minutesOf(s)) / 60;
 
   return (
-    <section className="section" style={{ gap: 10 }}>
+    <section className="section" id="your-day" style={{ gap: 10 }}>
       <h2 className="h2">Your day</h2>
       <p className="small muted">The line at the top of every page runs from when your day starts to when it ends.</p>
       <div className="dayspan-pickers">

@@ -5,6 +5,9 @@ import { DoinMorePage } from './DoinMore';
 import { chime, tick } from '../lib/sound';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { foldFrom, foldInto, foldPending, tileOpen, zoomInto, zoomNavigate, zoomOutFrom, zoomOutInto, zoomOutPending, zoomPending, whenPopped } from '../lib/grow';
+import { type SettingDoc, slug } from '../lib/settingsSearch';
+import { OPTION_WORDS } from '../lib/settingsWords';
+import { openSetting, useSettingsSearch } from '../lib/useSettingsSearch';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
@@ -325,6 +328,7 @@ function SettingsHome() {
   const navigate = useNavigate();
   const dev = useDevMode();
   const { data: settings } = useSettings();
+  const [find, setFind] = useState('');
   // A group's page lays its tiles out at 150px or wider, 10px apart, across this same width; the maps match it.
   const homeGrid = useRef<HTMLUListElement>(null);
   const [cols, setCols] = useState(2);
@@ -360,6 +364,7 @@ function SettingsHome() {
       <PageHeader title="Settings" />
       {/* Doin' More leads, full width, above the groups. */}
       <MoreTile />
+      <SettingsFind q={find} setQ={setFind} />
       {/* The groups as small tiles, so all of them fit on one phone screen. Each carries a little map of the page
           it opens, laid out with the same number of columns that page will have on this screen. */}
       <ul className="set-grid set-grid-probe" aria-hidden="true">
@@ -367,7 +372,7 @@ function SettingsHome() {
           <li key={i} />
         ))}
       </ul>
-      <ul className="set-grid groups compact" ref={homeGrid}>
+      <ul className="set-grid groups compact" ref={homeGrid} hidden={!!find.trim()}>
         {GROUPS.map((g) => {
           const items = g.items.filter((x) => (!x.feature || on(x.feature)) && (!x.owner || settings?.isOwner));
           return (
@@ -690,7 +695,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       {show('appearance') && sub === 'intro' && (
       <>
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="intro" style={{ gap: 10 }}>
         <h2 className="h2">Opening animation</h2>
         <div className="seg" role="group" aria-label="Opening animation">
           {(
@@ -721,7 +726,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
 
       <DaySpanSection start={data.dayStart ?? DEFAULT_DAY.start} end={data.dayEnd ?? DEFAULT_DAY.end} onSave={(v) => set(v)} />
 
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="template" style={{ gap: 10 }}>
         <h2 className="h2">Daily note template</h2>
         <div className="editor-box">
           <NoteEditor value={data.dailyTemplate} onSave={(dailyTemplate) => set({ dailyTemplate })} foldKey="template:daily" placeholder="Sections for every day, like Work and Home" minHeight={70} />
@@ -753,7 +758,7 @@ function SettingsSection({ id, sub }: { id: string; sub?: string }) {
       {show('lists') && <HobbyListsSection />}
 
       {show('backup') && (
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="backup" style={{ gap: 10 }}>
         <h2 className="h2">Markdown copy</h2>
         {data.vault.configured ? (
           <>
@@ -871,7 +876,7 @@ function TodaySection({ saved, onSave }: { saved: Settings['todayModules']; onSa
     void onSave(next);
   };
   return (
-    <section className="section">
+    <section className="section" id="modules">
       <h2 className="h2">Today</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Choose what shows on Today and in what order. Widgets bring in bits from around the app, and some modules come in sizes: 1x is a short strip, 2x shows more. Drag the handle to reorder.
@@ -936,12 +941,12 @@ function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Set
   const save = (next: Partial<TodaySlot>) => set({ todayModules: layout.map((m) => (m.id === 'weather' ? { ...m, ...next } : m)) });
   return (
     <>
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="location" style={{ gap: 10 }}>
         <h2 className="h2">Location</h2>
         <LocationPicker value={data.weatherLocation} onPick={(weatherLocation) => set({ weatherLocation })} />
       </section>
 
-      <section className="section" style={{ gap: 12 }}>
+      <section className="section" id="units" style={{ gap: 12 }}>
         <h2 className="h2">Units</h2>
         <div className="unit-rows">
           <span className="small muted">Temperature</span>
@@ -966,7 +971,7 @@ function WeatherSection({ data, set }: { data: Settings; set: (body: Partial<Set
         </p>
       </section>
 
-      <section className="section" style={{ gap: 10 }}>
+      <section className="section" id="weather-today" style={{ gap: 10 }}>
         <h2 className="h2">On Today</h2>
         <div className="row module-row" style={{ borderBottom: 0, paddingLeft: 0 }}>
           <button
@@ -1109,7 +1114,7 @@ function CalendarsSection() {
   const nextColor = (c: string) => CAL_COLORS[(CAL_COLORS.indexOf(c) + 1) % CAL_COLORS.length];
 
   return (
-    <section className="section" style={{ gap: 10 }}>
+    <section className="section" id="calendars" style={{ gap: 10 }}>
       <h2 className="h2">Connected calendars</h2>
       <p className="small muted">
         Optional. Your own events live in the app’s calendar. Connect a Google or iCloud calendar to see its events alongside them. Connected calendars are read-only.
@@ -1345,11 +1350,11 @@ function PrefsSection({ id }: { id: string }) {
         {page.device && <span className="pref-device"> These only apply to the phone or computer you’re using now.</span>}
       </p>
       {built.map((g) => (
-        <section className="section" key={g.h}>
+        <section className="section" key={g.h} id={`group-${slug(g.h)}`}>
           <h2 className="h2">{g.h}</h2>
           <ul className="rows pref-rows" data-no-grow>
             {g.rows.map((r) => (
-              <li key={r.label} className={`pref-row${r.kind === 'seg' ? ' stack' : ''}`}>
+              <li key={r.label} id={`opt-${slug(r.label)}`} className={`pref-row${r.kind === 'seg' ? ' stack' : ''}`}>
                 <span className="person-main">
                   <span className="row-title">
                     {r.label}
@@ -1514,7 +1519,7 @@ function NotificationsSection() {
   return (
     <>
       <p className="rough-lead">Reminders and nudges, when you want them.</p>
-      <section className="section">
+      <section className="section" id="push">
         <h2 className="h2">This device</h2>
         <div className="push-status">
           {!supported ? (
@@ -1559,7 +1564,7 @@ function NotificationsSection() {
       </section>
       {p && (
         <>
-          <section className="section">
+          <section className="section" id="reminders">
             <h2 className="h2">Reminders</h2>
             <ul className="rows pref-rows" data-no-grow>
               <li className="pref-row stack">
@@ -1586,7 +1591,7 @@ function NotificationsSection() {
               <PushSwitch label="Tasks with a time" note="When a task’s time comes." on={p.tasks} set={(v) => setP({ tasks: v })} />
             </ul>
           </section>
-          <section className="section">
+          <section className="section" id="nudges">
             <h2 className="h2">Nudges</h2>
             <ul className="rows pref-rows" data-no-grow>
               <PushSwitch label="Daybreak" note="A morning nudge to plan your day." on={!!p.daybreak} set={(v) => setP({ daybreak: v ? '08:00' : null })}>
@@ -1637,7 +1642,7 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
   };
   return (
     <section className="section">
-      <div className="dates-pick">
+      <div className="dates-pick" id="date-format">
         <h2 className="h2">Date format</h2>
         <div className="seg wrap" role="group" aria-label="Date format">
           {(['short', 'us', 'eu', 'iso'] as const).map((f) => (
@@ -1648,7 +1653,7 @@ function DatesSection({ data, set }: { data: Settings; set: (b: Partial<Settings
         </div>
         <span className="small faint">Nearby days still read Today, Tomorrow, or the day of the week. Page titles keep the month written out.</span>
       </div>
-      <div className="dates-pick">
+      <div className="dates-pick" id="clock">
         <h2 className="h2">Clock</h2>
         <div className="seg" role="group" aria-label="Clock">
           {(['12', '24'] as const).map((c) => (
@@ -1690,7 +1695,7 @@ function TimeZonePick({ value, onPick }: { value?: string; onPick: (tz: string) 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matches = words.length ? ALL_ZONES.filter((z) => words.every((w) => z.toLowerCase().replaceAll('_', ' ').includes(w))).slice(0, 8) : [];
   return (
-    <div className="dates-pick">
+    <div className="dates-pick" id="time-zone">
       <h2 className="h2">Time zone</h2>
       <div className="tz-now">
         <span>
@@ -1857,5 +1862,149 @@ function DevicesSection() {
         </div>
       )}
     </section>
+  );
+}
+
+/* ---------- Settings search ---------- */
+
+/** Everything Settings search can find: groups, tiles, switches and choices on device pages, and the options above. */
+export function settingsDocs(): SettingDoc[] {
+  const docs: SettingDoc[] = [];
+  const tileOf = new Map<string, { g: Group; x: Entry }>();
+  for (const g of GROUPS) {
+    docs.push({ id: `group-${g.id}`, title: g.label, path: ['Settings'], to: `/settings/${g.id}`, icon: g.icon, color: g.color, words: g.blurb });
+    for (const x of g.items) {
+      tileOf.set(x.id, { g, x });
+      docs.push({
+        id: `tile-${x.id}`,
+        title: x.label,
+        path: [g.label],
+        to: x.to,
+        action: x.onClick ? x.id : undefined,
+        icon: x.icon,
+        color: g.color,
+        words: SECTIONS.find((s) => s.id === x.id)?.hint,
+        feature: x.feature,
+        owner: x.owner,
+      });
+    }
+  }
+  for (const [page, def] of Object.entries(PREF_PAGES)) {
+    const t = tileOf.get(page);
+    if (!t) continue;
+    for (const grp of def.groups)
+      for (const r of grp.rows) {
+        if (r.kind === 'soon' || r.kind === 'info') continue;
+        docs.push({
+          id: `opt-${page}-${slug(r.label)}`,
+          title: r.label,
+          path: [t.g.label, t.x.label],
+          to: t.x.to,
+          hash: `opt-${slug(r.label)}`,
+          icon: t.x.icon,
+          color: t.g.color,
+          words: [r.note, grp.h, r.kind === 'seg' ? r.options.map((o) => o[1]).join(' ') : ''].filter(Boolean).join(' '),
+          feature: t.x.feature,
+          owner: t.x.owner,
+        });
+      }
+  }
+  for (const o of OPTION_WORDS) {
+    const t = tileOf.get(o.tile);
+    if (!t) continue;
+    // Words for a whole tile join that tile's own entry, so it doesn't show up twice.
+    const tile = docs.find((d) => d.id === `tile-${o.tile}`);
+    if (tile && tile.title === o.title) {
+      tile.words = [tile.words, o.words].filter(Boolean).join(' ');
+      continue;
+    }
+    docs.push({
+      id: `kw-${o.tile}-${slug(o.title)}`,
+      title: o.title,
+      path: [t.g.label, t.x.label],
+      to: t.x.to,
+      hash: o.hash,
+      icon: t.x.icon,
+      color: t.g.color,
+      words: o.words,
+      feature: t.x.feature,
+      owner: t.x.owner,
+    });
+  }
+  return docs;
+}
+
+/** Runs a tile that does something instead of opening a page (the tour, Send a message, the fine print). */
+export function runSettingsAction(id: string) {
+  for (const g of GROUPS) g.items.find((x) => x.id === id)?.onClick?.();
+}
+
+/** A small search field on Settings: type and the groups give way to the settings that match. */
+function SettingsFind({ q, setQ }: { q: string; setQ: (q: string) => void }) {
+  const hits = useSettingsSearch(q, 8);
+  const nav = useNavigate();
+  const [sel, setSel] = useState(0);
+  useEffect(() => setSel(0), [q, hits.length]);
+  const listId = 'set-find-results';
+  return (
+    <div className="set-find">
+      <label className="set-find-box">
+        <Icon name="search" size={16} />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Find a setting"
+          aria-label="Find a setting"
+          role="combobox"
+          aria-expanded={!!q.trim()}
+          aria-controls={listId}
+          aria-activedescendant={hits[sel] ? `set-find-${hits[sel].id}` : undefined}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setSel((n) => Math.min(hits.length - 1, n + 1));
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setSel((n) => Math.max(0, n - 1));
+            } else if (e.key === 'Enter' && hits[sel]) {
+              e.preventDefault();
+              openSetting(hits[sel], nav);
+            } else if (e.key === 'Escape') setQ('');
+          }}
+        />
+        {!!q && (
+          <button type="button" className="set-find-clear" aria-label="Clear" onClick={() => setQ('')}>
+            <Icon name="x" size={14} />
+          </button>
+        )}
+      </label>
+      {!!q.trim() && (
+        <ul className="set-find-results" id={listId} role="listbox" aria-label="Matching settings">
+          {hits.map((d, i) => (
+            <li key={d.id} id={`set-find-${d.id}`} role="option" aria-selected={i === sel}>
+              <button
+                type="button"
+                tabIndex={-1}
+                className={`set-find-row${i === sel ? ' sel' : ''}`}
+                style={{ '--group': d.color } as CSSProperties}
+                onMouseEnter={() => setSel(i)}
+                onClick={() => openSetting(d, nav)}
+              >
+                <span className="set-ic">
+                  <Icon name={d.icon as IconName} size={18} />
+                </span>
+                <span className="set-find-text">
+                  <b>{d.title}</b>
+                  <span className="small muted">{d.path.join(' › ')}</span>
+                </span>
+                <Icon name="chevron" size={15} className="faint" />
+              </button>
+            </li>
+          ))}
+          {!hits.length && <li className="small muted set-find-none">Nothing by that name. Try another word, like “font” or “sound.”</li>}
+        </ul>
+      )}
+    </div>
   );
 }

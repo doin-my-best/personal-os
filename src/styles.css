@@ -6379,3 +6379,108 @@ button.td-field:hover,
   flex-direction: column;
   gap: 2px;
 }
+/* Settings in search results: the group's color on the icon, and the breadcrumb kept to one line. */
+.palette-item.setting > svg {
+  color: var(--group);
+}
+.palette-item > .small.faint {
+  flex: none;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Settings › Find a setting */
+.set-find {
+  /* Snug under Doin' More and over the groups, inside the page's wider spacing. */
+  margin: -16px 0 -12px;
+}
+.set-find-box input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+.set-find-clear {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: -6px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  cursor: pointer;
+}
+.set-find-clear:hover {
+  background: var(--hover);
+}
+.set-find-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-3);
+}
+.set-find-box:focus-within {
+  border-color: var(--accent);
+}
+.set-find-box input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 15px;
+}
+.set-find-results {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.set-find-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.set-find-row.sel {
+  background: var(--hover);
+}
+.set-find-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.set-find-text b {
+  font-weight: 600;
+}
+.set-find-none {
+  padding: 8px 10px;
+}
+.set-grid[hidden] {
+  display: none;
+}
+.set-find-row .set-ic {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  flex: none;
+}

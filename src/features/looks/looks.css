@@ -494,7 +494,7 @@
 .settings-sections [id] {
   scroll-margin-top: calc(var(--safe-top) + 24px);
 }
-.settings-sections .section.flash {
+.settings-sections .flash {
   animation: look-flash 2.2s ease-out;
   border-radius: 12px;
 }
@@ -510,7 +510,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .settings-sections .section.flash {
+  .settings-sections .flash {
     animation: none;
     outline: 2px solid var(--accent-soft);
     outline-offset: 6px;

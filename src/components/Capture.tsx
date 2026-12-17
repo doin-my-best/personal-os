@@ -9,6 +9,8 @@ import { TimeInput } from './TimeInput';
 import { shiftEnd } from '../lib/clock';
 import { Icon, type IconName } from './Icon';
 import { useTaskOptions } from '../settings';
+import { norm } from '../lib/settingsSearch';
+import { openSetting, useSettingsSearch } from '../lib/useSettingsSearch';
 
 /** 'meeting' is kept only for old links; events are made on the calendar now, so the form doesn't offer it. */
 export type CaptureKind = 'task' | 'note' | 'meeting' | 'jot';
@@ -297,9 +299,22 @@ export function Palette({ onClose }: { onClose: () => void }) {
     ui.openCapture(k);
   };
 
-  type Option = { key: string; label: string; sub?: string; icon: IconName; run: () => void };
-  const options: Option[] = q.trim()
-    ? results.map((r) => ({
+  const settingHits = useSettingsSearch(q, 5);
+  type Option = { key: string; label: string; sub?: string; icon: IconName; color?: string; run: () => void };
+  const settingOptions: Option[] = settingHits.map((d) => ({
+    key: `setting-${d.id}`,
+    label: d.title,
+    sub: d.path.join(' › '),
+    icon: d.icon as IconName,
+    color: d.color,
+    run: () => {
+      onClose();
+      openSetting(d, nav);
+    },
+  }));
+  // A setting whose name starts with what you typed goes first; otherwise your own stuff leads.
+  const settingsFirst = !!settingHits[0] && norm(settingHits[0].title).startsWith(norm(q));
+  const contentOptions: Option[] = results.map((r) => ({
         key: `${r.type}-${r.id}`,
         label: r.title,
         sub: r.sub,
@@ -313,7 +328,11 @@ export function Palette({ onClose }: { onClose: () => void }) {
             void api<TaskDetailData>(`/api/tasks/${r.id}`).then((d) => ui.openItem(d.task));
           }
         },
-      }))
+      }));
+  const options: Option[] = q.trim()
+    ? settingsFirst
+      ? [...settingOptions, ...contentOptions]
+      : [...contentOptions, ...settingOptions]
     : [
         { key: 'new-task', label: 'New task', icon: 'tasks', run: () => newThing('task') },
         { key: 'new-note', label: 'New note', icon: 'notes', run: () => newThing('note') },
@@ -321,7 +340,7 @@ export function Palette({ onClose }: { onClose: () => void }) {
         ...JUMPS.map((j) => ({ key: j.to, label: j.label, icon: j.icon, run: () => go(j.to) })),
       ];
 
-  useEffect(() => setSel(0), [q, results.length]);
+  useEffect(() => setSel(0), [q, results.length, settingHits.length]);
 
   return (
     <div className="overlay center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -350,9 +369,9 @@ export function Palette({ onClose }: { onClose: () => void }) {
           <kbd>esc</kbd>
         </div>
         <div className="palette-list" role="listbox">
-          {q.trim() && !results.length && <p className="empty" style={{ padding: '10px 12px' }}>Nothing found. Try another word.</p>}
+          {q.trim() && !options.length && <p className="empty" style={{ padding: '10px 12px' }}>Nothing found. Try another word.</p>}
           {options.map((o, i) => (
-            <button key={o.key} className={`palette-item${i === sel ? ' sel' : ''}`} onMouseEnter={() => setSel(i)} onClick={() => o.run()} role="option" aria-selected={i === sel}>
+            <button key={o.key} className={`palette-item${i === sel ? ' sel' : ''}${o.color ? ' setting' : ''}`} style={o.color ? ({ '--group': o.color } as CSSProperties) : undefined} onMouseEnter={() => setSel(i)} onClick={() => o.run()} role="option" aria-selected={i === sel}>
               <Icon name={o.icon} size={16} />
               <span className="grow">{o.label}</span>
               {o.sub && <span className="small faint">{o.sub}</span>}
