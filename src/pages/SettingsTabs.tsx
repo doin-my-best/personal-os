@@ -27,7 +27,7 @@ export function TabsSection({ value, save }: { value: TabId[] | null | undefined
   return (
     <section className="section" id="tabs" style={{ gap: 14 }}>
       <h2 className="h2">Tab bar</h2>
-      <p className="small muted">Today always comes first. Tap a spot below, then choose what goes there.</p>
+      <p className="small muted">This is the bar along the bottom on phones. On a bigger screen, the sidebar has everything. Today always comes first. Tap a spot below, then choose what goes there.</p>
       <div className="tabs-preview" role="group" aria-label="Your tab bar">
         <span className="tabs-slot fixed">
           <Icon name="today" size={20} />

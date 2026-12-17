@@ -193,6 +193,106 @@ export function zoomInto(key: string, tiles: HTMLElement[]) {
   else done();
 }
 
+/* ---------- and back again: the tiles shrinking into the little map ---------- */
+
+let shrink: { key: string; layer: HTMLElement; ghosts: HTMLElement[]; at: number } | null = null;
+
+const clearShrink = () => {
+  shrink?.layer.remove();
+  shrink = null;
+  if (heroKey === 'zoom') heroKey = null;
+};
+
+/**
+ * Leaving a group page for Settings: copies of its tiles stay on top, right where they were, while Settings
+ * comes in underneath. `zoomOutInto` then shrinks each copy back into its little rectangle on the group's tile.
+ * Call it just before the screen changes.
+ */
+export function zoomOutFrom(key: string, tiles: HTMLElement[]) {
+  if (stillMotion() || !tiles.length) return;
+  clearShrink();
+  const page = tiles[0].closest<HTMLElement>('.settings-tier');
+  const layer = document.createElement('div');
+  layer.className = 'zoom-ghosts';
+  if (page) layer.style.setProperty('--group', getComputedStyle(page).getPropertyValue('--group'));
+  const ghosts = tiles.map((t) => {
+    const r = t.getBoundingClientRect();
+    const g = t.cloneNode(true) as HTMLElement;
+    g.querySelectorAll('.zoom-tint').forEach((x) => x.remove());
+    g.removeAttribute('href');
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;opacity:1`;
+    layer.appendChild(g);
+    return g;
+  });
+  document.body.appendChild(layer);
+  shrink = { key, layer, ghosts, at: performance.now() };
+  heroKey = 'zoom';
+  landing = null;
+  // Should Settings never pick them up, the copies go and the usual slides come back.
+  window.setTimeout(() => {
+    if (shrink && performance.now() - shrink.at >= 1400) clearShrink();
+  }, 1500);
+}
+
+export function zoomOutPending(key: string) {
+  return !!shrink && shrink.key === key && performance.now() - shrink.at < 1400;
+}
+
+/** On Settings: each copied tile shrinks into its little rectangle, taking on the map's color as it lands. */
+export function zoomOutInto(key: string, minis: HTMLElement[]) {
+  const z = shrink;
+  if (!z || z.key !== key) return clearShrink();
+  const first = z.ghosts[0]?.getBoundingClientRect();
+  const steps = z.ghosts.map((g) => {
+    const r = g.getBoundingClientRect();
+    return first ? Math.round((r.top - first.top) / Math.max(1, r.height)) + Math.round((r.left - first.left) / Math.max(1, r.width)) : 0;
+  });
+  const most = Math.max(0, ...steps);
+  let last: Animation | null = null;
+  z.ghosts.forEach((g, i) => {
+    const to = minis[i]?.getBoundingClientRect();
+    if (!to) {
+      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
+      return;
+    }
+    const from = g.getBoundingClientRect();
+    // The far tiles go first, so it all folds back toward the tile you came from.
+    const timing = { duration: 460, delay: (most - steps[i]) * 30, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' as const };
+    g.style.willChange = 'transform';
+    last = g.animate(
+      [
+        { transformOrigin: '0 0', transform: 'none' },
+        {
+          transformOrigin: '0 0',
+          transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width}, ${to.height / from.height})`,
+        },
+      ],
+      timing,
+    );
+    for (const child of g.children) (child as HTMLElement).animate([{ opacity: 1 }, { opacity: 0, offset: 0.45 }, { opacity: 0 }], timing);
+    const tint = document.createElement('span');
+    tint.className = 'zoom-tint';
+    tint.style.background = getComputedStyle(minis[i]).backgroundColor;
+    g.appendChild(tint);
+    tint.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], timing);
+  });
+  if (last) (last as Animation).finished.then(clearShrink, clearShrink);
+  else clearShrink();
+}
+
+/**
+ * The browser's back button. This listener goes in before the router's own, so a screen can still see itself as
+ * it leaves. `whenPopped` sets what runs; it hands back a way to stop.
+ */
+let popped: (() => void) | null = null;
+if (typeof window !== 'undefined') window.addEventListener('popstate', () => popped?.());
+export function whenPopped(fn: () => void) {
+  popped = fn;
+  return () => {
+    if (popped === fn) popped = null;
+  };
+}
+
 /** Kept so screens can still mark what they are; the grow no longer needs it. */
 export function useHeroTarget<T extends HTMLElement>(_key: string) {
   return useRef<T>(null);

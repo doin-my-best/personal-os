@@ -6280,3 +6280,13 @@ button.td-field:hover,
   pointer-events: none;
   z-index: 1;
 }
+/* Copies of a group's tiles, folding back into its little map on the way out. */
+.zoom-ghosts {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+.zoom-ghosts .set-tile {
+  overflow: hidden;
+}

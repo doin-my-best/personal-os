@@ -4,7 +4,7 @@ import { type Prefs, setPref, usePrefs } from '../lib/prefs';
 import { DoinMorePage } from './DoinMore';
 import { chime, tick } from '../lib/sound';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { zoomInto, zoomNavigate, zoomPending } from '../lib/grow';
+import { zoomInto, zoomNavigate, zoomOutFrom, zoomOutInto, zoomOutPending, zoomPending, whenPopped } from '../lib/grow';
 import { BASE, addDays, api, clearOutbox, parseDate, today, useAct, useApi } from '../api';
 import { HELLO_LINK } from './About';
 import { SortableList } from '../components/SortableList';
@@ -68,7 +68,7 @@ const SECTIONS: { id: string; label: string; icon: IconName; hint: string }[] = 
   { id: 'accessibility', label: 'Accessibility', icon: 'user', hint: 'Motion, text size, and contrast' },
   { id: 'language', label: 'Language and region', icon: 'globe', hint: 'Language, week start, and formats' },
   { id: 'sound', label: 'Sound and haptics', icon: 'headphones', hint: 'Small sounds and taps' },
-  { id: 'tabs', label: 'Tab bar', icon: 'phone', hint: 'The three places after Today' },
+  { id: 'tabs', label: 'Phone tab bar', icon: 'phone', hint: 'The bar along the bottom on phones' },
   { id: 'notifications', label: 'Notifications', icon: 'bell', hint: 'Reminders and nudges' },
   { id: 'defaults', label: 'Defaults', icon: 'flag', hint: 'Where the app opens and where new things go' },
   { id: 'devices', label: 'Devices', icon: 'laptop', hint: 'Where you’re signed in' },
@@ -143,7 +143,7 @@ const GROUPS: Group[] = [
       { id: 'language', label: 'Language and region', icon: 'globe', to: '/settings/language' },
       { id: 'dates', label: 'Date & Time', icon: 'clock', to: '/settings/dates' },
       { id: 'sound', label: 'Sound and haptics', icon: 'headphones', to: '/settings/sound' },
-      { id: 'tabs', label: 'Tab bar', icon: 'phone', to: '/settings/tabs' },
+      { id: 'tabs', label: 'Phone tab bar', icon: 'phone', to: '/settings/tabs' },
     ],
   },
   {
@@ -319,6 +319,15 @@ function SettingsHome() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // Back from a group page: its tiles shrink into that group's little map.
+  useLayoutEffect(() => {
+    const el = homeGrid.current;
+    const g = GROUPS.find((x) => zoomOutPending(x.id));
+    if (!el || !g) return;
+    const minis = [...el.querySelectorAll<HTMLElement>(`a[href$="/settings/${g.id}"] .set-mini i`)];
+    const frame = requestAnimationFrame(() => zoomOutInto(g.id, minis));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   return (
     <div className="page narrow settings-tier">
       <PageHeader title="Settings" />
@@ -415,10 +424,27 @@ function GroupPage({ group }: { group: Group }) {
     const frame = requestAnimationFrame(() => zoomInto(group.id, tiles));
     return () => cancelAnimationFrame(frame);
   }, [group.id]);
+  // Heading back to Settings (the back link, the sidebar, or the browser's back): the tiles fold back into the map.
+  useEffect(() => {
+    const tiles = () => [...(grid.current?.querySelectorAll<HTMLElement>(':scope > li > .set-tile') ?? [])];
+    const isHome = (path: string) => /\/settings\/?$/.test(path);
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.<HTMLAnchorElement>('a[href]');
+      if (a && !a.target && isHome(new URL(a.href).pathname)) zoomOutFrom(group.id, tiles());
+    };
+    const stop = whenPopped(() => isHome(location.pathname) && zoomOutFrom(group.id, tiles()));
+    document.addEventListener('click', onClick, true);
+    return () => {
+      document.removeEventListener('click', onClick, true);
+      stop();
+    };
+  }, [group.id]);
   const hints: Record<string, string | undefined> = {
     ...(data ? lookHints(data) : {}),
     ...Object.fromEntries(FEATURES.map((f) => [`feature-${f.id}`, on(f.id) ? 'On' : 'Off'])),
     messages: unread ? `${unread} new` : undefined,
+    tabs: 'Phones only',
     dates: data ? DATE_HINT[data.dateFormat ?? 'short'] : undefined,
   };
   return (
@@ -1166,7 +1192,7 @@ const PREF_PAGES: Record<string, PrefPage> = {
     ],
   },
   sound: {
-    lead: 'Small sounds and taps that make the app feel alive.',
+    lead: 'A soft sound or a little buzz when you get things done.',
     device: true,
     groups: [
       {
@@ -1253,7 +1279,7 @@ function PrefsSection({ id }: { id: string }) {
     <>
       <p className="rough-lead">
         {page.lead}
-        {page.device && <span className="pref-device"> Kept on this device.</span>}
+        {page.device && <span className="pref-device"> These only apply to the phone or computer you’re using now.</span>}
       </p>
       {built.map((g) => (
         <section className="section" key={g.h}>
