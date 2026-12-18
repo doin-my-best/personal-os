@@ -52,14 +52,7 @@ export function HobbiesPage() {
 
   return (
     <div className="page narrow">
-      <PageHeader
-        title="Hobbies"
-        actions={
-          <Link to="/settings/lists" className="link-btn small muted manage-lists">
-            Manage lists
-          </Link>
-        }
-      />
+      <PageHeader title="Hobbies" settings="/settings/lists" />
       <div className="list-tabs" role="tablist" aria-label="Lists" ref={strip}>
         {(data ?? []).map((l) => (
           <button key={l.id} role="tab" aria-selected={l.id === list?.id} className={`list-tab${l.id === list?.id ? ' on' : ''}`} onClick={() => setSel(l.id)}>

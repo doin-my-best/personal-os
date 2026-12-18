@@ -172,6 +172,7 @@ export function CalendarPage() {
     <div className={`page${wide ? ' wide' : ''}`}>
       <PageHeader
         title="Calendar"
+        settings="/settings/calendars"
         actions={
           <button type="button" className="ph-add" aria-label="New event" onClick={() => startAdding()}>
             <Icon name="plus" size={18} stroke={2.2} />

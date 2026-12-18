@@ -49,7 +49,7 @@ export function TasksPage() {
 
   return (
     <div className="page">
-      <PageHeader title="Tasks" />
+      <PageHeader title="Tasks" settings="/settings/tasks" />
       <div className="grid-cards tight">
         {areas.areas.map((a) => (
           <Link key={a.id} to={`/tasks/${a.id}`} className="area-card" style={{ '--area': a.color } as CSSProperties}>

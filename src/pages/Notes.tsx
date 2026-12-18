@@ -54,6 +54,7 @@ export function NotesPage() {
     <div className="page narrow">
       <PageHeader
         title="Notes"
+        settings="/settings/today#template"
         actions={
           <button type="button" className="ph-add" onClick={() => ui.openCapture('note')} aria-label="New note" title="New note">
             <Icon name="plus" size={18} stroke={2} />

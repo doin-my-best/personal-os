@@ -186,6 +186,7 @@ export function PeoplePage() {
     <div className="page narrow">
       <PageHeader
         title="People"
+        settings="/settings/people"
         actions={
           <button type="button" className="ph-add" onClick={() => setAdding(true)} aria-label="New person" title="New person">
             <Icon name="plus" size={18} stroke={2} />

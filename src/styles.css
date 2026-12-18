@@ -5898,11 +5898,18 @@ button.td-field:hover,
 
 /* A status: the dot in the task sheet's field and the little tag on rows. */
 .td-status-dot {
+  position: absolute;
+  left: 12px;
+  top: 50%;
   width: 9px;
   height: 9px;
+  margin-top: -4.5px;
   border-radius: 50%;
-  flex: none;
-  margin-right: 8px;
+  pointer-events: none;
+}
+/* The dot sits inside the box, and the status name starts just after it. */
+.td-field-select.has-dot select {
+  padding-left: 29px;
 }
 .status-tag {
   display: inline-flex;
@@ -6526,4 +6533,19 @@ button.td-field:hover,
 }
 .pill svg {
   vertical-align: -2px;
+}
+/* A page's own settings: a quiet outlined round button beside the title's add button. */
+.ph-tune {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  background: var(--surface);
+}
+.ph-tune:hover {
+  color: var(--text);
+  border-color: var(--text-3);
 }

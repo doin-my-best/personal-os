@@ -8,6 +8,8 @@ import { useUnread } from '../features/messages';
 import { useSettings } from '../settings';
 
 type Props = {
+  /** This page's own settings, opened by a small sliders button beside the title. */
+  settings?: string;
   /** A plain string becomes the page title; pass an element for an icon title or an editable title. */
   title: ReactNode;
   /** A back link on the top line. */
@@ -26,7 +28,7 @@ type Props = {
  * Every screen's header. The top line, title line, and day line have fixed heights,
  * so titles and day lines sit at the same height on every screen.
  */
-export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: Props) {
+export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime, settings: pageSettings }: Props) {
   const ui = useUI();
   // Settings sits beside search on every page on a phone (the tab bar has no room for it); a dot means new messages.
   const unread = useUnread();
@@ -116,7 +118,16 @@ export function PageHeader({ title, back, eyebrow, aside, actions, onDayTime }: 
             title
           )}
         </div>
-        {actions && <div className="ph-actions">{actions}</div>}
+        {(actions || pageSettings) && (
+          <div className="ph-actions">
+            {pageSettings && (
+              <Link to={pageSettings} className="ph-tune" aria-label={`${small ?? 'Page'} settings`} title={`${small ?? 'Page'} settings`}>
+                <Icon name="sliders" size={17} />
+              </Link>
+            )}
+            {actions}
+          </div>
+        )}
       </div>
       <DayLine />
       </div>

@@ -322,7 +322,7 @@ export function TaskDetail({ id, initial, onClose, asPage }: { id: string; initi
  {(opts.repeat || !!t.recurrence) && shows(!!t.recurrence) && (
         <Prop icon="repeat" label="Repeat" htmlFor={`rep-${t.id}`}>
           <div className="td-field td-field-select">
-            <select id={`rep-${t.id}`} value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
+            <select id={`rep-${t.id}`} aria-labelledby={`rep-${t.id}-label`} value={t.recurrence ?? ''} onChange={(e) => save({ recurrence: e.target.value || null })}>
               {/* A rule set some other way (like Mon and Thu) still shows as itself. */}
               {t.recurrence && !REPEATS.some(([v]) => v === t.recurrence) && <option value={t.recurrence}>{rhythm(t.recurrence).label}</option>}
               {REPEATS.map(([v, l]) => (
@@ -506,13 +506,10 @@ function Prop({ icon, label, htmlFor, hint, children }: { icon: IconName; label:
     <div className="td-prop">
       <span className="td-prop-head">
         <Icon name={icon} size={17} />
-        {htmlFor ? (
-          <label className="td-prop-label" htmlFor={htmlFor}>
-            {label}
-          </label>
-        ) : (
-          <span className="td-prop-label">{label}</span>
-        )}
+        {/* Named for its field without being a click target: tapping a word shouldn't open a menu beside it. */}
+        <span className="td-prop-label" id={htmlFor ? `${htmlFor}-label` : undefined}>
+          {label}
+        </span>
       </span>
       <div className="td-prop-value">
         {children}
@@ -719,9 +716,9 @@ const drawerRadius = () => (window.matchMedia('(max-width: 819px)').matches ? '1
 function StatusField({ id, task, list, onChange }: { id: string; task: TaskItem; list: TaskStatus[]; onChange: (stage: string) => void }) {
   const current = statusOf(task, list);
   return (
-    <div className="td-field td-field-select">
+    <div className="td-field td-field-select has-dot">
       <span className="td-status-dot" style={{ background: current?.color ?? 'var(--text-3)' }} aria-hidden="true" />
-      <select id={id} value={current?.id ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} aria-labelledby={`${id}-label`} value={current?.id ?? ''} onChange={(e) => onChange(e.target.value)}>
         {list.map((x) => (
           <option key={x.id} value={x.id}>
             {x.label}

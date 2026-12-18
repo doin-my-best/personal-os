@@ -50,7 +50,7 @@ export function HabitsPage() {
   const shown = open ? (active.find((h) => h.id === open.id) ?? open) : null;
   return (
     <div className="page habits-page">
-      <PageHeader title="Habits" back={{ to: '/', label: 'Today' }} aside={<Link to="/settings/habits" className="ph-link">Manage habits</Link>} />
+      <PageHeader title="Habits" back={{ to: '/', label: 'Today' }} settings="/settings/habits" />
       {data && active.length > 0 && <p className="hp-cheer">{cheer(todays)}</p>}
       {data && !active.length && (
         <section className="section hp-empty">
